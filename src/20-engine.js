@@ -211,6 +211,7 @@ function replay(db, upTo, opts) {
     // opts.repriseOn : jour d'ouverture d'une campagne dont les « reprises de stock » font partie du stock d'ouverture
     if (upTo && op.date > (opts && opts.repriseOn ? opts.repriseOn : upTo)) break;
     if (upTo && op.date > upTo && !(opts && op.type === 'reprise' && op.date === opts.repriseOn)) continue;
+    if (opts && opts.avantOp) opts.avantOp(op, R); // 0.206.0-alpha.1 : état lu juste avant une opération (cuveAutoEtats), sans second rejeu
     const evOp = !!(opts && opts.evenements && !opSansVolume(op)); if (evOp) IX.debut(); // plans d'hygiène (0.26.0-alpha.1) : vidanges et remplissages
     // 0.86.0-alpha.3 (audit F-C1, m3) : une opération de forme inattendue (champ qui n'est pas une liste, reçue d'une base abîmée ou d'une
     // version plus récente) est signalée sur l'opération au lieu d'arrêter tout le rejeu — l'écran ne plante plus, les autres opérations restent rejouées
