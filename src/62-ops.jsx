@@ -19,7 +19,7 @@ function OpWarns({ r, open, setOpen }) {
 const OPS_CHOIX_KEY = 'oenotrack-ops-choix'; const OPS_RECENTES_MAX = 6;
 const opsChoixLire = () => { try { const o = JSON.parse(window.localStorage.getItem(OPS_CHOIX_KEY) || '{}'); return { favoris: Array.isArray(o && o.favoris) ? o.favoris.filter((x) => typeof x === 'string') : [], recentes: Array.isArray(o && o.recentes) ? o.recentes.filter((x) => typeof x === 'string') : [], couleur: OP_COULEURS_IDS.includes(o && o.couleur) ? o.couleur : '', phase: OP_PHASES_IDS.includes(o && o.phase) ? o.phase : '' }; } catch (e) { return { favoris: [], recentes: [], couleur: '', phase: '' }; } }; // 0.95.0-alpha.2 : phase choisie // 0.70.0-alpha.1 : couleur choisie (pastilles)
 const opsChoixEcrire = (o) => { try { window.localStorage.setItem(OPS_CHOIX_KEY, JSON.stringify(o)); } catch (e) { /* stockage indisponible : souvenir de la session seulement */ } };
-const JOURNAL_PAGE = 50;
+const JOURNAL_PAGE = 50; const JOURNAL_TETE = 8; // 0.206.0-alpha.1 : lignes dessinées d'abord, le reste de la page juste après (89h)
 // 0.143.0-alpha.1 : colonnes du journal (clés = titres) et texte de chacune pour le tri et les filtres
 const JOURNAL_COLS = ['Date', 'Opération', 'Lots', 'Contenants', 'Détail', 'Volume', 'Opérateur(s)', 'Contrôle'];
 function journalTexte(db, R, r, k) {
@@ -249,7 +249,7 @@ function TabOps() {
   // 0.74.0-alpha.5 : une ligne par saisie groupée (à la place de sa première opération retenue), « n sur m » quand les filtres en écartent
   const comptes = useMemo(() => journalGroupesComptes(db.ops), [db]);
   const entrees = useMemo(() => (vue === 'groupe' ? journalRegrouper(rows, (r) => journalGid(r.op), comptes) : rows.map((r) => ({ kind: 'op', id: r.id, r }))), [rows, vue, comptes]);
-  const vus = entrees.slice(0, nMax); const nGroupes = entrees.filter((e) => e.kind === 'groupe').length;
+  const vus = entrees.slice(0, nMax); const suite = useEnsuite(); const dessines = suite ? vus : vus.slice(0, JOURNAL_TETE); const nGroupes = entrees.filter((e) => e.kind === 'groupe').length;
   const deplier = (gid) => setOuverts((o) => ({ ...o, [gid]: !o[gid] }));
   const groupesT = useMemo(() => opGroupes(db, (x) => (x.base !== 'apport' || x.id === VENTE_RAISINS) && !opViaPressoir(db, { type: x.id }) && !ailleurs(x)), [db, uid]);
   const { groupes, cachees, horsModules } = useMemo(() => { const c = []; const h = []; const essentiel = structureNiveau(db, uid) === 'essentiel';
@@ -352,8 +352,8 @@ function TabOps() {
         {!rows.length ? vide : (<>
           <TabBarre T={Tj} n={rows.length} total={rows0.length} onColonnes={() => setColonnesOuvert(true)} tel />
           <div className="hidden md:block"><div className="tblwrap" data-tab="journal-ops"><table className="tbl"><thead><tr>{visJ.map((k) => <TabTh key={k} T={Tj} cle={k} label={k} className={k === 'Volume' ? 'r' : undefined} valeurs={() => tabValeursDistinctes(rows0.map((r) => texteJ(r, k)))} onColonnes={() => setColonnesOuvert(true)} />)}<th aria-label="Actions" /></tr></thead>
-            <tbody>{vus.flatMap((e) => (e.kind === 'groupe' ? [ligneGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => ligneOp(r, e.gid)) : [])] : [ligneOp(e.r)]))}</tbody></table></div></div>
-          <div className="space-y-2 md:hidden">{vus.flatMap((e) => (e.kind === 'groupe' ? [carteGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => carteOp(r, e.gid)) : [])] : [carteOp(e.r)]))}</div>
+            <tbody>{dessines.flatMap((e) => (e.kind === 'groupe' ? [ligneGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => ligneOp(r, e.gid)) : [])] : [ligneOp(e.r)]))}</tbody></table></div></div>
+          <div className="space-y-2 md:hidden">{dessines.flatMap((e) => (e.kind === 'groupe' ? [carteGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => carteOp(r, e.gid)) : [])] : [carteOp(e.r)]))}</div>
           {entrees.length > vus.length ? <div className="mt-3 flex flex-wrap items-center justify-center gap-2 no-print" data-journal-plus=""><span className="text-sm text-ink2">{nGroupes ? `${fmt(vus.length)} lignes affichées sur ${fmt(entrees.length)}` : `${fmt(vus.length)} opérations affichées sur ${fmt(rows.length)}`}</span><Btn onClick={() => setNMax((n) => n + JOURNAL_PAGE)}>Afficher plus</Btn><Btn kind="ghost" onClick={() => setNMax(entrees.length)}>Tout afficher</Btn></div> : null}
         </>)}
       </Sec>

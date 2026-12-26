@@ -118,7 +118,7 @@ function QualifsEditor() {
   return (
     <div className="space-y-2">
       <p className="help">Du rang le plus bas (en haut) au plus élevé (en bas) : un assemblage ou un mélange prend la revendication de <b>rang le plus bas</b> de ses composants, et un intrant non autorisé propose un déclassement vers un rang inférieur. Chaque revendication a ses propres règles d’intrants (Intrants › Produits &amp; règles). Une revendication déjà utilisée se renomme ou se masque (elle n’est plus proposée à la saisie) mais ne se supprime pas.</p>
-      {L.map((x, i) => { const n = listUsage(db, 'qualifs', x.id); const conv = x.id === 'conv'; return (
+      {L.map((x, i) => { const n = usageMemo(db, 'qualifs', x.id); const conv = x.id === 'conv'; return (
         <div key={x.id} className={cx('flex flex-wrap items-center gap-2 rounded-md border border-line p-2', x.masque && 'estompe')} style={{ background: 'var(--surface)' }} data-qualif={x.id}>
           <ColorInp label={`Couleur de ${x.label}`} value={qColor(db, x.id)} onChange={(v) => ed(x.id, { couleur: v })} />
           <input className="inp" style={{ flex: '2 1 180px', width: 'auto', minWidth: 140 }} defaultValue={x.label} key={`l${x.label}`} aria-label={`Nom de la revendication ${x.label}`} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== x.label) ed(x.id, { label: v }, 'Revendication renommée.'); else e.target.value = x.label; }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />

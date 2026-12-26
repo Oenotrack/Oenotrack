@@ -2,6 +2,7 @@
    « Valider » attendait les tâches d'hygiène, les échéances de maintenance et « Ma journée » avant de montrer l'écran. Désormais l'écran
    s'affiche, puis ces trois calculs se font pendant le temps mort qui suit ; en attendant, les pastilles gardent leur dernière valeur.
    Rien n'est relancé quand le résultat est le même (l'écran n'est pas redessiné pour rien). « Ma journée » ouverte : calculée aussitôt.
+   Aussi ici : useEnsuite, pour les écrans longs (journal des opérations, Paramètres › Listes).
    Personne ou base entièrement changée (o.reset) : la valeur d'avant n'est jamais montrée. */
 const PASTILLES_ATTENTE_MS = 400;
 // calc : fonction du moteur ; deps : ce dont elle dépend ; o : { immediat, reset (clé), egal(a, b), vide }
@@ -22,6 +23,15 @@ function useApresAffichage(calc, deps, o) {
     return () => { fini = true; clearTimeout(secours); if (r !== null) clearTimeout(r); if (a !== null) cancelAnimationFrame(a); if (h !== null) { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); } };
   }, [jeton, o.reset]); // eslint-disable-line react-hooks/exhaustive-deps
   return etat.current.v;
+}
+// écran long : le haut est dessiné d'abord (faux), la suite pendant le temps mort qui suit (vrai) — ce qui est sous l'écran ne retient plus l'affichage
+function useEnsuite() {
+  const [pret, setPret] = useState(false);
+  useEffect(() => {
+    const ric = window.requestIdleCallback; let h = null; const faire = () => setPret(true); const a = requestAnimationFrame(() => { h = ric ? ric(faire, { timeout: 200 }) : setTimeout(faire, 20); }); const secours = setTimeout(faire, 600);
+    return () => { cancelAnimationFrame(a); clearTimeout(secours); if (h !== null) { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); } };
+  }, []);
+  return pret;
 }
 const PASTILLES_VIDES = { hygiene: { n: 0, nc: 0 }, equipements: null, journee: null };
 const pastillesResume = (p) => JSON.stringify([p.hygiene, p.equipements, p.journee && [p.journee.jour, p.journee.n, p.journee.tone]]);

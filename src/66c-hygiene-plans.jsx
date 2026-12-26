@@ -2,7 +2,9 @@
    0.74.0-alpha.1 : « 🖨 Fiche à remplir » (intervention de maintenance), « 🖨 » sur chaque intervention.
    Moteur : 16c-plans-hygiene.js (plans, règles, tâches, contrôles à la saisie). */
 const ETAT_TACHE = { nonconforme: ['bad', 'Non-conformité'], retard: ['warn', 'En retard'], afaire: ['info', 'À faire'] };
-function usePlanTaches() { const { db, uid } = useApp(); return useMemo(() => tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => siteElementVisible(db, uid, 'tache', x)) /* 0.201.0-alpha.1 : sans les sites masqués de la personne */, [db, uid]); /* 0.178.0-alpha.1 : sans les tâches marquées « vu » */ } // 0.58.0-alpha.2 : tâches partagées avec les badges des onglets
+// 0.178.0-alpha.1 : sans les tâches marquées « vu » ; 0.201.0-alpha.1 : sans les sites masqués de la personne
+const planTachesVues = (db, uid) => tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => siteElementVisible(db, uid, 'tache', x));
+function usePlanTaches() { const { db, uid } = useApp(); return useMemo(() => planTachesVues(db, uid), [db, uid]); } // 0.58.0-alpha.2 : tâches partagées avec les badges des onglets
 
 // tâches et alertes : nettoyages dus, non-conformités à justifier, maintenance
 // quoi (0.28.0-alpha.1) : 'hygiene' (sans la maintenance, dans l'onglet Équipements), 'equipements' (maintenance et vérifications), sinon tout
@@ -439,13 +441,16 @@ function HygControlesNotices({ spec, editId, pv }) {
 }
 // après une opération : les nouvelles tâches d'hygiène qu'elle crée (cuve vide → rinçage…) sont proposées tout de suite
 function SuiteHygiene() {
-  const { db, openHyg } = useApp(); const T = usePlanTaches(); const prec = useRef(null); const [L, setL] = useState([]); const [vu, setVu] = useState({});
+  const { db, uid, openHyg } = useApp(); const prec = useRef(null);
+  // 0.206.0-alpha.1 (audit L8-03) : tâches lues après l'affichage (89h) — « Valider » ne les attend plus
+  const T0 = useApresAffichage(() => planTachesVues(db, uid), [db, uid], { reset: uid || '', vide: null, egal: (a, b) => !!a && JSON.stringify(a) === JSON.stringify(b) }); const T = T0 || []; const [L, setL] = useState([]); const [vu, setVu] = useState({});
   useEffect(() => {
+    if (!T0) { prec.current = null; return; }
     const cles = new Set(T.map((x) => x.cle)); const p = prec.current; prec.current = { cles, ops: db.ops };
     if (!p || p.ops === db.ops) return; // premier calcul, ou rien de changé dans les opérations
     const nouv = T.filter((x) => !p.cles.has(x.cle) && x.origine === 'nettoyage' && x.etat !== 'nonconforme' && x.opId && !vu[x.cle]);
     if (nouv.length) setL((l) => [...l.filter((y) => !nouv.some((z) => z.cle === y.cle)), ...nouv].slice(-5));
-  }, [T]);
+  }, [T0]);
   const reste = L.filter((x) => T.some((y) => y.cle === x.cle)); if (!reste.length) return null;
   const fermer = () => { setVu((v) => ({ ...v, ...Object.fromEntries(reste.map((x) => [x.cle, true])) })); setL([]); };
   return (
