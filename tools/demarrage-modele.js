@@ -71,7 +71,7 @@
     const p = Math.min(99, Math.floor((a * 100) / (b || 1))); if (!barre || p === vu) return; vu = p; barre.style.width = `${p}%`; barre.parentNode.setAttribute('aria-valuenow', String(p)); chiffre.textContent = `${p} %`;
   }
   function enPanne(noms) {
-    if (panne) return; panne = true; barre = null; const c = cadre(); c.setAttribute('data-demarrage', 'panne'); c.setAttribute('role', 'alert');
+    if (panne) return; panne = true; barre = null; try { W.sessionStorage.setItem(A_REPRENDRE, noms.join(',')); } catch (e) { /* ignoré */ } const c = cadre(); c.setAttribute('data-demarrage', 'panne'); c.setAttribute('role', 'alert');
     el('h1', 'font-size:20px;margin:0 0 10px', T[3], c); el('p', 'margin:0 0 10px', T[4], c); el('p', 'margin:0 0 14px', T[5], c);
     const b = el('button', 'font:inherit;font-weight:600;padding:10px 18px;min-height:44px;border:0;border-radius:8px;background:#1E242B;color:#fff;cursor:pointer;outline:1px solid rgba(255,255,255,.35)', T[6], c); b.type = 'button'; b.setAttribute('data-demarrage-reessayer', ''); b.onclick = () => { b.disabled = true; b.textContent = '…'; reessayer(); };
     el('p', 'margin:16px 0 0;font-size:13px;opacity:.8', `${T[7]} ${Array.from(new Set(noms)).join(', ')} · ${F.v}`, c); W.addEventListener('online', reessayer, { once: true }); try { b.focus(); } catch (e) { /* ignoré */ }
@@ -94,6 +94,9 @@
   const fatal = W.__fatalAjouter; W.__fatalAjouter = (t) => { if (String(t).indexOf(MARQUE) < 0 && fatal) fatal(t); };
 
   /* ---------- fichiers ---------- */
+  // fichier refusé à l'ouverture d'avant (empreinte différente) : le navigateur en garde peut-être une mauvaise copie — redemandé au site, sans elle
+  const A_REPRENDRE = 'oenotrack-demarrage-reprendre'; let reprendre = [];
+  try { reprendre = String(W.sessionStorage.getItem(A_REPRENDRE) || '').split(',').filter(Boolean); W.sessionStorage.removeItem(A_REPRENDRE); } catch (e) { /* ignoré */ }
   const attendre = (ms) => new Promise((r) => { setTimeout(r, ms); });
   // reçoit un fichier en entier (il reste dans le cache du navigateur, où lancer() le reprend) ; une page à la place d'un fichier est refusée
   function prendre(x, essai) {
@@ -125,5 +128,5 @@
   if ((sw && sw.controller) || !W.fetch) { ouvrir(programme); setTimeout(() => { if (!recus.interface) enPanne(manquants('interface')); }, 2 * SILENCE_MS); return; }
   programme.forEach((x) => { if (x[3]) total[x[0]] = x[3]; });
   const montrer = setTimeout(montrerAvance, 500); const lent = setTimeout(() => { if (barre) el('p', 'margin:12px 0 0;font-size:14px', T[2], barre.parentNode.parentNode); }, 20000);
-  Promise.all(programme.map((x) => prendre(x, 0))).then(() => { clearTimeout(montrer); clearTimeout(lent); ouvrir(programme); }, () => { clearTimeout(montrer); clearTimeout(lent); enPanne(pannes); });
+  Promise.all(programme.map((x) => prendre(x, reprendre.includes(x[0]) ? 1 : 0))).then(() => { clearTimeout(montrer); clearTimeout(lent); ouvrir(programme); }, () => { clearTimeout(montrer); clearTimeout(lent); enPanne(pannes); });
 })();
