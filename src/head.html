@@ -709,6 +709,21 @@ details>summary{cursor:pointer;font-weight:600}
 .report .planv-graph td.planv-efface{opacity:.28}
 .report .planv-graph .planv-dose{line-height:1.25;white-space:nowrap}
 .report .planv-graph .planv-ic{color:#B3261E;font-weight:700}
+.planv-exclu{color:#23272E}
+.planv-exclu-a,.report .planv td.planv-exclu-a,.report td.planv-exclu-a{background-color:#E9EAED;background-image:repeating-linear-gradient(135deg,transparent 0 4px,#B9BDC5 4px 5px)}
+.planv-exclu-s,.report .planv td.planv-exclu-s,.report td.planv-exclu-s{background-color:#F2F3F5;background-image:repeating-linear-gradient(45deg,transparent 0 6px,#CDD0D6 6px 7px)}
+.report td.planv-exclu{border:1px solid #8B9099}
+.planv-ex-mot,.planv-ex-m{background-color:rgba(255,255,255,.86);border-radius:3px;padding:0 3px;color:#23272E}
+.planv-ex-m{display:block;width:fit-content;margin:1px auto 0;font-size:9.5px;line-height:1.25;overflow-wrap:anywhere}
+.planv-edit td.planv-exclu .planv-inp{background-color:rgba(255,255,255,.86);font-weight:700;color:#23272E}
+.report .planv-graph td.planv-lot.planv-exclu,.report .planv td.planv-lot.planv-exclu{background-color:#E9EAED}
+.planv-ex-prop{display:inline-block;border:1px dashed #6B7079;border-radius:4px;padding:1px 4px;font-size:9.5px;color:#4A4F57;background:#fff}
+.planv-ex-l{display:inline-block;border:1px solid #8B9099;border-radius:3px;padding:0 3px}.planv-ex-l .planv-ex-m{display:inline;margin-left:3px;font-size:10px}
+.planv-ex-leg{display:flex;flex-wrap:wrap;gap:3px 16px;margin:6px 0;font-size:11px;color:#23272E}
+.planv-ex-puce{display:inline-block;min-width:22px;text-align:center;border:1px solid #8B9099;border-radius:3px}
+.planv-choix{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:500px){.planv-choix{flex-direction:column}.planv-choix .btn{width:100%;justify-content:center}}
+input.inp.planv-exclu{color:#23272E;font-weight:600}
 .planv-leg{border-radius:999px;padding:1px 8px;border:1px solid rgba(0,0,0,.12);color:var(--ink)}
 @media print{.report .planv-graph td.planv-efface{opacity:1}}
 /* 0.167.0-alpha.1 — listes de produits d'hygiène et de maintenance (tableau, affiche murale, vignettes, liste par rubrique) */
@@ -748,6 +763,7 @@ details>summary{cursor:pointer;font-weight:600}
 .report.imp-nb *{color:#000!important;border-color:#666!important;background-color:transparent!important;box-shadow:none!important;text-shadow:none!important}
 .report.imp-nb :is(th,.planv-fiche-t,.pnd-bandeau,.pnd-fiche-t,.vis-col-t,.planimp-fiche-t){background-color:#e6e6e6!important}
 .report.imp-nb .planv tr.planv-section td{background-color:#cfcfcf!important}
+.report.imp-nb .planv-exclu,.report.imp-contraste .planv-exclu{background-color:#ececec!important}.report.imp-nb :is(.planv-ex-mot,.planv-ex-m){background-color:#fff!important}
 .report.imp-nb .vis-fdot{background-color:#000!important}.report.imp-nb .vis-frise::before{background:#000}
 .report.imp-nb img{filter:grayscale(1)}
 .report.imp-contraste *{color:#000!important;border-color:#000!important}
