@@ -366,7 +366,7 @@ TABS_REG.ops = TabOps;
 
 /* ---------- alertes de déclassement : sous-onglet « Déclassements » d'Opérations & Assemblages (onglet dédié jusqu'à 0.27.0-alpha.1) ---------- */
 function TabDeclass() {
-  const { db, R, act, camp, defaultDate, showLot, moi } = useApp();
+  const { db, R, act, camp, defaultDate, showLot, moi, uid } = useApp(); const decide = droitEcrit(db, uid, 'declass') && peut(db, uid, 'declasser'); // 0.206.0-alpha.1 (audit L6a-02)
   const [dates, setDates] = useState({}); const [qui, setQui] = useState({});
   const quiOf = (a) => qui[a.id] || (moi ? [moi] : []);
   const pending = db.alertes.filter((a) => a.statut === 'attente'); const done = db.alertes.filter((a) => a.statut !== 'attente').sort((a, b) => ((a.decidedOn || '') < (b.decidedOn || '') ? 1 : -1));
@@ -380,11 +380,12 @@ function TabDeclass() {
             <div className="flex flex-wrap items-center gap-2"><b className="text-base">{a.motif}</b><Chip tone="bad">{a.kind === 'propagation' ? 'Propagation' : a.kind === 'prep' ? 'Préparation' : 'Intrant non autorisé'}</Chip></div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink2"><span>Lot <button type="button" className="linkish" onClick={() => showLot(a.lotId)}>{lot.code || '—'}</button></span>{a.contenantId ? <span>Cuve <ContLink id={a.contenantId} /></span> : null}{op ? <span>{opNom(op)} du {fmtDate(op.date)}</span> : null}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2">Revendication actuelle <QChip id={a.from} /> <span aria-hidden="true">→</span> déclassement proposé <QChip id={a.to} /></div>
-            {operateursTries(db, false).length ? <div className="mt-3"><OperateursPicker value={quiOf(a)} onChange={(v) => setQui((s) => ({ ...s, [a.id]: v }))} label="Décision prise par" allowAdd={false} /></div> : null}
-            <div className="mt-3 flex flex-wrap items-end gap-2"><Field label="Date de la décision" className="w-44"><DI value={dateOf(a)} onChange={(v) => setDates((s) => ({ ...s, [a.id]: v }))} /></Field>
+            {!decide ? <p className="help" data-declass-lecture="">La décision revient à une personne qui a le droit de déclasser.</p> : null}
+            {decide && operateursTries(db, false).length ? <div className="mt-3"><OperateursPicker value={quiOf(a)} onChange={(v) => setQui((s) => ({ ...s, [a.id]: v }))} label="Décision prise par" allowAdd={false} /></div> : null}
+            {decide ? <><div className="mt-3 flex flex-wrap items-end gap-2"><Field label="Date de la décision" className="w-44"><DI value={dateOf(a)} onChange={(v) => setDates((s) => ({ ...s, [a.id]: v }))} /></Field>
               <Btn kind="primary" onClick={() => act((d) => alertValidate(d, a.id, dateOf(a), quiOf(a)), `Lot ${lot.code} déclassé en ${qLabel(a.to)}.`)}>Valider le déclassement en {qLabel(a.to)}</Btn>
               <Btn onClick={() => act((d) => alertRefuse(d, a.id, quiOf(a)), 'Alerte refusée : la revendication est inchangée.')}>Refuser (garder {qLabel(a.from)})</Btn></div>
-            <p className="help">Refuser conserve la revendication actuelle ; l’avertissement reste visible dans le journal de l’opération. {camp.figee ? ' La campagne active est figée : choisissez une date dans une campagne ouverte.' : ''}</p>
+            <p className="help">Refuser conserve la revendication actuelle ; l’avertissement reste visible dans le journal de l’opération. {camp.figee ? ' La campagne active est figée : choisissez une date dans une campagne ouverte.' : ''}</p></> : null}
           </div>); })}</div>}
       </Sec>
       <Sec title="Historique des décisions"><Tbl rows={done} empty="Aucune décision enregistrée." cols={[

@@ -31,14 +31,15 @@ const opSaisiePermise = (db, uid) => droitEcrit(db, uid, OPS_SAISIE_MODULES);
 const peseeSeulePermise = (db, uid) => !opSaisiePermise(db, uid) && droitEcrit(db, uid, 'pressoir');
 
 /* ---------- corriger, supprimer une opération : ce que la ligne propose ---------- */
-// POINT D'ACCROCHE (saisies du jour) : une opération que la personne a saisie aujourd'hui garde « Modifier » même sans le droit de correction ;
-// c'est la fiche (et gardeDroits) qui dit jusqu'où elle peut se reprendre
+// POINT D'ACCROCHE (saisies du jour) : la règle exacte est sjPermis (34i-saisies-jour.js, même version) quand elle est là ; sinon une opération
+// que la personne a saisie aujourd'hui garde « Modifier » même sans le droit de correction, et la fiche dit jusqu'où elle peut se reprendre
 const consultJour = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const saisieDuJourDe = (op, uid, jour) => !!(op && uid && op.saisiPar === uid && op.saisiLe && consultJour(op.saisiLe) === (jour || todayISO()));
+const repriseDuJour = (db, uid, op, droit, jour) => (typeof sjPermis === 'function' ? !!sjPermis(db, op, uid, droit).ok : droit === 'modifier' && saisieDuJourDe(op, uid, jour));
 function opModifierPermis(db, uid, op, jour) {
   if (!securiteActive(db)) return true; if (!op || !(droitEcrit(db, uid, moduleDeType(op.type, op)) || droitEcrit(db, uid, 'ops'))) return false;
   const enCours = (op.type === 'apport' && op.pesee && !op.pesee.valide) || (op.type === 'pressurage' && op.marc && !op.marc.valide);
-  return peut(db, uid, 'modifier') || !!enCours || saisieDuJourDe(op, uid, jour);
+  return peut(db, uid, 'modifier') || !!enCours || repriseDuJour(db, uid, op, 'modifier', jour);
 }
 // formulaire d'une opération en consultation : { type, id (opération corrigée), preset }
 function opLectureSeule(db, uid, x) {
@@ -46,7 +47,7 @@ function opLectureSeule(db, uid, x) {
   const def = opDef(db, (x || {}).type); const base = def ? def.base : (x || {}).type; const pre = { ...((x || {}).preset || {}) }; if (def && def.id !== base) pre.sousType = def.id;
   return !droitEcrit(db, uid, `${moduleDeType(base, pre)} ops${base === 'etape' ? ' cave' : ''}${pre.sousType === 'degustation' ? ' degustation' : ''}`);
 }
-const opSupprimerPermis = (db, uid, op) => !securiteActive(db) || (peut(db, uid, 'supprimer') && !!op && (droitEcrit(db, uid, moduleDeType(op.type, op)) || droitEcrit(db, uid, 'ops')) && (op.type !== 'declassement' || peut(db, uid, 'declasser')));
+const opSupprimerPermis = (db, uid, op) => !securiteActive(db) || (!!op && (droitEcrit(db, uid, moduleDeType(op.type, op)) || droitEcrit(db, uid, 'ops')) && (peut(db, uid, 'supprimer') || repriseDuJour(db, uid, op, 'supprimer')) && (op.type !== 'declassement' || peut(db, uid, 'declasser')));
 
 /* ---------- page d'ouverture d'un profil ---------- */
 const OUVERTURE_PROFILS = { pf_quai: 'pressoir', pf_qualite: 'hygiene', pf_administratif: 'registres', pf_labo: 'analyses' };
