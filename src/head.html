@@ -201,7 +201,7 @@
 .appfoot-presentation{background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .appfoot-presentation:hover{opacity:1;color:var(--accent)}
 /* langue de l'interface (0.24.0-alpha.1) */
-.langue-choix{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
+.langue-choix{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
 .langue-choix select.inp,.langue-choix .liste-champ.inp{width:auto;min-width:0;padding-right:28px}
 .langue-compacte{font-size:12px}.langue-compacte select.inp,.langue-compacte .liste-champ.inp{height:auto;min-height:0;padding:2px 24px 2px 6px;font-size:12px;border-radius:6px}
 .accueil-langue{margin-left:auto;align-self:flex-start}
@@ -2015,9 +2015,10 @@ b(T[4],'fermer',function(){f.style.display='none';});
 var o=c('details');c('summary',T[5],o);d=c('pre','',o);
 d.textContent='Œnotrack '+window.__construction+'\n'+navigator.userAgent+'\n'+new Date().toISOString()+'\n\n';}
 var v=d.textContent;if(v.indexOf(t)>=0||v.length>4000)return;f.style.display='block';d.textContent=v+t+'\n';};
+/* 0.208.0-alpha.1 : sur le site, le programme est dans des fichiers à part (app/) — lequel, ligne et colonne */
 /* pile : noms des fonctions et positions, sans l'adresse de la page */
-window.__fatalPile=function(e){var s=e&&e.stack;if(!s)return'';return String(s).split('\n').filter(function(l){return /:\d+:\d+/.test(l);}).slice(0,6).map(function(l){return'\n    '+l.trim().replace(/(?:https?|file|blob):[^\s)]*?(:\d+:\d+)/g,'$1').replace(/\(:/,'(');}).join('');};
-window.addEventListener('error',function(e){window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+e.lineno+':'+(e.colno||0)):'')+window.__fatalPile(e.error));});
+window.__fatalPile=function(e){var s=e&&e.stack;if(!s)return'';return String(s).split('\n').filter(function(l){return /:\d+:\d+/.test(l);}).slice(0,6).map(function(l){return'\n    '+l.trim().replace(/(?:https?|file|blob):[^\s)]*?(:\d+:\d+)/g,function(m,p){var f=/\/app\/([a-z]+)-/.exec(m);return(f?f[1]:'')+p;}).replace(/\(:/,'(');}).join('');};
+window.addEventListener('error',function(e){var f=/\/app\/([a-z]+)-/.exec(e.filename||'');window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+(f?f[1]+':':'')+e.lineno+':'+(e.colno||0)):'')+window.__fatalPile(e.error));});
 window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('promesse rejetée: '+(e.reason&&e.reason.message||e.reason)+window.__fatalPile(e.reason));});
 </script>
 <script>

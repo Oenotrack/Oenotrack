@@ -5,6 +5,8 @@
    registres exportés et les fichiers ne sont jamais traduits.
    Langue : réglage de l'appareil (comme le thème), jamais dans la base ; à la première ouverture, celle du navigateur si Œnotrack la
    connaît (aucune géolocalisation) ; qui utilisait déjà Œnotrack garde le français. */
+/*LANGUE-DEBUT : repris tel quel par l'écran de chargement du site (tools/demarrage-modele.js, build.mjs), qui doit connaître la langue avant
+  d'avoir chargé l'application — rien ici ne dépend d'autre chose */
 const LANGUES = [
   { id: 'fr', nom: 'Français', locale: 'fr-FR' },
   { id: 'en', nom: 'English', locale: 'en-GB' },
@@ -14,13 +16,13 @@ const LANGUES = [
   { id: 'pt', nom: 'Português', locale: 'pt-PT' },
 ];
 const LANGUE_KEY = 'oenotrack-langue';
-const LANGUES_TRAD = ['en', 'es', 'it', 'de', 'pt']; // colonnes des tables de traduction, après le français
-let LANGUE = 'fr';
 const langueConnue = (id) => LANGUES.some((l) => l.id === id);
 // première langue connue de la liste du navigateur (navigator.languages : « en-GB », « pt-BR »…)
+// 0.208.0-alpha.1 : appareil réglé dans une langue qu'Œnotrack n'a pas (néerlandais, japonais…) → anglais ; appareil qui ne dit rien → français
 function langueDuNavigateur(liste) {
-  for (const x of (Array.isArray(liste) ? liste : [liste])) { const k = String(x || '').toLowerCase().slice(0, 2); if (langueConnue(k)) return k; }
-  return 'fr';
+  const L = (Array.isArray(liste) ? liste : [liste]).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
+  for (const x of L) { const k = x.split(/[-_]/)[0]; if (langueConnue(k)) return k; }
+  return L.length ? 'en' : 'fr';
 }
 // langue au démarrage : celle choisie sur cet appareil ; sinon le français pour qui utilisait déjà Œnotrack (base présente), sinon celle du navigateur
 function langueInitiale({ stockee, base, navigateur } = {}) {
@@ -28,32 +30,46 @@ function langueInitiale({ stockee, base, navigateur } = {}) {
   if (base) return 'fr';
   return langueDuNavigateur(navigateur);
 }
+/*LANGUE-FIN*/
+const LANGUES_TRAD = ['en', 'es', 'it', 'de', 'pt']; // colonnes des tables de traduction, après le français
+let LANGUE = 'fr';
 
 /* ---------- dictionnaires ---------- */
 // TRAD_TABLE (17c) : [français, english, español, italiano, deutsch, português] ; TRAD_MOTIFS : même forme, avec {a}, {b}…
-const TRAD = {}; let TRAD_PRET = false; const TRAD_RE = {};
+// 0.208.0-alpha.1 : sur le site, chaque langue est dans ses fichiers (tools/site-fichiers.cjs), chargés avant l'ouverture pour la langue de
+// l'appareil, à la demande pour les autres ; tradColonnes rend les mêmes lignes dans les deux cas, null si la langue n'est pas là (jamais une
+// langue à moitié : OENOTRACK_DEMARRAGE.parties contrôle que chaque tranche est arrivée et va avec ses textes français)
+const TRAD = {}; const TRAD_RE = {};
 const motifEchappe = (s) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-function tradPreparer() {
-  if (TRAD_PRET) return; TRAD_PRET = true;
-  const table = typeof TRAD_TABLE !== 'undefined' ? TRAD_TABLE : []; const motifs = typeof TRAD_MOTIFS !== 'undefined' ? TRAD_MOTIFS : [];
-  LANGUES_TRAD.forEach((lg, i) => {
-    const D = TRAD[lg] = {}; table.forEach((r) => { if (r && r[0] && r[i + 1]) D[r[0]] = r[i + 1]; });
-    TRAD_RE[lg] = motifs.filter((r) => r && r[0] && r[i + 1]).map((r) => {
-      // une valeur peut être vide (« Vin en cuverie{a} » : « Vin en cuverie » ou « Vin en cuverie (site) »)
-      const noms = []; const re = new RegExp(`^${r[0].split(/(\{[a-j]\})/).map((p) => { const m = /^\{([a-j])\}$/.exec(p); if (m) { noms.push(m[1]); return '(.*?)'; } return motifEchappe(p); }).join('')}$`, 's');
-      const lit = r[0].replace(/\{[a-j]\}/g, '');
-      const gen = !/[A-Za-zÀ-ÿ]/.test(lit);
-      // 0.58.0-alpha.2 (audit, lot F) : faible = motif d'un ou deux mots (« Relevés {a} », « {a} obligatoire ») ; voir traduireMotifs
-      const faible = !gen && (lit.match(/[A-Za-zÀ-ÿœŒ’']+/g) || []).length <= 2;
-      return { re, noms, dst: r[i + 1], src: r[0], lit: lit.length, gen, faible }; // gen : motif générique (« {a} · {b} », « {a} : {b} »…)
-    }).sort((a, b) => b.lit - a.lit); // le motif le plus précis d'abord (« Pesée n° {a} validée. » avant « Pesée n° {a} »)
-  });
+const tradSite = () => (typeof window !== 'undefined' && window.OENOTRACK_DEMARRAGE) || null;
+const tradTables = () => typeof TRAD_TABLE !== 'undefined';
+const tradLangueDispo = (lg) => lg === 'fr' || (LANGUES_TRAD.includes(lg) && (!!TRAD[lg] || tradTables() || !!(tradSite() && tradSite().parties(lg))));
+function tradColonnes(lg) {
+  const i = LANGUES_TRAD.indexOf(lg); if (i < 0) return null; const paires = (L) => L.filter((r) => r && r[0] && r[i + 1]).map((r) => [r[0], r[i + 1]]);
+  if (tradTables()) return { table: paires(TRAD_TABLE), motifs: paires(typeof TRAD_MOTIFS !== 'undefined' ? TRAD_MOTIFS : []) };
+  const P = tradSite() && tradSite().parties(lg); if (!P) return null;
+  const lier = (cles, mots) => P.flatMap((p) => p[cles].map((fr, k) => [fr, p[mots][k]])).filter((r) => r[0] && r[1]);
+  return { table: lier('ct', 't'), motifs: lier('cm', 'm') };
+}
+function tradPreparer(lg) {
+  if (TRAD[lg]) return; const C = tradColonnes(lg); if (!C) return;
+  const D = {}; C.table.forEach(([fr, tr]) => { D[fr] = tr; });
+  TRAD_RE[lg] = C.motifs.map(([fr, tr]) => {
+    // une valeur peut être vide (« Vin en cuverie{a} » : « Vin en cuverie » ou « Vin en cuverie (site) »)
+    const noms = []; const re = new RegExp(`^${fr.split(/(\{[a-j]\})/).map((p) => { const m = /^\{([a-j])\}$/.exec(p); if (m) { noms.push(m[1]); return '(.*?)'; } return motifEchappe(p); }).join('')}$`, 's');
+    const lit = fr.replace(/\{[a-j]\}/g, '');
+    const gen = !/[A-Za-zÀ-ÿ]/.test(lit);
+    // 0.58.0-alpha.2 (audit, lot F) : faible = motif d'un ou deux mots (« Relevés {a} », « {a} obligatoire ») ; voir traduireMotifs
+    const faible = !gen && (lit.match(/[A-Za-zÀ-ÿœŒ’']+/g) || []).length <= 2;
+    return { re, noms, dst: tr, src: fr, lit: lit.length, gen, faible }; // gen : motif générique (« {a} · {b} », « {a} : {b} »…)
+  }).sort((a, b) => b.lit - a.lit); // le motif le plus précis d'abord (« Pesée n° {a} validée. » avant « Pesée n° {a} »)
+  TRAD[lg] = D;
 }
 // texte français → langue active (ou lg) ; inchangé s'il n'est pas (encore) traduit. Les valeurs d'un motif sont traduites à leur tour
 // (sans leurs espaces autour). strict : pas de motif générique au premier niveau (phrase faite de plusieurs nœuds, voir 40c)
 const TRAD_CACHE = {}; // texte → traduction, par langue (les mêmes textes reviennent à chaque rendu : tableaux, listes)
 function traduire(texte, lg, prof, strict) {
-  lg = lg || LANGUE; if (lg === 'fr' || texte == null || texte === '') return texte; tradPreparer();
+  lg = lg || LANGUE; if (lg === 'fr' || texte == null || texte === '') return texte; tradPreparer(lg);
   const D = TRAD[lg]; if (!D) return texte; const s = String(texte);
   if (D[s] !== undefined) return D[s];
   if (!prof) {

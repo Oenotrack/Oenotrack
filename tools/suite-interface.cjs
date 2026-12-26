@@ -2,7 +2,7 @@
 // (Playwright / Chromium), plusieurs à la fois, et dit lesquels échouent (code de sortie non nul, ou « ✗ » dans leur journal).
 //   node tools/suite-interface.cjs                 toute la suite (4 à la fois)
 //   node tools/suite-interface.cjs -j 2 t12 t165   seulement ces tests, 2 à la fois
-// Avant : node build.mjs (dist/cuverie.html) et, pour t38 et t73, python3 tools/paquet-web.py (dist/web). Ne pas reconstruire dist/
+// Avant : node build.mjs (dist/cuverie.html) et, pour t38, t73, t119, t301 et t315, python3 tools/paquet-web.py (dist/web). Ne pas reconstruire dist/
 // pendant que la suite tourne. Journaux et captures : $OENOTRACK_TESTS (par défaut /tmp/oenotrack-tests), sous-dossier suite/.
 // test/t37.mjs (documents privés de l'exploitation) n'est jamais dans le dépôt : il n'est pas lancé.
 const fs = require('fs'); const path = require('path'); const { spawn } = require('child_process');
@@ -15,7 +15,7 @@ const num = (n) => parseInt(n.replace(/\D/g, ''), 10) || 0;
 let tests = fs.readdirSync(path.join(RACINE, 'test')).filter((f) => /^t\d+\.mjs$/.test(f) && f !== 't37.mjs').map((f) => f.replace('.mjs', '')).sort((a, b) => num(a) - num(b));
 if (voulus.length) tests = tests.filter((t) => voulus.includes(t));
 const sansPaquet = !fs.existsSync(path.join(RACINE, 'dist', 'web', 'oenotrack-web', 'index.html'));
-if (sansPaquet && tests.some((t) => t === 't38' || t === 't73')) console.log('⚠ dist/web manque (python3 tools/paquet-web.py) : t38 et t73 échoueront.');
+if (sansPaquet && tests.some((t) => ['t38', 't73', 't119', 't301', 't315'].includes(t))) console.log('⚠ dist/web manque (python3 tools/paquet-web.py) : t38, t73, t119, t301 et t315 échoueront.');
 const lancer = (nom, fichier) => new Promise((res) => {
   const journal = path.join(R, `${nom}.log`); const out = fs.openSync(journal, 'w'); const t0 = Date.now();
   const p = spawn(process.execPath, [fichier], { cwd: RACINE, env: { ...process.env, OENOTRACK_TESTS: SORTIE }, stdio: ['ignore', out, out] });

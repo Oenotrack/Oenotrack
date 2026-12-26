@@ -1,5 +1,5 @@
 // Œnotrack — service worker : l'application s'ouvre même sans réseau (cave, vignes)
-// Modèle rempli par tools/paquet-web.py (valeurs __…__) → sw.js du site. Essais : test/t38.mjs, t73.mjs, t119.mjs, t301.mjs.
+// Modèle rempli par tools/paquet-web.py (valeurs __…__) → sw.js du site. Essais : test/t38.mjs, t73.mjs, t119.mjs, t301.mjs, t315.mjs.
 // 0.58.0-alpha.2 : mise à jour silencieuse au démarrage — une nouvelle version se télécharge en arrière-plan et attend : elle ne prend
 // jamais le contrôle en pleine session ; la page la fait appliquer au démarrage suivant (message SKIP_WAITING, un seul rechargement,
 // 68j-installation.jsx). L'ancienne copie hors ligne reste tant que la nouvelle n'est pas complète : installation ratée = annulée,
@@ -9,6 +9,9 @@
 // - la copie de l'application n'est écrite qu'ici, à l'installation, après contrôle (marque du site et empreinte SHA-256 de la page) :
 //   une page d'erreur, un 404 ou la page de quelqu'un d'autre à la même adresse ne la remplace jamais ;
 // - la page est prise une seule fois : celle que le navigateur vient de recevoir est reprise de son cache quand l'empreinte correspond.
+// 0.208.0-alpha.1 (audit L8-02, L8-05) : le programme, les données de référence et les langues sont des fichiers à part (app/), nommés par leur
+// empreinte et rangés avec React dans LIBS_COEUR — installation tout ou rien : la page et tous ses fichiers, ou l'ancienne version. Un fichier
+// déjà gardé par la version précédente et resté le même est repris de sa copie, après contrôle : seuls les fichiers changés sont téléchargés.
 const VERSION = 'oenotrack-__VERSION__';
 // page de l'application : une seule adresse demandée (« ./ »), une seule copie (« ./index.html »)
 const PAGE_ADRESSE = './';
@@ -33,7 +36,7 @@ const estHtml = (rep) => /^text\/html/.test(typeDe(rep));
 const saine = (rep) => !!rep && rep.ok && rep.status === 200 && rep.type !== 'opaque';
 // réponse rangée telle quelle, mais sans trace de redirection (une réponse redirigée ne peut pas servir à ouvrir une page)
 const copieDe = (rep, corps) => { const h = new Headers(rep.headers); ['content-encoding', 'content-length', 'transfer-encoding'].forEach((k) => h.delete(k)); return new Response(corps, { status: 200, headers: h }); };
-// place d'un texte simple dans des octets (sans décoder les 20 Mo de la page) ; aLaFin : la dernière
+// place d'un texte simple dans des octets (sans décoder la page) ; aLaFin : la dernière
 function place(u, texte, aLaFin) {
   const m = new TextEncoder().encode(texte); const n = u.length - m.length;
   const ici = (i) => { for (let k = 0; k < m.length; k += 1) if (u[i + k] !== m[k]) return false; return true; };
@@ -54,8 +57,21 @@ async function prendrePage() {
   }
   throw new Error('page de l’application absente ou différente de celle de cette version');
 }
+// même fichier déjà gardé par une autre version de cet appareil : repris de sa copie, seulement si son empreinte est celle attendue
+async function dejaLa(adresse, empreinte) {
+  if (!/^sha256-/.test(empreinte || '')) return null;
+  try {
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('oenotrack-') || k === VERSION) continue;
+      const rep = await (await caches.open(k)).match(adresse); if (!rep || estHtml(rep)) continue; const corps = await rep.arrayBuffer();
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', corps)); if (`sha256-${btoa(String.fromCharCode(...h))}` === empreinte) return copieDe(rep, corps);
+    }
+  } catch (e) { /* copie illisible : le réseau */ }
+  return null;
+}
 // fichier du site : jamais une page à la place d'une image ou d'un script ; empreinte contrôlée par le navigateur quand elle est connue
 async function prendre(adresse, empreinte) {
+  const garde = await dejaLa(adresse, empreinte); if (garde) return garde;
   const o = empreinte ? { integrity: empreinte } : {}; let err = null;
   for (const cache of empreinte ? ['default', 'reload'] : ['no-cache']) {
     try { const rep = await fetch(adresse, { ...o, cache }); if (!saine(rep) || estHtml(rep)) throw new Error(`fichier refusé : ${adresse}`); return copieDe(rep, await rep.arrayBuffer()); } catch (e) { err = e; }
@@ -111,6 +127,9 @@ self.addEventListener('fetch', (e) => {
   // page fixe, avec ou sans « .html » (certains hébergeurs le retirent de l'adresse)
   const fixe = PAGES.find((p) => p === `./${ch}` || p === `./${ch}.html`); if (fixe) { e.respondWith(reseauPuisCopie(r, fixe, fixeEstBonne)); return; }
   if (r.mode === 'navigate') return;
+  // fichier du cœur absent de la copie (effacé par le navigateur) : repris du réseau avec son empreinte, et rangé de nouveau ; jamais celui d'une autre version
+  const coeur = LIBS_COEUR.find(([x]) => x === `./${ch}`);
+  if (coeur) { e.respondWith(copie(r).then((x) => x || prendre(coeur[0], coeur[1]).then((rep) => { ranger(r, rep.clone()); return rep; }, () => Response.error()))); return; }
   // autres fichiers (vendor/, icônes) : la copie d'abord ; rangés à leur premier usage, jamais une page à la place d'un fichier
   e.respondWith(copie(r).then((x) => x || fetch(r).then((rep) => { if (saine(rep) && !estHtml(rep)) ranger(r, rep.clone()); return rep; })));
 });

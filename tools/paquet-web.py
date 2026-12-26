@@ -1,16 +1,25 @@
-# Paquet « Œnotrack en ligne » : dist/web/oenotrack-web/ (index.html complet, config.json, README.md, CHANGELOG.md) + zip
+# Paquet « Œnotrack en ligne » : dist/web/oenotrack-web/ (index.html, app/, vendor/, config.json, README.md, CHANGELOG.md) + zip
 import os, json, zipfile, re, shutil
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = open(os.path.join(racine, 'dist', 'cuverie.html'), encoding='utf8').read()
-# 0.58.0-alpha.2 : la politique de sécurité du fichier seul (build.mjs) est remplacée par celle du site (plus stricte, ci-dessous)
-# 0.203.0-alpha.1 (audit L3a-02) : seulement celle de la page, juste après son titre — le code contient aussi le modèle de la page chiffrée
-# remise à un auditeur ou à un partenaire (27b-audit-partage.js), qui doit garder la sienne ; contrôlé ci-dessous et dans la page finale
+import hashlib, base64
+# 0.208.0-alpha.1 (audit L8-02, L8-04, L8-05) : la page du site est petite ; programme, données de référence et langues sont des fichiers à part,
+# nommés par leur empreinte (dist/site/, construit par build.mjs avec le fichier seul) — on vérifie qu'ils viennent bien de la même construction
+SITE = os.path.join(racine, 'dist', 'site')
+if not os.path.exists(os.path.join(SITE, 'fichiers.json')): raise SystemExit('dist/site absent : lancez d’abord node build.mjs (sans --dev, --source ni --sortie)')
+plan = json.load(open(os.path.join(SITE, 'fichiers.json'), encoding='utf8'))
+def octets(*x): return open(os.path.join(*x), 'rb').read()
+if hashlib.sha256(octets(racine, 'dist', 'cuverie.html')).hexdigest() != plan['seul'] or hashlib.sha256(octets(SITE, 'page.html')).hexdigest() != plan['page']: raise SystemExit('dist/site et dist/cuverie.html ne viennent pas de la même construction — relancez node build.mjs')
+for x in plan['fichiers']:
+    if 'sha256-' + base64.b64encode(hashlib.sha256(octets(SITE, x['fichier'])).digest()).decode() != x['sri']: raise SystemExit(f"{x['fichier']} : empreinte différente — paquet refusé")
+src = octets(SITE, 'page.html').decode('utf8')
+# 0.203.0-alpha.1 (audit L3a-02) : le code contient aussi le modèle de la page chiffrée remise à un auditeur ou à un partenaire
+# (27b-audit-partage.js), qui doit garder sa politique de sécurité ; il est dans le moteur, la page n'a que la sienne (posée ci-dessous)
 CSP_BALISE = '<meta http-equiv="Content-Security-Policy"'
 CSP_MODELE = CSP_BALISE + ' content="${'
-csp_modeles = src.count(CSP_MODELE)
-src, csp_retirees = re.subn(r'(<title>Œnotrack</title>\n)<meta http-equiv="Content-Security-Policy" content="default-src [^">]*">\n?', r'\1', src, count=1)
-if csp_retirees != 1: raise SystemExit('politique de sécurité du fichier seul introuvable après le titre (build.mjs changé ?) — paquet refusé')
-if not csp_modeles or src.count(CSP_BALISE) != csp_modeles or src.count(CSP_MODELE) != csp_modeles: raise SystemExit('politique de sécurité de la page chiffrée absente ou retirée du code — paquet refusé')
+programme = ''.join(octets(SITE, x['fichier']).decode('utf8') for x in plan['fichiers'])
+csp_modeles = octets(racine, 'dist', 'cuverie.html').decode('utf8').count(CSP_MODELE)
+if CSP_BALISE in src: raise SystemExit('politique de sécurité déjà présente dans la page du site (build.mjs changé ?) — paquet refusé')
+if not csp_modeles or programme.count(CSP_BALISE) != csp_modeles or programme.count(CSP_MODELE) != csp_modeles: raise SystemExit('politique de sécurité de la page chiffrée absente ou retirée du code — paquet refusé')
 version = re.search(r"const APP_VERSION = '([^']+)'", open(os.path.join(racine, 'src', '10-core.js'), encoding='utf8').read()).group(1)
 # 0.61.0-alpha.1 : icônes du site (monogramme Œ, couleurs de la charte de base « Œnotrack » : ardoise, craie, or champagne ; barre du
 # navigateur = en-tête de la charte : blanc en clair, ardoise #1D2026 en sombre ; manifeste : ardoise, fond craie) générées par tools/generer-icones.mjs dans branding/icones/web/ depuis branding/logo/svg/
@@ -41,7 +50,6 @@ except Exception as e:
     print('pages fixes non générées :', e)
 # 0.38.0-alpha.1 : chaîne d'approvisionnement — bibliothèques et polices copiées à côté de la page (vendor/, même origine), vérifiées
 # (empreintes de src/16r-bibliotheques.js) ; plus aucun CDN contacté par le site ; politique de sécurité du contenu (CSP) stricte
-import hashlib, base64, shutil
 NM = os.environ.get('OENOTRACK_NODE_MODULES') or os.environ.get('OENOTRACK_OUTILS') or '/opt/npm-tools/node_modules'
 bibt = open(os.path.join(racine, 'src', '16r-bibliotheques.js'), encoding='utf8').read()
 d0 = bibt.index('/*BIB-DEBUT*/'); f0 = bibt.index('/*BIB-FIN*/')
@@ -80,10 +88,9 @@ for fam in re.findall(r'family=([^&]+)', m.group(1).replace('&amp;', '&')):
 open(os.path.join(vendor, 'polices', 'polices.css'), 'w', encoding='utf8').write('\n'.join(css) + '\n')
 src = src.replace(m.group(0), '<link rel="stylesheet" href="vendor/polices/polices.css">')
 for nom in ['react', 'reactDom']:
-    b = BIB[nom]; u = f'https://cdn.jsdelivr.net/npm/{b["npm"]}/{b["fichier"]}'
-    if u not in src: raise SystemExit(f'adresse de {nom} introuvable dans la page')
-    src = src.replace(f'src="{u}"', f'src="vendor/{b["local"]}"')
-if re.search(r'https://(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|cdn\.tailwindcss\.com|fonts\.googleapis\.com)[^"\']*["\'][^>]*>', src.split('/*__APPJS__*/')[0][:20000]): print('attention : adresse de CDN restante dans l\'en-tête de la page')
+    if f'vendor/{BIB[nom]["local"]}' not in src: raise SystemExit(f'adresse de {nom} introuvable dans la page')
+app = os.path.join(dossier, 'app'); shutil.rmtree(app, ignore_errors=True); shutil.copytree(os.path.join(SITE, 'app'), app)
+if re.search(r'https://(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|cdn\.tailwindcss\.com|fonts\.googleapis\.com)[^"\']*["\'][^>]*>', src): print('attention : adresse de CDN restante dans l\'en-tête de la page')
 # CSP : scripts de la page (empreintes SHA-256 des scripts en ligne) et du site seulement ; connexions limitées aux services utilisés
 cfgj = {}
 try: cfgj = json.load(open(cfg, encoding='utf8'))
@@ -113,13 +120,15 @@ page = ('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<met
         '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Œnotrack">\n'
         '<meta name="oenotrack-bibliotheques" content="vendor/">\n<!--__CSP__-->\n</head>\n<body>\n' + (f'<noscript>{noscript}</noscript>\n' if noscript else '') + PAGE_DEBUT + src + PAGE_FIN + '\n</body>\n</html>\n')
 page = page.replace('<!--__CSP__-->', f'<meta http-equiv="Content-Security-Policy" content="{csp_de(page)}">')
-if page.count(CSP_BALISE) != csp_modeles + 1: raise SystemExit('politique de sécurité : une pour la page et une par modèle attendues — paquet refusé')
+if page.count(CSP_BALISE) != 1: raise SystemExit('politique de sécurité : une pour la page attendue — paquet refusé')
 open(os.path.join(dossier, 'index.html'), 'w', encoding='utf8', newline='').write(page)
 # 0.203.0-alpha.1 (audit L8-02) : limite de l'hébergeur par fichier (mêmes seuils que build.mjs, taille-page.json)
-taille = json.load(open(os.path.join(racine, 'tools', 'taille-page.json'), encoding='utf8')); Mio = 1048576; pesee = len(page.encode('utf8'))
-if pesee > taille['arretMio'] * Mio: raise SystemExit(f"index.html : {pesee / Mio:.1f} Mio — l'hébergeur refuse un fichier de plus de {taille['limiteMio']} Mio (arrêt à {taille['arretMio']} Mio) : il faut alléger la page avant de publier")
-if pesee > taille['alerteMio'] * Mio: print(f"ATTENTION : index.html pèse {pesee / Mio:.1f} Mio, la limite de l'hébergeur est de {taille['limiteMio']} Mio")
-print(f"index.html : {pesee / Mio:.2f} Mio, marge {taille['limiteMio'] - pesee / Mio:.2f} Mio avant la limite de l'hébergeur ({taille['limiteMio']} Mio)")
+taille = json.load(open(os.path.join(racine, 'tools', 'taille-page.json'), encoding='utf8')); Mio = 1048576
+pesees = [('index.html', len(page.encode('utf8')))] + [(x['fichier'], x['octets']) for x in plan['fichiers']]
+for nom, pesee in pesees:
+    if pesee > taille['arretMio'] * Mio: raise SystemExit(f"{nom} : {pesee / Mio:.1f} Mio — l'hébergeur refuse un fichier de plus de {taille['limiteMio']} Mio (arrêt à {taille['arretMio']} Mio) : il faut l'alléger avant de publier")
+nom, pesee = max(pesees, key=lambda x: x[1])
+print(f"site : index.html {pesees[0][1] / 1024:.0f} Ko et {len(plan['fichiers'])} fichiers dans app/ ; le plus gros, {nom}, {pesee / Mio:.2f} Mio, marge {taille['limiteMio'] - pesee / Mio:.2f} Mio avant la limite de l'hébergeur ({taille['limiteMio']} Mio)")
 # 0.58.0-alpha.2 (audit A17) : en-têtes HTTP du site (Cloudflare Pages lit _headers) — jamais affiché dans un cadre d'un autre site, type des
 # fichiers respecté, adresse de la page jamais transmise aux autres sites ; recopié à la racine du dépôt à la livraison
 # 0.92.0-alpha.1 (audit de sécurité) : caméra et micro pour ce site seulement (lecteur QR, dictée), ni position, ni paiement, ni USB ; fenêtre
@@ -129,7 +138,10 @@ print(f"index.html : {pesee / Mio:.2f} Mio, marge {taille['limiteMio'] - pesee /
 # bloquerait toute l'application (empreintes des scripts différentes).
 ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: same-origin\n"
            "  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), serial=(self)\n"
-           "  Cross-Origin-Opener-Policy: same-origin-allow-popups\n  Strict-Transport-Security: max-age=31536000\n")
+           "  Cross-Origin-Opener-Policy: same-origin-allow-popups\n  Strict-Transport-Security: max-age=31536000\n"
+           # 0.208.0-alpha.1 : le nom d'un fichier d'app/ change avec son contenu — gardé par le navigateur sans redemander ; le service worker et
+           # l'écran de chargement contrôlent son empreinte et le redemandent s'il est mauvais
+           "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
 manifeste = {"name": "Œnotrack — traçabilité de cuverie et de chai", "short_name": "Œnotrack", "description": "Traçabilité de cuverie et de chai : cuves, lots, opérations, registres, jaugeage.",
              "lang": "fr", "dir": "ltr", "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "display_override": ["standalone", "minimal-ui"], "orientation": "any",
@@ -137,9 +149,7 @@ manifeste = {"name": "Œnotrack — traçabilité de cuverie et de chai", "short
              "icons": [{"src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                        {"src": "icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 json.dump(manifeste, open(os.path.join(dossier, 'manifest.webmanifest'), 'w', encoding='utf8'), ensure_ascii=False, indent=2)
-import shutil
 for n in ICONES_WEB: shutil.copy(os.path.join(ICONES, n), os.path.join(dossier, n))
-import hashlib
 empreinte = hashlib.sha1(page.encode('utf8') + b''.join(open(os.path.join(dossier, n), 'rb').read() for n in ICONES_WEB)).hexdigest()[:8]
 # polices de la charte par défaut « oenotrack » (head.html : Inter, Playfair Display) et Barlow (courbes, étiquettes QR, toutes chartes)
 POLICES_PRECACHE = r'(inter|playfair-display|barlow)-latin'
@@ -150,7 +160,7 @@ LIBS_COEUR = [BIB[n]['local'] for n in ['react', 'reactDom']]
 LIBS = sorted([BIB[n]['local'] for n in ['pdflib', 'xlsx', 'pdfjs', 'pdfjsWorker']] + ['polices/polices.css'] + ['polices/' + f for f in os.listdir(os.path.join(vendor, 'polices')) if f.endswith('.woff2') and re.match(POLICES_PRECACHE, f)] + ['pdfjs/wasm/' + f for f in os.listdir(os.path.join(vendor, 'pdfjs', 'wasm')) if f.endswith('.wasm')])
 sw = open(os.path.join(racine, 'tools', 'sw-modele.js'), encoding='utf8').read()
 for k, v in {'VERSION': version + '-' + empreinte, 'EMPREINTE': empreinte_page, 'COEUR': json.dumps(COEUR), 'PAGES': json.dumps(['./' + x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]),
-             'LIBS_COEUR': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS_COEUR]), 'LIBS': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS])}.items():
+             'LIBS_COEUR': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS_COEUR] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers']]), 'LIBS': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS])}.items():
     if sw.count(f'__{k}__') != 1: raise SystemExit(f'modèle du service worker : repère __{k}__ attendu une fois')
     sw = sw.replace(f'__{k}__', v)
 open(os.path.join(dossier, 'sw.js'), 'w', encoding='utf8').write(sw)
@@ -165,7 +175,7 @@ shutil.copy(os.path.join(racine, 'CHANGELOG.md'), os.path.join(dossier, 'CHANGEL
 if os.path.exists(os.path.join(dossier, 'LISEZ-MOI.txt')): os.remove(os.path.join(dossier, 'LISEZ-MOI.txt'))
 # licence et code source de cette version (depuis 0.21.0-alpha.1) : sans les notes de travail ni le test qui lit des documents privés de l'exploitation
 shutil.copy(os.path.join(racine, 'LICENCE.txt'), os.path.join(dossier, 'LICENCE.txt'))
-EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', '.claude'}  # .claude : outils locaux (copies de travail), jamais dans le code source livré
+EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', 'app', '.claude'}  # .claude : outils locaux (copies de travail), jamais dans le code source livré ; app/ (0.208) : construit par build.mjs, comme vendor/
 EXCLUS = {os.path.join('test', 't37.mjs')}
 nom_src = 'oenotrack-' + version.replace(' ', '-')
 cs = os.path.join(dossier, 'code-source.zip')
@@ -182,6 +192,6 @@ with zipfile.ZipFile(cs, 'w', zipfile.ZIP_DEFLATED) as z:
 zp = os.path.join(racine, 'dist', 'web', 'oenotrack-web.zip')
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
     for n in ['index.html', '_headers', 'config.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
-    for base, _d, fichiers in os.walk(vendor):
+    for base, _d, fichiers in [y for x in (app, vendor) for y in os.walk(x)]:
         for f in sorted(fichiers): q = os.path.join(base, f); z.write(q, 'oenotrack-web/' + os.path.relpath(q, dossier).replace(os.sep, '/'))
 print('paquet', version, os.path.getsize(zp) // 1024, 'Ko')
