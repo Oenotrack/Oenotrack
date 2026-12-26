@@ -1,5 +1,9 @@
 // Traductions de la 0.207.0-alpha.1 : thèmes (neuf thèmes, choix de l'équipe, de chacun ou de l'appareil, personnalisation), guide, visite, notes de version
 TRAD_TABLE.push(...[
+  ["Réglage de cet appareil. Les icônes d’Œnotrack sont dessinées pour l’application, en deux couleurs qui suivent le thème ; « Emoji de l’appareil » reprend les symboles du système, comme avant.", "Setting for this device. Œnotrack icons are drawn for the app, in two colours that follow the theme; “Device emoji” uses the system symbols, as before.", "Ajuste de este dispositivo. Los iconos de Œnotrack están dibujados para la aplicación, en dos colores que siguen el tema; «Emojis del dispositivo» recupera los símbolos del sistema, como antes.", "Impostazione di questo dispositivo. Le icone di Œnotrack sono disegnate per l’applicazione, in due colori che seguono il tema; «Emoji del dispositivo» riprende i simboli del sistema, come prima.", "Einstellung dieses Geräts. Die Œnotrack-Symbole sind für die Anwendung gezeichnet, in zwei Farben, die dem Design folgen; „Emojis des Geräts“ verwendet wie bisher die Systemsymbole.", "Definição deste dispositivo. Os ícones do Œnotrack são desenhados para a aplicação, em duas cores que seguem o tema; «Emojis do dispositivo» retoma os símbolos do sistema, como antes."],
+  ["Très grand texte", "Very large text", "Texto muy grande", "Testo molto grande", "Sehr großer Text", "Texto muito grande"],
+  ["Fond du bandeau", "Top bar background", "Fondo de la barra superior", "Sfondo della barra superiore", "Hintergrund der Kopfleiste", "Fundo da barra superior"],
+  ["Police du texte", "Text font", "Letra del texto", "Carattere del testo", "Schrift des Textes", "Letra do texto"],
   ["Toute l’équipe", "The whole team", "Todo el equipo", "Tutta la squadra", "Das ganze Team", "Toda a equipa"],
   ["Moi, sur tous mes appareils", "Me, on all my devices", "Yo, en todos mis dispositivos", "Io, su tutti i miei dispositivi", "Ich, auf allen meinen Geräten", "Eu, em todos os meus dispositivos"],
   ["Cet appareil seulement", "This device only", "Solo este dispositivo", "Solo questo dispositivo", "Nur dieses Gerät", "Só este dispositivo"],
@@ -73,6 +77,7 @@ TRAD_TABLE.push(...[
   ["Polices Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…", "Fonts Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…", "Fuentes Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…", "Caratteri Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…", "Schriften Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…", "Tipos de letra Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…"],
 ]);
 TRAD_MOTIFS.push(...[
+  ["{a} % rempli", "{a}% full", "{a} % lleno", "{a} % pieno", "{a} % gefüllt", "{a} % cheio"],
   ["Thème « {a} » appliqué.", "Theme “{a}” applied.", "Tema «{a}» aplicado.", "Tema «{a}» applicato.", "Design „{a}“ angewendet.", "Tema «{a}» aplicado."],
   ["Appliquer « {a} »", "Apply “{a}”", "Aplicar «{a}»", "Applica «{a}»", "„{a}“ anwenden", "Aplicar «{a}»"],
 ]);

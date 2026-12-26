@@ -144,7 +144,7 @@ function IconesReglage() {
   return (
     <div className="space-y-2" data-icones-reglage="">
       <div className="flex flex-wrap gap-2">{[['dessinees', 'Icônes d’Œnotrack'], ['systeme', 'Emoji de l’appareil']].map(([k, l]) => <Btn key={k} kind={v === k ? 'primary' : undefined} aria-pressed={v === k} onClick={() => choisir(k)} data-icones-choix={k}>{l}</Btn>)}</div>
-      <div className="help">Réglage de cet appareil. Les icônes d’Œnotrack sont dessinées pour l’application, en deux couleurs qui suivent la charte ; « Emoji de l’appareil » reprend les symboles du système, comme avant.</div>
+      <div className="help">Réglage de cet appareil. Les icônes d’Œnotrack sont dessinées pour l’application, en deux couleurs qui suivent le thème ; « Emoji de l’appareil » reprend les symboles du système, comme avant.</div>
     </div>
   );
 }

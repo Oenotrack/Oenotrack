@@ -471,7 +471,7 @@ const CHARTES = [
    "accent": "#0F4C81",
    "accentSoft": "#E3EEF8",
    "accentInk": "#FFFFFF",
-   "gold": "#0E9F6E",
+   "gold": "#10B981",
    "goldSoft": "#D1FAE5",
    "ok": "#047857",
    "okSoft": "#D1FAE5",

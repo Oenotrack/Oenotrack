@@ -12,8 +12,8 @@ const CHARTES_RETIREES = { craie: 'oenotrack', bordeaux: 'terroirs', cyber: 'noc
 const charteDef = (id) => CHARTES.find((c) => c.id === id) || CHARTES.find((c) => c.id === CHARTES_RETIREES[id]) || CHARTES[0];
 const THEME_APPAREIL_CLE = 'oenotrack-theme-appareil';
 const THEMES_DB = 'themesChoix';
-const THEME_COULEURS = [['principale', 'Couleur principale'], ['bandeau', 'Bandeau'], ['filet', 'Filet du bandeau'], ['fond', 'Fond des pages']];
-const THEME_TAILLES = [['normale', 'Normale', 1], ['grande', 'Grande', 1.12], ['tres_grande', 'Très grande', 1.25]];
+const THEME_COULEURS = [['principale', 'Couleur principale'], ['bandeau', 'Fond du bandeau'], ['filet', 'Filet du bandeau'], ['fond', 'Fond des pages']];
+const THEME_TAILLES = [['normale', 'Texte normal', 1], ['grande', 'Grand texte', 1.12], ['tres_grande', 'Très grand texte', 1.25]];
 const THEME_POLICES = [['inter', 'Inter'], ['barlow', 'Barlow'], ['lato', 'Lato'], ['source', 'Source Sans 3'], ['dm', 'DM Sans'], ['plex', 'IBM Plex Sans'], ['alegreya', 'Alegreya Sans'], ['atkinson', 'Atkinson Hyperlegible']];
 const themeHex = (x) => { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(x || '').trim()); if (!m) return ''; const h = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1]; return `#${h.toUpperCase()}`; };
 const themeRvb = (h) => { const x = themeHex(h) || '#000000'; return [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)); };
@@ -85,7 +85,7 @@ function themePolices(t) {
   const f = `'${p[1]}',system-ui,sans-serif`; return { display: f, body: f, serif: f, mono: /JetBrains|Mono/.test(c.fonts.mono) ? c.fonts.mono : f };
 }
 // bandeau : très clair (texte sombre) ou assez foncé pour un texte blanc ; une couleur moyenne est assombrie
-const themeBandeauClair = (h) => themeLum(h) > 0.82;
+const themeBandeauClair = (h) => themeLum(h) > 0.7;
 function themePalette(t, mode) {
   const c = charteDef(t && t.id); const sombre = mode === 'dark'; const p = { ...(sombre ? c.dark : c.light) }; const cs = (t && t.couleurs) || {}; const cible = sombre ? '#FFFFFF' : '#000000';
   let bande = c.bands[sombre ? 'dark' : 'light'];
@@ -100,7 +100,7 @@ function themePalette(t, mode) {
   }
   if (cs.filet) { p.gold = themeLisible(cs.filet, cible, [p.bg, p.surface], 4.5); p.goldSoft = themeMele(p.surface, p.gold, sombre ? 0.2 : 0.13); p.gold = themeLisible(p.gold, cible, [p.bg, p.surface, p.goldSoft], 4.5); }
   if (cs.bandeau) {
-    if (!sombre && themeBandeauClair(cs.bandeau)) { bande = 'light'; p.band1 = cs.bandeau; p.band2 = cs.bandeau; p.bandInk = p.ink; p.bandInk2 = p.ink2; p.bandGold = p.gold; p.bandBorder = p.line; p.btnPrimHover = themeMele(p.accent, '#000000', 0.15); } else {
+    if (!sombre && themeBandeauClair(cs.bandeau)) { bande = 'light'; p.band1 = themeLisible(cs.bandeau, '#FFFFFF', [p.ink2, p.accent], 4.5); p.band2 = p.band1; p.bandInk = p.ink; p.bandInk2 = p.ink2; p.bandGold = p.gold; p.bandBorder = p.line; p.btnPrimHover = themeMele(p.accent, '#000000', 0.15); } else {
       bande = 'dark'; const b = themeLisible(sombre ? themeMele(cs.bandeau, '#000000', 0.35) : cs.bandeau, '#000000', ['#FFFFFF'], 6.5);
       p.band1 = b; p.band2 = themeMele(b, '#000000', 0.28); p.bandInk = '#FFFFFF'; p.bandInk2 = themeLisible(themeMele('#FFFFFF', b, 0.25), '#FFFFFF', [p.band1], 4.6);
     }
@@ -136,7 +136,8 @@ function themeCss(actif, maison, mode) {
   const memes = actif.id === maison.id && !themeEstPerso(maison) && !themeEstPerso(actif); if (memes) return '';
   const R = ':root[data-charte][data-mode][data-theme-perso]'; const pm = themePalette(maison, 'light'); const f = themePolices(maison); const papier = {};
   THEME_PAPIER.forEach((k) => { papier[k] = pm[k]; });
-  return `${R}{${themeBloc(themeVars(actif, mode, maison))}}\n${R} :is(.report,.fiche){${themeBloc({ ...papier, 'font-display': f.display, 'font-body': f.body, 'font-serif': f.serif, 'font-mono': f.mono })};color-scheme:light}`;
+  const clair = actif.couleurs && actif.couleurs.bandeau && themePalette(actif, mode).bande === 'light' ? `${R}[data-band="light"] .topbar{background:var(--band1)}\n${R}[data-band="light"] body::before{background:var(--band1)}\n` : '';
+  return `${clair}${R}{${themeBloc(themeVars(actif, mode, maison))}}\n${R} :is(.report,.fiche){${themeBloc({ ...papier, 'font-display': f.display, 'font-body': f.body, 'font-serif': f.serif, 'font-mono': f.mono })};color-scheme:light}`;
 }
 // couleurs corrigées pour rester lisibles : [{ cle, voulue, retenue }] (dit à l'écran)
 function themeCorrections(t) {

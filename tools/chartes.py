@@ -84,7 +84,7 @@ T.append(dict(id='inox', nom='Inox', sous='coopérative, grand chai, laboratoire
   desc='Bleu pétrole et vert menthe, chiffres et codes bien détachés.',
   polices='IBM Plex Sans · JetBrains Mono', fonts=dict(display="'IBM Plex Sans',system-ui,sans-serif", body="'IBM Plex Sans',system-ui,sans-serif", serif="'IBM Plex Sans',system-ui,sans-serif", mono="'JetBrains Mono',ui-monospace,Menlo,monospace"),
   radius=('4px', '6px', '8px'), cepages=dict(chard='#E8C547', pn='#B4233C', pm='#7C5CC4', autre='#94A3B8'),
-  light=dict(bg='#F1F5F9', surface='#FFFFFF', surface2='#F8FAFC', ink='#0F172A', ink2='#475569', line='#E2E8F0', accent='#0F4C81', accentSoft='#E3EEF8', accentInk='#FFFFFF', gold='#0E9F6E', goldSoft='#D1FAE5',
+  light=dict(bg='#F1F5F9', surface='#FFFFFF', surface2='#F8FAFC', ink='#0F172A', ink2='#475569', line='#E2E8F0', accent='#0F4C81', accentSoft='#E3EEF8', accentInk='#FFFFFF', gold='#10B981', goldSoft='#D1FAE5',
     ok='#047857', okSoft='#D1FAE5', warn='#B23B08', warnSoft='#FFEDD5', bad='#C81E1E', badSoft='#FEE2E2', **LIGHT_Q,
     band1='#0F4C81', band2='#0B3961', bandInk='#FFFFFF', bandInk2='#BFD3E6', bandGold='#34D399', bandBorder='#10B981', btnPrimHover='#6EE7B7',
     shadow='0 1px 2px rgba(15,23,42,.05),0 4px 12px rgba(15,23,42,.05)'),

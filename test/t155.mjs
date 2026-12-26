@@ -36,12 +36,12 @@ const couleurs = (page, sel) => page.evaluate((s) => { const e = document.queryS
   ok('listes déroulantes : aucune icône dessinée dans une option (texte d’origine)', opt === 0, opt);
   await page.screenshot({ path: `${SC}/shots/t155-bureau.png` });
   // autre charte en mode sombre : couleurs suivies
-  await page.evaluate(() => { document.documentElement.setAttribute('data-charte', 'bordeaux'); document.documentElement.setAttribute('data-mode', 'dark'); }); await page.waitForTimeout(200);
+  await page.evaluate(() => { document.documentElement.setAttribute('data-charte', 'terroirs'); document.documentElement.setAttribute('data-mode', 'dark'); }); await page.waitForTimeout(200);
   const c2 = await couleurs(page, '.oei:has(.oei-a):not(.topbar .oei):not(.btn-primary .oei):not(.chip-accent .oei)');
   const acc2 = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oei-accent').trim());
-  ok('autre charte (Bordeaux), mode sombre : l’accent suit la charte (rosé de la charte #D98C95, plus l’or du logo)', c2 && acc2 === '#D98C95' && c2.accent === 'rgb(217, 140, 149)' && c2.trait === c2.couleur, [c2, acc2]);
+  ok('autre thème (Terroirs), mode sombre : l’accent suit le thème (rosé #EC7182, plus l’or du logo)', c2 && acc2 === '#EC7182' && c2.accent === 'rgb(236, 113, 130)' && c2.trait === c2.couleur, [c2, acc2]);
   const dx2 = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--oei-doux').trim());
-  ok('… accent doux = or de la charte Bordeaux atténué', dx2 === 'rgba(215,190,133,0.3)', dx2);
+  ok('… accent doux = second ton du thème Terroirs atténué', dx2 === 'rgba(236,113,130,0.3)', dx2);
   // 0.85.0-alpha.2 : chaque charte en mode clair a ses propres couleurs (Bordeaux : or, accent confondu avec le texte ; Inox : bleu)
   await page.evaluate(() => { document.documentElement.setAttribute('data-charte', 'inox'); document.documentElement.removeAttribute('data-mode'); }); await page.waitForTimeout(200);
   const c3 = await couleurs(page, '.oei:has(.oei-a):not(.topbar .oei):not(.btn-primary .oei):not(.chip-accent .oei)');

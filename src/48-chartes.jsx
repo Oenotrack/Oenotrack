@@ -13,7 +13,7 @@ function CharteMini({ t, mode }) {
   const c = charteDef(t.id); const a = themePalette(t, mode); const cep = c.cepages; const f = themePolices(t); const clair = a.bande === 'light'; const taille = themeTaille(t);
   return (
     <div className="charte-mini" aria-hidden="true" translate="no" style={{ background: a.bg, fontFamily: f.body }}>
-      <div className="m-band" style={{ background: clair ? a.surface : `linear-gradient(135deg,${a.band1},${a.band2})`, color: clair ? a.ink : a.bandInk, borderBottom: `2px solid ${clair ? a.gold : a.bandBorder}` }}><span>Œno<span style={{ color: clair ? a.accent : a.bandGold }}>track</span></span></div>
+      <div className="m-band" style={{ background: clair ? (t.couleurs && t.couleurs.bandeau ? a.band1 : a.surface) : `linear-gradient(135deg,${a.band1},${a.band2})`, color: clair ? a.ink : a.bandInk, borderBottom: `2px solid ${clair ? a.gold : a.bandBorder}` }}><span>Œno<span style={{ color: clair ? a.accent : a.bandGold }}>track</span></span></div>
       <div className="m-body">
         <div className="m-card" style={{ background: a.surface, border: `1px solid ${a.line}`, color: a.ink, borderRadius: c.r, fontSize: 10 * taille }}>
           <span style={{ fontWeight: 700 }}>199,35 hL</span><span style={{ color: a.ink2 }}>en cuverie</span>
@@ -91,7 +91,7 @@ function ThemePerso({ C, onFin }) {
           {f.couleurs[k] ? <button type="button" className="linkish text-sm" onClick={() => coul(k, '')} data-theme-couleur-origine={k}>Couleur du thème</button> : <span className="text-sm text-ink2">couleur du thème</span>}</span></Group>))}</div>
       {corr.length ? <Notice tone="info"><span data-theme-corrige={corr.map((c) => c.cle).join(' ')}>Pour que les textes restent lisibles, une couleur est rendue un peu plus claire ou plus foncée.</span></Notice> : null}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Écriture"><ListeSelect className="inp" value={f.police || ''} onChange={(e) => setF({ ...f, police: e.target.value })} aria-label="Écriture"><option value="">Celle du thème</option>{THEME_POLICES.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}</ListeSelect></Field>
+        <Field label="Police du texte"><ListeSelect className="inp" value={f.police || ''} onChange={(e) => setF({ ...f, police: e.target.value })} aria-label="Police du texte"><option value="">Celle du thème</option>{THEME_POLICES.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}</ListeSelect></Field>
         <Group label="Taille du texte"><div className="flex flex-wrap gap-2" role="group" aria-label="Taille du texte">{THEME_TAILLES.map(([id, nom]) => { const on = (f.taille || base.taille) === id; return <Btn key={id} kind={on ? 'primary' : undefined} aria-pressed={on} onClick={() => setF({ ...f, taille: id })} data-theme-taille={id}>{nom}</Btn>; })}</div></Group></div>
       {equipe ? <div><span data-theme-logo=""><Check checked={logo && !!logoUrl} disabled={!logoUrl} onChange={setLogo} label="Montrer le logo de l’exploitation dans le bandeau" /></span>{logoUrl ? null : <span className="help block">Ajoutez d’abord votre logo dans Paramètres › Identité de la société.</span>}</div> : null}
       <div className="flex flex-wrap gap-2"><Btn kind="primary" onClick={enregistrer} data-theme-enregistrer="">Enregistrer</Btn><Btn onClick={onFin}>Annuler</Btn>

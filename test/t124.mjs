@@ -7,7 +7,7 @@
 import { open } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 900) : ''); };
-const CHARTES = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+const CHARTES = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1
 const H = 'header .oe-logo';
 
 // ---- 0. le module est repris à l'identique (réglages physiques et durées inchangés)
@@ -59,13 +59,13 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
     mes[`${c}-${m}`] = await page.evaluate(([b]) => { const s = document.querySelector('header .oe-logo'); const cs = getComputedStyle(document.documentElement); const trait = getComputedStyle(s.querySelector('[data-oe="anneau"]')).stroke; const lettre = getComputedStyle(s.querySelector('[data-oe="lettre"]')).fill; const tt = getComputedStyle(s.querySelector('[data-oe="t-mot-arc"]')).stroke; const bu = getComputedStyle(s.querySelector('[data-bulle]')).fill;
       const fonds = b === 'light' ? [getComputedStyle(document.querySelector('.topbar')).backgroundColor] : [window.__hex(cs.getPropertyValue('--band1')), window.__hex(cs.getPropertyValue('--band2'))];
       return { trait, lettre, tt, bu, min: Math.min(...fonds.map((f) => window.__contraste(trait, f))), tDore: window.__dore(tt), bDore: window.__dore(bu), tVis: Math.min(...fonds.map((f) => window.__contraste(tt, f))) }; }, [c === 'oenotrack' && m === 'light' ? 'light' : 'dark']);
-    if (['oenotrack', 'terroirs', 'cyber'].includes(c)) await page.screenshot({ path: `${SC}/shots/t124-entete-${c}-${m}.png`, clip: { x: 0, y: 0, width: 420, height: 72 } });
+    if (['oenotrack', 'terroirs', 'quai'].includes(c)) await page.screenshot({ path: `${SC}/shots/t124-entete-${c}-${m}.png`, clip: { x: 0, y: 0, width: 420, height: 72 } });
   }
   const T = Object.entries(mes);
   ok('en-tête, 9 chartes × clair / sombre : trait (Œ et lettres) ≥ 3:1 sur le bandeau, t et bulles dorés et visibles', T.every(([, v]) => v.min >= 3 && v.lettre === v.trait && v.tDore && v.bDore && v.tVis >= 1.8), T.filter(([, v]) => !(v.min >= 3 && v.lettre === v.trait && v.tDore && v.bDore && v.tVis >= 1.8)));
   ok('… charte de base « Œnotrack » en clair : ardoise, t et bulles or champagne (choix validé)', mes['oenotrack-light'].trait === 'rgb(30, 36, 43)' && mes['oenotrack-light'].tt === 'rgb(140, 110, 47)' && mes['oenotrack-light'].bu === 'rgb(180, 146, 73)', mes['oenotrack-light']);
   // animations du logo complet, dans deux chartes : retour exact à l'état d'origine
-  for (const [c, m] of [['oenotrack', 'light'], ['cyber', 'dark']]) {
+  for (const [c, m] of [['oenotrack', 'light'], ['quai', 'dark']]) {
     await charte(page, c, m);
     for (const nom of ['apparition', 'retour', 'voyage']) {
       await page.evaluate(() => window.__mutations('header .oe-logo'));
