@@ -62,7 +62,7 @@ async function coffreKekMdp(mdp, sel, iter) {
   const c = chSubtle(); const base = await c.subtle.importKey('raw', new TextEncoder().encode(String(mdp || '').normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return c.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: chDeB64(sel), iterations: Math.max(10000, Math.floor(num(iter) || COFFRE_ITER)) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-const coffreMdpErreur = (mdp, conf) => { const s = String(mdp || ''); if (s.length < COFFRE_MDP_MIN) return `Mot de passe trop court : au moins ${COFFRE_MDP_MIN} caractères (une phrase facile à retenir convient).`; if (conf !== undefined && s !== String(conf || '')) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
+const coffreMdpErreur = (mdp, conf, noms) => { const s = String(mdp || ''); if (s.length < COFFRE_MDP_MIN) return `Mot de passe trop court : au moins ${COFFRE_MDP_MIN} caractères (une phrase facile à retenir convient).`; { const e = mdpEvident(s, noms); if (e) return `${e} ${MDP_CONSEIL}`; } /* 0.205.0-alpha.1 (audit L3b-02) */ if (conf !== undefined && s !== String(conf || '')) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
 
 /* ---------- IndexedDB « oenotrack-coffre » : l'enregistrement du coffre { id, mode, kek?, dek: { iv, ct }, sel?, iter?, cree, modifie } ---------- */
 let _coffreIdb = null;
@@ -229,6 +229,7 @@ async function coffreOuvrir(rec, dek) {
   // migration : base encore en clair → chiffrée (relue avant d'écraser) ; secrets en clair des versions antérieures → coffre
   if (bruts[STORAGE_KEY] != null && !coffreEnveloppe(bruts[STORAGE_KEY]) && !coffreRenvoiJeton(bruts[STORAGE_KEY])) await coffreEcrireMaintenant(STORAGE_KEY, _coffre.clair[STORAGE_KEY], true);
   coffreMigrerSecrets();
+  personnesIciMigrer(); // 0.205.0-alpha.1 (audit L1-10) : noms de personnes encore en clair (33da)
   return _coffre.etat;
 }
 const coffrePret = () => _coffre.etat === 'pret' && !!_coffre.dek;

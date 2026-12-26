@@ -111,8 +111,8 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     // 0.58.0-alpha.2 (audit A2, A3) : base du Drive reprise par un non-administrateur → sécurité de l'appareil gardée ; fusion → changements de
     // sécurité reçus mis en attente (un administrateur décide)
     const fus = choix === 'fusion' && a.fusion; const admin = !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '');
-    let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin });
-    const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q;
+    let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin, dossier: true, le: nowISO(), source: a.fichier || '' });
+    const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q; if (fus) profils200Migrer(nd); // 0.205.0-alpha.1 (audit L1-08)
     sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { pointRetourEcrire(L, 'Base remplacée par le fichier du Drive'); nd = gardeJournalGarder(L, nd) || nd; }
     if (fus && a.fusion.conflits.length) { const bo = syncConflitsBorner([...a.fusion.conflits.map((c) => ({ ...c, date: nowISO(), fichier: a.fichier, appareil: (a.sync && a.sync.appareilNom) || '', ici: (appareil && appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = bo.garde; if (bo.debord.length) await syncConflitsArchiver(bo.debord); }
     nd.meta.derniereSync = todayISO();
@@ -146,7 +146,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       await appliquerAnalyse(r, choix, r.handle, r.lastModified);
       setRapport(null);
       const f = r.fusion; const msg = choix !== 'fusion' || !f ? `Base du Drive reprise sur cet appareil (« ${r.fichier} »).` : f.identique ? 'Déjà à jour : rien à recevoir ni à envoyer.' : `Synchronisé : ${syncResume(f.recus) || 'rien'} reçu${f.nRecus > 1 ? 's' : ''}${f.nEnvoyes ? ` · ${syncResume(f.envoyes)} à renvoyer` : ''}${f.conflits.length ? ` · ${f.conflits.length} conflit(s) au journal` : ''}.`;
-      toast(msg); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
+      toast(msg); accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
       const l = lienRef.current; if (l && l.perm === 'granted') setTimeout(() => { pousserRef.current(); }, 60); // après fermeture du rapport
     } catch (er) { toast(`Synchronisation impossible : ${er && er.message ? er.message : 'erreur'}.`, 'bad'); }
     setOccupe('');
@@ -162,6 +162,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       if (a.exempleFichier || !a.fusion || !a.base || a.fusion.supprRecues > 10 || a.fusion.supprEnvoyees > 10) { setRapport({ ...a, handle: l.handle, lastModified: f.lastModified, auto: true, texte: texte0 }); return; } // garde-fou : on demande
       if (a.fusion.identique) { await snapEcrire(a.idF, a.remote); setEtat({ syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), fichierModifie: f.lastModified, derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || e.appareilFichier, fichierEcritLe: (a.sync && a.sync.ecritLe) || e.fichierEcritLe, erreur: '' }); return; }
       await appliquerAnalyse(a, 'fusion', null, f.lastModified);
+      accesRetraitsToast(a.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast);
       if (a.quarantaine && a.quarantaine.n) toast(`🛡 ${pl(a.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
       if (a.fusion.nRecus) toast(`⇅ Drive : ${syncResume(a.fusion.recus)} reçu${a.fusion.nRecus > 1 ? 's' : ''}${a.sync && a.sync.appareilNom ? ` (${a.sync.appareilNom})` : ''}.`);
     } catch (er) {

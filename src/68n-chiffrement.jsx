@@ -37,10 +37,10 @@ const fichierChiffre = async (blob, k) => new Blob([await chiffrerOctets(k, new 
 
 // boîte « mot de passe » : saisir (fichier ou réglage existant), activer, changer
 function MdpChiffrementDialog({ d, onFin }) {
-  const { toast } = useApp(); const [mdp, setMdp] = useState(''); const [conf, setConf] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [voir, setVoir] = useState(false);
+  const { toast, db } = useApp(); const noms = useMemo(() => mdpNoms(db), [db]); const [mdp, setMdp] = useState(''); const [conf, setConf] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [voir, setVoir] = useState(false);
   const nouveau = d.mode === 'activer' || d.mode === 'changer';
   const ok = async () => {
-    const e = nouveau ? chiffrementMdpErreur(mdp, conf) : (!mdp ? 'Saisissez le mot de passe.' : ''); if (e) { setErr(e); return; }
+    const e = nouveau ? chiffrementMdpErreur(mdp, conf, noms) : (!mdp ? 'Saisissez le mot de passe.' : ''); if (e) { setErr(e); return; }
     setBusy(true); setErr('');
     try {
       if (nouveau) { const k = await chiffrementDeriver(mdp, null, CHIFFRE_ITER); onFin(k); return; }
@@ -54,7 +54,7 @@ function MdpChiffrementDialog({ d, onFin }) {
   return (
     <FormSheet title={d.mode === 'activer' ? 'Activer le chiffrement' : d.mode === 'changer' ? 'Changer le mot de passe de chiffrement' : 'Mot de passe de chiffrement'} onClose={() => onFin(null)} onSave={ok} saveLabel={busy ? 'Calcul de la clé…' : nouveau ? 'Enregistrer' : 'Déverrouiller'} disabled={busy}>
       {d.raison ? <p className="text-sm">{d.raison}</p> : null}
-      <Field label={nouveau ? 'Nouveau mot de passe de l’équipe' : 'Mot de passe de l’équipe'} help={nouveau ? `Au moins ${CHIFFRE_MDP_MIN} caractères : une phrase facile à retenir convient.` : ''}><input className="inp" type={voir ? 'text' : 'password'} autoComplete={nouveau ? 'new-password' : 'current-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} autoFocus /></Field>
+      <Field label={nouveau ? 'Nouveau mot de passe de l’équipe' : 'Mot de passe de l’équipe'} help={nouveau ? `Au moins ${CHIFFRE_MDP_MIN} caractères : une phrase facile à retenir convient.` : ''}><input className="inp" type={voir ? 'text' : 'password'} autoComplete={nouveau ? 'new-password' : 'current-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} autoFocus />{nouveau ? <MdpForce mdp={mdp} noms={noms} min={CHIFFRE_MDP_MIN} /> : null}</Field>
       {nouveau ? <Field label="Confirmer le mot de passe"><input className="inp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} /></Field> : null}
       <Check checked={voir} onChange={setVoir} label="Afficher le mot de passe" />
       {err ? <Notice tone="bad" title="À corriger">{err}</Notice> : null}
@@ -117,9 +117,9 @@ function DossierClairEtat() {
 }
 // 0.92.0-alpha.1 (audit S-M4) : « 🔒 Chiffrer le dossier… » — même activation que la carte du chiffrement, proposée là où le dossier est
 // en clair (choix du dossier, bandeau, Sauvegarde & Drive)
-function ChiffrerDossierBtn({ kind, size, label, onFait, ...rest }) {
+function ChiffrerDossierBtn({ kind, size, label, message, onFait, ...rest }) {
   const { db, act, uid, cloud } = useApp(); const [dlg, setDlg] = useState(null); let dispo = true; try { chSubtle(); } catch (e) { dispo = false; }
-  const fin = async (k) => { setDlg(null); if (!k) return; const ok = await chiffrementEnregistrer(k, { db, act, uid, cloud }, cloud && cloud.lie ? 'Chiffrement activé : les copies en clair du dossier sont retirées à la suite.' : 'Chiffrement activé : le dossier ne contiendra plus que des fichiers chiffrés.'); if (ok && onFait) onFait(); };
+  const fin = async (k) => { setDlg(null); if (!k) return; const ok = await chiffrementEnregistrer(k, { db, act, uid, cloud }, cloud && cloud.lie ? 'Chiffrement activé : les copies en clair du dossier sont retirées à la suite.' : message || 'Chiffrement activé : le dossier ne contiendra plus que des fichiers chiffrés.'); if (ok && onFait) onFait(); };
   return <><Btn kind={kind || 'primary'} size={size} disabled={!dispo} title={dispo ? undefined : 'Le chiffrement demande une connexion sécurisée (https) ou l’application installée.'} onClick={() => setDlg({ mode: 'activer', raison: 'Le dossier et les sauvegardes seront chiffrés avec ce mot de passe, commun à toute l’équipe : chaque personne le saisit une fois sur son appareil.' })} {...rest}>{label || '🔒 Chiffrer le dossier…'}</Btn>{dlg ? <MdpChiffrementDialog d={dlg} onFin={fin} /> : null}</>;
 }
 function ChiffrementCard() {

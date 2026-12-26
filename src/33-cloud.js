@@ -114,7 +114,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         const vierge = h.vide(L); const regle = !e.syncId && vierge && !opts.adopter ? baseReglages(L) : [];
         if (regle.length && !opts.reunir) { res.attente = { motif: 'regle', quoi: regle, par: (sync && sync.appareilNom) || '' }; return res; }
         if (ancienne) res.ancienne = true;
-        else if (!e.syncId && ((vierge && !regle.length) || opts.adopter)) { if (h.pointRetour) { try { await h.pointRetour(L, 'Avant reprise des données du dossier'); } catch (er) { /* reprise quand même */ } } const A = normalizeDb(clone(R)); h.appliquer(h.adopter ? h.adopter(L, A) : securiteRestaurer(L, A, { admin: false })); res.adopte = true; cloudSuiviOublier(e); }
+        else if (!e.syncId && ((vierge && !regle.length) || opts.adopter)) { if (h.pointRetour) { try { await h.pointRetour(L, 'Avant reprise des données du dossier'); } catch (er) { /* reprise quand même */ } } const A = normalizeDb(clone(R)); h.appliquer(h.adopter ? h.adopter(L, A) : securiteRestaurer(L, A, { admin: false, dossier: true })); res.adopte = true; cloudSuiviOublier(e); }
         else {
           // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil (remise à zéro, import) ou jeu d'exemple sur cet appareil — jamais
           // réunis d'office : rien n'est reçu ni envoyé, la personne choisit (reprendre les données du dossier, ou réunir exprès)

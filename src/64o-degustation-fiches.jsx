@@ -4,8 +4,8 @@
    - Dégustation › Réglages › « Fiches de dégustation » : fiches d'origine à copier, fiches de l'exploitation (créer, modifier, copier,
      supprimer, exporter, importer) ; éditeur en quatre onglets (contenu, notation, descripteurs, présentation) avec un aperçu des deux
      fiches. Moteur : 16zm-degustation-fiches.js. */
-const ftNiveauMemoLire = () => { try { const o = JSON.parse(localStorage.getItem(FT_NIVEAU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-const ftNiveauMemoEcrire = (cle, v) => { try { const o = ftNiveauMemoLire(); o[cle] = v; localStorage.setItem(FT_NIVEAU_CLE, JSON.stringify(o)); } catch (e) { /* stockage plein : choix pour cette page seulement */ } };
+const ftNiveauMemoLire = () => { try { const o = JSON.parse(localStorage.getItem(FT_NIVEAU_CLE) || '{}'); return personnesDegustReunir(o && typeof o === 'object' ? o : {}); } catch (e) { return {}; } };
+const ftNiveauMemoEcrire = (cle, v) => { try { const o = ftNiveauMemoLire(); o[cle] = v; localStorage.setItem(FT_NIVEAU_CLE, JSON.stringify(personnesDegustSeparer(o))); } catch (e) { /* stockage plein : choix pour cette page seulement */ } };
 // choix de la fiche par le dégustateur
 function FtNiveauChoix({ niveau, onChange, lect }) {
   return (<div className="ft-niveau no-print mb-3" role="radiogroup" aria-label="Fiche de dégustation" data-dg-niveau-fiche={niveau}>

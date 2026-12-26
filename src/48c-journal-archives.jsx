@@ -17,7 +17,7 @@ function ArchiverJournalSheet({ onClose }) {
   const du = E.length ? fmtDate(String(E[0].date).slice(0, 10)) : ''; const au = E.length ? fmtDate(String(E[E.length - 1].date).slice(0, 10)) : '';
   const enregistrer = async () => {
     setErr(''); if (!E.length) return;
-    if (m === 'mdp') { const e = chiffrementMdpErreur(mdp, conf); if (e) { setErr(e); return; } }
+    if (m === 'mdp') { const e = chiffrementMdpErreur(mdp, conf, mdpNoms(db)); if (e) { setErr(e); return; } }
     setBusy(true);
     try {
       const k = m === 'equipe' ? kEquipe : await chiffrementDeriver(mdp);
@@ -44,7 +44,7 @@ function ArchiverJournalSheet({ onClose }) {
             ) : <Notice tone="info">Chiffrement de l’équipe absent de cet appareil : choisissez un mot de passe pour l’archive.</Notice>}
             {m === 'mdp' ? (
               <div className="grid gap-3 sm:grid-cols-2" data-archive-mdp>
-                <Field label="Mot de passe de l’archive" help={`Au moins ${CHIFFRE_MDP_MIN} caractères. Sans lui, l’archive est illisible : notez-le en lieu sûr.`}><MdpInput value={mdp} onChange={setMdp} label="Mot de passe de l’archive" autoComplete="new-password" /></Field>
+                <Field label="Mot de passe de l’archive" help={`Au moins ${CHIFFRE_MDP_MIN} caractères. Sans lui, l’archive est illisible : notez-le en lieu sûr.`}><MdpInput value={mdp} onChange={setMdp} label="Mot de passe de l’archive" autoComplete="new-password" /><MdpForce mdp={mdp} noms={mdpNoms(db)} min={CHIFFRE_MDP_MIN} /></Field>
                 <Field label="Confirmer le mot de passe"><MdpInput value={conf} onChange={setConf} label="Confirmer le mot de passe" autoComplete="new-password" /></Field>
               </div>
             ) : null}

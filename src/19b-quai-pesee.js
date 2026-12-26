@@ -105,6 +105,13 @@ function profilsQuai(tous) {
 const PROFILS_200_IDS = ['pf_quai', 'pf_administratif', 'pf_qualite'];
 // à l'ouverture d'une base qui a déjà des profils : les trois profils y sont ajoutés une fois (ni même identifiant, ni même nom) ;
 // supprimés ensuite, ils ne reviennent pas ; une base sans profil les reçoit avec les autres à l'activation des identifiants
+// 0.205.0-alpha.1 (audit L1-08) : traces des profils prêts ajoutés une fois — gardées avec les profils (réinitialisation, import, reprise du
+// dossier) ; une base reçue en cours de séance reçoit aussitôt les profils prêts, sans attendre le rechargement de la page
+const PROFILS_TRACES = ['profils200'];
+function profilsTracesSuivre(g, av) {
+  if (av) PROFILS_TRACES.forEach((k) => { const v = (av.settings || {})[k]; if (v !== undefined) g.settings = { ...(g.settings || {}), [k]: clone(v) }; });
+  return profils200Migrer(g);
+}
 function profils200Migrer(db) {
   if (!db || !Array.isArray(db.profils) || !db.profils.length || (db.settings || {}).profils200) return db;
   const A = PROFILS_DEFAUT().filter((p) => PROFILS_200_IDS.includes(p.id) && !db.profils.some((x) => x && (x.id === p.id || norm(x.nom) === norm(p.nom))));

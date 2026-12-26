@@ -114,7 +114,7 @@ async function cloudReunir(h, e, res, x) {
   res.recu = fu.identique && res.recu ? res.recu : fu; if (!base) res.premier = true;
   if (!fu.identique) {
     const nd = normalizeDb(clone(fu.db)); const de = (sync && sync.appareilNom) || ''; let debord = [];
-    const q = syncQuarantaine(base, L, nd, R, { le: h.maintenant(), source: `${de || 'autre appareil'} · ${CLOUD_BASE}` }); if (q && (q.n || !res.quarantaine)) res.quarantaine = q;
+    const q = syncQuarantaine(base, L, nd, R, { le: h.maintenant(), source: `${de || 'autre appareil'} · ${CLOUD_BASE}` }); if (q && (q.n || q.nRetraits || !res.quarantaine)) res.quarantaine = q; profils200Migrer(nd); // 0.205.0-alpha.1 (audit L1-08)
     if (fu.conflits.length) { const b = syncConflitsBorner([...fu.conflits.map((c) => ({ ...c, date: h.maintenant(), fichier: CLOUD_BASE, appareil: de, ici: (h.appareil && h.appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = b.garde; debord = b.debord; }
     h.appliquer(nd); if (debord.length && h.conflitsArchiver) { try { await h.conflitsArchiver(debord); } catch (er) { /* journal gardé tel quel */ } }
   }

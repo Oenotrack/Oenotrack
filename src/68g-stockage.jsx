@@ -1,7 +1,7 @@
 /* ============ STOCKAGE SUR VOTRE DRIVE : connexion, choix du dossier, synchronisation automatique, identifiants ============ */
 const CLOUD_ETAT_KEY = 'oenotrack-cloud';
-const cloudEtatLire = () => { try { return JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}; } catch (e) { return {}; } };
-const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(x)); } catch (e) { /* ignoré */ } };
+const cloudEtatLire = () => { try { return personnesCloudReunir(JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}); } catch (e) { return {}; } };
+const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(personnesCloudSeparer(x))); /* 0.205.0-alpha.1 : compte du service dans le coffre */ } catch (e) { /* ignoré */ } };
 const CLOUD_INFOS = {
   google: { ic: '▲', aide: 'Compte Google (Gmail ou Google Workspace)' },
   onedrive: { ic: '☁', aide: 'Compte Microsoft personnel ou professionnel (Microsoft 365)' },
@@ -51,7 +51,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     construire: (L, sync, Lloc) => sauvTexteSortie(Lloc || L, JSON.stringify({ format: SAUV_FORMAT, formatVersion: SAUV_VERSION, app: APP_ID, appVersion: APP_VERSION, schema: L.schema, exporteLe: nowISO(), contenu: { contenants: L.contenants.length, lots: L.lots.length, operations: L.ops.length, documents: (L.docs || []).length }, sync, documentsSepares: true, db: L, fichiers: [] }), false),
     lire: async (texte) => { const s = lireSauvegarde(await sauvTexteEntree(texte, false, dbRef.current)); return { db: s.db, sync: (s.head && s.head.sync) || null }; }, // 0.58.0-alpha.2 (audit A1) : en clair refusé si le chiffrement est actif
     // 0.58.0-alpha.2 (audit A3) : adoption du dossier par un non-administrateur → comptes, profils et sécurité de l'appareil gardés
-    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '') }),
+    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : ''), dossier: true, source: CLOUD_BASE }),
     conflitsArchiver: (liste) => syncConflitsArchiver(liste),
     pointRetour: (L, motif) => pointRetourEcrire(L, motif), // 0.87.0-alpha.1 (audit F-M3)
     docNom: (d) => (chiffrementActif(dbRef.current) ? `${d.id}.chiffre` : docNomDistant(d)),
@@ -92,6 +92,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
         applyDb(d0); if ((r.docsRefuses || []).length) toast(`🛡 ${pl(r.docsRefuses.length, 'document reçu refusé', 'documents reçus refusés')} (en clair ou dangereux) — Paramètres › Sécurité des importations.`, 'bad');
       }
       if (r && r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
+      if (r && r.quarantaine) accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); // 0.205.0-alpha.1
       if (r && r.clairEcrase) toast('Fichier en clair du dossier remplacé par la version chiffrée de cet appareil.');
       // 0.124.0-alpha.1
       if (r && r.remplace) toast(r.copie ? `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil. L’ancien contenu est gardé dans le dossier : ${r.copie}.` : `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil.`);

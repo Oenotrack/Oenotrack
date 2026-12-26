@@ -144,7 +144,7 @@ const securiteReglages = (db) => { const s = (db && db.settings && db.settings.s
 const utilisateurDe = (db, id) => (id ? ((db && db.utilisateurs) || []).find((u) => u && u.id === id) || null : null);
 const identifiantNorm = (s) => norm(String(s || '').trim()).replace(/\s+/g, '.');
 const utilisateurParIdentifiant = (db, ident) => { const k = identifiantNorm(ident); return k ? ((db && db.utilisateurs) || []).find((u) => u && identifiantNorm(u.identifiant) === k) || null : null; };
-const profilDe = (db, idOuUser) => { const id = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilId : idOuUser; return ((db && db.profils) || []).find((p) => p && p.id === id) || null; };
+const profilDe = (db, idOuUser) => { const id = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilId : idOuUser; const L = (db && db.profils) || []; const p = L.find((x) => x && x.id === id) || null; const pl = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilPlafond : ''; /* 0.205.0-alpha.1 : autre profil reçu, en attente d'un accord — seulement ce que les deux permettent (32f) */ return pl && p ? accesProfilPlafonne(p, L.find((x) => x && x.id === pl)) : p; };
 const utilisateurNom = (db, id) => { const u = utilisateurDe(db, id); return u ? (u.nom || u.identifiant) : (id ? 'utilisateur supprimé' : ''); };
 // niveau d'accès à un module (sécurité inactive : tout est permis)
 function niveauModule(db, uid, mod) {
@@ -210,15 +210,17 @@ function utilisateurSave(db, s, id) {
     const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.');
     const avant = { ...u }; Object.assign(u, item); if (sitesTous) delete u.sites; if (s.mdp) { u.mdp = s.mdp; u.doitChanger = !!s.doitChanger; }
     if (!adminsActifs(db).length) { Object.assign(u, avant); return fail('Il faut garder au moins un administrateur actif.'); }
-    return okr({ id });
+    utilisateurRetireNoter(u, avant.actif !== false); return okr({ id });
   }
   if (!s.mdp) return fail('Choisissez un mot de passe provisoire.');
   const rid = nid(db, 'usr'); db.utilisateurs.push({ id: rid, ...item, mdp: s.mdp, doitChanger: s.doitChanger !== false, creeLe: todayISO() }); return okr({ id: rid });
 }
 function utilisateurMotDePasse(db, id, mdp, doitChanger) { const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); if (!mdp || !mdp.cle) return fail('Mot de passe manquant.'); u.mdp = mdp; u.doitChanger = !!doitChanger; return okr(); }
+// 0.205.0-alpha.1 : date du retrait de l'accès, gardée avec le compte (saisies faites ensuite sur un appareil resté hors ligne : 32f)
+function utilisateurRetireNoter(u, etaitActif) { if (u.actif !== false) delete u.retireLe; else if (etaitActif || !u.retireLe) u.retireLe = new Date().toISOString(); }
 function utilisateurActif(db, id, actif) {
   const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); const av = u.actif; u.actif = !!actif;
-  if (!adminsActifs(db).length) { u.actif = av; return fail('Il faut garder au moins un administrateur actif.'); } return okr();
+  if (!adminsActifs(db).length) { u.actif = av; return fail('Il faut garder au moins un administrateur actif.'); } utilisateurRetireNoter(u, av !== false); return okr();
 }
 // un identifiant qui a servi (journal) n'est pas supprimé : il est désactivé
 function utilisateurDelete(db, id) {
@@ -276,6 +278,7 @@ function gardeDroits(avant, apres, uid) {
   const audit = []; const marques = { cree: [], modif: [] };
   // 0.86.0-alpha.1 : journal des accès et registre de ses archives — une entrée ne se retire que par un archivage (administrateur)
   if (JSON.stringify(avant.audit) !== JSON.stringify(apres.audit) || JSON.stringify(avant.auditArchives) !== JSON.stringify(apres.auditArchives)) { const m = typeof auditArchivesGarde === 'function' ? auditArchivesGarde(avant, apres, admin) : ''; if (m) return refus(m); }
+  { const m = gardeSecondRang(avant, apres, { admin, sp }); if (m) return refus(m); } // 0.205.0-alpha.1 (audit L1-09, L3a-09) : journaux, fiches imprimées et écritures numérotées en ajout seul (34g)
   const cles = uniq([...Object.keys(avant || {}), ...Object.keys(apres || {})]).filter((k) => !['meta', 'audit', 'auditArchives', 'fiches', 'app', 'schema'].includes(k));
   const change = (k) => JSON.stringify(avant[k]) !== JSON.stringify(apres[k]);
   const ch = cles.filter(change); if (!ch.length) return { ok: true, audit, marques };
@@ -333,7 +336,7 @@ function gardeDroits(avant, apres, uid) {
       }
       if (!sp('utilisateurs')) return refus(`le profil ${nomP} ne permet pas de gérer les utilisateurs et les droits`);
       const d = diffParId(avant[k], apres[k]); const nm = (x) => (k === 'utilisateurs' ? `${x.nom || x.identifiant} (${x.identifiant})` : x.nom);
-      d.cree.forEach((x) => audit.push({ uid, action: 'creation', type: k === 'utilisateurs' ? 'utilisateur' : 'profil', cibleId: x.id, resume: nm(x) }));
+      d.cree.forEach((x) => audit.push({ uid, action: 'creation', type: k === 'utilisateurs' ? 'utilisateur' : 'profil', cibleId: x.id, resume: [nm(x), ...(k === 'profils' ? auditProfilTexte(null, x) : [])].join(AUDIT_SEP) }));
       // clés d'accès ajoutées, retirées ou acceptées (0.28.0-alpha.1) : une ligne chacune au journal des accès
       const clesDiff = (x) => { const ka = (x.avant.cles || []).filter(Boolean); const kb = (x.apres.cles || []).filter(Boolean); const qui = x.apres.id === uid ? '' : ` — ${nm(x.apres)}`; return [
         ...kb.filter((c) => !ka.some((y) => y.id === c.id)).map((c) => `Clé d’accès ajoutée : ${c.nom}${qui}`), ...ka.filter((c) => !kb.some((y) => y.id === c.id)).map((c) => `Clé d’accès retirée : ${c.nom}${qui}`),
@@ -344,7 +347,7 @@ function gardeDroits(avant, apres, uid) {
       d.modif.forEach((x) => {
         const kc = k === 'utilisateurs' ? [...clesDiff(x), ...clesDroit(x)] : []; kc.forEach((r) => audit.push({ uid, action: 'cle', type: 'utilisateur', cibleId: x.apres.id, resume: r }));
         if (kc.length && JSON.stringify(sansCles(x.avant, ['cles', 'clesEnregistrer'])) === JSON.stringify(sansCles(x.apres, ['cles', 'clesEnregistrer']))) return;
-        audit.push({ uid, action: 'modification', type: k === 'utilisateurs' ? 'utilisateur' : 'profil', cibleId: x.apres.id, resume: `${nm(x.apres)}${k === 'utilisateurs' && JSON.stringify(x.avant.mdp) !== JSON.stringify(x.apres.mdp) ? ' — mot de passe réinitialisé' : ''}${k === 'utilisateurs' && x.avant.actif !== x.apres.actif ? (x.apres.actif === false ? ' — désactivé' : ' — réactivé') : ''}${k === 'utilisateurs' && x.avant.profilId !== x.apres.profilId ? ` — profil « ${(profilDe(apres, x.apres.profilId) || {}).nom || '?'} »` : ''}${k === 'utilisateurs' ? sitesAuditTexte(apres, x.avant, x.apres) : ''}` });
+        audit.push({ uid, action: 'modification', type: k === 'utilisateurs' ? 'utilisateur' : 'profil', cibleId: x.apres.id, resume: `${nm(x.apres)}${k === 'utilisateurs' && JSON.stringify(x.avant.mdp) !== JSON.stringify(x.apres.mdp) ? ' — mot de passe réinitialisé' : ''}${k === 'utilisateurs' && x.avant.actif !== x.apres.actif ? (x.apres.actif === false ? ' — désactivé' : ' — réactivé') : ''}${k === 'utilisateurs' && x.avant.profilId !== x.apres.profilId ? ` — profil « ${(profilDe(apres, x.apres.profilId) || {}).nom || '?'} »` : ''}${k === 'utilisateurs' ? sitesAuditTexte(apres, x.avant, x.apres) : ['', ...auditProfilTexte(x.avant, x.apres)].join(AUDIT_SEP)}` });
       });
       d.suppr.forEach((x) => audit.push({ uid, action: 'suppression', type: k === 'utilisateurs' ? 'utilisateur' : 'profil', cibleId: x.id, resume: nm(x) }));
       continue;
@@ -393,7 +396,7 @@ function gardeDroits(avant, apres, uid) {
       // 0.203.0-alpha.1 (audit L3a-08) : adresse des étiquettes QR — ancienne et nouvelle valeur au journal
       if (sk.includes('qr')) { if (!ecr('params')) return refus(`le profil ${nomP} ne permet pas de modifier les paramètres`); audit.push({ uid, action: 'securite', type: 'reglage', cibleId: 'settings.qr', resume: `Adresse des étiquettes QR : ${qrAdresseTexte(A.qr)} → ${qrAdresseTexte(B.qr)}` }); }
       const SPX = [...(ecartesSeuls ? ['partenairesComptes'] : []), 'qr', 'caisses', 'securite', 'chiffrement', 'dossierReseau', 'ia', 'referentiel', 'controleVerre', 'declarationTirage', 'schemas', 'experimental', 'carto', 'hygieneFermetures', 'hygieneChai', 'hygieneLieux', 'couleursProduits', 'nsf', 'degustation', 'labos'];
-      if (sk.some((x) => !SPX.includes(x))) { if (!ecr('params')) return refus(`le profil ${nomP} ne permet pas de modifier les paramètres`); audit.push({ uid, action: 'modification', type: 'parametres', resume: `${GARDE_NOMS[k]} : ${sk.filter((x) => !SPX.includes(x)).slice(0, 6).join(', ')}` }); }
+      if (sk.some((x) => !SPX.includes(x))) { if (!ecr('params')) return refus(`le profil ${nomP} ne permet pas de modifier les paramètres`); audit.push({ uid, action: 'modification', type: 'parametres', resume: k === 'settings' ? auditReglagesTexte(A, B, sk.filter((x) => !SPX.includes(x)).slice(0, 6)).join(AUDIT_SEP) : `${GARDE_NOMS[k]} : ${sk.slice(0, 6).join(', ')}` }); } // 0.205.0-alpha.1 (audit L3a-11)
       continue;
     }
     if (k === 'campagnes') { if (!sp('campagnes')) return refus(`le profil ${nomP} ne permet pas de gérer les campagnes`); const d = diffParId(avant.campagnes, apres.campagnes); [...d.cree, ...d.modif.map((x) => x.apres)].forEach((c) => audit.push({ uid, action: d.cree.includes(c) ? 'creation' : 'modification', type: 'campagne', cibleId: c.id, resume: `Campagne ${c.nom}${c.figee ? ' (figée)' : ''}` })); if (d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer`); continue; }
@@ -405,7 +408,7 @@ function gardeDroits(avant, apres, uid) {
       const okListes = sous.length > 0 && sous.every((x) => { const m = modListe(x); return !!m && m.some((y) => ecr(y)); });
       if (!(okListes || ecr('params'))) return refus(`le profil ${nomP} ne permet pas de modifier les paramètres (${GARDE_NOMS[k]})`);
       if (Array.isArray(apres[k]) && Array.isArray(avant[k]) && diffParId(avant[k], apres[k]).suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
-      audit.push({ uid, action: 'modification', type: 'parametres', resume: `Paramètres : ${GARDE_NOMS[k]}` }); continue;
+      audit.push({ uid, action: 'modification', type: 'parametres', resume: [`Paramètres : ${GARDE_NOMS[k]}`, ...(k === 'lists' ? auditListesNoms(sous) : auditFichesTexte(k, avant[k], apres[k]))].join(AUDIT_SEP) }); continue; // 0.205.0-alpha.1 (audit L3a-11)
     }
     if (k === 'plansLieux') { // 0.162.0-alpha.1 : plans des lieux (Paramètres › Lieux) — paramètres, cuverie ou hygiène
       if (!ecr('params') && !ecr('cuverie') && !ecr('hygiene') && !(ecr('cave') && planChangeEmpSeul(avant[k], apres[k]))) return refus(`le profil ${nomP} ne permet pas de modifier les plans des lieux`); // 0.175.0-alpha.1 : la Cave y place ses emplacements
@@ -478,6 +481,7 @@ function gardeDroits(avant, apres, uid) {
         if (decide) d.modif.filter((x) => x.avant.statut !== x.apres.statut).forEach((x) => audit.push({ uid, action: 'modification', type: 'alerte', cibleId: x.apres.id, resume: `Déclassement ${x.apres.statut === 'valide' ? 'validé' : x.apres.statut === 'refuse' ? 'refusé' : x.apres.statut}` }));
         continue;
       }
+      if (k === 'audits') auditControlesTexte(avant.audits, apres.audits).forEach((x) => audit.push({ uid, action: 'securite', type: 'audits', ...x })); // 0.205.0-alpha.1 (audit L3a-11)
       const d = Array.isArray(apres[k]) ? diffParId(avant[k], apres[k], k === 'previsions' ? ['ficheOrdre'] : null, SYNC_CLES[k]) : null;
       if (d && !d.n && k === 'previsions') continue; // seulement le n° d'une fiche imprimée
       // 0.198.0-alpha.1 (audit S-01, S-12) : contenu changé sans différence par élément (ordre, élément sans identifiant) → le droit du module est exigé aussi

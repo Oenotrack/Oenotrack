@@ -13,8 +13,8 @@ function SyncQuarantaineBandeau() {
   return (
     <div data-sync-quarantaine="">
       <Notice tone="warn" title={`Changements de sécurité reçus en attente (${Q.length})`}>
-        {secu ? <p className="text-sm">Un autre appareil (ou un fichier déposé dans le dossier partagé) a modifié des réglages de sécurité. Ils ne sont pas appliqués ici tant qu’un administrateur ne les a pas acceptés ; le reste des données se synchronise normalement.</p>
-          : Q.every((q) => ['ecrituresChaine', 'settings.qr'].includes(q.cle)) ? null : <p className="text-sm" data-sync-quarantaine-sans-identifiants="">Un autre appareil (ou un fichier déposé dans le dossier partagé) veut activer les identifiants ou changer le chiffrement de l’équipe. Rien n’est appliqué ici sans votre accord : acceptez seulement si vous savez qui l’a fait. Le reste des données se synchronise normalement.</p>}
+        {secu ? <><p className="text-sm">Un autre appareil (ou un fichier déposé dans le dossier partagé) a modifié des réglages de sécurité. Ils ne sont pas appliqués ici tant qu’un administrateur ne les a pas acceptés ; le reste des données se synchronise normalement.</p>{Q.some((q) => ['utilisateurs', 'profils'].includes(q.cle)) ? <p className="mt-1 text-sm" data-sync-quarantaine-donne="">Un accès retiré ailleurs est déjà retiré ici. Seul ce qui donne un accès attend votre accord.</p> : null}</>
+          : Q.every((q) => ['ecrituresChaine', 'settings.qr'].includes(q.cle)) ? null : <p className="text-sm" data-sync-quarantaine-sans-identifiants="">Un autre appareil (ou un fichier déposé dans le dossier partagé) veut changer un réglage de sécurité : identifiants, chiffrement de l’équipe, assistant IA commun ou documents expérimentaux. Rien n’est appliqué ici sans votre accord : acceptez seulement si vous savez qui l’a fait. Le reste des données se synchronise normalement.</p>}
         {Q.some((q) => q.cle === 'ecrituresChaine') ? <p className="mt-1 text-sm" data-sync-quarantaine-ecritures="">Une suite d’écritures reçue remplacerait un mois validé ici. Tant que rien n’est décidé, celle de cet appareil reste retenue ; la suite écartée est toujours gardée, et ses écritures sont à inscrire de nouveau.</p> : null}{/* 0.199.0-alpha.1 (audit S-07) */}
         {Q.some((q) => q.cle === 'settings.qr') ? <p className="mt-1 text-sm" data-sync-quarantaine-qr="">L’adresse écrite dans les QR codes des étiquettes a été changée ailleurs. Acceptez seulement si vous reconnaissez la nouvelle adresse : une étiquette collée reste des années.</p> : null}{/* 0.203.0-alpha.1 */}
         {admin ? <ul className="mt-2 space-y-2">{Q.map((q) => (
@@ -30,9 +30,9 @@ function SyncQuarantaineBandeau() {
 }
 // pastille de l'en-tête : visible des administrateurs tant qu'un changement attend leur décision
 // 0.168.0-alpha.2 : au téléphone et à la tablette, elle est rangée derrière « ⋯ » (elle élargissait la page) et son nombre est écrit sur ce bouton
-const syncQuarantaineNb = (db, uid, secu) => (secu && !estAdmin(db, uid) ? 0 : syncQuarantaineDe(db).length);
+const syncQuarantaineNb = (db, uid, secu) => (secu && !estAdmin(db, uid) ? 0 : syncQuarantaineDe(db).length + accesRetiresNb(db, uid, secu)); // 0.205.0-alpha.1 : accès retirés et saisies d'un compte retiré
 function SyncQuarantaineChip({ onOuvert }) {
-  const { db, uid, secu, setTab } = useApp(); const n = syncQuarantaineNb(db, uid, secu);
+  const { db, uid, secu, setTab } = useApp(); const n = useMemo(() => syncQuarantaineNb(db, uid, secu), [db, uid, secu]); const seul = n && !syncQuarantaineDe(db).length;
   if (!n) return null;
-  return <button type="button" className="chip chip-warn" style={{ cursor: 'pointer' }} data-sync-quarantaine-chip="" onClick={() => { if (onOuvert) onOuvert(); setTab('params', 'sauvegarde'); }} title="Changements de sécurité reçus par synchronisation, en attente de votre décision (Paramètres › Sauvegarde & Drive)">{`🛡 ${n} changement(s) de sécurité à décider`}</button>;
+  return <button type="button" className="chip chip-warn" style={{ cursor: 'pointer' }} data-sync-quarantaine-chip="" onClick={() => { if (onOuvert) onOuvert(); setTab('params', seul ? 'utilisateurs' : 'sauvegarde'); }} title="Changements de sécurité reçus par synchronisation, en attente de votre décision (Paramètres › Sauvegarde & Drive)">{`🛡 ${n} changement(s) de sécurité à décider`}</button>;
 }
