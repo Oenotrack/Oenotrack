@@ -109,13 +109,15 @@ function accesRetraits(L, nd, o) {
   }
   return res.retraits.length ? rien : res;
 }
+// journal des accès : phrases séparées par AUDIT_SEP (34g), chacune traduite à part
+const accesRetraitJournal = (titre, r) => [`${titre} : ${r.cle === 'profils' ? `profil « ${r.nom} »` : r.nom}`, ...(r.quoi || [])].join(AUDIT_SEP).slice(0, 300);
 const accesRetraitTexte = (r) => `${r.cle === 'profils' ? `profil « ${r.nom} »` : r.nom} : ${(r.quoi || []).join(', ')}`;
 /** Applique à nd (base réunie, en attente déjà remise à la version de l'appareil) les retraits calculés ; les note et les écrit au journal. */
 function accesRetraitsPoser(nd, res, o) {
   if (!res || !res.retraits.length) return 0; const le = (o && o.le) || new Date().toISOString(); const source = String((o && o.source) || '').slice(0, 120);
   nd.utilisateurs = clone(res.utilisateurs); nd.profils = clone(res.profils); if (!Array.isArray(nd.audit)) nd.audit = [];
   const vus = syncRetraitsDe(nd); const N = res.retraits.map((r) => ({ id: `sr${hash36(`${r.cle}|${r.cibleId}|${canon(r.avant)}|${r.quoi.join('|')}|${le}`)}`, le, source, ...clone(r) })).filter((r) => !vus.some((x) => x.id === r.id));
-  N.forEach((r) => { const id = `aur${hash36(`${r.id}|${source}`)}`; if (!nd.audit.some((a) => a && a.id === id)) nd.audit.push({ id, date: le, uid: '', action: 'securite', type: r.cle === 'profils' ? 'profil' : 'utilisateur', cibleId: r.cibleId, resume: `Accès retiré à la synchronisation — ${accesRetraitTexte(r)}`.slice(0, 300), ...(o && o.appareil ? { appareil: o.appareil } : {}) }); });
+  N.forEach((r) => { const id = `aur${hash36(`${r.id}|${source}`)}`; if (!nd.audit.some((a) => a && a.id === id)) nd.audit.push({ id, date: le, uid: '', action: 'securite', type: r.cle === 'profils' ? 'profil' : 'utilisateur', cibleId: r.cibleId, resume: accesRetraitJournal('Accès retiré à la synchronisation', r), ...(o && o.appareil ? { appareil: o.appareil } : {}) }); });
   nd.meta = { ...(nd.meta || {}), syncRetraits: [...vus, ...N].slice(-ACCES_RETRAITS_MAX) }; return N.length;
 }
 const syncRetraitsDe = (db) => (db && db.meta && Array.isArray(db.meta.syncRetraits) ? db.meta.syncRetraits.filter((r) => r && typeof r === 'object' && r.id && r.cibleId && r.avant) : []);
@@ -140,7 +142,7 @@ function syncRetraitDecider(db, id, uid, retablir) {
       const z = q.recu.find((y) => y && y.id === r.cibleId); if (z) Object.keys(r.avant).forEach((k) => { const v = r.avant[k]; if (v === null || v === undefined) delete z[k]; else z[k] = clone(v); }); else q.recu.push(clone(x));
       q.avant = clone(db[r.cle]); if (canon(q.recu) === canon(q.avant)) { db.meta.syncQuarantaine = db.meta.syncQuarantaine.filter((y) => y !== q); if (!db.meta.syncQuarantaine.length) delete db.meta.syncQuarantaine; }
     }
-    auditAjouter(db, { uid: uid || '', action: 'securite', type: r.cle === 'profils' ? 'profil' : 'utilisateur', cibleId: r.cibleId, resume: `Accès rétabli ici — ${accesRetraitTexte(r)}` });
+    auditAjouter(db, { uid: uid || '', action: 'securite', type: r.cle === 'profils' ? 'profil' : 'utilisateur', cibleId: r.cibleId, resume: accesRetraitJournal('Accès rétabli ici', r) });
   }
   const reste = R.filter((x) => x.id !== id); if (reste.length) db.meta.syncRetraits = reste; else delete db.meta.syncRetraits; return okr({ cle: r.cle });
 }
