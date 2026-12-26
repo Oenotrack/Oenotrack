@@ -80,6 +80,7 @@ TRAD_TABLE.push(...[
   ["types de contenants", "vessel types", "tipos de recipientes", "tipi di contenitori", "Behälterarten", "tipos de recipientes"],
   ["matières", "materials", "materiales", "materiali", "Materialien", "materiais"],
   ["rôles des opérateurs", "operators’ roles", "funciones de los operarios", "ruoli degli operatori", "Rollen der Bediener", "funções dos operadores"],
+  ["Premier onglet", "First tab", "Primera pestaña", "Prima scheda", "Erster Reiter", "Primeiro separador"],
   // mot de passe de l'équipe
   ["Trop facile à deviner : il reprend le nom de l’exploitation, d’un site ou d’une personne.", "Too easy to guess: it uses the name of the business, a site or a person.", "Demasiado fácil de adivinar: usa el nombre de la explotación, de un sitio o de una persona.", "Troppo facile da indovinare: riprende il nome dell’azienda, di un sito o di una persona.", "Zu leicht zu erraten: Es enthält den Namen des Betriebs, eines Standorts oder einer Person.", "Demasiado fácil de adivinhar: usa o nome da exploração, de um local ou de uma pessoa."],
   ["Trop facile à deviner : suite de touches, de chiffres ou répétition.", "Too easy to guess: sequence of keys or digits, or repetition.", "Demasiado fácil de adivinar: secuencia de teclas, de cifras o repetición.", "Troppo facile da indovinare: sequenza di tasti, di cifre o ripetizione.", "Zu leicht zu erraten: Tasten- oder Zahlenfolge oder Wiederholung.", "Demasiado fácil de adivinhar: sequência de teclas, de algarismos ou repetição."],
