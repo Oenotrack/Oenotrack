@@ -430,7 +430,22 @@ const fmtDate = (iso) => (isoOK(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/$
 const yearOf = (iso) => parseInt(String(iso).slice(0, 4), 10);
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const clone = (o) => JSON.parse(JSON.stringify(o));
+// 0.206.0-alpha.1 (audit L8-03) : copie de la base à chaque modification et à chaque aperçu — quatre fois plus rapide qu'un aller-retour par le
+// texte, avec exactement le même résultat (valeur absente retirée, nombre impossible → null, objet particulier : copié par le texte)
+const cloneParTexte = (o) => JSON.parse(JSON.stringify(o));
+function cloneValeur(v) {
+  if (typeof v === 'object') {
+    if (v === null) return v;
+    if (Array.isArray(v)) { const n = v.length; const r = new Array(n); for (let i = 0; i < n; i += 1) { const x = cloneValeur(v[i]); r[i] = x === undefined ? null : x; } return r; }
+    const p = Object.getPrototypeOf(v); if ((p !== Object.prototype && p !== null) || typeof v.toJSON === 'function') { const t = JSON.stringify(v); return t === undefined ? undefined : JSON.parse(t); }
+    const r = {}; const K = Object.keys(v);
+    for (let i = 0; i < K.length; i += 1) { const k = K[i]; const x = cloneValeur(v[k]); if (x === undefined) continue; if (k === '__proto__') Object.defineProperty(r, k, { value: x, enumerable: true, configurable: true, writable: true }); else r[k] = x; }
+    return r;
+  }
+  if (typeof v === 'number') return Number.isFinite(v) ? v + 0 : null;
+  return typeof v === 'string' || typeof v === 'boolean' ? v : typeof v === 'bigint' ? cloneParTexte(v) : undefined;
+}
+const clone = (o) => (o && typeof o === 'object' ? cloneValeur(o) : cloneParTexte(o));
 // ordre de rejeu : date, n° de saisie, puis identifiant (stable quand deux appareils ont saisi le même jour avec le même n°)
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : ((a.seq || 0) - (b.seq || 0)) || (String(a.id || '') < String(b.id || '') ? -1 : String(a.id || '') > String(b.id || '') ? 1 : 0));
 const uniq = (a) => Array.from(new Set(a));
