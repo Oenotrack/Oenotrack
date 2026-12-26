@@ -66,7 +66,7 @@ function usePlanImage(docId) {
   return x;
 }
 function PlansLieuxVue({ plan0 }) { // plan0 (0.175.0-alpha.1) : plan ouvert depuis la Cave
-  const { db, uid } = useApp(); const suppr = useSupprimer(); const lect = !['params', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture')); const P = plansLieux(db); const [id, setId] = useState((P.find((x) => x.id === plan0) || P[0] || {}).id || ''); const [form, setForm] = useState(null); const [ia, setIa] = useState(''); const [quoi, setQuoi] = useState('');
+  const { db, uid } = useApp(); const suppr = useSupprimer(); const lect = !['technique', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture')); const P = plansLieux(db); const [id, setId] = useState((P.find((x) => x.id === plan0) || P[0] || {}).id || ''); const [form, setForm] = useState(null); const [ia, setIa] = useState(''); const [quoi, setQuoi] = useState('');
   const p = P.find((x) => x.id === id) || P[0] || null; const multi = (db.sites || []).length > 1;
   return (<div data-plans-lieux={P.length}>
     <Aide id="plans-lieux" resume="Importez le plan de vos bâtiments et dessinez-y vos lieux">Autant de plans que voulu par site : un par niveau, par bâtiment… Une photo, un scan ou un PDF sert de fond : l’image peut être nettoyée, ou redessinée par l’IA en un tracé que vous modifiez (murs, portes, fenêtres, textes, échelle). Les lieux sont colorés selon leur type de zone ; les éléments à nettoyer se posent par-dessus, en repère numéroté ou en contour. Le même lieu peut être dessiné à plusieurs endroits, et un lieu peut exister sans être dessiné. Ces plans n’ont aucun effet sur le plan de cuverie, qui garde la place des cuves et des fûts.</Aide>

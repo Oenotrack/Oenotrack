@@ -4,7 +4,7 @@
    des ingrédients, signatures) ouverte depuis les listes des liqueurs. Moteur : 16jm. */
 
 function LiqueursReglagesCard() {
-  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('params'); const S = liqReglage(db); const [f, setF] = useState(null);
+  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('technique'); const S = liqReglage(db); const [f, setF] = useState(null);
   const enForm = (s) => ({ mcrTeneurGL: String(s.mcrTeneurGL), titreExpGL: String(s.titreExpGL), dosages: Object.fromEntries(EFF_DOSAGES.map((m) => [m.id, String(s.dosages[m.id]).replace('.', ',')])) });
   const origine = () => enForm({ ...LIQ_REGLAGE_DEFAUT, dosages: Object.fromEntries(EFF_DOSAGES.map((m) => [m.id, liqDosageDefaut(m.id)])) });
   const enr = () => { const r = act((d) => liqReglageSet(d, f, null), 'Réglages des liqueurs enregistrés.'); if (r && r.ok) setF(null); };

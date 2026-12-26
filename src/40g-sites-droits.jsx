@@ -16,7 +16,7 @@ function useSites() {
   const { db, uid } = useApp();
   return useMemo(() => {
     const L = sitesLimite(db, uid); let Rt = null; const Rf = () => { if (!Rt) { try { Rt = getR(db); } catch (e) { Rt = {}; } } return Rt; };
-    const besoinR = (k) => k === 'op' || k === 'pesee' || k === 'prevision' || k === 'lot';
+    const besoinR = (k) => k === 'op' || k === 'pesee' || k === 'prevision' || k === 'lot' || k === 'analyse' || k === 'echantillon' || k === 'degEch'; // 0.205.0-alpha.1 : analyse d'un lot sans cuve
     return {
       L, limite: !!L, masque: !!(L && L.masque), noms: L ? L.ids.map((id) => quaiSiteNom(db, id)).filter(Boolean) : [],
       siteVu: (id) => siteVisibleL(L, id), sitePermis: (id) => sitePermisL(L, id),

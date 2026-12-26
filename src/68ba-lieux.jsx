@@ -52,7 +52,7 @@ function LieuLocalForm({ id, preset, onClose }) {
 // « ＋ Ajouter un lieu » : une seule entrée, décrite par l'usage (choix validé)
 const LIEUX_AJOUT = [['zone', '🛢', 'Un endroit où sont rangés des cuves ou des fûts', 'Cuverie, chai à barriques, quai… Il apparaît sur le plan de cuverie.'], ['emp', '🍾', 'Un endroit où sont rangés des flacons', 'Cave, galerie, travée, pile, pupitre… Un seul ou toute une série.'], ['piece', '🚪', 'Une pièce', 'Bureau, vestiaires, réfectoire, laboratoire…'], ['element', '🧽', 'Un élément à nettoyer', 'Sol, murs, trémie, goulotte, caniveau… Il peut se trouver à plusieurs endroits.']];
 function LieuAjoutSheet({ siteId, onChoix, onClose }) {
-  const { db, uid } = useApp(); const S = (db.sites || []).filter((s) => s && s.id); const [s, setS] = useState(siteId || (S[0] || {}).id || ''); const p = (m) => peutModule(db, uid, m, 'ecriture'); const ecrL = p('hygiene') || p('params'); const droit = { zone: p('cuverie'), emp: p('cave'), piece: ecrL, element: ecrL };
+  const { db, uid } = useApp(); const S = (db.sites || []).filter((s) => s && s.id); const [s, setS] = useState(siteId || (S[0] || {}).id || ''); const p = (m) => peutModule(db, uid, m, 'ecriture'); const ecrL = p('hygiene') || p('technique'); const droit = { zone: p('cuverie'), emp: p('cave'), piece: ecrL, element: ecrL };
   return (<Sheet title="Que voulez-vous ajouter ?" sub="Choisissez d’après l’usage : le formulaire s’adapte." onClose={onClose}><div className="space-y-3" data-lieu-ajout="">
     {S.length > 1 ? <Field label="Dans quel site ?"><ListeSelect className="inp" value={s} onChange={(e) => setS(e.target.value)} aria-label="Site du lieu">{S.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</ListeSelect></Field> : null}
     <div className="grid gap-2 sm:grid-cols-2">{LIEUX_AJOUT.filter((x) => droit[x[0]]).map(([k, ic, l, a]) => <button key={k} type="button" className="lieu-carte" onClick={() => onChoix(k, s)} data-lieu-ajout-choix={k}><span className="flex items-start gap-3"><span aria-hidden="true" style={{ fontSize: 24, lineHeight: '28px' }}>{ic}</span><span><b>{l}</b><span className="block text-xs text-ink2">{a}</span></span></span></button>)}</div></div></Sheet>);
@@ -63,12 +63,12 @@ function LieuFlaconsForm({ serie, preset, onClose }) {
   return s ? <EmplacementsSerieForm preset={preset} onClose={onClose} entete={e} /> : <EmplacementForm preset={preset} onClose={onClose} entete={e} />;
 }
 function LieuxLocauxCourants({ siteId }) {
-  const { db, act, uid } = useApp(); const M = hygLocauxCourantsManquants(db); if (!M.length || !(peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'params', 'ecriture'))) return null;
+  const { db, act, uid } = useApp(); const M = hygLocauxCourantsManquants(db); if (!M.length || !(peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'technique', 'ecriture'))) return null;
   return (<div className="mb-3"><Btn onClick={() => act((d) => hygLocauxCourantsAjouter(d), 'Pièces ajoutées à vos lieux.')} data-hyg-locaux-courants={M.length}>{`＋ Ajouter les pièces courantes (${M.length})`}</Btn><p className="help mt-1" translate="no">{M.map((x) => x.label).join(' · ')}</p></div>);
 }
 // lieux d'un site : zone de nettoyage de chacun, à nettoyer ou non, dessins, actions
 function LieuxTable({ rows, ecrLocal, onLocal, onSupprLocal, onZone, onEmp, onEmpSous, onSupprZone, onSupprEmp }) {
-  const { db, act, uid } = useApp(); const suppr = useSupprimer(); const ecr = peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'params', 'ecriture');
+  const { db, act, uid } = useApp(); const suppr = useSupprimer(); const ecr = peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'technique', 'ecriture');
   const nett = (r, v) => { if (r.type === 'local') return act((d) => hygLocalZoneSet(d, r.id, v), 'Zone de nettoyage enregistrée.'); return act((d) => (v === '_nouveau' ? hygLieuDepuisPlace(d, r.cle, uid) : hygPlaceLieuSet(d, r.cle, v, uid)), v === '_nouveau' ? 'Zone de nettoyage créée et reliée.' : 'Zone de nettoyage enregistrée.'); };
   const nEl = (cle) => { const L = elemDuLieu(db, cle); return L.length ? <span className="block text-xs text-ink2" title={L.map((x) => x.label).join(', ')} data-lieu-elements={L.length}>{`${L.length} élément(s) à nettoyer`}</span> : null; };
   return (<Tbl rows={rows} id="lieux-site" page={40} plus="lieux" rowProps={(r) => ({ 'data-lieu': r.cle })} empty="Aucun lieu enregistré ici." cols={[
@@ -81,7 +81,7 @@ function LieuxTable({ rows, ecrLocal, onLocal, onSupprLocal, onZone, onEmp, onEm
       : r.type === 'emp' && onEmp ? <LigneActions titre={r.nom} onModifier={() => onEmp(r.id)} onSupprimer={() => onSupprEmp(r)}>{(fermer) => <MenuItem ic="＋" onClick={() => { fermer(); onEmpSous(r); }} data-emplacement-sous="">Ajouter à l’intérieur…</MenuItem>}</LigneActions> : null) }]} />);
 }
 function LieuxSite({ s, ouvrirForm }) {
-  const { db, R, act, uid } = useApp(); const suppr = useSupprimer(); const p = (m) => peutModule(db, uid, m, 'ecriture'); const ecrC = p('cuverie'); const ecrV = p('cave'); const ecrL = p('hygiene') || p('params');
+  const { db, R, act, uid } = useApp(); const suppr = useSupprimer(); const p = (m) => peutModule(db, uid, m, 'ecriture'); const ecrC = p('cuverie'); const ecrV = p('cave'); const ecrL = p('hygiene') || p('technique');
   const cs = (db.contenants || []).filter((c) => c.siteId === s.id); const nc = cs.filter((c) => c.statut !== 'archive').length; const multi = (db.sites || []).length > 1;
   const rows = useMemo(() => {
     const out = [{ id: s.id, cle: `site:${s.id}`, type: 'site', nom: s.nom }];
@@ -101,7 +101,7 @@ function LieuxSite({ s, ouvrirForm }) {
 }
 // éléments à nettoyer : reliés à autant d'endroits qu'on veut, un par un ou par sélection
 function LieuxElementsSec({ ouvrirForm, pieces }) {
-  const { db, act, uid } = useApp(); const suppr = useSupprimer(); const ecr = peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'params', 'ecriture'); const [form, setForm] = useState(null); const ouvrir = ouvrirForm || setForm; const [sel, setSel] = useState([]); const [relier, setRelier] = useState(false);
+  const { db, act, uid } = useApp(); const suppr = useSupprimer(); const ecr = peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'technique', 'ecriture'); const [form, setForm] = useState(null); const ouvrir = ouvrirForm || setForm; const [sel, setSel] = useState([]); const [relier, setRelier] = useState(false);
   const X = lieuxLocaux(db); const L = pieces ? [...X.elements, ...X.pieces] : X.elements; const S = sel.filter((id) => L.some((l) => l.id === id)); const basc = (id, v) => setSel((x) => (v ? uniq([...x, id]) : x.filter((y) => y !== id))); const sans = L.filter((l) => localActif(l) && !elemEndroits(db, l).length);
   return (<Sec title={pieces ? 'Pièces et éléments à nettoyer' : 'Éléments à nettoyer'} data-lieux-elements={L.length} right={ecr ? <Btn onClick={() => ouvrir({ quoi: 'local', preset: { genre: 'element' } })} data-lieu-nouveau="element">＋ Élément à nettoyer</Btn> : null}>
     <p className="help mb-2">Sols, murs, trémies, goulottes, petit matériel… : chacun peut se trouver sur plusieurs sites, dans plusieurs zones ou pièces.</p>
@@ -133,7 +133,7 @@ function LieuxView() {
   const [vue, setVue] = useState(dem && ['zones', 'plans'].includes(dem.quoi) ? dem.quoi : 'liste'); const [form, setForm] = useState(dem && ['ajout', 'zone', 'emp', 'serie', 'local'].includes(dem.quoi) ? dem : null); const [ordre, setOrdre] = useState(false); const [etiq, setEtiq] = useState(false);
   const fin = () => setForm(null); const revenir = () => { const r = dem.retour; LIEUX_PLAN_OUVERT = !!dem.planOuvert; setDem(null); setTab(r.tab, r.sub); };
   const zoneF = form && form.quoi === 'zone' ? (() => { const s = S.find((x) => x.id === form.siteId) || S[0]; return { siteId: s.id, zone: form.id ? (s.zones || []).find((z) => z && z.id === form.id) : null }; })() : null;
-  const orphelins = S.length > 1 ? lieuxLocaux(db).pieces.filter((l) => !elemSites(db, l).length) : []; const ajout = ['cuverie', 'cave', 'hygiene', 'params'].some((m) => peutModule(db, uid, m, 'ecriture'));
+  const orphelins = S.length > 1 ? lieuxLocaux(db).pieces.filter((l) => !elemSites(db, l).length) : []; const ajout = ['cuverie', 'cave', 'hygiene', 'technique'].some((m) => peutModule(db, uid, m, 'ecriture'));
   const choix = (k, siteId) => setForm(k === 'zone' ? { quoi: 'zone', siteId } : k === 'emp' ? { quoi: 'emp', preset: { siteId } } : { quoi: 'local', preset: { genre: k, siteId } });
   return (<div data-lieux={vue}>
     {dem && dem.retour ? <div className="mb-3" data-lieux-retour=""><Btn size="sm" onClick={revenir}>{`← Revenir à « ${traduire(dem.retour.nom)} »`}</Btn></div> : null}
@@ -144,7 +144,7 @@ function LieuxView() {
       <LieuxLocauxCourants />
       {S.map((s) => <LieuxSite key={s.id} s={s} ouvrirForm={setForm} />)}
       <LieuxElementsSec ouvrirForm={setForm} />
-      {orphelins.length ? <Sec title="Pièces sans site" data-lieux-sans-site={orphelins.length}><LieuxTable rows={orphelins.map((l) => ({ id: l.id, cle: `local:${l.id}`, type: 'local', nom: l.label, masque: l.masque, l }))} ecrLocal={peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'params', 'ecriture')} onLocal={(id) => setForm({ quoi: 'local', id })} onSupprLocal={(l) => suppr(`Supprimer la pièce « ${l.label} » ?`, (d) => listRemove(d, 'locaux', l.id), 'Pièce supprimée.')} /></Sec> : null}</> : vue === 'plans' ? <PlansLieuxVue onCreerLieu={setForm} plan0={dem && dem.quoi === 'plans' ? dem.id : ''} /> : <LieuxZonesSec />}
+      {orphelins.length ? <Sec title="Pièces sans site" data-lieux-sans-site={orphelins.length}><LieuxTable rows={orphelins.map((l) => ({ id: l.id, cle: `local:${l.id}`, type: 'local', nom: l.label, masque: l.masque, l }))} ecrLocal={peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'technique', 'ecriture')} onLocal={(id) => setForm({ quoi: 'local', id })} onSupprLocal={(l) => suppr(`Supprimer la pièce « ${l.label} » ?`, (d) => listRemove(d, 'locaux', l.id), 'Pièce supprimée.')} /></Sec> : null}</> : vue === 'plans' ? <PlansLieuxVue onCreerLieu={setForm} plan0={dem && dem.quoi === 'plans' ? dem.id : ''} /> : <LieuxZonesSec />}
     {etiq ? <LieuxEtiquettesSheet onClose={() => setEtiq(false)} /> : null}
     {ordre ? <OrdreCuverieSheet vue="sites" onClose={() => setOrdre(false)} /> : null}
     {form && form.quoi === 'ajout' ? <LieuAjoutSheet siteId={form.siteId} onChoix={choix} onClose={fin} /> : form && form.quoi === 'site' ? <SiteForm id={form.id || null} onClose={fin} /> : zoneF ? <ZoneForm siteId={zoneF.siteId} zone={zoneF.zone} preset={form.preset} onClose={fin} /> : form && form.quoi === 'emp' && form.id ? <EmplacementForm id={form.id} onClose={fin} /> : form && ['emp', 'serie'].includes(form.quoi) ? <LieuFlaconsForm serie={form.quoi === 'serie'} preset={form.preset} onClose={fin} /> : form && form.quoi === 'local' ? <LieuLocalForm id={form.id} preset={form.preset} onClose={fin} /> : null}

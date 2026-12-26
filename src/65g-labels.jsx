@@ -32,7 +32,7 @@ function LabelsSo2Synthese() {
 }
 // produits des catalogues liés à un plafond : automatiques (retirables), ajoutés à la main, recherche pour en lier d'autres
 function PlafondCatalogueSheet({ id, onClose }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); const [q, setQ] = useState(''); const x = plafondsDe(db).find((p) => p.id === id);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); const [q, setQ] = useState(''); const x = plafondsDe(db).find((p) => p.id === id);
   const L = useMemo(() => (x ? plafondProduitsCatalogue(db, x) : []), [db, x]);
   const res = useMemo(() => (q.trim().length >= 3 ? catalogueChercher(db, { q }).filter((e) => !L.some((y) => y.e.id === e.id)).slice(0, 12) : []), [db, q, L]);
   if (!x) return null; const set = (eid, etat, msg) => act((d) => plafondLienSet(d, id, eid, etat, uid), msg);
@@ -48,7 +48,7 @@ function PlafondCatalogueSheet({ id, onClose }) {
 }
 // produits des catalogues portant un composé actif : reconnus d'après le nom (retirables) ou choisis
 function ComposeCatalogueSheet({ composeId, onClose }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); const [q, setQ] = useState(''); const k = refCompose(composeId) || {};
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); const [q, setQ] = useState(''); const k = refCompose(composeId) || {};
   const L = useMemo(() => refCatalogueParCompose(db, composeId), [db, composeId]);
   const res = useMemo(() => (q.trim().length >= 3 ? catalogueChercher(db, { q }).filter((e) => !L.some((y) => y.e.id === e.id)).slice(0, 12) : []), [db, q, L]);
   const changer = (e, avec) => { const cur = refComposesCatalogue(db, e).map((c) => ({ id: c.id, ...(c.supposee ? {} : { part: c.part }) })); const nv = avec ? [...cur.filter((c) => c.id !== composeId), { id: composeId }] : cur.filter((c) => c.id !== composeId); act((d) => refComposesCatalogueSet(d, e.id, nv, uid), avec ? 'Composé ajouté au produit.' : 'Composé retiré du produit.'); };

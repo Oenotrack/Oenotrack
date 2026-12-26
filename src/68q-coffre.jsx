@@ -32,17 +32,18 @@ function CoffrePorte({ children }) {
         </>}
         {confirmer ? <div className="space-y-2" data-coffre-repartir=""><Notice tone="warn" title="Repartir sur cet appareil ?">Œnotrack s’ouvrira sur une base vide ; la copie chiffrée est mise de côté. Reprenez ensuite vos données depuis le Drive ou une sauvegarde.</Notice><div className="flex flex-wrap gap-2"><Btn onClick={() => setConfirmer(false)}>Annuler</Btn><Btn kind="danger" disabled={busy} onClick={repartir}>Repartir</Btn></div></div> : null}
         <p className="login-pied">🔐 Chiffrement AES-256 sur l’appareil : le mot de passe n’est enregistré nulle part.</p>
+        {etat === 'verrouille' ? <VsRappel /> : null}
       </form>
     </div>
   );
 }
 // carte « Coffre de cet appareil » (Paramètres › Sauvegarde & Drive)
 function CoffreCard() {
-  const { toast } = useApp(); const [, setN] = useState(0); const I = coffreInfo(); const [dlg, setDlg] = useState(null);
+  const { toast, db } = useApp(); const [, setN] = useState(0); const I = coffreInfo(); const [dlg, setDlg] = useState(null);
   const [m1, setM1] = useState(''); const [m2, setM2] = useState(''); const [m0, setM0] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const ouvrir = (k) => { setDlg(k); setM0(''); setM1(''); setM2(''); setErr(''); };
   const valider = async () => {
-    setErr(''); if (dlg !== 'retirer') { const e = coffreMdpErreur(m1, m2); if (e) { setErr(e); return; } }
+    setErr(''); if (dlg !== 'retirer') { const e = coffreMdpErreur(m1, m2, mdpNoms(db)); if (e) { setErr(e); return; } }
     setBusy(true);
     try {
       const r = dlg === 'retirer' ? await coffreMdpRetirer(m0) : await coffreMdpActiver(m1, m0);
@@ -68,7 +69,7 @@ function CoffreCard() {
       {copies.length ? <div className="mt-3" data-coffre-illisibles={copies.length}><Notice tone="info" title={`${copies.length} copie(s) illisible(s) gardée(s) sur cet appareil`}><span className="block">{`Mises de côté quand le coffre est devenu illisible (la plus ancienne : ${fmtDate(copies[0].date)}). Elles ne servent que si vous retrouvez le mot de passe de l’appareil d’alors.`}</span><span className="mt-2 block"><Btn size="sm" kind="danger" onClick={supprimerCopies} data-coffre-illisibles-supprimer="">Supprimer ces copies…</Btn></span></Notice></div> : null}
       {dlg ? <FormSheet title={dlg === 'activer' ? 'Mot de passe de l’appareil' : dlg === 'changer' ? 'Changer le mot de passe de l’appareil' : 'Retirer le mot de passe de l’appareil'} onClose={() => setDlg(null)} onSave={valider} saveLabel={busy ? 'Patientez…' : dlg === 'retirer' ? 'Retirer' : 'Enregistrer'}>
         {mdp ? <Field label="Mot de passe actuel de l’appareil"><MdpInput value={m0} onChange={setM0} label="Mot de passe actuel de l’appareil" autoFocus /></Field> : null}
-        {dlg !== 'retirer' ? <><Field label="Nouveau mot de passe" help={`Au moins ${COFFRE_MDP_MIN} caractères : une phrase facile à retenir convient.`}><MdpInput value={m1} onChange={setM1} label="Nouveau mot de passe" autoComplete="new-password" autoFocus={!mdp} /></Field>
+        {dlg !== 'retirer' ? <><Field label="Nouveau mot de passe" help={`Au moins ${COFFRE_MDP_MIN} caractères : une phrase facile à retenir convient.`}><MdpInput value={m1} onChange={setM1} label="Nouveau mot de passe" autoComplete="new-password" autoFocus={!mdp} /><MdpForce mdp={m1} noms={mdpNoms(db)} min={COFFRE_MDP_MIN} /></Field>
           <Field label="Confirmer le mot de passe"><MdpInput value={m2} onChange={setM2} label="Confirmer le mot de passe" autoComplete="new-password" /></Field>
           <Notice tone="warn" title="Mot de passe perdu = données de l’appareil illisibles">Personne ne peut le retrouver. Gardez une sauvegarde à jour ou la synchronisation avec le Drive : les données s’y reprennent.</Notice></> : null}
         {err ? <Notice tone="bad" title="À corriger">{err}</Notice> : null}

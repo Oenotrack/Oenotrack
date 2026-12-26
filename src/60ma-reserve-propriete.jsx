@@ -40,7 +40,7 @@ function RpSoldeTexte({ c, a }) { const { db } = useApp(); const s = rpSolde(c, 
 
 // Pressoir › Contrats & apports
 function RpSec() {
-  const { db, R } = useApp(); const lect = useLectureSeule('pressoir'); const [payer, setPayer] = useState(null); const annuler = useRpAnnuler(); const [imp, setImp] = useState(false); const [tous, setTous] = useState(false); const E = useMemo(() => (rpActif(db) ? rpEtat(db, R) : null), [db, R]);
+  const { db, R } = useApp(); const lect = useLectureSeule('contrats'); const [payer, setPayer] = useState(null); const annuler = useRpAnnuler(); const [imp, setImp] = useState(false); const [tous, setTous] = useState(false); const E = useMemo(() => (rpActif(db) ? rpEtat(db, R) : null), [db, R]);
   if (!E) return null; const L = E.lignes.filter((x) => tous || x.active); const levees = E.lignes.filter((x) => !x.active).length;
   return (<Sec title={`Réserve de propriété (${E.lignes.filter((x) => x.active).length})`} data-rp={E.lignes.length} right={<>{levees ? <Btn onClick={() => setTous(!tous)} aria-pressed={tous} data-rp-levees={levees}>{tous ? 'Masquer les réserves levées' : `Voir les réserves levées (${levees})`}</Btn> : null}<Btn onClick={() => setImp(true)} data-rp-imprimer="">🖨 Imprimer</Btn></>}>
     <p className="help mb-2"><span>{financesAffichees() ? 'Raisins, moûts et vins livrés avec une clause de réserve de propriété et pas encore entièrement payés, suivis dans les lots, les assemblages et les flacons au prorata des volumes.' : 'Raisins, moûts et vins livrés avec une clause de réserve de propriété, suivis dans les lots, les assemblages et les flacons au prorata des volumes, jusqu’à la levée de la réserve.'}</span> <span>{rpMention()}</span></p>
@@ -71,7 +71,7 @@ function RpSheet({ onClose }) {
 function RpTexte({ y }) { const { db } = useApp(); return <span><b translate="no">{`${apporteurName(db, y.ligne.contrat.partenaireId)} · ${y.ligne.contrat.numero}`}</b> : <span>{financesAffichees() ? `${rpPct(y.part)} du lot (${fmtL(y.resL)}), part non payée ${fmtL(y.duL)}.` : `${rpPct(y.part)} du lot (${fmtL(y.resL)}).`}</span></span>; }
 // fiche d'un lot ou d'un lot fini
 function RpLotNotice({ kind = 'lot', id }) {
-  const { db, R } = useApp(); const L = useMemo(() => rpDuLot(db, R, kind, id), [db, R, kind, id]); if (!L.length) return null;
+  const { db, R, uid } = useApp(); const L = useMemo(() => rpDuLot(db, R, kind, id), [db, R, kind, id]); if (!L.length || !dfinPageLisible(db, uid, 'pressoir', 'contrats')) return null;
   return (<div className="mb-3" data-rp-lot-notice={L.length}><Notice tone="warn" title="Réserve de propriété"><ul>{L.map((y) => <li key={y.ligne.cle}><RpTexte y={y} /></li>)}</ul></Notice></div>);
 }
 // formulaires d'assemblage, de tirage, de dégorgement et de sortie : rappel, jamais un refus

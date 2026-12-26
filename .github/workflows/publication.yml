@@ -1,0 +1,40 @@
+# Page publiée = sources ? — 0.205.0-alpha.1 (audit L3a-07).
+# Le site sert les fichiers de la racine du dépôt (index.html de 20 Mo, sw.js, vendor/…), recopiés à chaque livraison. Ce contrôle les
+# reconstruit depuis les sources et les compare octet par octet : à chaque demande de fusion, et après chaque envoi sur la branche principale
+# (un envoi direct, sans demande de fusion, est ainsi signalé par un e-mail de GitHub). Lecture seule, aucun secret, environ cinq minutes.
+# En cas d'échec : livraison oubliée (recopier dist/web/oenotrack-web/ à la racine), ou fichier de la racine changé à la main (ne pas publier).
+name: Publication
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publication-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  publication:
+    name: Page publiée = sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Outils (versions figées)
+        run: |
+          npm ci --ignore-scripts
+          sudo mkdir -p /opt/npm-tools/node_modules && sudo chown -R "$USER" /opt/npm-tools
+          node tools/lier-outils.cjs
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          npx playwright install --with-deps chromium
+      - name: Construction du site
+        run: |
+          node build.mjs --silencieux
+          python3 tools/paquet-web.py
+      - name: Comparaison avec la racine
+        run: node tools/verifier-publication.cjs

@@ -12,9 +12,9 @@ function aideModulesPermis(db, niveau) {
   return Object.keys(MODULE_DEFS).filter((id) => id !== 'declass' && (id === 'params' || moduleActif(db, id)) && niveau(id) !== 'aucun');
 }
 function aideDocumentation(db, permis, niveau) {
-  const voir = (m) => niveau(m) !== 'aucun';
+  const voir = (m) => niveau(m) !== 'aucun'; const page = (m, s) => !(m === 'pressoir' && s === 'contrats') || niveau('contrats') !== 'aucun'; // 0.205.0-alpha.1 : droit « Contrats d'achat »
   const groupe = (id) => (PARAMS_GROUPES.find((g) => g.items.includes(id)) || {}).label || '';
-  return iaAideDoc({ modules: permis.map((id) => ({ id, label: MODULE_DEFS[id].label, desc: MODULE_DEFS[id].desc })), chapitres: visiteChapitres(db, voir), guides: guidesListe(db, voir),
+  return iaAideDoc({ modules: permis.map((id) => ({ id, label: MODULE_DEFS[id].label, desc: MODULE_DEFS[id].desc })), chapitres: visiteChapitres(db, voir, page), guides: guidesListe(db, voir, page),
     rubriques: permis.includes('params') ? PARAMS_ITEMS.filter((x) => !x.module).map((x) => ({ id: x.id, label: x.label, groupe: groupe(x.id) })) : [], notes: CHANGELOG.slice(0, 3) });
 }
 /* 0.56.0-alpha.1 : « Comment faire ? » = bibliothèque de guides (GUIDES, 16za-guides.js), lisible sans IA : recherche, thèmes, guide
@@ -73,7 +73,7 @@ function AssistantAide({ onClose, guide0 }) {
   const { db, setTab, niveau, montrerGuide, uid } = useApp(); const [q, setQ] = useState(''); const [gid, setGid] = useState(guide0 || null);
   const voir = (m) => niveau(m) !== 'aucun';
   const permis = useMemo(() => aideModulesPermis(db, niveau), [db]); // eslint-disable-line react-hooks/exhaustive-deps
-  const guides = useMemo(() => { const G = guidesListe(db, voir, (m, s) => structurePageVisible(db, uid, m, s)); return guide0 && !G.some((x) => x.id === guide0) ? [...G, ...guidesListe(db, voir).filter((x) => x.id === guide0)] : G; }, [db]); /* 0.200.0-alpha.1 : guides des écrans affichés, plus celui qu'on demande */ // eslint-disable-line react-hooks/exhaustive-deps
+  const guides = useMemo(() => { const G = guidesListe(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)); return guide0 && !G.some((x) => x.id === guide0) ? [...G, ...guidesListe(db, voir, (m, s) => dfinPageLisible(db, uid, m, s)).filter((x) => x.id === guide0)] : G; }, [db]); /* 0.200.0-alpha.1 : guides des écrans affichés, plus celui qu'on demande */ // eslint-disable-line react-hooks/exhaustive-deps
   const trouves = useMemo(() => guidesChercher(guides, q, (x) => traduire(x, LANGUE)), [guides, q]);
   const g = gid ? guides.find((x) => x.id === gid) : null;
   const aller = (l) => { onClose(); setTab(l.module, l.sub || undefined); };

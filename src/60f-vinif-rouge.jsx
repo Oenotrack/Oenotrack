@@ -122,7 +122,7 @@ function RendementCepage({ cepageId, label, lect }) {
   return <NI value={v} placeholder={String(ROUGE_RENDEMENT_DEFAUT)} disabled={lect} onChange={(saisi) => setV(saisi)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} aria-label={`Rendement d’encuvage ${label}`} />;
 }
 function RendementsEncuvageCard() {
-  const { db, act } = useApp(); const lect = useLectureSeule('params'); const ceps = ((db.lists || {}).cepages || []).filter((c) => c && c.masque !== true && !/^autres?\b/i.test(String(c.label || '')));
+  const { db, act } = useApp(); const lect = useLectureSeule('technique'); const ceps = ((db.lists || {}).cepages || []).filter((c) => c && c.masque !== true && !/^autres?\b/i.test(String(c.label || '')));
   return (<div className="card p-4" data-rendements-encuvage=""><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
     {ceps.map((c) => <Field key={c.id} label={c.label}><RendementCepage cepageId={c.id} label={c.label} lect={lect} /></Field>)}
   </div><p className="help mt-2">{`Litres de jus pour 100 kg de vendange, par cépage, pour estimer le volume à l’encuvage (${ROUGE_RENDEMENT_DEFAUT} par défaut, à vérifier). Le rendement réel s’affiche après le pressurage des marcs.`}</p></div>);

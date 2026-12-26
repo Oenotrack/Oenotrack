@@ -7,6 +7,21 @@ function useControleOuvert() {
   const [e, setE] = useState(() => controleOuvert()); useEffect(() => { const f = () => setE(controleOuvert()); window.addEventListener(CTRL_EVENEMENT, f); window.addEventListener('storage', f); const t = setInterval(f, 60000); return () => { window.removeEventListener(CTRL_EVENEMENT, f); window.removeEventListener('storage', f); clearInterval(t); }; }, []);
   return e;
 }
+// 0.205.0-alpha.1 (audit L3a-10) : l'écran du contrôle a disparu sans être fermé (état effacé du navigateur, ou douze heures passées) — noté dans
+// le contrôle et dit ; avec identifiants, la session est verrouillée comme à la fermeture normale
+const ctrlPoste = () => { try { return appareilInfo().tag || ''; } catch (e) { return ''; } };
+function useControleSuivi({ db, act, toast, etat, uid, secu, verrouiller }) {
+  const n = etat ? 0 : ctrlSansCode(db, ctrlPoste()).length;
+  useEffect(() => {
+    if (!n) return undefined;
+    const t = setTimeout(() => {
+      if (controleOuvert()) return; const r = act((d) => ctrlFermerSansCode(d, ctrlPoste(), { uid: secu ? uid : '', appareil: appareilNom() }), null, { systeme: true });
+      if (!r || !r.ok || !r.n) return; if (secu && uid && r.efface) verrouiller();
+      toast(r.efface ? 'Un contrôle sur place a été terminé sans mot de passe ni code : c’est noté dans Contrôles.' : 'Le contrôle sur place s’est fermé seul après 12 heures : c’est noté dans Contrôles.', 'warn');
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [n]);
+}
 const controleSignaler = () => window.dispatchEvent(new Event(CTRL_EVENEMENT));
 /* ---------- expérimental : même bandeau, même filigrane, même nom de fichier que les documents douaniers (68u) ---------- */
 const CtrlExpChip = () => <Chip tone="warn" data-ctrl-exp="">🧪 expérimental</Chip>;
@@ -109,7 +124,7 @@ function ControlePlaceSheet({ s, onClose }) {
   const ouvrir = async () => {
     if (busy) return; if (!secu) { const x = controleCodeRefus(code, code2); if (x) { setErr(x); return; } } setBusy(true);
     try {
-      const empreinte = secu ? null : await mdpEmpreinte(code, 120000); const r = act((d) => ctrlOuvrir(d, R, s, { uid, surPlace: true })); if (!r || !r.ok) { setBusy(false); return; }
+      const empreinte = secu ? null : await mdpEmpreinte(code, 120000); const r = act((d) => ctrlOuvrir(d, R, s, { uid, surPlace: true, poste: ctrlPoste(), code: !secu })); if (!r || !r.ok) { setBusy(false); return; }
       if (!controleEcrire({ v: 1, id: r.id, ouvertLe: new Date().toISOString(), ...(uid ? { uid } : {}), ...(empreinte ? { code: empreinte } : {}) })) { toast('Ce navigateur ne garde pas l’état du contrôle : ouverture impossible.', 'bad'); setBusy(false); return; } controleSignaler();
     } catch (e) { toast(`Ouverture impossible : ${e.message || e}`, 'bad'); setBusy(false); }
   };
@@ -129,7 +144,9 @@ function ControleEcran({ etat }) {
   const regs = useAuditRegistres(a && pub && !pub.cible ? a : null); const D = useMemo(() => (a && pub ? ctrlDossier(db, R, { public: a.public, debut: a.debut, fin: a.fin, cible: (a.cible || {}).id || '' }, regs) : null), [db, R, a, regs]);
   // contexte réduit : aucune ouverture de formulaire ni de module, aucune modification hors des demandes notées
   const lecture = useMemo(() => { const c = { ...ctx }; Object.keys(c).forEach((k) => { if (typeof c[k] === 'function' && CTRL_NEUTRES.test(k)) c[k] = () => {}; }); c.showLot = (id) => setLot(id); c.showCont = (id) => setCont(id); c.act = () => fail('Contrôle en cours : consultation seulement.'); return c; }, [ctx]);
-  const terminer = () => { act((d) => (auditDe(d, etat.id) ? ctrlFermer(d, etat.id, uid) : okr())); controleEcrire(null); if (secu && uid) verrouiller(); controleSignaler(); };
+  // 0.205.0-alpha.1 (audit L3a-06) : recherche sans clients ni vendeurs (27c)
+  const sansTiers = useMemo(() => (pub && pub.groupe === 'organismes' ? { ...lecture, db: ctrlDbSansTiers(db), R: ctrlRSansTiers(db, R) } : lecture), [lecture, db, R, pub]);
+  const terminer = () => { const faux = num(((controleOuvert() || etat).essais || {}).n); act((d) => (auditDe(d, etat.id) ? ctrlFermer(d, etat.id, uid, '', faux) : okr())); controleEcrire(null); if (secu && uid) verrouiller(); controleSignaler(); };
   const demanderFin = async () => { if (etat.code) { setFermer(true); return; } if (await confirm({ title: 'Fermer le contrôle ?', body: secu && uid ? 'Votre session sera verrouillée : votre mot de passe ou votre clé d’accès sera demandé.' : 'Œnotrack s’affiche de nouveau en entier.', ok: 'Fermer le contrôle' })) terminer(); };
   const noter = () => { const r = act((d) => auditDemandeSave(d, etat.id, { texte: dem }, uid), 'Demande notée.'); if (r && r.ok) setDem(''); };
   const e = db.entreprise || {}; const id0 = entrepriseIdentTexte(db); const L = (a && a.demandes) || []; const LL = lot ? (R.lots || {})[lot] || lotById(db, lot) : null;
@@ -138,11 +155,11 @@ function ControleEcran({ etat }) {
     {!a || !D ? <Notice tone="warn" title="Contrôle introuvable">Ce contrôle n’est plus dans la base : fermez cet écran.</Notice> : <>
       {D.exp || D.pieces.some((p) => p.exp) ? <div data-controle-exp=""><DocExpBandeau id={ctrlExpId()} /></div> : null}
       <Ctx.Provider value={lecture}>
-        {pub.groupe === 'organismes' ? <Sec title="Chercher un lot, une opération ou un document"><div className="ctrl-recherche" data-controle-recherche=""><TraceEtapes onCible={() => {}} sansDocs /></div></Sec> : null}
+        {pub.groupe === 'organismes' ? <Sec title="Chercher un lot, une opération ou un document"><div className="ctrl-recherche" data-controle-recherche=""><Ctx.Provider value={sansTiers}><TraceEtapes onCible={() => {}} sansDocs /></Ctx.Provider><p className="help mt-2" data-controle-sans-tiers="">Les noms des clients et des vendeurs ne sont pas montrés dans cette recherche. Ceux que la réglementation demande sont dans les pièces du dossier.</p></div></Sec> : null}
         <Sec title={`Pièces du dossier (${D.pieces.length})`}><div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,240px),1fr))' }} data-controle-pieces={D.pieces.length}>{D.pieces.map((p) => <button key={p.id} type="button" className="card p-3 text-left" onClick={() => setVue(p)} data-controle-voir={p.id}><b>{p.nom}</b> {p.exp && !D.exp ? <CtrlExpChip /> : null}</button>)}</div></Sec>
         {vue ? <CtrlPieceSheet p={vue} a={a} regs={regs} onClose={() => setVue(null)} /> : null}
-        {LL ? <Sheet title={LL.code} sub={LL.designation || ''} onClose={() => setLot('')}><div className="report" data-controle-lot={lot}><CtrlTableaux id="lot" T={ctrlFicheLot(db, R, { lotId: lot })} /><h3>Analyses</h3><CtrlTableaux id="lot-a" T={ctrlTables(db, R, 'c_analyses_lot', { cible: { lots: [lot] } })} /></div></Sheet> : null}
-        {cont ? <Sheet title={contName(db, cont)} sub="Contenu" onClose={() => setCont('')}><RTable head={['Lot', 'Désignation', 'Volume']} rows={Object.values(R.portions || {}).filter((p) => p.contenantId === cont && p.vol > 0.05).map((p) => [regLot(db, R, p.lotId), ((R.lots || {})[p.lotId] || {}).designation || '', fmtL(p.vol)])} empty="Contenant vide." /></Sheet> : null}
+        {LL ? <Sheet title={LL.code} sub={((sansTiers.R.lots || {})[lot] || LL).designation || ''} onClose={() => setLot('')}><div className="report" data-controle-lot={lot}><CtrlTableaux id="lot" T={ctrlFicheLot(sansTiers.db, sansTiers.R, { lotId: lot })} /><h3>Analyses</h3><CtrlTableaux id="lot-a" T={ctrlTables(db, R, 'c_analyses_lot', { cible: { lots: [lot] } })} /></div></Sheet> : null}
+        {cont ? <Sheet title={contName(db, cont)} sub="Contenu" onClose={() => setCont('')}><RTable head={['Lot', 'Désignation', 'Volume']} rows={Object.values(R.portions || {}).filter((p) => p.contenantId === cont && p.vol > 0.05).map((p) => [regLot(sansTiers.db, sansTiers.R, p.lotId), ((sansTiers.R.lots || {})[p.lotId] || {}).designation || '', fmtL(p.vol)])} empty="Contenant vide." /></Sheet> : null}
       </Ctx.Provider>
       <Sec title={`Demandes (${L.length})`}><div className="mb-2 flex flex-wrap gap-2"><input className="inp" style={{ flex: '1 1 220px', width: 'auto' }} value={dem} onChange={(x) => setDem(x.target.value)} onKeyDown={(x) => { if (x.key === 'Enter' && dem.trim()) noter(); }} placeholder="ex. copie du bon de livraison n°…" aria-label="Nouvelle demande" data-controle-demande="" maxLength={300} /><Btn disabled={!dem.trim()} onClick={noter} data-controle-demande-ok="">＋ Noter la demande</Btn></div>
         {L.length ? <div className="space-y-1">{L.map((d) => <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-3 py-2" data-controle-demande-ligne={d.id}><span className="min-w-0 flex-1" translate="no">{d.texte}</span><Chip tone={AUDIT_DEMANDE_TONS[d.statut]}>{(AUDIT_DEMANDE_STATUTS.find((x) => x[0] === d.statut) || ['', ''])[1]}</Chip>{d.statut === 'ouverte' ? <Btn size="sm" onClick={() => act((x) => auditDemandeStatut(x, etat.id, d.id, 'repondue'))}>Répondue</Btn> : null}</div>)}</div> : <p className="help">Notez ici ce qui est demandé : la liste reste dans Œnotrack après le contrôle.</p>}</Sec>
@@ -151,9 +168,15 @@ function ControleEcran({ etat }) {
   </div>);
 }
 function ControleFermerSheet({ etat, onClose, onOk }) {
-  const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const essais = useRef(essaisNorm(null));
-  const ok = async () => { if (busy || !code) return; const at = essaisAttente(essais.current); if (at) { setErr(essaisMessage(at) || `Patientez ${at} s.`); return; } setBusy(true); const bon = await mdpVerifier(code, etat.code); setBusy(false); if (bon) { onOk(); return; } essais.current = essaisEchec(essais.current); setErr('Code incorrect.'); setCode(''); };
-  return (<Sheet title="Fermer le contrôle" sub="Code choisi à l’ouverture" onClose={onClose} footer={<><Btn onClick={onClose}>Annuler</Btn><Btn kind="primary" disabled={busy || !code} onClick={ok} data-fermer-ok="">Fermer</Btn></>}><Field label="Code"><input className="inp" type="password" autoComplete="off" value={code} onChange={(e) => { setCode(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') ok(); }} aria-label="Code pour fermer" data-fermer-code="" autoFocus /></Field>{err ? <p className="champ-erreur" role="alert" data-fermer-erreur="">{err}</p> : null}</Sheet>);
+  const [code, setCode] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  // 0.205.0-alpha.1 (audit L3a-10) : codes faux comptés dans l'état du contrôle — refermer la fenêtre ou recharger la page ne remet plus le compteur à zéro
+  const lire = () => (controleOuvert() || etat).essais; const [attente, setAttente] = useState(() => essaisAttente(lire()));
+  useEffect(() => { if (!attente) return undefined; const t = setTimeout(() => setAttente(essaisAttente(lire())), 1000); return () => clearTimeout(t); }, [attente]);
+  const ok = async () => {
+    if (busy || !code) return; const at = essaisAttente(lire()); if (at) { setAttente(at); return; } setBusy(true); const bon = await mdpVerifier(code, etat.code); setBusy(false); if (bon) { onOk(); return; }
+    const { attente: s, ...e } = essaisEchec(lire()); controleEcrire({ ...(controleOuvert() || etat), essais: e }); setAttente(s); setErr(s ? essaisMessage(s) : 'Code incorrect.'); setCode('');
+  };
+  return (<Sheet title="Fermer le contrôle" sub="Code choisi à l’ouverture" onClose={onClose} footer={<><Btn onClick={onClose}>Annuler</Btn><Btn kind="primary" disabled={busy || !code || attente > 0} onClick={ok} data-fermer-ok="" data-fermer-attente={attente}>{attente ? `Patientez ${attente} s` : 'Fermer'}</Btn></>}><Field label="Code"><input className="inp" type="password" autoComplete="off" value={code} onChange={(e) => { setCode(e.target.value); setErr(''); }} onKeyDown={(e) => { if (e.key === 'Enter') ok(); }} aria-label="Code pour fermer" data-fermer-code="" autoFocus /></Field>{err ? <p className="champ-erreur" role="alert" data-fermer-erreur="">{err}</p> : null}</Sheet>);
 }
 /* ---------- la page ---------- */
 const CTRL_VUES = ['dossiers', 'rappel', 'conformite', 'audit', 'documents'];
@@ -172,7 +195,7 @@ function ControlesDossiers() {
   return (<div>
     <Aide id="controles" resume="Un dossier prêt pour chaque personne qui vous demande des comptes, limité à ce qui la concerne."><p>Choisissez qui le demande : Œnotrack réunit les pièces, dit ce qui manque, puis les donne en PDF, en tableur, en pages chiffrées à distance, ou sur un écran de consultation ouvert sur place. Ces listes de pièces sont des aide-mémoire : demandez au contrôleur ce qu’il attend.</p></Aide>
     {CTRL_GROUPES.map(([g, nom]) => <Sec key={g} title={nom}><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))' }}>{CTRL_PUBLICS.filter((p) => p.groupe === g).map((p) => <button key={p.id} type="button" className="card flex flex-col gap-1.5 p-4 text-left" onClick={() => setPub({ id: p.id })} data-controle-public={p.id}><span className="flex flex-wrap items-center gap-2"><span style={{ fontSize: 20 }} aria-hidden="true">{p.icone}</span><b className="min-w-0 flex-1">{p.nom}</b>{p.exp ? <CtrlExpChip /> : null}</span><span className="text-sm text-ink2">{p.aide}</span></button>)}</div></Sec>)}
-    <Sec title={`Contrôles et envois préparés (${L.length})`} data-controles-liste={L.length}><TblCartes rows={L} empty="Aucun contrôle ouvert ni envoi préparé." cols={[{ h: 'Date', r: (a) => <span className="num">{fmtDate(a.date)}</span> }, { h: 'Pour', r: (a) => <><b>{a.nom}</b>{a.auditeur || a.organisme ? <span className="block text-xs text-ink2" translate="no">{[a.auditeur, a.organisme].filter(Boolean).join(' · ')}</span> : null}</> }, { h: 'Sur place', r: (a) => { const x = (a.surPlace || []).slice(-1)[0]; return x ? <span className="num">{x.fermeLe ? `${fmtDateHeure(x.ouvertLe)} → ${fmtDateHeure(x.fermeLe).slice(-5)}` : fmtDateHeure(x.ouvertLe)}</span> : '—'; } }, { h: 'Demandes ouvertes', r: (a) => { const n = auditDemandesOuvertes(a).length; return n ? <Chip tone="warn">{fmt(n)}</Chip> : '—'; } }, { h: 'Pièces envoyées', r: (a) => fmt(auditEnvoisActifs(a).length) },
+    <Sec title={`Contrôles et envois préparés (${L.length})`} data-controles-liste={L.length}><TblCartes rows={L} empty="Aucun contrôle ouvert ni envoi préparé." cols={[{ h: 'Date', r: (a) => <span className="num">{fmtDate(a.date)}</span> }, { h: 'Pour', r: (a) => <><b>{a.nom}</b>{a.auditeur || a.organisme ? <span className="block text-xs text-ink2" translate="no">{[a.auditeur, a.organisme].filter(Boolean).join(' · ')}</span> : null}</> }, { h: 'Sur place', r: (a) => { const x = (a.surPlace || []).slice(-1)[0]; const fin = ctrlFinTexte(x); return x ? <><span className="num">{x.fermeLe ? `${fmtDateHeure(x.ouvertLe)} → ${fmtDateHeure(x.fermeLe).slice(-5)}` : fmtDateHeure(x.ouvertLe)}</span>{fin ? <span className="block" data-controle-fin={x.fin || 'inconnue'}><Chip tone={x.fin === 'duree' ? 'info' : 'warn'}>{fin}</Chip></span> : null}{x.essais ? <span className="block text-xs text-ink2">{`${x.essais} code(s) faux avant la fermeture`}</span> : null}</> : '—'; } }, { h: 'Demandes ouvertes', r: (a) => { const n = auditDemandesOuvertes(a).length; return n ? <Chip tone="warn">{fmt(n)}</Chip> : '—'; } }, { h: 'Pièces envoyées', r: (a) => fmt(auditEnvoisActifs(a).length) },
       { h: '', r: (a) => <span className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setPub({ id: a.public, audit: a })} data-controle-reprendre={a.id}>Dossier</Btn>{!lect ? <Btn size="sm" onClick={() => setDistance(a.id)}>Demandes et envois</Btn> : null}<Btn size="sm" kind="ghost" onClick={() => setSuivre(a.id)}>Points de contrôle</Btn></span> }]} /></Sec>
     {pub ? <ControleSheet publicId={pub.id} audit={pub.audit} onClose={() => setPub(null)} /> : null}
     {distance ? <ControleDistanceSheet id={distance} onClose={() => setDistance('')} /> : null}

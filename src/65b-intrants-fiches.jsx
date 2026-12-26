@@ -38,16 +38,16 @@ function useSuiviFiche(obj, setF, cles) {
   }, [sig]);
 }
 // informations d'un document proposées pour la fiche du produit (0.26.0-alpha.1) : lecture du script, complétée par l'assistant IA
-function FicheInfos({ r, props: P, coche, onCoche, ia, suite }) {
+function FicheInfos({ r, props: P, coche, onCoche, ia, suite, retenu }) {
   if (!r.cle || (!P.length && !r.iaInfos && !suite)) return null;
   if (suite) return <div className="mt-2 text-xs text-ink2" data-fiche-suite="">{r.iaInfos === 'enCours' ? `🤖 ${ia} complète la lecture… ` : r.iaInfos && r.iaInfos.err ? `🤖 ${r.iaInfos.err} ` : ''}{`Informations réunies avec « ${suite} » (même produit) : la FT pour l’emploi, la FDS pour la sécurité.`}</div>;
   return (
     <div className="mt-2 rounded-md border border-line p-2" style={{ background: 'var(--surface2)' }} data-fiche-infos="">
       <div className="flex flex-wrap items-center gap-2 text-xs"><b>Pour la fiche du produit</b>{r.iaInfos === 'enCours' ? <span className="text-accent">{`🤖 ${ia} complète la lecture…`}</span> : r.iaInfos && r.iaInfos.err ? <span className="text-bad">🤖 {r.iaInfos.err}</span> : r.iaInfos ? <span className="text-accent">{`🤖 complété par ${ia}`}</span> : null}</div>
       {P.length ? <ul className="mt-1 space-y-1">{P.map((x) => (
-        <li key={x.k}><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={coche(x)} onChange={(e) => onCoche(x, e.target.checked)} data-info={x.k} />
+        <li key={x.k}><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={coche(x)} disabled={retenu && retenu(x)} onChange={(e) => onCoche(x, e.target.checked)} data-info={x.k} />
           <span className="min-w-0"><span className="text-xs text-ink2">{x.src === 'ia' ? <span title="Lu par l’assistant IA : à vérifier">🤖 </span> : null}{x.lab}{x.actuel ? (x.ajout ? ' (ajouté à la liste)' : ' (remplace la valeur actuelle)') : ''}{x.fichier && r.multi ? ` — ${x.fichier}` : ''}</span>{x.aff ? <span className="block whitespace-pre-line break-words">{x.aff}</span> : <span className="block break-words" translate="no">{x.v}</span>}
-            {x.conflit ? <span className="block text-xs text-warn" data-fiche-conflit={x.k} data-fiche-conflit-lecture={x.conflit.lecture ? '' : undefined}>⚠ {fpConflitTexte(x.conflit)}</span> : null}{clRaison(x) ? <span className="block text-xs text-warn" data-fiche-a-confirmer={x.k}>{clRaison(x)}</span> : null}</span></label></li>))}</ul>
+            {x.conflit ? <span className="block text-xs text-warn" data-fiche-conflit={x.k} data-fiche-conflit-lecture={x.conflit.lecture ? '' : undefined}>⚠ {fpConflitTexte(x.conflit)}</span> : null}{retenu && retenu(x) ? <span className="block text-xs text-ink2" data-fiche-retenu={x.k}>Seuil de conformité : votre profil ne permet pas de le changer.</span> : clRaison(x) ? <span className="block text-xs text-warn" data-fiche-a-confirmer={x.k}>{clRaison(x)}</span> : null}</span></label></li>))}</ul>
         : r.iaInfos !== 'enCours' ? <div className="help">Rien de nouveau pour la fiche.</div> : null}
     </div>
   );
@@ -55,14 +55,14 @@ function FicheInfos({ r, props: P, coche, onCoche, ia, suite }) {
 
 // marque « lu par l'IA, à vérifier » d'une fiche de produit, avec les informations concernées (0.203.0-alpha.1, audit L3b-05)
 function ClMarque({ type, p, module }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule(module); const L = clChamps(db, type, p); if (!L.length) return null;
+  const { db, act, uid } = useApp(); const lM = useLectureSeule(module); const lC = useLectureSeule('conformite'); const lect = lM || (type === 'produit' && lC && confRegleAVerifier(db, p.id)); /* 0.205.0-alpha.1 : ses règles attendent aussi une vérification */ const L = clChamps(db, type, p); if (!L.length) return null;
   return <span className="inline-flex flex-wrap items-center gap-2" data-ia-a-verifier={p.id}><Chip tone="warn" title={(p.iaAVerifier || {}).fichier || ''}>🤖 lu par l’IA, à vérifier</Chip><span className="text-sm">{L.map((k, i) => <span key={k}>{i ? ', ' : ''}<span>{clChampNom(db, k)}</span></span>)}</span>{lect ? null : <Btn size="sm" onClick={() => act((d) => clVerifie(d, type, p.id, uid), 'Informations vérifiées.')} data-ia-verifie={p.id}>✓ Vérifié</Btn>}</span>;
 }
 
 /* ---------- revue du dépôt : un fichier par carte (type, produit reconnu, date de révision, action) ---------- */
 const FICHE_ACTIONS = [['ajouter', 'Joindre (version en vigueur)'], ['remplacer', 'Remplacer la version en vigueur (l’ancienne est archivée)'], ['archiver', 'Joindre comme version précédente (archivée)'], ['ignorer', 'Ne pas joindre']];
 function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0-alpha.1 : domaine = sorte de produit d'un dépôt fait depuis sa liste
-  const { db, act, toast, setTab } = useApp(); const dbR = useRef(db); dbR.current = db; const fixe = cible || null;
+  const { db, act, toast, setTab } = useApp(); const lectConf = useLectureSeule('conformite'); const dbR = useRef(db); dbR.current = db; const fixe = cible || null;
   const [rows, setRows] = useState(() => (fichiers || []).map((f, i) => ({ k: `${i}:${f.name}:${f.size}`, file: f, etat: 'attente', etape: '', lu: null, genre: '', cle: fixe ? ficheCibleCle(fixe) : '', nom: '', categorie: 'oeno', date: '', version: '', action: '', raison: '', alerte: false, manuel: false, cands: [], ia: null, err: '', infosScript: null, detections: null, domaine: fixe ? fpDomaineDeType(fixe.type) : domaine || '', domaineManuel: false, iaVals: null, iaInfos: null, choix: {} })));
   const rowsR = useRef(rows); rowsR.current = rows;
   const [busy, setBusy] = useState(false); const [iaBusy, setIaBusy] = useState(false); const vivant = useRef(true); useEffect(() => () => { vivant.current = false; }, []);
@@ -130,7 +130,9 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
   };
   // 0.90.0-alpha.1 (audit M-M9) : une valeur lue de deux façons dans le même document (script / IA) n'est jamais cochée d'office
   // 0.203.0-alpha.1 (audit L3b-01, L3b-05) : ni un « oui » de conformité, ni une valeur réglementaire lue par l'IA seule (clCoche, 16db)
-  const coche = (r, x) => (r.choix[x.k] !== undefined ? r.choix[x.k] : x.complete && !(x.conflit && x.conflit.lecture) && clCoche(x)); const lusIa = (L) => L.filter((x) => x.src === 'ia').map((x) => x.k);
+  // 0.205.0-alpha.1 (audit L3a-04) : règle par revendication d'un intrant déjà en stock — seulement avec le droit « Seuils de conformité »
+  const retenu = (r, x) => lectConf && r.cle !== 'nouveau' && confCleFiche(cibleInfos(r), x.k);
+  const coche = (r, x) => (retenu(r, x) ? false : r.choix[x.k] !== undefined ? r.choix[x.k] : x.complete && !(x.conflit && x.conflit.lecture) && clCoche(x)); const lusIa = (L) => L.filter((x) => x.src === 'ia').map((x) => x.k);
   const nInfos = (r) => propositions(r).filter((x) => coche(r, x)).length;
   const choisir = (k, champ, v) => maj(k, (r) => avecAction({ ...r, [champ]: v, manuel: champ === 'action' ? true : champ === 'cle' ? false : r.manuel, ...(champ === 'action' ? { raison: v === 'ignorer' ? '' : r.raison } : {}) }));
   // listes de produits : les candidats reconnus d'abord (avec leur score), puis tous les intrants et produits d'hygiène
@@ -218,7 +220,7 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
               </div>
               {r.raison || r.err ? <div className={cx('help mt-1', (r.alerte || r.err) && 'text-warn')}>{[r.err, r.raison].filter(Boolean).join(' · ')}</div> : null}
               {r.lu && (r.lu.nom || r.lu.fabricant) && !fixe ? <div className="mt-1 text-xs text-ink2">Lu : {[r.lu.nom ? `« ${r.lu.nom} »` : '', r.lu.fabricant].filter(Boolean).join(' · ')}</div> : null}
-              <FicheInfos r={{ ...r, multi: joints(rows).filter((x) => groupeDe(x) === groupeDe(r)).length > 1 }} suite={tete(r) && tete(r).k !== r.k ? tete(r).file.name : ''} props={propositions(r)} coche={(x) => coche(r, x)} onCoche={(x, v) => maj(r.k, (q) => ({ choix: { ...q.choix, [x.k]: v } }))} ia={r.iaNom || A.nom} />
+              <FicheInfos r={{ ...r, multi: joints(rows).filter((x) => groupeDe(x) === groupeDe(r)).length > 1 }} suite={tete(r) && tete(r).k !== r.k ? tete(r).file.name : ''} props={propositions(r)} coche={(x) => coche(r, x)} retenu={(x) => retenu(r, x)} onCoche={(x, v) => maj(r.k, (q) => ({ choix: { ...q.choix, [x.k]: v } }))} ia={r.iaNom || A.nom} />
               {r.iaInfos && r.iaInfos !== 'enCours' && !sansIa ? <div className="mt-1"><IaRelire usage="completer" fait={r.iaInfos.err ? r.iaErrNom || A.nom : r.iaNom} nom={r.file.name} disabled={!!iaBusy || busy} onRelire={(A1) => completer([r.k], A1)} /></div> : null}
               {r.ia === 'enCours' ? <div className="mt-1 text-xs text-accent">🤖 Identification en cours…</div> : r.ia && r.ia.err ? <div className="mt-1 text-xs text-bad">🤖 {r.ia.err}</div> : r.ia ? <div className="mt-1 text-xs text-accent">🤖 Identifié par {r.ia.par || A.nom}{r.ia.confiance != null ? ` (confiance ${Math.round(r.ia.confiance * 100)} %)` : ''}{r.ia.nom ? ` : « ${r.ia.nom} »` : ''} — à vérifier</div> : null}
             </>)}

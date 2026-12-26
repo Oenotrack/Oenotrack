@@ -110,7 +110,7 @@ function EchantillonsVue() {
 
 // Analyses › Réglages : correspondances et formats retenus des laboratoires
 function LabosReglages() {
-  const { db, act, uid } = useApp(); const l1 = useLectureSeule('analyses'); const l2 = useLectureSeule('params'); const lecture = l1 && l2;
+  const { db, act, uid } = useApp(); const l1 = useLectureSeule('analyses'); const l2 = useLectureSeule('technique'); const lecture = l1 && l2;
   const C = labosCorrespondances(db); const F = labosFormats(db); const par = (id) => (db.analysesParams || []).find((p) => p.id === id);
   return (
     <Sec title="Fichiers des laboratoires" data-labos-reglages="">

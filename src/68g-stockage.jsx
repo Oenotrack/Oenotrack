@@ -1,7 +1,7 @@
 /* ============ STOCKAGE SUR VOTRE DRIVE : connexion, choix du dossier, synchronisation automatique, identifiants ============ */
 const CLOUD_ETAT_KEY = 'oenotrack-cloud';
-const cloudEtatLire = () => { try { return JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}; } catch (e) { return {}; } };
-const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(x)); } catch (e) { /* ignoré */ } };
+const cloudEtatLire = () => { try { return personnesCloudReunir(JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}); } catch (e) { return {}; } };
+const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(personnesCloudSeparer(x))); /* 0.205.0-alpha.1 : compte du service dans le coffre */ } catch (e) { /* ignoré */ } };
 const CLOUD_INFOS = {
   google: { ic: '▲', aide: 'Compte Google (Gmail ou Google Workspace)' },
   onedrive: { ic: '☁', aide: 'Compte Microsoft personnel ou professionnel (Microsoft 365)' },
@@ -51,11 +51,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     construire: (L, sync, Lloc) => sauvTexteSortie(Lloc || L, JSON.stringify({ format: SAUV_FORMAT, formatVersion: SAUV_VERSION, app: APP_ID, appVersion: APP_VERSION, schema: L.schema, exporteLe: nowISO(), contenu: { contenants: L.contenants.length, lots: L.lots.length, operations: L.ops.length, documents: (L.docs || []).length }, sync, documentsSepares: true, db: L, fichiers: [] }), false),
     lire: async (texte) => { const s = lireSauvegarde(await sauvTexteEntree(texte, false, dbRef.current)); return { db: s.db, sync: (s.head && s.head.sync) || null }; }, // 0.58.0-alpha.2 (audit A1) : en clair refusé si le chiffrement est actif
     // 0.58.0-alpha.2 (audit A3) : adoption du dossier par un non-administrateur → comptes, profils et sécurité de l'appareil gardés
-    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '') }),
+    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : ''), dossier: true, source: CLOUD_BASE }),
     conflitsArchiver: (liste) => syncConflitsArchiver(liste),
     pointRetour: (L, motif) => pointRetourEcrire(L, motif), // 0.87.0-alpha.1 (audit F-M3)
     docNom: (d) => (chiffrementActif(dbRef.current) ? `${d.id}.chiffre` : docNomDistant(d)),
-    docEnvoi: async (b) => { const reg = chiffrementReglage(dbRef.current); if (!reg) return b; const k = await chiffrementCleAppareil(reg.cleId); if (!k) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' }; return fichierChiffre(b, k); },
+    docEnvoi: async (b, id) => { const reg = chiffrementReglage(dbRef.current); if (!reg) return b; const k = await chiffrementCleAppareil(reg.cleId); if (!k) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' }; return fichierChiffre(b, k, id); },
     docRecu: (b, d) => docRecuVerifier(b, d, dbRef.current), // 0.58.0-alpha.2 (audit A1, A4) : en clair refusé si chiffrement actif, garde des importations
     docLocal: async (id) => { try { return await docExiste(id); } catch (e) { return false; } } /* 0.84.0-alpha.1 (stabilité) : présence vérifiée par la clé, sans lire ni déchiffrer le document */, docLire: async (id) => { try { return (await docGetLocal(id)) || null; } catch (e) { return null; } } /* 0.100.0-alpha.1 : copie de l'appareil seulement */, docEcrire: (id, b) => docPut(id, b),
     appareil: appareilInfo(), nouvelId: nouvelIdSync, maintenant: nowISO, aujourdhui: todayISO,
@@ -88,10 +88,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       // 0.58.0-alpha.2 : verdicts des documents reçus calculés ici (jamais repris du fichier), refus notés au journal de sécurité
       if (r && (Object.keys(r.docsGardes || {}).length || (r.docsRefuses || []).length)) {
         const d0 = clone(dbRef.current); gardeDocsNoter(d0, r.docsGardes || {});
-        if ((r.docsRefuses || []).length) gardeJournaliser(d0, r.docsRefuses.map((id) => { const x = (d0.docs || []).find((y) => y.id === id) || {}; const g = (r.docsGardes || {})[id] || {}; return { statut: 'refuse', usage: 'document', nom: x.nom || id, taille: x.taille || 0, raisons: g.notes || ['document refusé'], appareil: appareilNom() }; }));
-        applyDb(d0); if ((r.docsRefuses || []).length) toast(`🛡 ${pl(r.docsRefuses.length, 'document reçu refusé', 'documents reçus refusés')} (en clair ou dangereux) — Paramètres › Sécurité des importations.`, 'bad');
+        if ((r.docsRefuses || []).length) gardeJournaliser(d0, r.docsRefuses.map((id) => { const x = (d0.docs || []).find((y) => y.id === id) || {}; const g = (r.docsGardes || {})[id] || {}; return { statut: 'refuse', usage: 'document', nom: x.nom || id, taille: x.taille || 0, raisons: g.notes || ((r.docsRaisons || {})[id] ? [r.docsRaisons[id]] : ['document refusé']), appareil: appareilNom() }; }));
+        applyDb(d0); if ((r.docsRefuses || []).length) toast(`🛡 ${pl(r.docsRefuses.length, 'document reçu refusé', 'documents reçus refusés')} (en clair, dangereux ou mis à la place d’un autre) — Paramètres › Sécurité des importations.`, 'bad');
       }
       if (r && r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
+      if (r && r.quarantaine) accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); // 0.205.0-alpha.1
       if (r && r.clairEcrase) toast('Fichier en clair du dossier remplacé par la version chiffrée de cet appareil.');
       // 0.124.0-alpha.1
       if (r && r.remplace) toast(r.copie ? `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil. L’ancien contenu est gardé dans le dossier : ${r.copie}.` : `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil.`);
@@ -148,7 +149,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       let u = new Uint8Array(await b.arrayBuffer());
       if (octetsChiffres(u)) {
         const k = await chiffrementCleAppareil(null); if (!k) throw { enLigne: true, message: `« ${nom} » est chiffré : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).` };
-        try { u = await dechiffrerOctets(k, u); } catch (erk) { throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
+        try { u = await dechiffrerOctets(k, u, id); } catch (erk) { if (erk && erk.autreDoc) throw { enLigne: true, message: `Le fichier de « ${nom} » dans le dossier est celui d’un autre document : il a été déplacé ou remplacé. Cherchez une copie saine sur un autre appareil de l’équipe.` }; throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
       }
       let v; try { v = await gardeAnalyser(u, nom, 'document', GARDE_OUTILS); } catch (erg) { v = { statut: 'refuse' }; }
       if (v.statut === 'refuse') throw { enLigne: true, message: `« ${nom} » a été refusé par la protection des importations.` };

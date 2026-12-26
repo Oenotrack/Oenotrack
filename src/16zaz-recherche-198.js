@@ -50,7 +50,7 @@ function pagesChercher(L, q, t) {
 }
 // pages affichées et permises (`voir(module)`) ; 0.200.0-alpha.1 : une page cachée (type de structure, niveau, module désactivé) est trouvée aussi,
 // marquée `cache` = clé de l'élément à réafficher dans Paramètres › Structure & affichage
-const recherchePages = (db, voir, uid) => RECHERCHE_PAGES.filter((x) => (uid !== undefined || moduleActif(db, x.t)) && (!voir || voir(x.t)) && (!x.si || x.si(db)))
+const recherchePages = (db, voir, uid) => RECHERCHE_PAGES.filter((x) => (uid === undefined || dfinPageLisible(db, uid, x.t, x.s)) && (uid !== undefined || moduleActif(db, x.t)) && (!voir || voir(x.t)) && (!x.si || x.si(db)))
   .map((x) => { const c = uid === undefined ? '' : rechercheCache(db, uid, x.t, x.s); return c ? { ...x, cache: c } : x; });
 // clé de l'élément qui cache une page (le module d'abord), '' si elle est affichée
 const rechercheCache = (db, uid, mod, sub) => (!structureVisible(db, uid, `module:${mod}`) ? `module:${mod}` : sub && !structurePageVisible(db, uid, mod, sub) ? (mod === 'params' ? `params:${sub}` : `sub:${mod}:${sub}`) : '');

@@ -41,16 +41,16 @@ function LotOpsEntrees({ lotId, ps, fermer, onOp }) {
 // 0.76.0-alpha.1 (audit d'ergonomie) : « 🧪 Calculs » et « ⚙ Personnaliser la fiche » rangés à droite de la barre (boutons discrets),
 // la ligne des pastilles ne porte plus de boutons
 function LotBarre({ lotId, ps, onOp, onCalc, onPerso }) {
-  const { db, R, openAnalyse, openReport, openDeg, niveau, secu, uid } = useApp(); const degOK = moduleActif(db, 'degustation') && dgDroit(db, uid, 'animer');
+  const { db, R, openAnalyse, openReport, openDeg, niveau, secu, uid } = useApp(); const degOK = moduleActif(db, 'degustation') && dgDroit(db, uid, 'animer'); const lit = useLit();
   const vivant = (R.lotVol[lotId] || 0) > 0 || (R.tir[lotId] && R.tir[lotId].nb > 0);
   return (
     <div className="lot-barre no-print" data-lot-barre="">
       {vivant ? <MenuDeroulant label="Opération sur ce lot ▾" kind="primary" size="" menuLabel="Opérations sur ce lot" data-lot-ops="">{(fermer) => <LotOpsEntrees lotId={lotId} ps={ps} fermer={fermer} onOp={onOp} />}</MenuDeroulant> : null}
-      <Btn onClick={() => openAnalyse({ lotId, contenantId: ps[0] ? ps[0].contenantId : '' })} data-lot-analyse="">🔬 Analyse</Btn>
+      {lit('analyses') ? <Btn onClick={() => openAnalyse({ lotId, contenantId: ps[0] ? ps[0].contenantId : '' })} data-lot-analyse="">🔬 Analyse</Btn> : null}
       {degOK && vivant ? <Btn onClick={() => openDeg({ lotId })} data-lot-deguster="">🥂 Déguster</Btn> : null}
-      <Btn onClick={() => openReport({ kind: 'lot', ids: [lotId] })} data-lot-rapport="">🖨 Rapport…</Btn>
-      <IaHistoireBouton lotId={lotId} />
-      {onCalc || onPerso ? <span className="lot-barre-outils ml-auto flex flex-wrap gap-1">{onCalc ? <Btn size="sm" kind="ghost" onClick={onCalc} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}{onPerso ? <Btn size="sm" kind="ghost" onClick={onPerso} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn> : null}</span> : null}
+      {lit('trace', 'registres') ? <Btn onClick={() => openReport({ kind: 'lot', ids: [lotId] })} data-lot-rapport="">🖨 Rapport…</Btn> : null}
+      {lit('trace', 'ops') ? <IaHistoireBouton lotId={lotId} /> : null}
+      {onCalc || onPerso ? <span className="lot-barre-outils ml-auto flex flex-wrap gap-1">{onCalc && lit('analyses', 'intrants', 'ops') ? <Btn size="sm" kind="ghost" onClick={onCalc} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}{onPerso ? <Btn size="sm" kind="ghost" onClick={onPerso} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn> : null}</span> : null}
     </div>
   );
 }
@@ -178,7 +178,7 @@ function LotBilan({ lotId }) {
 function LotSheet({ id, onClose }) {
   const { db, R, camp } = useApp(); const lot = R.lots[id];
   const [edit, setEdit] = useState(false); const [opForm, setOpForm] = useState(null); const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null);
-  const { dispo } = useFicheDispo('lot'); const sit = useSites(); // 0.201.0-alpha.1 : droits limités à un site
+  const { dispo } = useFicheDispo('lot'); const lit = useLit(); /* 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture */ const sit = useSites(); // 0.201.0-alpha.1 : droits limités à un site
   if (!lot) return <Sheet title="Lot introuvable" onClose={onClose}><Empty>Ce lot n’existe plus.</Empty></Sheet>;
   const comp = composition(db, R, id); const ps = Object.values(R.portions).filter((p) => p.lotId === id && sit.vu('contenant', p.contenantId)); /* « masqué » : seulement les cuves de ses sites */ const vol = R.lotVol[id] || 0;
   const tir = R.tir[id];
@@ -252,7 +252,7 @@ function LotSheet({ id, onClose }) {
     <Sheet wide title={<span>{lot.code} <span className="font-normal text-ink2">— {lot.designation}</span></span>} sub={<><span>{stadeLabel(db, lot.stade)}</span> · <span>{couleurLabel(db, lot.couleur).toLowerCase()}</span> · <span>{LOT_TYPES[lot.type].toLowerCase()}</span> · <span>{millesimeAffiche(lot.millesime) === 'non millésimé' ? 'non millésimé' : `millésime ${millesimeAffiche(lot.millesime) || '—'}`}</span></>} onClose={onClose}
       footer={<Btn onClick={() => setEdit(true)}>Modifier code / désignation</Btn>}>
       <LotBarre lotId={id} ps={ps} onOp={(type, preset) => setOpForm({ type, preset })} onCalc={() => setCalc('so2')} onPerso={() => setPerso(true)} />
-      <LiesLotBloc lotId={id} />{/* 0.170.0-alpha.1 */}
+      {lit('ops', 'trace') ? <LiesLotBloc lotId={id} /> : null}{/* 0.170.0-alpha.1 */}
       <LotCategorieLigne lotId={id} />{/* 0.204.0-alpha.1 */}
       <CuveAutoLotChip lotId={id} />{/* 0.64.0-alpha.1 */}
       {(() => { const cf = (lotById(db, id) || {}).codif; return cf && cf.manuel ? <p className="mb-2 text-sm" data-lot-code-manuel=""><Chip>✎ code saisi à la main</Chip> <span className="text-ink2">{`Exception pour ce lot : la règle « ${(codifStadeDef(cf.stade) || { label: cf.stade }).label} » n’est pas changée.`}</span></p> : null; })()}
@@ -262,8 +262,8 @@ function LotSheet({ id, onClose }) {
 
       <CodesLot kind="lot" x={db.lots.find((y) => y.id === id) || lot} />
       <RpLotNotice id={id} />{/* 0.177.0-alpha.1 : réserve de propriété */}
-      <ConformiteBloc lotId={id} modifiable />
-      <CdcAlertesLot lotId={id} />
+      {lit('intrants', 'analyses', 'trace') ? <><ConformiteBloc lotId={id} modifiable />
+      <CdcAlertesLot lotId={id} /></> : null}
       {lot.type === 'cuvee_tirage' ? <EffTirageLotNotice lotId={id} /> : null}{/* 0.58.0-alpha.2 : date de tirage au plus tôt */}
       <RubriquesRendu dispo={dispo} blocs={blocs} />
       {perso ? <FicheRubriquesSheet kind="lot" onClose={() => setPerso(false)} /> : null}
@@ -275,7 +275,7 @@ function LotSheet({ id, onClose }) {
 }
 
 function FiniSheet({ id, onClose }) {
-  const { db, R } = useApp(); const f = (db.lotsFinis || []).find((x) => x.id === id);
+  const { db, R } = useApp(); const lit = useLit(); const f = (db.lotsFinis || []).find((x) => x.id === id); // lit (0.205.0-alpha.1) : droits de lecture
   if (!f) return <Sheet title="Lot fini introuvable" onClose={onClose}><Empty>Ce lot fini n’existe plus.</Empty></Sheet>;
   const op = db.ops.find((o) => o.id === f.opId) || {}; const apports = finiApports(db, f.id); // 0.165.0-alpha.1 : transvasages versés dans ce lot fini
   const opsF = [f.opId, ...apports.map((o) => o.id)]; const apps = R.apps.filter((a) => opsF.includes(a.opId) && a.produitId);
@@ -292,16 +292,16 @@ function FiniSheet({ id, onClose }) {
       {apports.length ? <Sec title="Transvasages versés dans ce lot" className="mb-5"><div data-fini-apports={apports.length}><Tbl rows={apports} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Flacons ajoutés', r: (o) => <span translate="no">{transvasageFlaconsTexte(transvasageFormats(o))}</span> }, { h: 'Flacons vidés', cls: 'r', r: (o) => <span className="num">{fmt(o.nb)}</span> }, { h: 'Opérateur(s)', r: (o) => <OperateursChips ids={o.operateurs} /> }]} /></div></Sec> : null}
       <FiniReplisTexte id={f.id} />
       <FlaconsRangTexte s={{ type: 'fini', id: f.id }} />
-      <HabillagesDuFini fini={f} />
-      <ConsoDuLot cible={{ type: 'fini', id: f.id }} />
-      <DegFiniBloc finiId={f.id} />{/* 0.126.0-alpha.1 : dégustations du vin, de la cuve au flacon */}
-      {mise ? null : <Sec title="Liqueur d’expédition" className="mb-5"><Tbl rows={preps} empty="Aucune liqueur d’expédition enregistrée." cols={[{ h: 'Préparation', r: (p) => <b>{p.code}</b> }, { h: 'Type', r: (p) => PREP_TYPES[p.ptype] }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Volume utilisé', cls: 'r', r: (p) => <span className="num">{fmtL(p.use)}</span> }]} />
+      {lit('degorgement', 'mise', 'trace', 'registres') ? <HabillagesDuFini fini={f} /> : null}
+      {lit('intrants', 'trace') ? <ConsoDuLot cible={{ type: 'fini', id: f.id }} /> : null}
+      {lit('degustation') ? <DegFiniBloc finiId={f.id} /> : null}{/* 0.126.0-alpha.1 : dégustations du vin, de la cuve au flacon */}
+      {mise || !lit('degorgement', 'intrants', 'trace') ? null : <Sec title="Liqueur d’expédition" className="mb-5"><Tbl rows={preps} empty="Aucune liqueur d’expédition enregistrée." cols={[{ h: 'Préparation', r: (p) => <b>{p.code}</b> }, { h: 'Type', r: (p) => PREP_TYPES[p.ptype] }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Volume utilisé', cls: 'r', r: (p) => <span className="num">{fmtL(p.use)}</span> }]} />
         {preps.map((p) => { const pa = R.apps.filter((a) => a.prepId === p.id && a.produitId); return pa.length ? <div key={p.id} className="mt-2"><div className="lbl">Ingrédients de {p.code}</div><Tbl rows={pa} cols={[{ h: 'Produit', r: (a) => prodOf(db, a.produitId).nom }, { h: 'Quantité', cls: 'r', r: (a) => <span className="num">{fmt(a.qty, 2)} {a.unite}</span> }, { h: 'N° lot fournisseur', r: (a) => <b className="num">{a.numLot || '—'}</b> }]} /></div> : null; })}
       </Sec>}
-      <ConformiteBloc lotId={f.id} modifiable />
-      <Sec title={mise ? 'SO₂ total estimé (lot de mise)' : 'SO₂ total estimé (lot de tirage + liqueur d’expédition)'} className="mb-5"><So2EstimeBloc lotId={mise ? f.sourceLotId : f.id} /></Sec>
-      <Sec title={mise ? 'Bouchons, capsules et autres matières sèches' : 'Bouchon, muselet et autres matières sèches'} className="mb-5"><Tbl rows={apps} empty="Aucune matière sèche enregistrée." cols={[{ h: 'Produit', r: (a) => prodOf(db, a.produitId).nom }, { h: 'Quantité', cls: 'r', r: (a) => <span className="num">{fmt(a.qty, 0)} {a.unite}</span> }, { h: 'N° lot fournisseur', r: (a) => <b className="num">{a.numLot || '—'}</b> }]} /></Sec>
-      <Sec title="Traçabilité amont (du flacon à la vendange)"><div className="tree"><ul style={{ borderLeft: 0, paddingLeft: 0 }}><AncTree lotId={f.sourceLotId} /></ul></div></Sec>
+      {lit('intrants', 'analyses', 'trace') ? <ConformiteBloc lotId={f.id} modifiable /> : null}
+      {lit('intrants', 'analyses', 'trace') ? <Sec title={mise ? 'SO₂ total estimé (lot de mise)' : 'SO₂ total estimé (lot de tirage + liqueur d’expédition)'} className="mb-5"><So2EstimeBloc lotId={mise ? f.sourceLotId : f.id} /></Sec> : null}
+      {lit('intrants', 'mise', 'degorgement', 'trace') ? <Sec title={mise ? 'Bouchons, capsules et autres matières sèches' : 'Bouchon, muselet et autres matières sèches'} className="mb-5"><Tbl rows={apps} empty="Aucune matière sèche enregistrée." cols={[{ h: 'Produit', r: (a) => prodOf(db, a.produitId).nom }, { h: 'Quantité', cls: 'r', r: (a) => <span className="num">{fmt(a.qty, 0)} {a.unite}</span> }, { h: 'N° lot fournisseur', r: (a) => <b className="num">{a.numLot || '—'}</b> }]} /></Sec> : null}
+      {lit('trace', 'ops') ? <Sec title="Traçabilité amont (du flacon à la vendange)"><div className="tree"><ul style={{ borderLeft: 0, paddingLeft: 0 }}><AncTree lotId={f.sourceLotId} /></ul></div></Sec> : null}
     </Sheet>
   );
 }

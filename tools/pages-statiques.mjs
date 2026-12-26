@@ -23,7 +23,10 @@ h2{font-size:28px;line-height:1.2;margin:12px 0 16px}h3{font-size:18px;margin:22
 .legal-petit{font-size:13px;color:var(--ink2)}.legal-vide{color:var(--ink2);font-style:italic}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 footer{border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:inherit}`;
 const nav = (cur) => PAGES.map(([, f, t]) => (f === cur ? `<span>${echap(t)}</span>` : `<a href="${f}.html">${echap(t)}</a>`)).join('');
-const { browser, page, errors } = await open({ accueil: true, routes, viewport: { width: 1200, height: 900 } });
+// 0.205.0-alpha.1 (audit L3a-07, L8) : logo au repos — saisi en pleine animation, il changeait la page à chaque construction, et rien ne permettait de
+// vérifier que la page publiée vient bien des sources (tools/verifier-publication.cjs)
+const init = () => { try { localStorage.setItem('oenotrack-animations', 'reduire'); } catch (e) { /* ignoré */ } };
+const { browser, page, errors } = await open({ accueil: true, routes, init, viewport: { width: 1200, height: 900 } });
 try {
   for (const [id, fichier, titre] of PAGES) {
     await page.evaluate((h) => { window.location.hash = h; }, `#${fichier}`); await page.waitForTimeout(450);

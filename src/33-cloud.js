@@ -22,7 +22,7 @@ const docIdDistant = (nom) => String(nom || '').split('.')[0];
  * Une synchronisation complète : recevoir (si le fichier a changé), puis envoyer (si cet appareil a du nouveau).
  * h (hôte) : { lireLocale(), appliquer(db), vide(db), snapLire(id), snapEcrire(id, db), construire(db, sync) → texte (ou Promise),
  *              lire(texte) → { db, sync } (ou Promise), docLocal(id) → Promise<bool>, docLire(id) → Promise<Blob|null>, docEcrire(id, blob),
- *              facultatifs (chiffrement, 0.29.0-alpha.1) : docNom(doc) → nom distant, docEnvoi(blob) → Promise<Blob>, docRecu(blob) → Promise<Blob>,
+ *              facultatifs (chiffrement, 0.29.0-alpha.1) : docNom(doc) → nom distant, docEnvoi(blob, id) → Promise<Blob>, docRecu(blob) → Promise<Blob>,
  *              appareil: { tag, nom }, nouvelId(), maintenant() → ISO, aujourdhui() → 'AAAA-MM-JJ' }
  *   0.58.0-alpha.2 (audit A1 à A4, A23) : lire(texte) refuse un fichier en clair quand le chiffrement de l'équipe est actif (erreur
  *   { chiffre, clair }) ; opts.ecraserClair : le fichier en clair n'est pas lu et la version chiffrée de cet appareil le remplace ;
@@ -57,7 +57,7 @@ async function cloudDocsDesarmes(f, dossier, e, h, docsR, res) {
     if (e.docsLiberes && e.docsLiberes[id]) continue;
     const b = await h.docLire(id); if (!b) continue; if (!docsR) docsR = await f.listerDocs(dossier);
     const nom = h.docNom ? h.docNom(d) : docNomDistant(d); if (!docsR[nom]) { faits.push(id); continue; }
-    try { const ref = await f.remplacerDoc(dossier, nom, h.docEnvoi ? await h.docEnvoi(b) : b, docsR[nom]); docsR[nom] = ref; e.docsDistants[id] = ref; res.desarmes += 1; faits.push(id); } catch (er) { if (er && (er.auth || er.reseau || er.chiffre)) { if (faits.length) h.docsDesarmesFaits(faits); throw er; } /* refus du service : nouvel essai à la synchronisation suivante */ }
+    try { const ref = await f.remplacerDoc(dossier, nom, h.docEnvoi ? await h.docEnvoi(b, id) : b, docsR[nom]); docsR[nom] = ref; e.docsDistants[id] = ref; res.desarmes += 1; faits.push(id); } catch (er) { if (er && (er.auth || er.reseau || er.chiffre)) { if (faits.length) h.docsDesarmesFaits(faits); throw er; } /* refus du service : nouvel essai à la synchronisation suivante */ }
   }
   if (faits.length) h.docsDesarmesFaits(faits); return docsR;
 }
@@ -114,7 +114,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         const vierge = h.vide(L); const regle = !e.syncId && vierge && !opts.adopter ? baseReglages(L) : [];
         if (regle.length && !opts.reunir) { res.attente = { motif: 'regle', quoi: regle, par: (sync && sync.appareilNom) || '' }; return res; }
         if (ancienne) res.ancienne = true;
-        else if (!e.syncId && ((vierge && !regle.length) || opts.adopter)) { if (h.pointRetour) { try { await h.pointRetour(L, 'Avant reprise des données du dossier'); } catch (er) { /* reprise quand même */ } } const A = normalizeDb(clone(R)); h.appliquer(h.adopter ? h.adopter(L, A) : securiteRestaurer(L, A, { admin: false })); res.adopte = true; cloudSuiviOublier(e); }
+        else if (!e.syncId && ((vierge && !regle.length) || opts.adopter)) { if (h.pointRetour) { try { await h.pointRetour(L, 'Avant reprise des données du dossier'); } catch (er) { /* reprise quand même */ } } const A = normalizeDb(clone(R)); h.appliquer(h.adopter ? h.adopter(L, A) : securiteRestaurer(L, A, { admin: false, dossier: true })); res.adopte = true; cloudSuiviOublier(e); }
         else {
           // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil (remise à zéro, import) ou jeu d'exemple sur cet appareil — jamais
           // réunis d'office : rien n'est reçu ni envoyé, la personne choisit (reprendre les données du dossier, ou réunir exprès)
@@ -136,7 +136,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
             const ref = parId[d.id]; if (!ref || e.docsRefuses[d.id] === ref) continue; const b = await f.lireDoc(dossier, ref); if (!b) continue;
             let x; try { x = h.docRecu ? await h.docRecu(b, d) : b; } catch (er) { if (er && er.autreCle) { res.docsAutreCle.push(d.id); continue; } throw er; } // 0.124.0-alpha.1 : pas encore rechiffré avec le nouveau mot de passe — repris plus tard
             const blob = x && typeof x === 'object' && 'blob' in x ? x.blob : x; if (x && x.garde) res.docsGardes[d.id] = x.garde;
-            if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
+            if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); if (x && x.refus) (res.docsRaisons = res.docsRaisons || {})[d.id] = x.refus; continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
             await h.docEcrire(d.id, blob); e.docsDistants[d.id] = ref; delete e.docsRefuses[d.id]; if (e.docsLiberes) delete e.docsLiberes[d.id]; res.docsRecus += 1;
           }
         }
@@ -160,7 +160,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
           if (e.docsLiberes && e.docsLiberes[id]) { res.rechiffreAbsents += 1; continue; }
           const b = await h.docLire(id); if (!b) { res.rechiffreAbsents += 1; continue; }
           if (!docsR) docsR = await f.listerDocs(dossier);
-          const nom = `${id}.chiffre`; const blob = await h.docEnvoi(b);
+          const nom = `${id}.chiffre`; const blob = await h.docEnvoi(b, id);
           const ref = f.remplacerDoc ? await f.remplacerDoc(dossier, nom, blob, docsR[nom] || null) : await f.ecrireDoc(dossier, nom, blob);
           docsR[nom] = ref; e.docsDistants[id] = ref; lot.push(id); res.rechiffres += 1;
           if (lot.length >= DOCS_RECHIFFRE_LOT) noter();
@@ -195,7 +195,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       if (!docsR) { docsR = await f.listerDocs(dossier); }
       const nom = h.docNom ? h.docNom(d) : docNomDistant(d); if (docsR[nom]) { e.docsDistants[d.id] = docsR[nom]; continue; }
       const b = await h.docLire(d.id); if (!b) continue;
-      e.docsDistants[d.id] = await f.ecrireDoc(dossier, nom, h.docEnvoi ? await h.docEnvoi(b) : b); res.docsEnvoyes += 1; // chiffré si le chiffrement est actif
+      e.docsDistants[d.id] = await f.ecrireDoc(dossier, nom, h.docEnvoi ? await h.docEnvoi(b, d.id) : b); res.docsEnvoyes += 1; // chiffré si le chiffrement est actif
     }
     const id = h.nouvelId(); const histoire = cloudUniques([e.syncId, ...e.lignee]); const anc = histoire.slice(0, 20); // 0.203.0-alpha.1 : histoire plus longue à côté des vingt ancêtres (lus par les versions antérieures)
     // 0.103.0-alpha.2 : fil du fichier — repris de la version lue ; nouveau quand le fichier est écrit sans version lue (dossier vide,

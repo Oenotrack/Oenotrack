@@ -90,7 +90,7 @@ function EchellesEditor() {
 
 // 0.45.0-alpha.1 : revendication bio — code d'agrément de l'organisme certificateur (affiché comme revendication partout) et nom de l'organisme
 function QualifAgrement({ q }) {
-  const { act, uid } = useApp(); const lect = useLectureSeule('params');
+  const { act, uid } = useApp(); const lect = useLectureSeule('technique');
   const enr = (patch) => { const s = { codeAgrement: q.codeAgrement || '', organisme: q.organisme || '', ...patch }; if (codeAgrementNorm(s.codeAgrement) === (q.codeAgrement || '') && String(s.organisme).trim() === (q.organisme || '')) return; act((d) => qualifCodeAgrementSet(d, q.id, s, uid), 'Code d’agrément enregistré.'); };
   return (<div className="flex w-full flex-wrap items-end gap-2 pl-8" data-qualif-agrement={q.id}>
     <Field label="Code d’agrément de l’organisme certificateur" help={q.codeAgrement ? `Affiché comme revendication : ${q.codeAgrement} (reste du bio).` : `Vide : « ${q.label} » est affiché.`}>

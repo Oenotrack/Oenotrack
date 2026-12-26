@@ -3,7 +3,7 @@
    tuile « Capacités dépassées » → filtre des contenants en dépassement */
 function ContForm({ id, onClose, siteId, onCree }) { // onCree (0.198.0-alpha.1, audit E-m7) : contenant créé depuis une réception
   const { db, act, setTab, uid, secu } = useApp();
-  const peutBareme = !secu || estAdmin(db, uid) || niveauModule(db, uid, 'params') === 'ecriture'; // identifiants activés : les barèmes relèvent des Paramètres
+  const peutBareme = !secu || estAdmin(db, uid) || niveauModule(db, uid, 'technique') === 'ecriture'; // identifiants activés : les barèmes relèvent des Paramètres
   const c = id ? db.contenants.find((x) => x.id === id) : null;
   const [f, set, setF] = useDraft({ compartiments: compDraft(db, c), nom: c ? c.nom : '', type: c ? c.type : (db.lists.typesContenant[0] || {}).id, matiere: c ? c.matiere : (db.lists.matieres[0] || {}).id, annee: c && c.annee ? String(c.annee) : '', volMax: c ? String(c.volMax) : '', statut: c ? c.statut : 'actif', notes: c ? c.notes : '', fabricant: c ? c.fabricant || '' : '', siteId: c ? c.siteId : (siteId && siteId !== 'all' ? siteId : (db.sites[0] || {}).id), zoneId: c ? c.zoneId || '' : '', fut: futDraft(c), horsPlan: !!(c && c.horsPlan === true) }); // 0.72.0-alpha.1 : zone, fût
   const dup = f.nom.trim() && nameTaken(db.contenants, f.nom, id);
@@ -296,7 +296,7 @@ function CuverieVide({ onNouveau, onPlusieurs, onImporter, onBaremes, onQuestion
 
 function TabCuverie() {
   const { db, R, act, confirm, showCont, showLot, openMenu, setTab, nav, uid, secu, openQuestionnaire, rangerZone, toast, defaultDate, camp } = useApp();
-  const lectParams = useLectureSeule('params'); const [impDlg, setImpDlg] = useState(false); // 0.200.0-alpha.1 : import en nombre
+  const lectParams = useLectureSeule('technique'); const [impDlg, setImpDlg] = useState(false); // 0.200.0-alpha.1 : import en nombre
   // 0.39.0-alpha.1 : les barèmes de jaugeage (épalement) sont ici, avec les contenants (avant : Paramètres) ; droits des paramètres
   const voirBaremes = !secu || niveauModule(db, uid, 'params') !== 'aucun';
   const SOUS_CUVERIE = ['plan', 'cartes', 'lots', 'liste', 'fermentations', ...(voirBaremes ? ['jaugeage'] : [])];
@@ -498,7 +498,7 @@ function IaSaisieContenant({ contId }) {
 function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
   const { db, R, act, confirm, showLot, camp, openMenu, openReport, editCont, openAnalyse, openHyg, rangerZone } = useApp();
   const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null); const [etiq, setEtiq] = useState(false);
-  const { dispo } = useFicheDispo('cont');
+  const { dispo } = useFicheDispo('cont'); const lit = useLit(); // 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture
   const c = db.contenants.find((x) => x.id === id);
   const sitF = useSites(); const horsSites = sitF.raison('contenant', c); // 0.201.0-alpha.1 : contenant d'un site hors de ceux de la personne — fiche en lecture, raison au survol
   const ps = lotsOfCont(R, id);
@@ -550,11 +550,11 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
   };
   return (
     <Sheet title={c.nom} sub={`${lbl(db, 'typesContenant', c.type)} · ${lbl(db, 'matieres', c.matiere)}${c.fabricant || c.annee ? ` · fabriqué${c.fabricant ? ` par ${c.fabricant}` : ''}${c.annee ? ` en ${c.annee}` : ''}` : ''}${db.sites.length > 1 ? ` · ${siteName(db, c.siteId)}` : ''}`} onClose={onClose} onBack={onBack} backLabel={backLabel} onCloseAll={onCloseAll} wide
-      footer={<><Btn kind="danger" onClick={del} className="mr-auto" disabled={!!horsSites} title={horsSites || undefined}>Supprimer</Btn><Btn onClick={() => setEtiq(true)} title="Étiquette QR de ce contenant (fiche ouverte d’un scan)">🏷 Étiquette QR</Btn><Btn onClick={() => openReport({ kind: 'cont', ids: [id] })}>🖨 Rapport…</Btn><Btn disabled={!!horsSites} title={horsSites || undefined} data-cont-operations="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(id, r.left, r.top - 8, true); }}>Opérations ▾</Btn><Btn disabled={!!horsSites} title={horsSites || undefined} onClick={() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.')}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</Btn><Btn kind="primary" disabled={!!horsSites} title={horsSites || undefined} data-cont-modifier="" onClick={() => editCont(id)}>Modifier</Btn></>}>
+      footer={<><Btn kind="danger" onClick={del} className="mr-auto" disabled={!!horsSites} title={horsSites || undefined}>Supprimer</Btn><Btn onClick={() => setEtiq(true)} title="Étiquette QR de ce contenant (fiche ouverte d’un scan)">🏷 Étiquette QR</Btn>{lit('trace', 'registres') ? <Btn onClick={() => openReport({ kind: 'cont', ids: [id] })}>🖨 Rapport…</Btn> : null}<Btn disabled={!!horsSites} title={horsSites || undefined} data-cont-operations="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(id, r.left, r.top - 8, true); }}>Opérations ▾</Btn><Btn disabled={!!horsSites} title={horsSites || undefined} onClick={() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.')}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</Btn><Btn kind="primary" disabled={!!horsSites} title={horsSites || undefined} data-cont-modifier="" onClick={() => editCont(id)}>Modifier</Btn></>}>
       <SitesHorsNotice kind="contenant" x={c} />
       {c.statut !== 'archive' && !contEstCadre(db, c) && !horsSites ? <IaSaisieContenant contId={id} /> : null}
       <CadreFicheBloc c={c} />
-      <LiesCuveBloc contId={id} />{/* 0.170.0-alpha.1 */}
+      {lit('ops', 'trace') ? <LiesCuveBloc contId={id} /> : null}{/* 0.170.0-alpha.1 */}
       <div className="mb-5 flex flex-wrap items-center gap-5">
         <ContainerGlyph db={db} R={R} c={c} width={Math.max(96, tileSize(db, c).sw)} />
         <dl className="kv"><dt>Contenu</dt><dd className="num">{fmtL(vol)} / {fmtL(c.volMax)} ({pct(vol / c.volMax)})</dd><dt>Statut</dt><dd>{c.statut === 'archive' ? 'Archivé' : 'Actif'}</dd>
@@ -564,7 +564,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
           <dt>Plan de cave</dt><dd className="flex flex-wrap items-center gap-2"><span data-cont-plan={contHorsPlan(c) ? 'masque' : 'affiche'}>{contHorsPlan(c) ? 'Masqué du plan' : 'Affiché sur le plan'}</span><Btn size="sm" className="no-print" onClick={() => act((d) => contsPlanMasquer(d, [id], !contHorsPlan(c)), contHorsPlan(c) ? 'Contenant remis sur le plan.' : 'Contenant masqué du plan : il reste dans les cartes et la liste.')} data-cont-plan-changer="">{contHorsPlan(c) ? '👁 Remettre sur le plan' : '🙈 Masquer du plan'}</Btn>{contHorsPlan(c) ? null : <ContPlanIci id={id} />}</dd></> : null}
           {c.fut && futResume(c) ? <><dt>Fût</dt><dd data-cont-fut=""><FutResume c={c} /></dd></> : null}<MpContLigne c={c} />{c.notes ? <><dt>Notes</dt><dd>{c.notes}</dd></> : null}</dl>
         {R.capOver[id] ? <Notice tone="bad" title="À vérifier">Le volume dépasse la capacité maximale du contenant.</Notice> : null}
-        <div className="ml-auto flex flex-wrap gap-1 self-start no-print"><Btn size="sm" onClick={() => setCalc('so2')} disabled={!ps.length} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn><Btn size="sm" onClick={() => setPerso(true)} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn></div>
+        <div className="ml-auto flex flex-wrap gap-1 self-start no-print">{lit('analyses', 'intrants', 'ops') ? <Btn size="sm" onClick={() => setCalc('so2')} disabled={!ps.length} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}<Btn size="sm" onClick={() => setPerso(true)} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn></div>
       </div>
       <RubriquesRendu dispo={dispo} blocs={blocs} paires={[['hygiene', 'analyses']]} />
       {perso ? <FicheRubriquesSheet kind="cont" onClose={() => setPerso(false)} /> : null}

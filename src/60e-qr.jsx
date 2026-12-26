@@ -44,7 +44,7 @@ function EtiquettesSheet({ contIds, lieux, onClose }) {
   useEffect(() => { try { window.localStorage.setItem(ETIQ_KEY, JSON.stringify({ format: o.format, type: o.type, site: o.site, entreprise: o.entreprise, perso: o.perso, contour: o.contour })); } catch (e) { /* ignoré */ } }, [o.format, o.type, o.site, o.entreprise, o.perso, o.contour]);
   const P = etiqPersoMise(o.perso); const perso = o.format === 'perso'; const parPage = perso ? P.parPage : 24;
   const [reg, setReg] = useState(false); const [base, setBase] = useState(q.base || defaut); const [mode, setMode] = useState(q.mode);
-  const peut = !secu || niveau('params') === 'ecriture';
+  const peut = !secu || niveau('technique') === 'ecriture';
   const conts = lieux ? lieux.map((k) => { const x = lieuInfos(db, k); return x ? { id: k, nom: x.nom, lieu: x } : null; }).filter(Boolean) : contIds.map((id) => db.contenants.find((c) => c.id === id)).filter(Boolean);
   const ref = useRef(null); const out = useReportOutput(ref, `etiquettes-qr-${lieux ? 'lieux-' : ''}${todayISO()}`, { format: o.format === 'a6' ? 'etiq-a6' : 'etiq-a4', units: (root) => Array.from(root.querySelectorAll('.etq-page')).map((el) => ({ el, orientation: 'portrait', fit: 'page', format: o.format === 'a6' ? 'A6' : 'A4', marge: 0, svgScale: 4 })) });
   const lien = q.mode === 'lien' && qrBaseValide(q.base || defaut);

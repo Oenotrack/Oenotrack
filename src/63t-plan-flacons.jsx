@@ -4,7 +4,7 @@
 const EMPL_VUE_CLE = 'oenotrack-emplacements-vue';
 function emplVueLire() { try { const x = JSON.parse(window.localStorage.getItem(EMPL_VUE_CLE) || '{}') || {}; return { vue: x.vue === 'plan' ? 'plan' : 'liste', theme: PLAN_FLACONS_THEMES.some((t) => t.id === x.theme) ? x.theme : 'remplissage' }; } catch (e) { return { vue: 'liste', theme: 'remplissage' }; } }
 function emplVueEcrire(o) { try { window.localStorage.setItem(EMPL_VUE_CLE, JSON.stringify({ ...emplVueLire(), ...o })); } catch (e) { /* stockage indisponible */ } }
-const planCavePeut = (db, uid) => ['cave', 'params', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture'));
+const planCavePeut = (db, uid) => ['cave', 'technique', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture'));
 
 /* ---------- caisses par format : une ligne par format (étape d'un lot à plusieurs formats, tirage de plusieurs formats) ---------- */
 // L = [{ format, nb (flacons de ce format) }] ; tirage : tous les flacons du format vont en caisses, ou aucun
@@ -115,7 +115,7 @@ function EmplacementsPlan({ siteId, onForm, lot0, plan0, simple }) {
   const [lotId, setLot] = useState(lot0 || ''); const [sel, setSel] = useState(''); const [ouv, setOuv] = useState(''); const [form, setForm] = useState(null); const boite = useRef(null); const larg = useWidth(boite); const [zoom, setZoom] = useState(1); const img = usePlanImage(p ? planDocFond(p) : '');
   const E = useMemo(() => (p ? planFlaconsEtat(db, R, p, { theme, lotId }) : null), [db, R, p, theme, lotId]); const dess = new Set(p ? planEmpFormes(p).map(planEmpId) : []); const aPlacer = p && !lect ? emplacementsArbre(db, siteId).filter((x) => !dess.has(x.e.id)) : [];
   const lots = btLots(R).map((t) => ({ value: t.lotId, label: `${lotCode(db, R, t.lotId)} · ${fmt(t.nb)}` })).sort((a, b) => frCompareNum(a.label, b.label)); const poser = (id) => { const r = act((d) => planEmpPlacer(d, p.id, id, uid), 'Emplacement posé sur le plan.'); if (r && r.ok) setSel(id); }; const editer = () => creer.ouvrir({ quoi: 'plans', id: p ? p.id : '' });
-  const vierge = () => act((d) => planLieuxSave(d, { nom: 'Cave', siteId }, null, uid), 'Plan ajouté.'); const peutCreer = !simple && ['params', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture'));
+  const vierge = () => act((d) => planLieuxSave(d, { nom: 'Cave', siteId }, null, uid), 'Plan ajouté.'); const peutCreer = !simple && ['technique', 'cuverie', 'hygiene'].some((m) => peutModule(db, uid, m, 'ecriture'));
   // 0.196.0-alpha.1 : dessins déplacés à la souris ; une palette posée dans un autre emplacement peut y être rangée
   const [depl, setDepl] = useState(false); const bouge = depl && !lect; const deplacer = (id, dx, dy, clavier) => { const r = act((d) => planEmpDeplacer(d, p.id, id, dx, dy, uid), ''); if (r && r.ok && r.dans && !clavier) setForm({ t: 'ranger', id, dans: r.dans }); };
   if (!p) return (<div data-plan-cave="aucun"><VideAction data="plan-cave" titre="Aucun plan de ce site" texte="Partez d’un plan vierge et posez-y vos emplacements, ou importez une photo ou un PDF du plan dans Paramètres › Lieux › Plans : les murs et les emplacements s’y dessinent." action="＋ Plan de cave vierge" onAction={peutCreer ? vierge : null} />{peutCreer && creer.possible ? <div className="mt-2"><Btn onClick={editer} data-plan-cave-importer="">Importer un plan…</Btn></div> : null}</div>);

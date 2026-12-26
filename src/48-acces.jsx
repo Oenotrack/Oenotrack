@@ -1,6 +1,6 @@
 /* ============ IDENTIFIANTS ET DROITS : connexion, verrouillage, compte, gestion des utilisateurs et des profils (0.15.0-alpha.1) ============
    Moteur : 34-acces.js. La session de cet appareil (qui est connecté) est rangée dans le navigateur, jamais le mot de passe. */
-const SESSION_KEY = 'oenotrack-session'; const DERNIER_IDENT_KEY = 'oenotrack-identifiant';
+const SESSION_KEY = 'oenotrack-session';
 // 0.58.0-alpha.2 (audit A13) : session signée (HMAC-SHA256 de l'identifiant du compte, du verrouillage et du lieu de rangement) avec une clé
 // de cet appareil rangée dans le coffre (secret « sessionCle ») ; modifier « uid » ou « verrou » à la main rend la session illisible
 // (= déconnecté). Sans coffre (page en http hors localhost) : clé rangée dans le navigateur (protection limitée, comme le reste).
@@ -47,8 +47,7 @@ function essaisEcrire(e) { try { const x = e ? { n: e.n, jusqua: e.jusqua, le: e
 const DERNIERE_PAGE_KEY = 'oenotrack-derniere-page';
 const dernierePageLire = (uid) => { try { const o = JSON.parse(window.localStorage.getItem(DERNIERE_PAGE_KEY) || '{}'); const x = o && o[uid || '']; return x && typeof x.tab === 'string' ? { tab: x.tab, sub: typeof x.sub === 'string' ? x.sub : null } : null; } catch (e) { return null; } };
 const dernierePageEcrire = (uid, nav) => { try { const o = JSON.parse(window.localStorage.getItem(DERNIERE_PAGE_KEY) || '{}') || {}; o[uid || ''] = { tab: nav.tab, sub: typeof nav.sub === 'string' ? nav.sub : null }; window.localStorage.setItem(DERNIERE_PAGE_KEY, JSON.stringify(o)); } catch (e) { /* ignoré */ } };
-const dernierIdent = () => { try { return window.localStorage.getItem(DERNIER_IDENT_KEY) || ''; } catch (e) { return ''; } };
-const dernierIdentEcrire = (v) => { try { window.localStorage.setItem(DERNIER_IDENT_KEY, v || ''); } catch (e) { /* ignoré */ } };
+// dernierIdent, dernierIdentEcrire : 33da (0.205.0-alpha.1, dans le coffre)
 const appareilNom = () => { try { const ua = navigator.userAgent || ''; return /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : /Linux/.test(ua) ? 'Linux' : 'appareil'; } catch (e) { return 'appareil'; } };
 const FAUSSE_EMPREINTE = { algo: 'PBKDF2-SHA256', iter: MDP_ITER, sel: 'AAAAAAAAAAAAAAAAAAAAAA==', cle: '-' }; // même temps de réponse pour un identifiant inconnu
 const mdpProvisoire = () => { const r = alea(8); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; return `${A[r[0] % A.length].toUpperCase()}${A[r[1] % A.length]}${A[r[2] % A.length]}${A[r[3] % A.length]}-${D[r[4] % 8]}${D[r[5] % 8]}${D[r[6] % 8]}${D[r[7] % 8]}`; };
@@ -60,6 +59,11 @@ const fmtDateHeure = (iso) => { if (!iso) return ''; const d = new Date(iso); if
 function MdpJauge({ mdp, min }) {
   if (!mdp) return null; const q = mdpQualite(mdp, min);
   return (<div className="mdp-jauge" data-note={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.note === 0 ? q.msg : q.note === 1 ? `Trop faible : ${q.msg}` : `Mot de passe ${q.msg}`}</span></div>);
+}
+// 0.205.0-alpha.1 (audit L3b-02) : jauge du mot de passe de l'équipe, de l'appareil et d'une archive (33ba) — rouge : refusé
+function MdpForce({ mdp, noms, min }) {
+  const q = useMemo(() => (mdp ? mdpForce(mdp, noms, min) : null), [mdp, noms, min]); if (!q) return null;
+  return (<div className="mdp-jauge" data-note={q.note} data-mdp-force={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.msg}</span></div>);
 }
 // champ mot de passe avec bouton afficher / masquer
 function MdpInput({ value, onChange, label, autoComplete = 'current-password', autoFocus, placeholder }) {
@@ -160,6 +164,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
           </div>
         </>}
         <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte (PBKDF2) est conservée.</p>
+        <VsRappel />
       </form>
     </div>
   );
@@ -218,7 +223,7 @@ function CompteSheet({ onClose }) {
     <Sheet title={u.nom || u.identifiant} sub={`Identifiant « ${u.identifiant} » · profil ${p ? `« ${profilNomAffiche(p)} »` : 'aucun'}`} onClose={onClose}
       footer={<><Btn className="mr-auto" kind="danger" onClick={() => { onClose(); deconnecter(); }}>Se déconnecter</Btn><Btn onClick={() => { onClose(); verrouiller(); }}>🔒 Verrouiller</Btn><Btn kind="primary" onClick={onClose}>Fermer</Btn></>}>
       <div className="space-y-4">
-        <dl className="kv"><dt>Profil</dt><dd>{p ? profilNomAffiche(p) : '—'}{p && p.description ? <div className="text-xs text-ink2">{p.description}</div> : null}</dd>
+        <dl className="kv"><dt>Profil</dt><dd>{p ? profilNomAffiche(p) : '—'}{p && p.description ? <div className="text-xs text-ink2">{profilDescAffiche(p)}</div> : null}</dd>
           <dt>Opérateur</dt><dd>{u.operateurId ? operateurNom(db, u.operateurId) : <span className="text-ink2">non relié (les opérations proposent l’opérateur de l’appareil)</span>}</dd>
           <dt>Dernière connexion</dt><dd>{fmtDateHeure(derniereConnexion(db, uid)) || '—'}</dd>
           <dt>Verrouillage</dt><dd>{securiteReglages(db).verrouMin ? `après ${securiteReglages(db).verrouMin} min sans activité` : 'jamais automatique'}</dd></dl>
@@ -240,7 +245,8 @@ function UtilisateursView() {
   return (
     <div className="space-y-6" data-utilisateurs="">
       {codeSheet}
-      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 120 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 600 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <AccesRetiresBandeau />
       <UtilisateursListe />
       <AppareilsAcceptes />
       <ProfilsListe />
@@ -284,7 +290,7 @@ function ActivationView({ onCode }) {
     <div className="space-y-5" data-activation="">
       <Notice tone="info" title="Identifiants et droits (comme un logiciel de traçabilité)">
         Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur.
-        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 120 000 itérations) est gardée. Les données elles-mêmes ne sont pas chiffrées : protégez aussi l’accès aux appareils et au dossier Drive.
+        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive).
       </Notice>
       {anciens.length ? <div className="flex flex-wrap gap-2"><Btn size="sm" kind={mode === 'reactiver' ? 'primary' : undefined} onClick={() => setMode('reactiver')}>Réactiver avec les comptes existants</Btn><Btn size="sm" kind={mode === 'nouveau' ? 'primary' : undefined} onClick={() => setMode('nouveau')}>Nouvel administrateur</Btn></div> : null}
       <form className="card grid max-w-xl gap-3 p-4" onSubmit={(e) => { e.preventDefault(); activer(); }}>
@@ -304,7 +310,7 @@ function ActivationView({ onCode }) {
 function UtilisateursListe() {
   const { db, act, confirm, uid } = useApp(); const [form, setForm] = useState(null); const [reset, setReset] = useState(null);
   const L = [...(db.utilisateurs || [])].sort((a, b) => (a.actif === false) - (b.actif === false) || String(a.nom || a.identifiant).localeCompare(String(b.nom || b.identifiant), 'fr'));
-  const basculer = async (u) => { if (u.actif !== false && !(await confirm({ title: `Désactiver « ${u.identifiant} » ?`, body: 'Cette personne ne pourra plus se connecter. Son nom reste dans le journal et sur ses saisies. Vous pourrez la réactiver.', ok: 'Désactiver', danger: true }))) return; act((d) => utilisateurActif(d, u.id, u.actif === false), u.actif === false ? 'Utilisateur réactivé.' : 'Utilisateur désactivé.'); };
+  const basculer = async (u) => { if (u.actif !== false && !(await confirm({ title: `Désactiver « ${u.identifiant} » ?`, body: <DesactiverCorps />, ok: 'Désactiver', danger: true }))) return; act((d) => utilisateurActif(d, u.id, u.actif === false), u.actif === false ? 'Utilisateur réactivé.' : 'Utilisateur désactivé.'); };
   const suppr = async (u) => { if (await confirm({ title: `Supprimer « ${u.identifiant} » ?`, body: 'Possible seulement si cet identifiant n’a jamais servi.', ok: 'Supprimer', danger: true })) act((d) => utilisateurDelete(d, u.id), 'Utilisateur supprimé.'); };
   return (
     <Sec title={`Utilisateurs (${L.filter((u) => u.actif !== false).length} actifs)`} right={<Btn kind="primary" size="sm" onClick={() => setForm({ id: null })}>＋ Nouvel utilisateur</Btn>}>
@@ -337,7 +343,7 @@ function UtilisateurForm({ id, onClose }) {
     <FormSheet title={u ? `Modifier ${u.identifiant}` : 'Nouvel utilisateur'} sub="Identifiant de connexion, profil de droits et opérateur correspondant." onClose={onClose} onSave={save} disabled={busy}>
       <G><Field label="Identifiant" help="Sans espace : prénom, prénom.nom, initiales…"><input className="inp" value={f.identifiant} onChange={(e) => set('identifiant', e.target.value)} autoCapitalize="off" spellCheck={false} aria-label="Identifiant" autoFocus={!u} /></Field>
         <Field label="Nom affiché"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Thomas Girard" /></Field></G>
-      <G><Field label="Profil de droits" help={p ? p.description : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
+      <G><Field label="Profil de droits" help={p ? profilDescAffiche(p) : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
         <Field label="Opérateur correspondant" help="Proposé d’office comme opérateur des opérations qu’il saisit."><ListeSelect className="inp" value={f.operateurId} onChange={(e) => { const v = e.target.value; set('operateurId', v); if (v && !f.nom) set('nom', operateurNom(db, v)); }} aria-label="Opérateur correspondant"><option value="">—</option>{operateursTries(db, false).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}</option>)}</ListeSelect></Field></G>
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
       <SitesPersonneChamps value={f.sites} onChange={(v) => set('sites', v)} profilId={f.profilId} />{/* 0.201.0-alpha.1 : droits limités à un site */}
@@ -366,12 +372,13 @@ function ProfilsListe() {
   const nb = (id) => (db.utilisateurs || []).filter((u) => u.profilId === id && u.actif !== false).length;
   return (
     <Sec title="Profils de droits" right={<Btn size="sm" onClick={() => setForm({ id: null })}>＋ Nouveau profil</Btn>}>
+      <DroitsFinsAvis />
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))' }}>
         {(db.profils || []).map((p) => (
           <div key={p.id} className="card flex flex-col gap-2 p-3" data-profil={p.id}>
             <div className="flex items-start justify-between gap-2"><b>{profilNomAffiche(p)}</b><Chip>{nb(p.id)} utilisateur(s)</Chip></div>
-            <div className="text-sm text-ink2">{p.description}</div>
-            <div className="text-xs text-ink2">{profilResume(p)}</div>
+            <div className="text-sm text-ink2">{profilDescAffiche(p)}</div>
+            <div className="text-xs text-ink2">{profilResume(p)}</div><DroitsFinsLigne p={p} />
             <div className="mt-auto flex flex-wrap gap-1"><Btn size="sm" onClick={() => setForm({ id: p.id })}>{p.fixe ? 'Voir' : 'Modifier'}</Btn><Btn size="sm" onClick={() => setForm({ id: null, base: p.id })}>Dupliquer</Btn>
               {!p.fixe ? <Btn size="sm" kind="danger" onClick={async () => { if (await confirm({ title: `Supprimer le profil « ${profilNomAffiche(p)} » ?`, ok: 'Supprimer', danger: true })) act((d) => profilDelete(d, p.id), 'Profil supprimé.'); }} aria-label={`Supprimer le profil ${profilNomAffiche(p)}`}>✕</Btn> : null}</div>
           </div>))}
@@ -382,7 +389,7 @@ function ProfilsListe() {
 }
 function ProfilForm({ id, base, onClose }) {
   const { db, act } = useApp(); const p0 = profilDe(db, id || base); const fixe = !!(id && p0 && p0.fixe);
-  const [f, setF] = useState(() => ({ nom: id ? profilNomAffiche(p0) : p0 ? `${profilNomAffiche(p0)} (copie)` : '', description: p0 ? p0.description || '' : '', modules: { ...((p0 && p0.modules) || {}), ...Object.fromEntries(MODULES_DEFAUT.map((m) => [m, profilNiveau(p0, m)])) }, speciaux: { ...((p0 && p0.speciaux) || {}) }, degustation: profilDgDroits(p0 || { modules: {} }) }));
+  const [f, setF] = useState(() => ({ nom: id ? profilNomAffiche(p0) : p0 ? `${profilNomAffiche(p0)} (copie)` : '', description: p0 ? p0.description || '' : '', modules: { ...((p0 && p0.modules) || {}), ...Object.fromEntries(MODULES_DEFAUT.map((m) => [m, profilNiveau(p0, m)])) }, speciaux: { ...((p0 && p0.speciaux) || {}) }, degustation: profilDgDroits(p0 || { modules: {} }), droitsFins: dfinFormInit(p0, id) }));
   const setM = (m, v) => setF((x) => ({ ...x, modules: { ...x.modules, [m]: v } })); const setS = (k, v) => setF((x) => ({ ...x, speciaux: { ...x.speciaux, [k]: v } }));
   const save = () => { if (fixe) { onClose(); return; } const r = act((d) => profilSave(d, f, id), id ? 'Profil modifié.' : 'Profil créé.'); if (r && r.ok) onClose(); };
   const tous = (v) => setF((x) => ({ ...x, modules: Object.fromEntries(MODULES_DEFAUT.map((m) => [m, v])) }));
@@ -401,7 +408,8 @@ function ProfilForm({ id, base, onClose }) {
             </div>))}
         </div>
       </Group>
-      <Group label="Droits particuliers">
+      <DroitsFinsGroupe f={f} setF={setF} p0={p0} fixe={fixe} />
+      <Group label="Droits particuliers" className="mt-3">
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>
           {DROITS_SPECIAUX.map(([k, l, aide]) => <label key={k} className="droits-sp"><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={fixe || !!f.speciaux[k]} disabled={fixe} onChange={(e) => setS(k, e.target.checked)} aria-label={l} /><span><b className="text-sm">{l}</b><span className="block text-xs text-ink2">{aide}</span></span></label>)}
         </div>
@@ -461,7 +469,7 @@ function JournalAcces() {
       </div>
       <Tbl rows={L.slice(0, n)} empty="Aucune entrée." cols={[
         { h: 'Date', r: (a) => <span className="num whitespace-nowrap text-sm">{fmtDateHeure(a.date)}</span> }, { h: 'Utilisateur', r: (a) => (a.uid ? utilisateurNom(db, a.uid) : <span className="text-ink2">—</span>) },
-        { h: 'Action', r: (a) => <Chip tone={tone(a.action)}>{AUDIT_ACTIONS[a.action] || a.action}</Chip> }, { h: 'Détail', r: (a) => <span className="text-sm">{a.resume}{a.appareil ? <span className="text-xs text-ink2"> · {a.appareil}</span> : null}</span> }]} />
+        { h: 'Action', r: (a) => <Chip tone={tone(a.action)}>{AUDIT_ACTIONS[a.action] || a.action}</Chip> }, { h: 'Détail', r: (a) => <span className="text-sm">{String(a.resume || '').split(AUDIT_SEP).map((x, i) => <span key={i}>{i ? <span>{' · '}</span> : null}<span>{x}</span></span>)}{a.appareil ? <span className="text-xs text-ink2"> · {a.appareil}</span> : null}</span> }]} />
       {L.length > n ? <div className="mt-2"><Btn size="sm" onClick={() => setN(n + 300)}>Afficher plus ({L.length - n} restantes)</Btn></div> : null}
       <ArchivesJournalListe />
       {archiver ? <ArchiverJournalSheet onClose={() => setArchiver(false)} /> : null}

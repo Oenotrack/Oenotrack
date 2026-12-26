@@ -125,7 +125,7 @@ function SchemaChip({ x }) { if (!x || !x.schema || !x.schema.nom) return null; 
 
 /* ---------- Schémas de vinification (0.39.0-alpha.1 : Vinification › Plan de vinification › Schémas par lot) ---------- */
 function SchemasView() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const ask = useRetirer(); const [form, setForm] = useState(null); const [imp, setImp] = useState(null);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const ask = useRetirer(); const [form, setForm] = useState(null); const [imp, setImp] = useState(null);
   const L = schemasDe(db); const reg = schemasReglage(db); const nv = L.filter((s) => s.aVerifier).length;
   return (
     <>

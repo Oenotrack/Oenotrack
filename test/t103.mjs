@@ -32,7 +32,7 @@ for (const lg of ['fr', 'en']) {
   ok(`${lg} : déverrouillé par l’empreinte (sans mot de passe)`, (await page.locator('[data-verrou]').count()) === 0 && (await page.locator('[data-utilisateur]').count()) === 1);
   await verrouiller();
   await v.locator('[data-mdp-afficher]').click(); await page.waitForTimeout(250);
-  ok(`${lg} : « Utiliser le mot de passe » — champ (focus), « Déverrouiller », empreinte en second, « Mot de passe oublié ? »`, (await v.locator('input[type=password]').count()) === 1 && await page.evaluate(() => document.activeElement && document.activeElement.type === 'password') && (await v.locator('button[type=submit]').count()) === 1 && (await v.locator('[data-cle-connexion]:not([data-cle-principal])').count()) === 1 && (await v.locator('details.login-aide').count()) === 1);
+  ok(`${lg} : « Utiliser le mot de passe » — champ (focus), « Déverrouiller », empreinte en second, « Mot de passe oublié ? »`, (await v.locator('input[type=password]').count()) === 1 && await page.evaluate(() => document.activeElement && document.activeElement.type === 'password') && (await v.locator('button[type=submit]').count()) === 1 && (await v.locator('[data-cle-connexion]:not([data-cle-principal])').count()) === 1 && (await v.locator('details.login-aide:not([data-vrai-site-conseils])').count()) === 1);
   await v.locator('input[type=password]').fill(MDP); await v.locator('button[type=submit]').click(); await page.waitForTimeout(1200);
   ok(`${lg} : déverrouillé par le mot de passe`, (await page.locator('[data-verrou]').count()) === 0);
   await verrouiller();
