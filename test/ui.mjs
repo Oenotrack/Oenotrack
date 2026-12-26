@@ -34,6 +34,9 @@ async function preparer(page, opts, errors) {
   const BASE = opts.https ? 'https://app.test/' : 'http://app.test/';
   await page.route('**/*', async (route) => {
     const u = route.request().url();
+    // 0.206.0-alpha.1 (audit L3a-12) : jsDelivr répond à toute origine — sans cet en-tête, la bibliothèque des tableurs simulée ne pouvait pas être
+    // relue pour la lecture à part, et les essais passaient par la relecture dans la page, aujourd'hui retirée
+    if (/cdn\.jsdelivr\.net/.test(u)) { const rendre = route.fulfill.bind(route); route.fulfill = (o) => rendre(o && !o.response ? { ...o, headers: { 'access-control-allow-origin': '*', ...(o.contentType ? { 'content-type': o.contentType } : {}), ...(o.headers || {}) } } : o); }
     if (opts.routes) { const fait = await opts.routes(route, u); if (fait) return undefined; }
     if (u.startsWith(BASE) && /config\.json/.test(u)) return route.fulfill({ contentType: 'application/json', body: '{}' });
     if (u.startsWith(BASE)) return route.fulfill({ contentType: 'text/html', body: opts.sri ? htmlSri : html });

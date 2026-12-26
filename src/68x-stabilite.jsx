@@ -22,7 +22,7 @@ function useStabilite({ db, nav, cloud }) {
         synchros: STAB_SYNCHRO.n, syncMs: STAB_SYNCHRO.derniereMs, syncEnCours: STAB_SYNCHRO.enCours > 0, visible: document.visibilityState !== 'hidden', ops: ((D && D.ops) || []).length, docs: ((D && D.docs) || []).length, baseKo: stabBaseKo() };
       stabEcrire(stabReleve(stabLire(), r));
     };
-    const err = (e) => { try { const m = e && (e.message || (e.error && e.error.message)); stabEcrire(stabErreur(stabLire(), `${m || 'erreur'}${e && e.filename ? ` (${String(e.filename).split('/').pop()}:${e.lineno || ''}${e.colno ? `:${e.colno}` : ''})` : ''}`, null, stabPile(e && e.error && e.error.stack))); } catch (x) { /* ignoré */ } };
+    const err = (e) => { try { const m = e && (e.message || (e.error && e.error.message)); if (/ResizeObserver loop/.test(m || '')) return; /* avis sans gravité du navigateur */ stabEcrire(stabErreur(stabLire(), `${m || 'erreur'}${e && e.filename ? ` (${String(e.filename).split('/').pop()}:${e.lineno || ''}${e.colno ? `:${e.colno}` : ''})` : ''}`, null, stabPile(e && e.error && e.error.stack))); } catch (x) { /* ignoré */ } };
     const rej = (e) => { try { const r = e && e.reason; stabEcrire(stabErreur(stabLire(), `Promesse rejetée : ${(r && (r.message || r.msg)) || String(r || '')}`, null, stabPile(r && r.stack))); } catch (x) { /* ignoré */ } };
     const fin = () => { releve(); stabEcrire(stabFin(stabLire())); };
     const retour = (e) => { if (e && e.persisted) stabEcrire(stabReprendre(stabLire())); };
