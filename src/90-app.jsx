@@ -456,14 +456,14 @@ function App() {
     }
   };
 
-  const hygTachesBadge = useMemo(() => { if (!moduleActif(db, 'hygiene')) return { n: 0, nc: 0 }; try { const T = tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => !(x.origine === 'maintenance' && maintDansEquipements(db, uid)) && siteElementVisible(db, uid, 'tache', x)); /* 0.178.0-alpha.1 : sans les « vu » */ return { n: T.length, nc: T.filter((x) => x.etat === 'nonconforme').length }; } catch (e) { console.error(e); return { n: 0, nc: 0 }; } }, [db, uid]);
-  const equipBadge = useMemo(() => { if (!maintDansEquipements(db, uid)) return null; try { const T = tachesNonVues(db, equipTaches(db, todayISO(), { memo: true })); return T.length ? { n: T.length, tone: T.some((x) => x.etat === 'retard' || x.interventionId) ? 'bad' : 'warn' } : null; } catch (e) { console.error(e); return null; } }, [db, uid]);
+  // 0.206.0-alpha.1 (audit L8-03) : tâches d'hygiène, maintenance et « Ma journée » calculées après l'affichage (89h-pastilles.jsx)
+  const pastilles = usePastilles({ db, R, uid, visibles, ouverte: aFaireOuv }); const equipBadge = pastilles.equipements;
   const pendingAlerts = db.alertes.filter((a) => a.statut === 'attente').length;
   // 0.38.0-alpha.3 : un seul parcours des opérations (plus une recherche par avertissement), refait seulement quand la base change
   const toCheck = useMemo(() => db.ops.filter((o) => (R.warn[o.id] || []).length && !o.verifie && o.date >= camp.debut && o.date <= camp.fin).length, [db, R, camp.debut, camp.fin]);
   const dluoIssues = db.arrivages.filter((a) => { const rest = arrivalRest(R, a); const k = dluoState(a.dluo).k; return rest > 0.0001 && (k === 'expire' || k === 'bientot'); }).length;
   const prevLate = (db.previsions || []).filter((p) => previsionEnRetard(p)).length; // 0.43.0-alpha.2 : étapes d'un plan (sans date) jamais en retard
-  const hygT = hygTachesBadge; // plans de nettoyage et de maintenance (0.26.0-alpha.1)
+  const hygT = pastilles.hygiene; // plans de nettoyage et de maintenance (0.26.0-alpha.1)
   const badge = { hygiene: hygT.n ? { n: hygT.n, tone: hygT.nc ? 'bad' : 'warn' } : null, previsions: prevLate ? { n: prevLate, tone: 'warn' } : null, ops: pendingAlerts && moduleActif(db, 'declass') && moduleAutorise(db, uid, 'declass') ? { n: pendingAlerts, tone: 'bad' } : toCheck ? { n: toCheck, tone: 'warn' } : null, intrants: dluoIssues ? { n: dluoIssues, tone: 'warn' } : null, equipements: equipBadge };
   const Cmp = TABS_REG[nav.tab];
   const groupe = ONGLETS_GROUPES[ongletDe(nav.tab)] ? ongletDe(nav.tab) : null; const sousOnglets = groupe ? ongletMembres(groupe, visibles) : [];
@@ -473,7 +473,7 @@ function App() {
   const badgeTexte = (o, b) => { const M = ongletMembres(o, visibles).filter((m) => badge[m]); return M.map((m) => `${badge[m].n} ${BADGE_SENS[m] || ''}`.trim()).join(' · ') || String((b || {}).n || ''); };
   const aFaire = aFaireListe(badge, visibles);
   // 0.107.0-alpha.1 : « Ma journée » (remplace « À faire ») — tâches du jour ligne par ligne, plus ce que signalent les autres modules
-  const journee = useMemo(() => { try { return journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid); /* 0.201.0-alpha.1 : sans les sites masqués de la personne */ } catch (e) { console.error(e); return null; } }, [db, R, uid, visibles.join(' ')]);
+  const journee = pastilles.journee; // 0.201.0-alpha.1 : sans les sites masqués de la personne
   const journeeBadge = journeeTotal(journee, aFaire);
   const pastilleModule = (id) => (ONGLETS_GROUPES[id] || !visibles.includes(id) ? badgeDe(id) : badge[id] || null);
   const sheetLabel = (sh) => (sh.k === 'emp' ? emplacementChemin(db, sh.id) || 'emplacement' : sh.k === 'cont' ? contName(db, sh.id) : sh.k === 'lot' ? lotCode(db, R, sh.id) : sh.k === 'lieu' ? (lieuInfos(db, sh.id) || {}).nom || 'lieu' : sh.k === 'opr' ? operateurNom(db, sh.id) || 'opérateur' : ['phyg', 'pmaint', 'pintr'].includes(sh.k) ? (lpProduit(db, sh.k === 'pintr' ? 'intrants' : sh.k === 'pmaint' ? 'maintenance' : 'hygiene', sh.id) || {}).nom || 'produit' : ((db.lotsFinis || []).find((f) => f.id === sh.id) || {}).code || 'lot fini');
