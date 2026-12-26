@@ -2739,7 +2739,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     t('133. chaque charte : accent et accent doux = ses deux couleurs (accent et or), échangées seulement quand l’accent se confond avec le texte', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       const paire = [v.accent, v.gold]; return paire.includes(v['oei-accent']) && v['oei-doux'].startsWith(`rgba(${rgb(paire.find((x) => x !== v['oei-accent']) || v['oei-accent'])},`); })), ids.map((id) => [id, V[id].light['oei-accent'], V[id].light.accent]));
     t('133. plus aucune charte autre que la base n’a l’or du kit du logo (#B98F45 / #C9A24E) dans ses icônes', ids.filter((id) => id !== 'oenotrack').every((id) => ['light', 'dark'].every((m) => !['#B98F45', '#C9A24E'].includes(V[id][m]['oei-accent']))));
-    t('133. Domaine et Quai en clair : accent confondu avec le texte → or du thème en accent (l’icône reste bicolore)', ['millesime', 'quai'].every((id) => V[id].light['oei-accent'] === V[id].light.gold)
+    t('133. Domaine en clair : accent confondu avec le texte → or du thème en accent (l’icône reste bicolore) ; Quai, accent assez distinct du noir, le garde', V.millesime.light['oei-accent'] === V.millesime.light.gold && V.quai.light['oei-accent'] === V.quai.light.accent
       && V.terroirs.light['oei-accent'] === V.terroirs.light.accent && V.quai.dark['oei-accent'] === '#FFC400');
     t('133. contraste de l’accent ≥ 2,5:1 sur la surface (page) et ≥ 3:1 sur le bandeau sombre de l’en-tête', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       return cr(v['oei-accent'], v.surface) >= 2.5 && (v['oei-accent-bande'] === v['oei-accent'] || cr(v['oei-accent-bande'], v.band1) >= 3); })),
