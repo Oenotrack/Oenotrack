@@ -1,7 +1,7 @@
 /* ============ STOCKAGE SUR VOTRE DRIVE : connexion, choix du dossier, synchronisation automatique, identifiants ============ */
 const CLOUD_ETAT_KEY = 'oenotrack-cloud';
-const cloudEtatLire = () => { try { return JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}; } catch (e) { return {}; } };
-const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(x)); } catch (e) { /* ignoré */ } };
+const cloudEtatLire = () => { try { return personnesCloudReunir(JSON.parse(window.localStorage.getItem(CLOUD_ETAT_KEY) || 'null') || {}); } catch (e) { return {}; } };
+const cloudEtatEcrire = (x) => { try { window.localStorage.setItem(CLOUD_ETAT_KEY, JSON.stringify(personnesCloudSeparer(x))); /* 0.205.0-alpha.1 : compte du service dans le coffre */ } catch (e) { /* ignoré */ } };
 const CLOUD_INFOS = {
   google: { ic: '▲', aide: 'Compte Google (Gmail ou Google Workspace)' },
   onedrive: { ic: '☁', aide: 'Compte Microsoft personnel ou professionnel (Microsoft 365)' },

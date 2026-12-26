@@ -166,7 +166,7 @@ function DocumentsJointsSec() {
   );
 }
 function SauvegardeView() {
-  const { db, act, toast, resetEmpty, loadSample, cloud, sync, confirm, storeOK, stockage } = useApp(); const kb = useMemo(() => Math.round(JSON.stringify(db).length / 1024), [db]); const fileRef = useRef(null); const restaurer = useRestaurer();
+  const { db, act, toast, resetEmpty, loadSample, cloud, sync, confirm, storeOK, stockage, uid, secu } = useApp(); const kb = useMemo(() => Math.round(JSON.stringify(db).length / 1024), [db]); const fileRef = useRef(null); const restaurer = useRestaurer();
   const [drive, setDrive] = useState(() => { try { return window.localStorage.getItem('oenotrack-drive') || 'gdrive'; } catch (e) { return 'gdrive'; } });
   const docs = db.docs || []; const tailleDocs = sum(docs, (d) => d.taille); const der = derniereSauvegarde(db); const rappel = num(db.settings.rappelSauvegardeJours) || 7;
   const { exporter: exporter0, busy: busyE } = useExportComplet(); const busy = busyE ? 'export' : ''; const exporter = () => exporter0(); const chiffre = chiffrementActif(db);
@@ -215,6 +215,7 @@ function SauvegardeView() {
           <div className="sauv-ic" aria-hidden="true">💾</div><h3 id="sv1" className="text-lg font-semibold" data-fichier-complet="">Fichier complet</h3>
           <p className="text-sm">Un seul fichier contient <b>tout</b> : la base, les documents joints (certificats, FDS, fiches remplies, photos) et le logo.</p>
           <div className="flex flex-wrap gap-2"><Btn kind="primary" disabled={!!busy} onClick={exporter}>{busy === 'export' ? 'Préparation…' : chiffre ? '⬇ Exporter la base complète (chiffrée)' : '⬇ Exporter la base complète'}</Btn><Btn onClick={() => fileRef.current && fileRef.current.click()}>⬆ Importer une sauvegarde</Btn>{chiffre ? <Btn kind="ghost" size="sm" disabled={!!busy} onClick={exporterClair}>Exporter sans chiffrement…</Btn> : null}</div>
+          {!chiffrementReglage(db) && !(db.meta && db.meta.exemple) ? <div className="help flex flex-wrap items-center gap-2" data-fichier-non-chiffre=""><span>Ce fichier n’est pas chiffré : toute personne qui l’obtient peut le lire.</span>{!secu || peut0(db, uid) ? <ChiffrerDossierBtn kind="ghost" size="sm" label="🔒 Choisir un mot de passe…" message="Chiffrement activé : prochaines sauvegardes et synchronisations chiffrées." data-fichier-chiffrer="" /> : null}</div> : null}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={onFile} aria-label="Fichier de sauvegarde à importer" />
           <p className="help">Compatible avec toutes les versions d’Œnotrack : les sauvegardes des versions précédentes (et de « Cuverie champenoise ») s’importent telles quelles.</p>
         </section>

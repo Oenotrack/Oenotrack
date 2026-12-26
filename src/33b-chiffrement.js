@@ -20,10 +20,11 @@ const chSubtle = () => { const c = (typeof crypto !== 'undefined' && crypto) || 
 const chAleatoire = (n) => { const u = new Uint8Array(n); chSubtle().getRandomValues(u); return u; };
 const chiffrementReglage = (db) => { const c = (db && db.settings && db.settings.chiffrement) || null; return c && c.actif && c.sel && c.cleId ? c : null; };
 const chiffrementActif = (db) => !!chiffrementReglage(db);
-// mot de passe : au moins 10 caractères ; retour = message d'erreur ou ''
-function chiffrementMdpErreur(mdp, conf) {
+// nouveau mot de passe : au moins 10 caractères et pas évident (0.205.0-alpha.1, audit L3b-02 : 33ba ; noms = mdpNoms(db)) ; retour = message ou ''
+function chiffrementMdpErreur(mdp, conf, noms) {
   const s = String(mdp || '');
   if (s.length < CHIFFRE_MDP_MIN) return `Mot de passe trop court : au moins ${CHIFFRE_MDP_MIN} caractères (une phrase facile à retenir convient).`;
+  { const e = mdpEvident(s, noms); if (e) return `${e} ${MDP_CONSEIL}`; }
   if (conf !== undefined && s !== String(conf || '')) return 'Les deux mots de passe ne sont pas identiques.';
   return '';
 }

@@ -1,6 +1,6 @@
 /* ============ IDENTIFIANTS ET DROITS : connexion, verrouillage, compte, gestion des utilisateurs et des profils (0.15.0-alpha.1) ============
    Moteur : 34-acces.js. La session de cet appareil (qui est connecté) est rangée dans le navigateur, jamais le mot de passe. */
-const SESSION_KEY = 'oenotrack-session'; const DERNIER_IDENT_KEY = 'oenotrack-identifiant';
+const SESSION_KEY = 'oenotrack-session';
 // 0.58.0-alpha.2 (audit A13) : session signée (HMAC-SHA256 de l'identifiant du compte, du verrouillage et du lieu de rangement) avec une clé
 // de cet appareil rangée dans le coffre (secret « sessionCle ») ; modifier « uid » ou « verrou » à la main rend la session illisible
 // (= déconnecté). Sans coffre (page en http hors localhost) : clé rangée dans le navigateur (protection limitée, comme le reste).
@@ -47,8 +47,7 @@ function essaisEcrire(e) { try { const x = e ? { n: e.n, jusqua: e.jusqua, le: e
 const DERNIERE_PAGE_KEY = 'oenotrack-derniere-page';
 const dernierePageLire = (uid) => { try { const o = JSON.parse(window.localStorage.getItem(DERNIERE_PAGE_KEY) || '{}'); const x = o && o[uid || '']; return x && typeof x.tab === 'string' ? { tab: x.tab, sub: typeof x.sub === 'string' ? x.sub : null } : null; } catch (e) { return null; } };
 const dernierePageEcrire = (uid, nav) => { try { const o = JSON.parse(window.localStorage.getItem(DERNIERE_PAGE_KEY) || '{}') || {}; o[uid || ''] = { tab: nav.tab, sub: typeof nav.sub === 'string' ? nav.sub : null }; window.localStorage.setItem(DERNIERE_PAGE_KEY, JSON.stringify(o)); } catch (e) { /* ignoré */ } };
-const dernierIdent = () => { try { return window.localStorage.getItem(DERNIER_IDENT_KEY) || ''; } catch (e) { return ''; } };
-const dernierIdentEcrire = (v) => { try { window.localStorage.setItem(DERNIER_IDENT_KEY, v || ''); } catch (e) { /* ignoré */ } };
+// dernierIdent, dernierIdentEcrire : 33da (0.205.0-alpha.1, dans le coffre)
 const appareilNom = () => { try { const ua = navigator.userAgent || ''; return /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : /Linux/.test(ua) ? 'Linux' : 'appareil'; } catch (e) { return 'appareil'; } };
 const FAUSSE_EMPREINTE = { algo: 'PBKDF2-SHA256', iter: MDP_ITER, sel: 'AAAAAAAAAAAAAAAAAAAAAA==', cle: '-' }; // même temps de réponse pour un identifiant inconnu
 const mdpProvisoire = () => { const r = alea(8); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; return `${A[r[0] % A.length].toUpperCase()}${A[r[1] % A.length]}${A[r[2] % A.length]}${A[r[3] % A.length]}-${D[r[4] % 8]}${D[r[5] % 8]}${D[r[6] % 8]}${D[r[7] % 8]}`; };
@@ -60,6 +59,11 @@ const fmtDateHeure = (iso) => { if (!iso) return ''; const d = new Date(iso); if
 function MdpJauge({ mdp, min }) {
   if (!mdp) return null; const q = mdpQualite(mdp, min);
   return (<div className="mdp-jauge" data-note={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.note === 0 ? q.msg : q.note === 1 ? `Trop faible : ${q.msg}` : `Mot de passe ${q.msg}`}</span></div>);
+}
+// 0.205.0-alpha.1 (audit L3b-02) : jauge du mot de passe de l'équipe, de l'appareil et d'une archive (33ba) — rouge : refusé
+function MdpForce({ mdp, noms, min }) {
+  const q = useMemo(() => (mdp ? mdpForce(mdp, noms, min) : null), [mdp, noms, min]); if (!q) return null;
+  return (<div className="mdp-jauge" data-note={q.note} data-mdp-force={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.msg}</span></div>);
 }
 // champ mot de passe avec bouton afficher / masquer
 function MdpInput({ value, onChange, label, autoComplete = 'current-password', autoFocus, placeholder }) {
