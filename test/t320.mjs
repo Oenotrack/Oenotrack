@@ -43,9 +43,10 @@ await page.screenshot({ path: SC + '/shots/t320-graphique.png', fullPage: true }
 
 // ---- 3. vue Texte : mots reconnus, « X » non ; retour à une dose
 await page.locator('[data-planv-vue=texte]').click(); await page.waitForTimeout(300);
-const inp = (k) => cas('l10', k).locator('input'); await inp('blanc|dem|cuvee').fill('non autorisé : essai fictif'); await inp('blanc|dem|cuvee').press('Enter'); await page.waitForTimeout(400);
+const inp = (k) => cas('l10', k).locator('.planv-inp'); await inp('blanc|dem|cuvee').fill('non autorisé : essai fictif'); await inp('blanc|dem|cuvee').press('Enter'); await page.waitForTimeout(400);
 await inp('blanc|dem|tailles').fill('Interdit'); await inp('blanc|dem|tailles').press('Enter'); await page.waitForTimeout(400); await inp('noirs|dem|cuvee').fill('X'); await inp('noirs|dem|cuvee').press('Enter'); await page.waitForTimeout(400); l = await ligne('l10');
 ok('vue Texte : « non autorisé : motif » et « interdit » reconnus, « X » reste un texte', l.valeurs['blanc|dem|cuvee'] === 'Non autorisé' && l.exclus['blanc|dem|cuvee'].motif === 'essai fictif' && l.valeurs['blanc|dem|tailles'] === 'Non autorisé' && l.valeurs['noirs|dem|cuvee'] === 'X' && !l.exclus['noirs|dem|cuvee'] && (await inp('blanc|dem|tailles').inputValue()) === 'Non autorisé' && (await cas('l10', 'blanc|dem|cuvee').getAttribute('data-planv-exclu')) === 'non_autorise', l);
+ok('… mot entier lisible dans la case', await inp('blanc|dem|tailles').evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)); await page.locator('.report').first().screenshot({ path: SC + '/shots/t320-texte.png' });
 await inp('blanc|dem|tailles').fill('interdit'); await inp('blanc|dem|tailles').press('Enter'); await page.waitForTimeout(300); ok('… retapé autrement : la case montre toujours « Non autorisé »', (await inp('blanc|dem|tailles').inputValue()) === 'Non autorisé');
 await inp('blanc|dem|tailles').fill('1 g/hL'); await inp('blanc|dem|tailles').press('Enter'); await page.waitForTimeout(400); l = await ligne('l10');
 ok('… une dose tapée à la place retire la mention', l.valeurs['blanc|dem|tailles'] === '1 g/hL' && !l.exclus['blanc|dem|tailles'] && !(await cas('l10', 'blanc|dem|tailles').getAttribute('data-planv-exclu')));
@@ -85,7 +86,7 @@ await page.screenshot({ path: SC + '/shots/t320-telephone.png' }); await page.ke
 await page.locator('footer [data-langue]').selectOption('en'); await page.waitForTimeout(400); t = await txt(page.locator('[data-planv]')); await cas('l7', 'blanc|dem|cuvee').click(); await page.waitForTimeout(400); const te = await txt(ov());
 ok('anglais : « Not allowed », « Not wanted », légende et fiche ; motif non traduit', /Not allowed/.test(t) && /Not wanted/.test(t) && !/Non autorisé|Non souhaité/.test(t) && /levures indigènes/.test(t) && /Where\?/.test(te) && /All “Demeter” columns/.test(te) && !/Toutes|Motif|règle|colonnes/.test(te), [t.slice(0, 900), te]);
 await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.locator('[data-planv-vue=texte]').click(); await page.waitForTimeout(300);
-ok('… vue Texte : mention dans la langue de l’écran', (await cas('l7', 'blanc|dem|cuvee').locator('input').inputValue()) === 'Not wanted'); await cas('l10', 'blanc|dem|cuvee').locator('input').fill('Not allowed'); await cas('l10', 'blanc|dem|cuvee').locator('input').press('Enter'); await page.waitForTimeout(400);
+ok('… vue Texte : mention dans la langue de l’écran', (await cas('l7', 'blanc|dem|cuvee').locator('.planv-inp').inputValue()) === 'Not wanted'); await cas('l10', 'blanc|dem|cuvee').locator('.planv-inp').fill('Not allowed'); await cas('l10', 'blanc|dem|cuvee').locator('.planv-inp').press('Enter'); await page.waitForTimeout(400);
 ok('… « Not allowed » tapé : reconnu, la base garde le français', (await ligne('l10')).valeurs['blanc|dem|cuvee'] === 'Non autorisé');
 await browser.close();
 console.log(ko ? `\n${ko} ÉCHEC(S)` : '\nt320 : TOUT PASSE'); process.exitCode = ko ? 1 : 0;
