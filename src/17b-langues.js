@@ -38,10 +38,10 @@ let LANGUE = 'fr';
 // TRAD_TABLE (17c) : [français, english, español, italiano, deutsch, português] ; TRAD_MOTIFS : même forme, avec {a}, {b}…
 // 0.208.0-alpha.1 : sur le site, chaque langue est dans ses fichiers (tools/site-fichiers.cjs), chargés avant l'ouverture pour la langue de
 // l'appareil, à la demande pour les autres ; tradColonnes rend les mêmes lignes dans les deux cas, null si la langue n'est pas là (jamais une
-// langue à moitié : OENOTRACK_SITE.parties contrôle que chaque tranche est arrivée et va avec ses textes français)
+// langue à moitié : OENOTRACK_DEMARRAGE.parties contrôle que chaque tranche est arrivée et va avec ses textes français)
 const TRAD = {}; const TRAD_RE = {};
 const motifEchappe = (s) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-const tradSite = () => (typeof window !== 'undefined' && window.OENOTRACK_SITE) || null;
+const tradSite = () => (typeof window !== 'undefined' && window.OENOTRACK_DEMARRAGE) || null;
 const tradTables = () => typeof TRAD_TABLE !== 'undefined';
 const tradLangueDispo = (lg) => lg === 'fr' || (LANGUES_TRAD.includes(lg) && (!!TRAD[lg] || tradTables() || !!(tradSite() && tradSite().parties(lg))));
 function tradColonnes(lg) {

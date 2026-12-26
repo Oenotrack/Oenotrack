@@ -4,8 +4,8 @@
 //   - langues : les tables de traduction, une langue par fichier (coupées par tranches de TRANCHE_TABLES tables : une nouvelle version n'ajoute
 //     des lignes qu'à la dernière tranche, les autres ne sont pas retéléchargées) ; « cles » = les textes français, communs aux cinq langues ;
 //   - moteur (fichiers 1x–3x) puis interface (4x–9x).
-// Chaque fichier porte l'empreinte de son contenu dans son nom et dit quand il a fini (OENOTRACK_SITE.recu) ; le moteur et l'interface vérifient
-// d'abord que tout est là (OENOTRACK_SITE.exige, tools/demarrage-modele.js) : aucun calcul ne se fait avec une table absente.
+// Chaque fichier porte l'empreinte de son contenu dans son nom et dit quand il a fini (OENOTRACK_DEMARRAGE.recu) ; le moteur et l'interface vérifient
+// d'abord que tout est là (OENOTRACK_DEMARRAGE.exige, tools/demarrage-modele.js) : aucun calcul ne se fait avec une table absente.
 // Utilisé par build.mjs ; essais : test/t315.mjs.
 const vm = require('vm'); const crypto = require('crypto');
 const DONNEES = [
@@ -43,7 +43,7 @@ function fichiersLangues(files, lire) {
   const S = tranches(files, lire); const L = { cles: [] }; LANGUES.forEach((lg) => { L[lg] = []; });
   S.forEach((s, i) => {
     const cl = [s.t.map((r) => r[0]), s.m.map((r) => r[0])]; const id = empreinte(JSON.stringify(cl)).toString('hex').slice(0, 12); // relie les colonnes à leurs textes français
-    const ecrire = (nom, a, b) => nommer(`langue-${nom}-${i + 1}`, `OENOTRACK_SITE.langue(${JSON.stringify(nom)},${i},${JSON.stringify(id)},${JSON.stringify(a)},${JSON.stringify(b)});\n`);
+    const ecrire = (nom, a, b) => nommer(`langue-${nom}-${i + 1}`, `OENOTRACK_DEMARRAGE.langue(${JSON.stringify(nom)},${i},${JSON.stringify(id)},${JSON.stringify(a)},${JSON.stringify(b)});\n`);
     L.cles.push(ecrire('cles', cl[0], cl[1]));
     LANGUES.forEach((lg, k) => L[lg].push(ecrire(lg, s.t.map((r) => r[k + 1] || ''), s.m.map((r) => r[k + 1] || ''))));
   });
@@ -52,14 +52,15 @@ function fichiersLangues(files, lire) {
 // { donnees: [fichier], langues: { cles, en… }, moteur, interface } ; files : src/ trié comme build.mjs ; compacter(texte) → code
 function decouper(files, lire, compacter) {
   const pris = new Set(DONNEES.flatMap(([, F]) => F)); const manque = [...pris].filter((f) => !files.includes(f)); if (manque.length) throw new Error(`données de référence introuvables : ${manque.join(', ')}`);
+  const double = files.find((f) => /^\s*(?:const|let|var|function)\s+OENOTRACK_DEMARRAGE\b/m.test(lire(f))); if (double) throw new Error(`${double} : le nom OENOTRACK_DEMARRAGE est celui du démarrage du site`);
   const joindre = (F) => F.map((f) => `\n${lire(f)}\n`).join('');
   const donnees = DONNEES.map(([nom, F]) => {
     const code = compacter(joindre(F));
     // chargées avant le moteur : elles doivent se lire seules, sans rien poser d'autre que leurs propres noms
     const ctx = vm.createContext({}); try { vm.runInContext(code, ctx, { filename: nom }); } catch (e) { throw new Error(`données « ${nom} » : elles dépendent d'un autre fichier (${e.message})`); }
-    return nommer(nom, `${code.trimEnd()}\nOENOTRACK_SITE.recu(${JSON.stringify(nom)});\n`);
+    return nommer(nom, `${code.trimEnd()}\nOENOTRACK_DEMARRAGE.recu(${JSON.stringify(nom)});\n`);
   });
-  const reste = files.filter((f) => !pris.has(f) && !estTable(f)); const partie = (nom, F) => nommer(nom, `OENOTRACK_SITE.exige(${JSON.stringify(nom)});\n${compacter(joindre(F)).trimEnd()}\nOENOTRACK_SITE.recu(${JSON.stringify(nom)});\n`);
+  const reste = files.filter((f) => !pris.has(f) && !estTable(f)); const partie = (nom, F) => nommer(nom, `OENOTRACK_DEMARRAGE.exige(${JSON.stringify(nom)});\n${compacter(joindre(F)).trimEnd()}\nOENOTRACK_DEMARRAGE.recu(${JSON.stringify(nom)});\n`);
   return { donnees, langues: fichiersLangues(files, lire), moteur: partie('moteur', reste.filter((f) => f[0] < '4')), interface: partie('interface', reste.filter((f) => f[0] >= '4')) };
 }
 const tous = (D) => [...D.donnees, D.moteur, D.interface, ...Object.values(D.langues).flat()];

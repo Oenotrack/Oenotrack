@@ -43,7 +43,7 @@
     const L = (requis[nom] || []).filter((n) => !recus[n]); if (!W.React || !W.ReactDOM) L.unshift('react');
     if (lg !== 'fr' && !lirePartie(lg)) L.push(`langue ${lg}`); return L;
   }
-  W.OENOTRACK_SITE = {
+  W.OENOTRACK_DEMARRAGE = {
     version: F.v,
     recu(nom) { recus[nom] = true; },
     langue(id, i, cle, t, m) { (parties[id] = parties[id] || [])[i] = { id: cle, t, m }; },
