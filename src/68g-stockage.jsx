@@ -51,7 +51,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     construire: (L, sync, Lloc) => sauvTexteSortie(Lloc || L, JSON.stringify({ format: SAUV_FORMAT, formatVersion: SAUV_VERSION, app: APP_ID, appVersion: APP_VERSION, schema: L.schema, exporteLe: nowISO(), contenu: { contenants: L.contenants.length, lots: L.lots.length, operations: L.ops.length, documents: (L.docs || []).length }, sync, documentsSepares: true, db: L, fichiers: [] }), false),
     lire: async (texte) => { const s = lireSauvegarde(await sauvTexteEntree(texte, false, dbRef.current)); return { db: s.db, sync: (s.head && s.head.sync) || null }; }, // 0.58.0-alpha.2 (audit A1) : en clair refusé si le chiffrement est actif
     // 0.58.0-alpha.2 (audit A3) : adoption du dossier par un non-administrateur → comptes, profils et sécurité de l'appareil gardés
-    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '') }),
+    adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : ''), dossier: true, source: CLOUD_BASE }),
     conflitsArchiver: (liste) => syncConflitsArchiver(liste),
     pointRetour: (L, motif) => pointRetourEcrire(L, motif), // 0.87.0-alpha.1 (audit F-M3)
     docNom: (d) => (chiffrementActif(dbRef.current) ? `${d.id}.chiffre` : docNomDistant(d)),

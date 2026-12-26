@@ -62,7 +62,7 @@ function baseStrictementVide(campNom) {
 }
 
 // réglages de sécurité gardés par la réinitialisation (« purge, sécurité gardée »)
-const REINIT_GARDES = ['utilisateurs', 'profils', 'settings.securite', 'settings.chiffrement', 'settings.ia', 'auditArchives']; // 0.86.0-alpha.1 : registre des archives du journal gardé
+const REINIT_GARDES = ['utilisateurs', 'profils', 'settings.securite', 'settings.chiffrement', 'settings.ia', 'auditArchives', ...PROFILS_TRACES.map((k) => `settings.${k}`)]; // 0.205.0-alpha.1 (audit L1-08) : traces des profils prêts ajoutés (un profil supprimé exprès ne revient pas) ; 0.86.0-alpha.1 : registre des archives du journal gardé
 /**
  * Base de l'appareil après « Réinitialiser à vide ».
  * av : base actuelle ; o : { uid, appareil, campNom } → base normalisée, strictement vide, comptes et sécurité de av gardés
@@ -87,6 +87,7 @@ function baseReinitialisee(av, o) {
     // 0.198.0-alpha.1 (audit S-05) : remise à zéro par un non-administrateur → le journal des accès reste (administrateur : vidé, choix de la 0.82)
     if (o.admin === false && securiteActive(av) && Array.isArray(av.audit)) nd.audit = clone(av.audit);
     if (av.meta && av.meta.opSeq) nd.meta.opSeq = Math.max(num(nd.meta.opSeq), num(av.meta.opSeq));
+    profilsTracesSuivre(nd, av); // 0.205.0-alpha.1 (audit L1-08)
   }
   if (securiteActive(nd)) auditAjouter(nd, { uid: o.uid || '', action: 'securite', resume: 'Base réinitialisée à vide (comptes gardés)', ...(o.appareil ? { appareil: o.appareil } : {}) });
   nd.meta.souche = baseSoucheNouvelle('vide', o); // 0.103.0-alpha.2 : nouvelle souche — les autres appareils encore sur l'ancienne base le verront
@@ -102,6 +103,7 @@ function baseReinitialisee(av, o) {
  */
 function baseImportee(av, nd, o) {
   o = o || {}; const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } }; let garde = [];
+  ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; });
   delete g.meta.syncQuarantaine; // propre à l'appareil qui a écrit le fichier, jamais reprise
   if (av && typeof av === 'object') {
     if (securiteActive(av)) {
@@ -112,6 +114,7 @@ function baseImportee(av, nd, o) {
     }
     g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g);
   }
+  profilsTracesSuivre(g, garde.includes('profils') ? av : null); // 0.205.0-alpha.1 (audit L1-08)
   if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
   g.meta.souche = baseSoucheNouvelle('import', o); // 0.103.0-alpha.2 : nouvelle souche (toute la base est remplacée)
   return g;

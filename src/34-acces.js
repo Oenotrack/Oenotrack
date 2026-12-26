@@ -144,7 +144,7 @@ const securiteReglages = (db) => { const s = (db && db.settings && db.settings.s
 const utilisateurDe = (db, id) => (id ? ((db && db.utilisateurs) || []).find((u) => u && u.id === id) || null : null);
 const identifiantNorm = (s) => norm(String(s || '').trim()).replace(/\s+/g, '.');
 const utilisateurParIdentifiant = (db, ident) => { const k = identifiantNorm(ident); return k ? ((db && db.utilisateurs) || []).find((u) => u && identifiantNorm(u.identifiant) === k) || null : null; };
-const profilDe = (db, idOuUser) => { const id = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilId : idOuUser; return ((db && db.profils) || []).find((p) => p && p.id === id) || null; };
+const profilDe = (db, idOuUser) => { const id = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilId : idOuUser; const L = (db && db.profils) || []; const p = L.find((x) => x && x.id === id) || null; const pl = idOuUser && typeof idOuUser === 'object' ? idOuUser.profilPlafond : ''; /* 0.205.0-alpha.1 : autre profil reçu, en attente d'un accord — seulement ce que les deux permettent (32f) */ return pl && p ? accesProfilPlafonne(p, L.find((x) => x && x.id === pl)) : p; };
 const utilisateurNom = (db, id) => { const u = utilisateurDe(db, id); return u ? (u.nom || u.identifiant) : (id ? 'utilisateur supprimé' : ''); };
 // niveau d'accès à un module (sécurité inactive : tout est permis)
 function niveauModule(db, uid, mod) {
@@ -210,15 +210,17 @@ function utilisateurSave(db, s, id) {
     const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.');
     const avant = { ...u }; Object.assign(u, item); if (sitesTous) delete u.sites; if (s.mdp) { u.mdp = s.mdp; u.doitChanger = !!s.doitChanger; }
     if (!adminsActifs(db).length) { Object.assign(u, avant); return fail('Il faut garder au moins un administrateur actif.'); }
-    return okr({ id });
+    utilisateurRetireNoter(u, avant.actif !== false); return okr({ id });
   }
   if (!s.mdp) return fail('Choisissez un mot de passe provisoire.');
   const rid = nid(db, 'usr'); db.utilisateurs.push({ id: rid, ...item, mdp: s.mdp, doitChanger: s.doitChanger !== false, creeLe: todayISO() }); return okr({ id: rid });
 }
 function utilisateurMotDePasse(db, id, mdp, doitChanger) { const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); if (!mdp || !mdp.cle) return fail('Mot de passe manquant.'); u.mdp = mdp; u.doitChanger = !!doitChanger; return okr(); }
+// 0.205.0-alpha.1 : date du retrait de l'accès, gardée avec le compte (saisies faites ensuite sur un appareil resté hors ligne : 32f)
+function utilisateurRetireNoter(u, etaitActif) { if (u.actif !== false) delete u.retireLe; else if (etaitActif || !u.retireLe) u.retireLe = new Date().toISOString(); }
 function utilisateurActif(db, id, actif) {
   const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); const av = u.actif; u.actif = !!actif;
-  if (!adminsActifs(db).length) { u.actif = av; return fail('Il faut garder au moins un administrateur actif.'); } return okr();
+  if (!adminsActifs(db).length) { u.actif = av; return fail('Il faut garder au moins un administrateur actif.'); } utilisateurRetireNoter(u, av !== false); return okr();
 }
 // un identifiant qui a servi (journal) n'est pas supprimé : il est désactivé
 function utilisateurDelete(db, id) {

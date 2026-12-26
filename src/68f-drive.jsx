@@ -111,8 +111,8 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     // 0.58.0-alpha.2 (audit A2, A3) : base du Drive reprise par un non-administrateur → sécurité de l'appareil gardée ; fusion → changements de
     // sécurité reçus mis en attente (un administrateur décide)
     const fus = choix === 'fusion' && a.fusion; const admin = !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '');
-    let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin });
-    const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q;
+    let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin, dossier: true, le: nowISO(), source: a.fichier || '' });
+    const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q; if (fus) profils200Migrer(nd); // 0.205.0-alpha.1 (audit L1-08)
     sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { pointRetourEcrire(L, 'Base remplacée par le fichier du Drive'); nd = gardeJournalGarder(L, nd) || nd; }
     if (fus && a.fusion.conflits.length) { const bo = syncConflitsBorner([...a.fusion.conflits.map((c) => ({ ...c, date: nowISO(), fichier: a.fichier, appareil: (a.sync && a.sync.appareilNom) || '', ici: (appareil && appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = bo.garde; if (bo.debord.length) await syncConflitsArchiver(bo.debord); }
     nd.meta.derniereSync = todayISO();

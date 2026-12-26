@@ -482,6 +482,7 @@ function syncRemisDe(db, avant, le, recue) { // recue : version reçue — ses p
   const presents = syncElementsPar(db); cles.forEach((k) => { if (presents.has(k) && !(out[k] && out[k].le >= marques[k].le)) out[k] = { le }; }); return out;
 }
 function syncFusion(B, L, R, opts) {
+  if (L && syncQuarantaineDe(L).length) L = syncAttenteRemise(L, { ...L }); // 0.205.0-alpha.1 : changements en attente d'un accord : pas défaits par la réunion (32b)
   opts = opts || {}; const st = { recus: {}, envoyes: {}, supprEnvoyees: 0, supprRecues: 0 }; const conflits = [];
   const now = opts.maintenant ? Date.parse(opts.maintenant) || Date.now() : Date.now();
   const tl = syncDateOk(opts.modifL || (L.meta && L.meta.modifLe) || '', now); const tr = syncDateOk(opts.modifR || (R.meta && R.meta.modifLe) || '', now); // 0.58.0-alpha.2 : date future ignorée
@@ -528,7 +529,7 @@ function syncFusion(B, L, R, opts) {
   syncListesRemettre(out, B, L, R, ctx); const dedoublonnes = syncDedoublonner(out);
   const ml = L.meta || {}; const mr = R.meta || {};
   const versions = [...new Set([...(mr.versions || []), ...(ml.versions || [])])].slice(-30);
-  const { syncQuarantaine: q0, ...mr0 } = mr; // 0.58.0-alpha.2 : changements sensibles en attente propres à chaque appareil, jamais repris d'un fichier reçu
+  const { syncQuarantaine: q0, ...mr0 } = mr; ACCES_META_LOCALES.forEach((k) => { delete mr0[k]; }); /* 0.205.0-alpha.1 : accès retirés signalés sur chaque appareil */ // 0.58.0-alpha.2 : changements sensibles en attente propres à chaque appareil, jamais repris d'un fichier reçu
   const mb = (B && B.meta) || {};
   out.meta = { ...mr0, ...ml, seq: Math.max(num(ml.seq), num(mr.seq)), opSeq: Math.max(num(ml.opSeq), num(mr.opSeq)), versions,
     creeLe: [ml.creeLe, mr.creeLe].filter(Boolean).sort()[0] || ml.creeLe, exemple: !!(ml.exemple && mr.exemple),

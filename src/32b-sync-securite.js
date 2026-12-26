@@ -92,11 +92,12 @@ const syncQuarantaineDe = (db) => (db && db.meta && Array.isArray(db.meta.syncQu
 // 0.87.0-alpha.1 (audit S-m13) : sans identifiants sur cet appareil, seuls l'activation des identifiants (settings.securite qui passe à
 // actif : un compte administrateur venu d'ailleurs prendrait la main) et un changement du chiffrement de l'équipe sont mis en attente —
 // acceptés ou refusés par la personne de cet appareil (Sauvegarde & Drive) ; le reste est fusionné comme avant
-const SYNC_SENSIBLES_SANS_IDENTIFIANTS = ['settings.securite', 'settings.chiffrement', 'settings.qr']; // 0.203.0-alpha.1 : adresse des étiquettes QR aussi
+// 0.203.0-alpha.1 : adresse des étiquettes QR aussi ; 0.205.0-alpha.1 (audit L3b-07) : assistant IA commun et documents expérimentaux aussi
+const SYNC_SENSIBLES_SANS_IDENTIFIANTS = ['settings.securite', 'settings.chiffrement', 'settings.qr', 'settings.ia', 'settings.experimental'];
 function syncQuarantaine(B, L, nd, R, o) {
   const out = { n: 0, cles: [] }; if (!L || !nd) return out;
   const div = typeof ecrDivergence === 'function' ? ecrDivergence(L, nd) : null; // 0.199.0-alpha.1 (audit S-07) : un mois validé ici serait remplacé
-  const secu = securiteActive(L); if (!div && !secu && !securiteActive(nd) && ['settings.chiffrement', 'settings.qr'].every((c) => syncSensibleMeme(c, syncSensibleLire(L, c), syncSensibleLire(nd, c))) && !syncQuarantaineDe(L).length) return out;
+  const secu = securiteActive(L); if (!div && !secu && !securiteActive(nd) && SYNC_SENSIBLES_SANS_IDENTIFIANTS.filter((c) => c !== 'settings.securite').every((c) => syncSensibleMeme(c, syncSensibleLire(L, c), syncSensibleLire(nd, c))) && !syncQuarantaineDe(L).length) return out;
   const le = (o && o.le) || new Date().toISOString(); const source = String((o && o.source) || '').slice(0, 120);
   let Q = syncQuarantaineDe(L).map((q) => ({ ...q }));
   { const i = Q.findIndex((q) => q.cle === 'ecrituresChaine'); if (!div) { if (i >= 0) Q.splice(i, 1); } else {
@@ -104,16 +105,20 @@ function syncQuarantaine(B, L, nd, R, o) {
     if (i < 0 || Q[i].id !== q.id) { if (i >= 0) Q[i] = q; else Q.push(q); out.n += 1; out.cles.push('ecrituresChaine'); } ecrDivergenceRetenir(L, nd); } }
   const archL = typeof auditArchivesCles === 'function' ? auditArchivesCles(L) : null; // 0.86.0-alpha.1 : archives d'ici et reçues (avant que le registre d'ici soit remis)
   const archAil = typeof auditArchivesCles === 'function' ? new Set([...auditArchivesCles(nd), ...(R ? auditArchivesCles(R) : [])]) : null;
-  let Ln = null; const memeQueL = (cle, vN) => { if (syncSensibleMeme(cle, syncSensibleLire(L, cle), vN)) return true; if (!Ln) { try { Ln = normalizeDb(clone(L)); } catch (e) { Ln = L; } } return canon(syncSensibleLire(Ln, cle)) === canon(vN); }; // valeurs complétées par normalizeDb : pas un changement
+  // 0.205.0-alpha.1 (audit L3a-01, L1-03) : ce qui retire un accès s'applique tout de suite (32f) ; seul le reste attend un accord
+  const retraits = secu ? accesRetraits(L, nd, { le, audit: [...(Array.isArray(L.audit) ? L.audit : []), ...(Array.isArray(nd.audit) ? nd.audit : [])] }) : null; const Lr = retraits && retraits.retraits.length ? { ...L, utilisateurs: retraits.utilisateurs, profils: retraits.profils } : L;
+  let Ln = null; const memeQueL = (cle, vN) => { if (syncSensibleMeme(cle, syncSensibleLire(Lr, cle), vN)) return true; if (!Ln) { try { Ln = normalizeDb(clone(Lr)); } catch (e) { Ln = Lr; } } return canon(syncSensibleLire(Ln, cle)) === canon(vN); }; // valeurs complétées par normalizeDb : pas un changement
   SYNC_SENSIBLES.forEach((cle) => {
     if (!secu && !SYNC_SENSIBLES_SANS_IDENTIFIANTS.includes(cle)) return;
-    const vL = syncSensibleLire(L, cle); const vN = syncSensibleLire(nd, cle);
+    const vL = syncSensibleLire(Lr, cle); const vN = syncSensibleLire(nd, cle);
     if (!secu && cle === 'settings.securite' && !securiteActive(nd)) { const i0 = Q.findIndex((q) => q.cle === cle); if (i0 >= 0 && R && canon(syncSensibleLire(R, cle)) !== canon(Q[i0].recu)) Q.splice(i0, 1); return; } // identifiants toujours inactifs : réglages fusionnés
     const i = Q.findIndex((q) => q.cle === cle);
     if (memeQueL(cle, vN)) { // rien de nouveau : une attente devenue sans objet (le Drive ne porte plus cette version) est retirée
       if (i >= 0 && R && canon(syncSensibleLire(R, cle)) !== canon(Q[i].recu)) Q.splice(i, 1);
       return;
     }
+    // 0.205.0-alpha.1 : même changement que celui déjà en attente (la réunion le garde désormais, voir syncAttenteRemise) : rien de nouveau
+    if (i >= 0 && canon(Q[i].recu) === canon(vN === undefined ? null : vN)) { if (Lr !== L && canon(syncSensibleLire(L, cle)) === canon(Q[i].avant)) Q[i].avant = vL === undefined ? null : clone(vL); syncSensibleEcrire(nd, cle, vL === undefined ? undefined : clone(vL)); return; }
     const q = { id: `sq${hash36(`${cle}|${canon(vN)}`)}`, cle, recu: vN === undefined ? null : clone(vN), ...(vN === undefined ? { absent: true } : {}), avant: vL === undefined ? null : clone(vL), le, source };
     if (i >= 0) Q[i] = q; else Q.push(q);
     syncSensibleEcrire(nd, cle, vL === undefined ? undefined : clone(vL)); out.n += 1; out.cles.push(cle);
@@ -128,15 +133,15 @@ function syncQuarantaine(B, L, nd, R, o) {
     if (i >= 0) Q[i] = q; else Q.push(q); out.n += 1; out.cles.push('audit');
   }
   nd.meta = { ...(nd.meta || {}) }; if (Q.length) nd.meta.syncQuarantaine = Q; else delete nd.meta.syncQuarantaine;
+  if (retraits && retraits.retraits.length) { out.nRetraits = accesRetraitsPoser(nd, retraits, { le, source, appareil: (o && o.appareil) || '' }); out.retraits = retraits.retraits.map(accesRetraitTexte); }
   return out;
 }
-// base qui quitte l'appareil : sans la liste d'attente ; une clé en attente encore inchangée ici repart avec la version du Drive
-function syncSortie(db) {
-  if (!db || !db.meta || !('syncQuarantaine' in db.meta)) return db;
-  const Q = syncQuarantaineDe(db); const out = { ...db, meta: { ...db.meta } }; delete out.meta.syncQuarantaine;
-  Q.forEach((q) => {
-    if (q.cle === 'ecrituresChaine') { ecrSyncReunir(out, db, { ecrituresChaine: clone((q.recu || {}).blocs || []) }); return; } // 0.199.0-alpha.1 : la suite reçue reste dans le dossier
-    if (q.cle === 'audit' || !SYNC_SENSIBLES.includes(q.cle)) return; const cur = syncSensibleLire(db, q.cle);
+// 0.205.0-alpha.1 : clés sensibles en attente remises à la version qui part dans le dossier (syncSortie, syncFusion). Sans cela, à la
+// réception suivante, la réunion prenait la version gardée ici pour un changement fait ici : le changement en attente était défait dans le
+// dossier (compte désactivé réactivé, compte nouveau supprimé pour tout le monde)
+function syncAttenteRemise(db, out) {
+  syncQuarantaineDe(db).forEach((q) => {
+    if (!SYNC_SENSIBLES.includes(q.cle)) return; const cur = syncSensibleLire(db, q.cle);
     if (canon(cur) === canon(q.avant === null ? undefined : q.avant) || canon(cur) === canon(q.avant)) { syncSensibleEcrire(out, q.cle, q.absent ? undefined : clone(q.recu)); return; }
     // 0.69.0-alpha.1 : changé ici depuis la mise en attente (connexion, empreinte du mot de passe recalculée…) → la version envoyée réunit
     // les deux (avant : celle de l'appareil seule, et une clé d'accès ajoutée sur un autre appareil disparaissait du dossier partagé
@@ -144,6 +149,13 @@ function syncSortie(db) {
     if (q.absent) return; try { const v = syncReunirCle(q.cle, q.avant, cur, q.recu); if (v !== undefined) syncSensibleEcrire(out, q.cle, clone(v)); } catch (e) { /* version de l'appareil envoyée */ }
   });
   return out;
+}
+// base qui quitte l'appareil : sans la liste d'attente ; une clé en attente encore inchangée ici repart avec la version du Drive
+function syncSortie(db) {
+  if (!db || !db.meta || !['syncQuarantaine', ...ACCES_META_LOCALES].some((k) => k in db.meta)) return db;
+  const Q = syncQuarantaineDe(db); const out = { ...db, meta: { ...db.meta } }; ['syncQuarantaine', ...ACCES_META_LOCALES].forEach((k) => { delete out.meta[k]; });
+  Q.forEach((q) => { if (q.cle === 'ecrituresChaine') ecrSyncReunir(out, db, { ecrituresChaine: clone((q.recu || {}).blocs || []) }); }); // 0.199.0-alpha.1 : la suite reçue reste dans le dossier
+  return syncAttenteRemise(db, out);
 }
 // réunion à trois voies d'une clé sensible modifiée ici depuis la mise en attente : la version reçue l'emporte en cas de conflit
 function syncReunirCle(cle, avant, cur, recu) {
@@ -164,6 +176,8 @@ function syncQuarantaineDecider(db, id, uid, accepter) {
     }
   }
   if (!accepter && q.cle === 'ecrituresChaine') ecrDivergenceDecider(db, q.recu, false); // 0.199.0-alpha.1 : gardée, écartée
+  // 0.205.0-alpha.1 : changement de profil refusé → la personne retrouve tout son profil d'ici (plafond retiré)
+  if (!accepter && q.cle === 'utilisateurs') (db.utilisateurs || []).forEach((u) => { if (u && u.profilPlafond) delete u.profilPlafond; });
   db.meta = db.meta || {}; const reste = Q.filter((x) => x.id !== id); if (reste.length) db.meta.syncQuarantaine = reste; else delete db.meta.syncQuarantaine;
   auditAjouter(db, { uid: uid || '', action: 'securite', type: 'synchronisation', cibleId: q.cle, resume: `Changement reçu par synchronisation ${accepter ? 'accepté' : 'refusé'} : ${syncSensibleNom(q.cle)}${q.cle === 'settings.qr' ? ` (${qrAdresseTexte(q.avant)} → ${qrAdresseTexte(q.recu)})` : ''}${q.source ? ` (${q.source})` : ''}` });
   return okr({ cle: q.cle });
@@ -190,6 +204,8 @@ function syncQuarantaineResume(q) {
  * restauration d'une sauvegarde, adoption d'un dossier ou remplacement par le fichier du Drive :
  * av : base de l'appareil · nd : base reçue · o.admin : l'utilisateur connecté est administrateur
  * — non-administrateur : comptes, profils, sécurité, chiffrement, assistant IA commun et documents expérimentaux de l'appareil gardés ;
+ * — o.dossier (0.205.0-alpha.1, audit L3a-01) : base du dossier partagé reprise par un non-administrateur — les accès retirés s'appliquent,
+ *   les autres changements de sécurité attendent l'accord d'un administrateur (avant : la version d'ici repartait vers le dossier) ;
  * — dans tous les cas : journal des accès reçu ajouté à celui de l'appareil (jamais effacé), liste d'attente jamais reprise du fichier.
  */
 function securiteRestaurer(av, nd, o) {
@@ -199,8 +215,15 @@ function securiteRestaurer(av, nd, o) {
     const cles = admin ? ['utilisateurs', 'profils', 'settings.securite'] : SYNC_SENSIBLES; // administrateur, base sans identifiants : comptes de l'appareil gardés (comme avant)
     cles.forEach((cle) => { const v = syncSensibleLire(av, cle); syncSensibleEcrire(g, cle, v === undefined ? undefined : clone(v)); });
   }
+  const garde = !admin || !securiteActive(nd); ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; }); let ret = null; const QD = [];
+  if (!admin && securiteActive(nd) && o && o.dossier) {
+    const le = o.le || new Date().toISOString(); const source = String(o.source || '').slice(0, 120); const r = accesRetraits(av, nd, { le, audit: [...(av.audit || []), ...(nd.audit || [])] }); if (r.retraits.length) { ret = { r, le, source }; g.utilisateurs = clone(r.utilisateurs); g.profils = clone(r.profils); }
+    SYNC_SENSIBLES.forEach((cle) => { const vG = syncSensibleLire(g, cle); const vN = syncSensibleLire(nd, cle); if (syncSensibleMeme(cle, vG, vN)) return; QD.push({ id: `sq${hash36(`${cle}|${canon(vN)}`)}`, cle, recu: vN === undefined ? null : clone(vN), ...(vN === undefined ? { absent: true } : {}), avant: vG === undefined ? null : clone(vG), le, source }); });
+  }
+  profilsTracesSuivre(g, garde ? av : null); // audit L1-08
   g.audit = syncAuditReunir(av.audit, nd.audit, { archives: typeof auditArchivesCles === 'function' ? auditArchivesCles(g) : null }).liste;
   g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g); // 0.66.0-alpha.4 : jamais un n° déjà donné ici
-  const Q = syncQuarantaineDe(av); if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q); else delete g.meta.syncQuarantaine;
+  const Q = [...syncQuarantaineDe(av).filter((q) => !QD.some((x) => x.cle === q.cle) && !(o && o.dossier && SYNC_SENSIBLES.includes(q.cle))), ...QD]; if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q); else delete g.meta.syncQuarantaine;
+  if (ret) accesRetraitsPoser(g, ret.r, ret);
   return g;
 }
