@@ -212,9 +212,9 @@ function SheetPiedTel({ footer, onClose }) {
     {prim}
   </>);
 }
-function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
+function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
-  const consult = useConsultFiche(footer0, droit, libre, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
+  const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
   useEffect(() => { if (consult.on) consultFigerChamps(ov.current); });
   const [err, setErr] = useState(null); const [subVu, setSubVu] = useState(false); const tel = useTel(); const errId = `fe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   me.current.erreur = (r) => setErr(r ? { msg: r.msg, champ: r.champ || '', n: Date.now() } : null);
@@ -276,7 +276,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
         <div className={cx('sheet-h', subVu && 'sub-vu')}><div className="min-w-0">{onBack ? <button type="button" className="linkish mb-0.5 text-xs" onClick={onBack}>← Retour{backLabel ? ` : ${backLabel}` : ''}</button> : null}<h2 className="sheet-title break-words text-2xl font-semibold leading-tight" tabIndex={-1} ref={titre}>{title}</h2>{sub ? <div className="sheet-sub text-sm text-ink2">{sub}</div> : null}</div>
           {sub && tel ? <button type="button" className="sheet-sub-btn" aria-expanded={subVu} aria-label="Détails" title="Détails" onClick={() => setSubVu(!subVu)} data-sheet-sub="">ⓘ</button> : null}
           <Btn size="sm" kind="ghost" className="shrink-0" onClick={onCloseAll || onClose} aria-label="Fermer">✕ Fermer</Btn></div>
-        <div className="sheet-b">{consult.on ? <ConsultNotice profil={consult.D.profil} /> : null}{children}</div>
+        <div className="sheet-b">{consult.on ? <ConsultNotice profil={consult.D.profil} /> : null}{droit || libre ? <DroitCtx.Provider value={{ ...consult.D, lect: consult.lect }}>{children}</DroitCtx.Provider> : children}</div>
         {pied || alerte ? <div className={cx('sheet-f', tel && 'sheet-f-tel')}>{alerte}{avis && avis.length ? <div className="sheet-avis" role="status" data-sheet-avis={avis.length}>⚠ <span>{avis[0]}</span>{avis.length > 1 ? <span>{` (+ ${avis.length - 1})`}</span> : null}</div> : null}{pied}</div> : null}
       </div>
     </div>

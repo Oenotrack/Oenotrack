@@ -35,7 +35,7 @@ function ParamForm({ id, onClose }) {
   const { db, act } = useApp(); const p = id ? db.analysesParams.find((x) => x.id === id) : null;
   const [f, set] = useDraft({ nom: p ? p.nom : '', unite: p ? p.unite : '', dec: p ? String(p.dec) : '1' });
   const save = () => { const r = act((d) => paramSave(d, f, id), id ? 'Paramètre modifié.' : 'Paramètre créé.'); if (r.ok) onClose(); };
-  return (<FormSheet title={id ? 'Modifier le paramètre' : 'Nouveau paramètre d’analyse'} onClose={onClose} onSave={save}>
+  return (<FormSheet droit="technique" title={id ? 'Modifier le paramètre' : 'Nouveau paramètre d’analyse'} onClose={onClose} onSave={save}>
     <Field label="Nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Acide malique" autoFocus /></Field>
     <G><Field label="Unité" help="Acidités : 1 g/L H₂SO₄ = 1,531 g/L d’acide tartrique (France : H₂SO₄ ; OIV et UE : acide tartrique ou méq/L)."><TI value={f.unite} onChange={(v) => set('unite', v)} placeholder="g/L, mg/L, % vol., …" /></Field><Field label="Décimales affichées"><NI value={f.dec} onChange={(v) => set('dec', v)} /></Field></G></FormSheet>);
 }
@@ -43,7 +43,7 @@ function ModeleForm({ id, onClose }) {
   const { db, act } = useApp(); const m = id ? db.analysesModeles.find((x) => x.id === id) : null;
   const [f, set] = useDraft({ nom: m ? m.nom : '', etape: m ? m.etape : '', paramIds: m ? m.paramIds : [] });
   const save = () => { const r = act((d) => modeleSave(d, f, id), id ? 'Modèle modifié.' : 'Modèle créé.'); if (r.ok) onClose(); };
-  return (<FormSheet title={id ? 'Modifier le modèle de fiche' : 'Nouveau modèle de fiche d’analyse'} onClose={onClose} onSave={save}>
+  return (<FormSheet droit="technique" title={id ? 'Modifier le modèle de fiche' : 'Nouveau modèle de fiche d’analyse'} onClose={onClose} onSave={save}>
     <G><Field label="Nom du modèle"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Contrôle malo" autoFocus /></Field><Field label="Étape associée" help="Libre : débourbage, vinification, tirage…"><TI value={f.etape} onChange={(v) => set('etape', v)} /></Field></G>
     <Group label="Paramètres de la fiche"><div className="grid gap-x-4 gap-y-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))' }}>{db.analysesParams.map((p) => <Check key={p.id} checked={f.paramIds.includes(p.id)} label={`${p.nom}${p.unite ? ' (' + p.unite + ')' : ''}`} onChange={(c) => set('paramIds', c ? [...f.paramIds, p.id] : f.paramIds.filter((x) => x !== p.id))} />)}</div></Group></FormSheet>);
 }
@@ -79,13 +79,13 @@ function TabAnalyses() {
         <AnalysesEntreesSection />
       </>) : sub === 'echantillons' ? <EchantillonsVue /> : (<>
         <LabosReglages />
-        <Sec title="Paramètres d’analyse" right={<Btn kind="primary" onClick={() => setForm({ param: true })}>＋ Nouveau paramètre</Btn>}><Tbl rows={db.analysesParams} cols={[
+        <ModuleDroits droit="technique"><Sec title="Paramètres d’analyse" right={<Btn kind="primary" onClick={() => setForm({ param: true })}>＋ Nouveau paramètre</Btn>}><Tbl rows={db.analysesParams} cols={[
           { h: 'Paramètre', r: (p) => <b>{p.nom}</b> }, { h: 'Unité', r: (p) => p.unite || '—' }, { h: 'Décimales', cls: 'r', r: (p) => <span className="num">{p.dec}</span> }, { h: 'Analyses', cls: 'r', r: (p) => <span className="num">{db.analyses.filter((a) => a.valeurs[p.id] != null).length}</span> },
           { h: '', r: (p) => <div className="flex gap-1"><Btn size="sm" onClick={() => setForm({ param: true, id: p.id })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => delX(`Supprimer « ${p.nom} » ?`, (d) => paramDelete(d, p.id), 'Paramètre supprimé.')}>Supprimer</Btn></div> }]} /></Sec>
         <Sec title="Modèles de fiches d’analyse" right={<Btn kind="primary" onClick={() => setForm({ modele: true })}>＋ Nouveau modèle</Btn>}>
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))' }}>{db.analysesModeles.map((m) => (<div key={m.id} className="card p-3"><div className="flex items-center justify-between gap-2"><b className="text-base">{m.nom}</b>{m.etape ? <Chip tone="info">{m.etape}</Chip> : null}</div>
             <div className="mt-2 flex flex-wrap gap-1">{m.paramIds.map((pid) => { const p = db.analysesParams.find((x) => x.id === pid); return p ? <Chip key={pid}>{p.nom}</Chip> : null; })}</div>
-            <div className="mt-3 flex gap-1"><Btn size="sm" onClick={() => setForm({ modele: true, id: m.id })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => delX(`Supprimer le modèle « ${m.nom} » ?`, (d) => modeleDelete(d, m.id), 'Modèle supprimé.')}>Supprimer</Btn></div></div>))}</div></Sec>
+            <div className="mt-3 flex gap-1"><Btn size="sm" onClick={() => setForm({ modele: true, id: m.id })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => delX(`Supprimer le modèle « ${m.nom} » ?`, (d) => modeleDelete(d, m.id), 'Modèle supprimé.')}>Supprimer</Btn></div></div>))}</div></Sec></ModuleDroits>
       </>)}
       {vueDoc ? <DocViewer doc={vueDoc} onClose={() => setVueDoc(null)} /> : null}
       {form && form.essai ? <EssaiAnalyseForm cible={form.essai} analyseId={form.id} onClose={() => setForm(null)} /> : form && form.param ? <ParamForm id={form.id} onClose={() => setForm(null)} /> : form && form.modele ? <ModeleForm id={form.id} onClose={() => setForm(null)} /> : form ? <AnalyseForm id={form.id} preset={form.preset} onClose={() => setForm(null)} /> : null}

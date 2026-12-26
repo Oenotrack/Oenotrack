@@ -149,7 +149,7 @@ function FormSheet({ avis, title, sub, onClose, onSave, saveLabel = 'Enregistrer
   // 0.48.0-alpha.1 : un enregistrement refusé (fail(msg, { champ }) renvoyé par onSave) s'affiche dans la fiche, sous le champ
   const enregistrer = (...a) => { const r = onSave(...a); if (r && typeof r === 'object' && r.ok === false) ficheErreur(r); return r; };
   const sheet = ( // readOnly : consultation (droits insuffisants) — pas d'enregistrement
-    <Sheet title={title} sub={sub} onClose={onClose} wide={wide} droit={droit} libre={libre || !!readOnly} avis={readOnly ? null : avis} footer={readOnly ? <>{extraFooter}<Btn kind="primary" onClick={onClose}>Fermer</Btn></> : <>{extraFooter}<Btn onClick={onClose}>Annuler</Btn>{secondary}<Btn kind="primary" onClick={() => enregistrer()} disabled={disabled} title={saveTitle}>{saveLabel}</Btn></>}>
+    <Sheet title={title} sub={sub} onClose={onClose} wide={wide} droit={droit} libre={libre} lecture={!!readOnly} avis={readOnly ? null : avis} footer={readOnly ? <>{extraFooter}<Btn kind="primary" onClick={onClose}>Fermer</Btn></> : <>{extraFooter}<Btn onClick={onClose}>Annuler</Btn>{secondary}<Btn kind="primary" onClick={() => enregistrer()} disabled={disabled} title={saveTitle}>{saveLabel}</Btn></>}>
       <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (!readOnly && !lect) enregistrer(); }} className="space-y-4">{children}<button type="submit" hidden /></form>
     </Sheet>
   );

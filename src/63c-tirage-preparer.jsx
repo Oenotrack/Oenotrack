@@ -26,7 +26,7 @@ function TirageCalculateur({ onPreparer }) {
         <Field label="Format"><SI plain value={x.format} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, format: v } : y)))} options={TIRAGE_FORMATS.filter((t) => !t.mise).map((t) => ({ value: t.id, label: t.label }))} aria-label="Format" /></Field>
         <Field label="Cols"><NI entier value={x.nb} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, nb: v } : y)))} aria-label={`Cols ${i + 1}`} /></Field>
         {formats.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => setFormats(formats.filter((y, k) => k !== i))} aria-label="Retirer le format">✕</Btn> : null}</div>))}
-        <div><Btn size="sm" onClick={() => setFormats([...formats, { format: 'magnum', nb: '' }])}>＋ Format</Btn></div></div>)}
+        <div><Btn size="sm" libre onClick={() => setFormats([...formats, { format: 'magnum', nb: '' }])}>＋ Format</Btn></div></div>)}
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
       {S('pointGL', 'Point de tirage de la cuvée (g/L)', 'Sucre apporté par la liqueur, choisi pour chaque cuvée (24 g/L ≈ 6 bar de pression relative, environ 7 bar de pression absolue, dans le flacon à 20 °C).')}{S('levainPct', 'Levain (%)')}{S('titreLiqueurGL', 'Liqueur (g/L)')}{S('remplissagePct', 'Volume en plus (%)', 'Casse, remplissage, fond de cuve.')}
     </div>

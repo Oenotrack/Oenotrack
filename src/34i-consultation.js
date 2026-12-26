@@ -29,6 +29,8 @@ const consultActive = (db, uid, mod) => securiteActive(db) && CONSULT_MODULES.in
 // une opération au moins peut être saisie depuis « ＋ Opération » ; pesée sans autre opération : « ＋ Pesée » à la place
 const opSaisiePermise = (db, uid) => droitEcrit(db, uid, OPS_SAISIE_MODULES);
 const peseeSeulePermise = (db, uid) => !opSaisiePermise(db, uid) && droitEcrit(db, uid, 'pressoir');
+// droits d'une liste (mêmes règles que gardeDroits, 34) : un seul suffit
+const listeDroits = (cle) => (/^hyg[A-Z]/.test(cle) || cle === 'locaux' ? 'hygiene technique' : /^maint[A-Z]/.test(cle) ? 'hygiene equipements technique' : cle === 'equipements' || /^equip[A-Z]/.test(cle) ? 'equipements technique' : cle === 'conditionnements' ? 'mise technique' : cle === 'fdTypes' ? 'intrants hygiene equipements technique' : 'technique');
 
 /* ---------- corriger, supprimer une opération : ce que la ligne propose ---------- */
 // POINT D'ACCROCHE (saisies du jour) : la règle exacte est sjPermis (34i-saisies-jour.js, même version) quand elle est là ; sinon une opération

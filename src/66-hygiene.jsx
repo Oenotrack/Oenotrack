@@ -189,12 +189,14 @@ function HygFournisseursView() {
 // maintenance dans l'onglet Équipements (0.28.0-alpha.1) quand il est actif et autorisé ; sinon dans l'Hygiène, comme avant
 // 0.200.0-alpha.1 : … et affiché (type de structure, niveau)
 const maintDansEquipements = (db, uid) => moduleActif(db, 'equipements') && moduleAutorise(db, uid, 'equipements') && structureVisible(db, uid, 'module:equipements');
+// la maintenance se saisit avec le droit de l'Hygiène ou des Équipements (0.206.0-alpha.1, audit L6a-02)
+const MaintenanceDroits = () => <ModuleDroits droit="hygiene equipements"><PlanMaintenanceView /></ModuleDroits>;
 function TabHygiene() {
   const { db, uid } = useApp(); const nMq = hygListe(db).filter((p) => !p.archive && hygFdsEtat(db, p).k === 'manquante').length; const T0 = usePlanTaches();
   const eq = maintDansEquipements(db, uid); const T = eq ? T0.filter((x) => x.origine !== 'maintenance') : T0; const fdA = useFdBadge('hygiene'); // 0.147.0-alpha.1
   const items = [{ id: 'journal', label: 'Journal d’hygiène' }, { id: 'afaire', label: 'À faire', badge: T.length || null, tone: T.some((x) => x.etat === 'nonconforme') ? 'bad' : 'warn', badgeTitre: `${T.length} tâche(s) à faire, en retard ou non conformes` }, { id: 'plan', label: 'Plan de nettoyage' }, ...(eq ? [] : [{ id: 'maintenance', label: 'Maintenance' }]), { id: 'produits', label: 'Produits d’hygiène', badge: nMq || null, badgeTitre: `${nMq} FDS manquante(s)` }, { id: 'fournisseurs', label: 'Fournisseurs', badge: fdA.length || null, tone: fdA.some((r) => r.etat === 'expire') ? 'bad' : 'warn', badgeTitre: `${fdA.length} document(s) de fournisseurs expiré(s) ou à renouveler` }, { id: 'listes', label: '⚙ Réglages' }];
   const [sub, setSub] = useSousOnglet(items, 'journal');
-  const V = { produits: HygProduitsView, plan: PlanNettoyageView, maintenance: PlanMaintenanceView, fournisseurs: HygFournisseursView }[sub];
+  const V = { produits: HygProduitsView, plan: PlanNettoyageView, maintenance: MaintenanceDroits, fournisseurs: HygFournisseursView }[sub];
   return (<div data-col-figee=""><SubNav module="hygiene" value={sub} onChange={setSub} items={items} />{sub === 'afaire' ? <HygAFaire quoi={eq ? 'hygiene' : undefined} /> : sub === 'listes' ? <><HygLieuxReglages /><HygListesView groupes={eq ? ['hygiene'] : ['hygiene', 'maintenance']} /></> : V ? <V /> : <HygJournal onAFaire={() => setSub('afaire')} />}</div>);
 }
 TABS_REG.hygiene = TabHygiene;

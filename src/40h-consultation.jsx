@@ -10,19 +10,22 @@
 const DROITS_LIBRES = { lect: false, ecrit: () => true, suppr: true, profil: '' };
 const DroitCtx = createContext(DROITS_LIBRES);
 // lectOp : { type, id, preset } — formulaire d'une opération : droits de l'opération (et correction d'une opération enregistrée) au lieu du module
-function ModuleDroits({ mod, lectOp, children }) {
+// droit : un droit suffit (« hygiene technique ») — partie d'une page qui ne suit pas le droit du module (liste, réglage)
+function ModuleDroits({ mod, lectOp, droit, children }) {
   const { db, uid, secu } = useApp();
-  const v = useMemo(() => (!secu ? DROITS_LIBRES : { lect: lectOp ? opLectureSeule(db, uid, lectOp) : consultActive(db, uid, mod), ecrit: (d) => droitEcrit(db, uid, d), suppr: peut(db, uid, 'supprimer'), profil: profilNom(db, uid) }), [db, uid, secu, mod, lectOp && lectOp.type, lectOp && lectOp.id]);
+  const v = useMemo(() => (!secu ? DROITS_LIBRES : { lect: lectOp ? opLectureSeule(db, uid, lectOp) : droit ? !droitEcrit(db, uid, droit) : consultActive(db, uid, mod), ecrit: (d) => droitEcrit(db, uid, d), suppr: peut(db, uid, 'supprimer'), profil: profilNom(db, uid) }), [db, uid, secu, mod, droit, lectOp && lectOp.type, lectOp && lectOp.id]);
   return <DroitCtx.Provider value={v}>{children}</DroitCtx.Provider>;
 }
 // premier texte d'un bouton (les icônes et les fragments compris)
 const consultTexte = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(consultTexte).join('') : x && x.props ? consultTexte(x.props.children) : '');
+// gestes d'une page qui écrivent dans la base sans « ＋ » (libellés de la règle du projet) ; dans une fiche, voir CONSULT_ENREGISTRE
+const CONSULT_GESTES = /^\s*(?:＋|±|📁|(?:Dégorger|Remuage|Réception|Enregistrer|Intervention|Rétablir|Dupliquer|Ajouter|Supprimer)(?![a-zà-ÿ]))/;
 // ce qu'un bouton devient : ses enfants, ou null = pas montré
 function consultBouton(D, children, droit, libre) {
   if (droit) return D.ecrit(droit) ? children : null;
   if (!D.lect || libre) return children;
   if (children === 'Modifier') return 'Voir';
-  return /^\s*＋/.test(consultTexte(children)) ? null : children;
+  return CONSULT_GESTES.test(consultTexte(children)) ? null : children;
 }
 // boutons d'une fiche qui écrivent dans la base (libellés de la règle du projet)
 const CONSULT_ENREGISTRE = /^\s*(?:✓|＋|📋 Planifier|💾|Enregistrer|Créer|Ajouter|Valider|Appliquer|Supprimer|Retirer|Archiver|Désarchiver|Réactiver|Remettre|Clôturer|Clore|Rattacher|Ranger|Importer|Joindre)/;
