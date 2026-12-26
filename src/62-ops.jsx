@@ -17,9 +17,9 @@ function OpWarns({ r, open, setOpen }) {
 /* 0.48.0-alpha.1 — sélecteur « ＋ Nouvelle opération » : recherche, favoris et dernières opérations choisies (souvenir de cet appareil,
    localStorage oenotrack-ops-choix = { favoris: [id], recentes: [id] }, jamais dans la base) ; les familles restent dans le sélecteur. */
 const OPS_CHOIX_KEY = 'oenotrack-ops-choix'; const OPS_RECENTES_MAX = 6;
-const opsChoixLire = () => { try { const o = JSON.parse(window.localStorage.getItem(OPS_CHOIX_KEY) || '{}'); return { favoris: Array.isArray(o && o.favoris) ? o.favoris.filter((x) => typeof x === 'string') : [], recentes: Array.isArray(o && o.recentes) ? o.recentes.filter((x) => typeof x === 'string') : [], couleur: OP_COULEURS_IDS.includes(o && o.couleur) ? o.couleur : '', phase: OP_PHASES_IDS.includes(o && o.phase) ? o.phase : '' }; } catch (e) { return { favoris: [], recentes: [], couleur: '', phase: '' }; } }; // 0.95.0-alpha.2 : phase choisie // 0.70.0-alpha.1 : couleur choisie (pastilles)
+const opsChoixLire = () => { try { const o = JSON.parse(window.localStorage.getItem(OPS_CHOIX_KEY) || '{}'); return { favoris: Array.isArray(o && o.favoris) ? o.favoris.filter((x) => typeof x === 'string') : [], recentes: Array.isArray(o && o.recentes) ? o.recentes.filter((x) => typeof x === 'string') : [], couleur: OP_COULEURS_IDS.includes(o && o.couleur) ? o.couleur : '', ...(o && o.couleurDite ? { couleurDite: 1 } : {}), phase: OP_PHASES_IDS.includes(o && o.phase) ? o.phase : '' }; } catch (e) { return { favoris: [], recentes: [], couleur: '', phase: '' }; } }; // 0.95.0-alpha.2 : phase choisie // 0.70.0-alpha.1 : couleur choisie (pastilles)
 const opsChoixEcrire = (o) => { try { window.localStorage.setItem(OPS_CHOIX_KEY, JSON.stringify(o)); } catch (e) { /* stockage indisponible : souvenir de la session seulement */ } };
-const JOURNAL_PAGE = 50;
+const JOURNAL_PAGE = 50; const JOURNAL_TETE = 8; // 0.206.0-alpha.1 : lignes dessinées d'abord, le reste de la page juste après (89h)
 // 0.143.0-alpha.1 : colonnes du journal (clés = titres) et texte de chacune pour le tri et les filtres
 const JOURNAL_COLS = ['Date', 'Opération', 'Lots', 'Contenants', 'Détail', 'Volume', 'Opérateur(s)', 'Contrôle'];
 function journalTexte(db, R, r, k) {
@@ -149,7 +149,8 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
   useEffect(() => { if (champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (e) { champ.current.focus(); } } }, []);
   const favoris = uniq(choix.favoris.map(opFusionVers)).filter((t) => tous.includes(t)); const recentes = uniq(choix.recentes.map(opFusionVers)).filter((t) => tous.includes(t)); // 0.131.0-alpha.1 : un favori sur une opération fusionnée mène à l'opération gardée
   // 0.70.0-alpha.1 : filtre par couleur de vin (gardé sur cet appareil) — les opérations communes à tous les vins restent proposées
-  const couleur = choix.couleur || ''; const comptes = useMemo(() => opsCouleursComptes(db, montrees), [db, montrees]);
+  // 0.206.0-alpha.1 (audit L6c-19) : un Vignoble à une seule couleur pose sa pastille d'office (« Toutes » reste un choix) ; pastilles absentes quand elles n'écartent rien
+  const couleur = choix.couleur || (choix.couleurDite ? '' : couleurSeuleProfil(db)); const comptes = useMemo(() => opsCouleursComptes(db, montrees), [db, montrees]);
   const phase = choix.phase || ''; const comptesP = useMemo(() => opsPhasesComptes(db, opsPourCouleur(db, montrees, couleur)), [db, montrees, couleur]); const phaseBout = useMemo(() => montrees.some((t) => opPhasesDe(db, t).includes('bout')), [db, montrees]); // 0.95.0-alpha.2
   const groupesC = couleur || phase ? groupes.map((g) => ({ ...g, items: g.items.filter((t) => opPourCouleur(db, t, couleur) && opPourPhase(db, t, phase)) })).filter((g) => g.items.length) : groupes;
   // 0.198.0-alpha.1 (audit E-M2) : noms avant l'aide, mots usuels, « SO2 » = « SO₂ » ; saisies des autres modules avec leur page
@@ -171,7 +172,7 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
       {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div><IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></div> : null}
-      {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2"><OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c }))} comptes={comptes} /><OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
+      {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">{couleur || couleursTrient(comptes) ? <OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c, couleurDite: 1 }))} comptes={comptes} /> : null}<OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
       {nq ? (<>
         {ailleursAvant ? blocAilleurs : null}
         {trouves.length ? <div className="flex flex-wrap gap-2" data-nouvelle-op-trouves="">{trouves.map((t) => btn(t))}</div> : ailleurs.length ? null : <Empty>Aucune opération ne correspond à « {q.trim()} ».</Empty>}
@@ -194,15 +195,15 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
 
 // actions d'une ligne du journal : « Modifier » visible, le reste dans « ⋯ » ; pièces jointes, traçabilité aval et amont signalées quand elles existent
 function OpActions({ r, onEdit, onDel }) {
-  const { db, openDocs, openTrace, openFiche } = useApp(); const op = r.op;
+  const { db, uid, openDocs, openTrace, openFiche } = useApp(); const op = r.op; const modif = opModifierPermis(db, uid, op); // 0.206.0-alpha.1 (audit L6a-05) : « Voir » quand la fiche s'ouvre en consultation, « Supprimer… » avec le droit
   const titre = `${opNom(op)} du ${fmtDate(op.date)}`; const nDocs = docsOf(db, 'op', op.id).filter((d) => !d.archive).length;
-  const fiche = op.type !== 'declassement' && !estRepliCuve(op); const liee = lieEst(op); const suppr = !r.locked && !liee && !r.horsSites; /* 0.201.0-alpha.1 : opération d'un site hors de ceux de la personne — consultée seulement */ // 0.102.0-alpha.1 : une opération liée se corrige et se supprime avec son opération d'origine
+  const fiche = op.type !== 'declassement' && !estRepliCuve(op); const liee = lieEst(op); const suppr = !r.locked && !liee && !r.horsSites && opSupprimerPermis(db, uid, op); /* 0.201.0-alpha.1 : opération d'un site hors de ceux de la personne — consultée seulement */ // 0.102.0-alpha.1 : une opération liée se corrige et se supprime avec son opération d'origine
   return (
     <div className="op-acts flex flex-wrap items-center gap-1" data-op-actions={op.id}>
       {traceOpOk(op) ? <Btn size="sm" kind="ghost" onClick={() => openTrace({ k: 'export', opId: op.id })} title="Fichier de traçabilité pour le destinataire" aria-label="Fichier de traçabilité pour le destinataire" data-trace-export-btn={op.id}>📤{(op.traceExports || []).length ? ' ✓' : ''}</Btn> : null}
       {(op.amont || []).length ? <Btn size="sm" kind="ghost" onClick={() => openTrace({ k: 'amont', opId: op.id })} title="Traçabilité amont (fichier de l’expéditeur)" aria-label="Traçabilité amont" data-trace-amont-btn={op.id}>📥</Btn> : null}
       {nDocs ? <DocsButton cible={{ type: 'op', id: op.id }} kind="op" title={titre} /> : null}
-      {r.locked ? <Chip title="Campagne figée">🔒 figée</Chip> : op.type !== 'declassement' || estRepli(op) ? (r.horsSites ? <Btn size="sm" disabled title={r.horsSites} data-op-hors-sites={op.id}>Modifier</Btn> : <Btn size="sm" onClick={onEdit}>{liee ? 'Voir' : 'Modifier'}</Btn>) : null}
+      {r.locked ? <Chip title="Campagne figée">🔒 figée</Chip> : op.type !== 'declassement' || estRepli(op) ? (r.horsSites ? <Btn size="sm" disabled title={r.horsSites} data-op-hors-sites={op.id}>Modifier</Btn> : <Btn size="sm" onClick={onEdit}>{liee || !modif ? 'Voir' : 'Modifier'}</Btn>) : null}
       {!nDocs || fiche || suppr ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre}`} aria-label={`Autres actions — ${titre}`} data-op-menu={op.id}>{(fermer) => (<>
         {!nDocs ? <MenuItem ic="📎" onClick={() => { fermer(); openDocs({ type: 'op', id: op.id }, 'op', titre); }} aria-label={`Documents — ${titre}`}>Joindre des documents</MenuItem> : null}
         {fiche ? <MenuItem ic="🖨" onClick={() => { fermer(); openFiche([{ kind: 'op', id: op.id }]); }} aria-label="Fiche d’enregistrement" title="Fiche d’enregistrement à imprimer">Fiche d’enregistrement</MenuItem> : null}
@@ -249,7 +250,7 @@ function TabOps() {
   // 0.74.0-alpha.5 : une ligne par saisie groupée (à la place de sa première opération retenue), « n sur m » quand les filtres en écartent
   const comptes = useMemo(() => journalGroupesComptes(db.ops), [db]);
   const entrees = useMemo(() => (vue === 'groupe' ? journalRegrouper(rows, (r) => journalGid(r.op), comptes) : rows.map((r) => ({ kind: 'op', id: r.id, r }))), [rows, vue, comptes]);
-  const vus = entrees.slice(0, nMax); const nGroupes = entrees.filter((e) => e.kind === 'groupe').length;
+  const vus = entrees.slice(0, nMax); const suite = useEnsuite(); const dessines = suite ? vus : vus.slice(0, JOURNAL_TETE); const nGroupes = entrees.filter((e) => e.kind === 'groupe').length;
   const deplier = (gid) => setOuverts((o) => ({ ...o, [gid]: !o[gid] }));
   const groupesT = useMemo(() => opGroupes(db, (x) => (x.base !== 'apport' || x.id === VENTE_RAISINS) && !opViaPressoir(db, { type: x.id }) && !ailleurs(x)), [db, uid]);
   const { groupes, cachees, horsModules } = useMemo(() => { const c = []; const h = []; const essentiel = structureNiveau(db, uid) === 'essentiel';
@@ -314,7 +315,7 @@ function TabOps() {
   const filtres = !!Tj.reglage.periode || typeF || oprF || q || verifF || tabFiltresActifs(Tj.filtres);
   const effacer = () => { setTypeF(''); setOprF(''); setQ(''); setVerifF(false); Tj.effacerFiltres(); };
   // 0.48.0-alpha.1 : états vides — base sans opération, campagne sans opération, filtre sans résultat
-  const vide = !db.ops.length ? <Empty><div data-journal-vide="">Aucune opération enregistrée pour l’instant.</div><div className="mt-2 flex flex-wrap justify-center gap-2">{!camp.figee ? <Btn kind="primary" onClick={ouvrirChoix}>＋ Saisir une première opération</Btn> : null}{moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <Btn onClick={() => setTab('pressoir')}>Pesées et pressurages : onglet Pressoir</Btn> : null}</div></Empty>
+  const vide = !db.ops.length ? <Empty><div data-journal-vide="">Aucune opération enregistrée pour l’instant.</div><div className="mt-2 flex flex-wrap justify-center gap-2">{!camp.figee ? <Btn droit={OPS_SAISIE_MODULES} kind="primary" onClick={ouvrirChoix}>＋ Saisir une première opération</Btn> : null}{moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <Btn onClick={() => setTab('pressoir')}>Pesées et pressurages : onglet Pressoir</Btn> : null}</div></Empty>
     : !nCamp && !filtres ? <Empty><span>{`Aucune opération dans la campagne ${camp.nom}.`}</span> <button type="button" className="linkish" onClick={() => Tj.setPeriode({ mode: 'tout' })}>Voir toutes les campagnes</button></Empty>
       : <Empty><span>Aucune opération pour ces critères.</span>{typeF || oprF || q || verifF || tabFiltresActifs(Tj.filtres) ? <> <button type="button" className="linkish" onClick={effacer} data-effacer-filtre="">Effacer les filtres</button></> : null}</Empty>;
   return (
@@ -325,7 +326,7 @@ function TabOps() {
         <Kpi label={`Opérations ${camp.nom}`} value={fmt(nCamp)} /><Kpi label="À vérifier" value={fmt(toCheck)} tone={toCheck ? 'warn' : undefined} sub="avertissements non bloquants" onClick={toCheck ? () => { Tj.setPeriode(null); setVerifF(true); } : undefined} va={toCheck ? 'Voir les opérations' : undefined} />
         <Kpi label="Volume en cuve" value={`${fmtL(R.totalVol)}`} />{voirDeclass ? <Kpi label="Déclassements à valider" value={fmt(pending)} tone={pending ? 'bad' : undefined} sub={pending ? 'voir « Déclassements »' : 'aucun'} onClick={() => setSousOnglet('declass')} va="Voir les déclassements" /> : <Kpi label="Déclassements à valider" value={fmt(pending)} tone={pending ? 'bad' : undefined} sub={moduleActif(db, 'declass') ? 'non accessible avec votre profil' : 'module Déclassements désactivé'} />}
       </div>
-      <Sec title="Nouvelle opération" data-nouvelle-op-sec="" right={<>{camp.figee ? <Chip tone="bad">Campagne figée : saisie impossible</Chip> : null}{nPlan && moduleActif(db, 'previsions') ? <button type="button" className="linkish text-sm" onClick={() => setTab('previsions')}>{`📋 ${nPlan} à réaliser`}</button> : null}<Btn size="sm" kind="ghost" onClick={() => (voirCatalogue ? setSousOnglet('catalogue') : setTab('params', 'operations'))} title="Renommer, masquer, créer des opérations ; stade automatique et fiche associée">⚙ Personnaliser les opérations</Btn></>}>
+      {opSaisiePermise(db, uid) ? <Sec title="Nouvelle opération" data-nouvelle-op-sec="" right={<>{camp.figee ? <Chip tone="bad">Campagne figée : saisie impossible</Chip> : null}{nPlan && moduleActif(db, 'previsions') ? <button type="button" className="linkish text-sm" onClick={() => setTab('previsions')}>{`📋 ${nPlan} à réaliser`}</button> : null}<Btn size="sm" kind="ghost" onClick={() => (voirCatalogue ? setSousOnglet('catalogue') : setTab('params', 'operations'))} title="Renommer, masquer, créer des opérations ; stade automatique et fiche associée">⚙ Personnaliser les opérations</Btn></>}>
         <div className="flex flex-wrap items-center gap-2">
           <button ref={btnNouv} type="button" className={cx('btn', !choixOuvert && 'btn-primary')} aria-expanded={choixOuvert} aria-controls="nouvelle-op-choix" onClick={() => (choixOuvert ? fermerChoix() : ouvrirChoix())} data-nouvelle-op="" data-vg="ops-nouvelle">{choixOuvert ? '▴ Masquer le choix' : '＋ Nouvelle opération'}</button>
           {!choixOuvert ? <span className="text-sm text-ink2">Recherche, favoris et dernières opérations utilisées.</span> : null}
@@ -334,7 +335,7 @@ function TabOps() {
         <Aide id="ops-nouvelle" className="mt-3" resume="« ✓ Valider » enregistre l’opération faite, « 📋 Planifier » la garde à réaliser.">
           <p className="text-sm">Dans chaque formulaire : « ✓ Valider » enregistre l’opération faite (stocks mis à jour) ou « 📋 Planifier (à réaliser) » la garde en attente, sans toucher aux stocks. Le journal ci-dessous garde toutes les opérations, tirage, cave et dégorgement compris. Astuce : « ⋯ », clic droit ou appui long sur un contenant du plan de cave pour lancer une opération directement dessus.</p>
         </Aide>
-      </Sec>
+      </Sec> : null}
       <Sec title="Journal des opérations" data-journal="" right={<>
         <RepliTel titre={`Filtres${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0) ? ` (${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0)})` : ''}`} data-journal-filtres="">
         <TabPeriodeChoix T={Tj} />
@@ -352,8 +353,8 @@ function TabOps() {
         {!rows.length ? vide : (<>
           <TabBarre T={Tj} n={rows.length} total={rows0.length} onColonnes={() => setColonnesOuvert(true)} tel />
           <div className="hidden md:block"><div className="tblwrap" data-tab="journal-ops"><table className="tbl"><thead><tr>{visJ.map((k) => <TabTh key={k} T={Tj} cle={k} label={k} className={k === 'Volume' ? 'r' : undefined} valeurs={() => tabValeursDistinctes(rows0.map((r) => texteJ(r, k)))} onColonnes={() => setColonnesOuvert(true)} />)}<th aria-label="Actions" /></tr></thead>
-            <tbody>{vus.flatMap((e) => (e.kind === 'groupe' ? [ligneGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => ligneOp(r, e.gid)) : [])] : [ligneOp(e.r)]))}</tbody></table></div></div>
-          <div className="space-y-2 md:hidden">{vus.flatMap((e) => (e.kind === 'groupe' ? [carteGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => carteOp(r, e.gid)) : [])] : [carteOp(e.r)]))}</div>
+            <tbody>{dessines.flatMap((e) => (e.kind === 'groupe' ? [ligneGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => ligneOp(r, e.gid)) : [])] : [ligneOp(e.r)]))}</tbody></table></div></div>
+          <div className="space-y-2 md:hidden">{dessines.flatMap((e) => (e.kind === 'groupe' ? [carteGroupe(e), ...(ouverts[e.gid] ? e.rows.map((r) => carteOp(r, e.gid)) : [])] : [carteOp(e.r)]))}</div>
           {entrees.length > vus.length ? <div className="mt-3 flex flex-wrap items-center justify-center gap-2 no-print" data-journal-plus=""><span className="text-sm text-ink2">{nGroupes ? `${fmt(vus.length)} lignes affichées sur ${fmt(entrees.length)}` : `${fmt(vus.length)} opérations affichées sur ${fmt(rows.length)}`}</span><Btn onClick={() => setNMax((n) => n + JOURNAL_PAGE)}>Afficher plus</Btn><Btn kind="ghost" onClick={() => setNMax(entrees.length)}>Tout afficher</Btn></div> : null}
         </>)}
       </Sec>
@@ -366,7 +367,7 @@ TABS_REG.ops = TabOps;
 
 /* ---------- alertes de déclassement : sous-onglet « Déclassements » d'Opérations & Assemblages (onglet dédié jusqu'à 0.27.0-alpha.1) ---------- */
 function TabDeclass() {
-  const { db, R, act, camp, defaultDate, showLot, moi } = useApp();
+  const { db, R, act, camp, defaultDate, showLot, moi, uid } = useApp(); const decide = droitEcrit(db, uid, 'declass') && peut(db, uid, 'declasser'); // 0.206.0-alpha.1 (audit L6a-02)
   const [dates, setDates] = useState({}); const [qui, setQui] = useState({});
   const quiOf = (a) => qui[a.id] || (moi ? [moi] : []);
   const pending = db.alertes.filter((a) => a.statut === 'attente'); const done = db.alertes.filter((a) => a.statut !== 'attente').sort((a, b) => ((a.decidedOn || '') < (b.decidedOn || '') ? 1 : -1));
@@ -380,11 +381,12 @@ function TabDeclass() {
             <div className="flex flex-wrap items-center gap-2"><b className="text-base">{a.motif}</b><Chip tone="bad">{a.kind === 'propagation' ? 'Propagation' : a.kind === 'prep' ? 'Préparation' : 'Intrant non autorisé'}</Chip></div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink2"><span>Lot <button type="button" className="linkish" onClick={() => showLot(a.lotId)}>{lot.code || '—'}</button></span>{a.contenantId ? <span>Cuve <ContLink id={a.contenantId} /></span> : null}{op ? <span>{opNom(op)} du {fmtDate(op.date)}</span> : null}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2">Revendication actuelle <QChip id={a.from} /> <span aria-hidden="true">→</span> déclassement proposé <QChip id={a.to} /></div>
-            {operateursTries(db, false).length ? <div className="mt-3"><OperateursPicker value={quiOf(a)} onChange={(v) => setQui((s) => ({ ...s, [a.id]: v }))} label="Décision prise par" allowAdd={false} /></div> : null}
-            <div className="mt-3 flex flex-wrap items-end gap-2"><Field label="Date de la décision" className="w-44"><DI value={dateOf(a)} onChange={(v) => setDates((s) => ({ ...s, [a.id]: v }))} /></Field>
+            {!decide ? <p className="help" data-declass-lecture="">La décision revient à une personne qui a le droit de déclasser.</p> : null}
+            {decide && operateursTries(db, false).length ? <div className="mt-3"><OperateursPicker value={quiOf(a)} onChange={(v) => setQui((s) => ({ ...s, [a.id]: v }))} label="Décision prise par" allowAdd={false} /></div> : null}
+            {decide ? <><div className="mt-3 flex flex-wrap items-end gap-2"><Field label="Date de la décision" className="w-44"><DI value={dateOf(a)} onChange={(v) => setDates((s) => ({ ...s, [a.id]: v }))} /></Field>
               <Btn kind="primary" onClick={() => act((d) => alertValidate(d, a.id, dateOf(a), quiOf(a)), `Lot ${lot.code} déclassé en ${qLabel(a.to)}.`)}>Valider le déclassement en {qLabel(a.to)}</Btn>
               <Btn onClick={() => act((d) => alertRefuse(d, a.id, quiOf(a)), 'Alerte refusée : la revendication est inchangée.')}>Refuser (garder {qLabel(a.from)})</Btn></div>
-            <p className="help">Refuser conserve la revendication actuelle ; l’avertissement reste visible dans le journal de l’opération. {camp.figee ? ' La campagne active est figée : choisissez une date dans une campagne ouverte.' : ''}</p>
+            <p className="help">Refuser conserve la revendication actuelle ; l’avertissement reste visible dans le journal de l’opération. {camp.figee ? ' La campagne active est figée : choisissez une date dans une campagne ouverte.' : ''}</p></> : null}
           </div>); })}</div>}
       </Sec>
       <Sec title="Historique des décisions"><Tbl rows={done} empty="Aucune décision enregistrée." cols={[

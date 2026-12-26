@@ -871,7 +871,9 @@ details>summary{cursor:pointer;font-weight:600}
   .report{padding:14px}.report .rcols{grid-template-columns:minmax(0,1fr)}
 }
 @media (prefers-reduced-motion:no-preference){.tankliq{transition:y .5s ease,height .5s ease}}
-#fatal{display:none;position:fixed;left:0;right:0;bottom:0;z-index:999;background:#7a1f19;color:#fff;font:12px/1.4 ui-monospace,monospace;padding:10px 14px;white-space:pre-wrap;max-height:40vh;overflow:auto}
+#fatal{display:none;position:fixed;left:0;right:0;bottom:0;z-index:999;background:#7a1f19;color:#fff;font:14px/1.45 system-ui,sans-serif;padding:12px 16px;max-height:50vh;overflow:auto}
+#fatal p{margin:4px 0 10px;max-width:80ch}#fatal button{font:inherit;font-weight:600;color:#7a1f19;background:#fff;border:0;border-radius:6px;padding:10px 14px;margin:0 8px 8px 0;cursor:pointer}#fatal button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+#fatal summary{cursor:pointer}#fatal pre{font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
 /* ===== 0.48.0-alpha.1 — interface : en-tête, navigation, contrastes, cibles tactiles ===== */
 .bande-defil{position:relative;min-width:0}
 .bande-defil>.bande-btn{position:absolute;top:0;bottom:0;z-index:2;display:none;align-items:center;justify-content:center;width:30px;border:0;cursor:pointer;color:var(--ink);font:700 16px var(--font-body)}
@@ -1944,17 +1946,69 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .registre-tableau{max-height:none}
 }
 @media print{.chercher-questions,.trace-filtres{display:none}}
+/* ===== 0.206.0-alpha.1 (audit n° 5, lot 6a) — cibles tactiles, message passager, contrastes, validation au clavier ===== */
+/* L6a-06 : écran tactile = 44 px, quelle que soit la largeur (téléphone et tablette) ; un lien dans un texte garde sa ligne et s'étend sans la pousser */
+@media (pointer:coarse){
+  .btn,.btn-sm,.btn.btn-sm,.subtab,.dots,.check-l,.params-item,.lieu-tel-btn,.trf,.plan-outil,.dg-famille-btn,[data-plan-alertes-ligne]{min-height:44px}
+  .btn-sm:not(.w-full){min-width:44px}
+  .inp:not(textarea),select.inp,select,.liste-champ,.liste-champ.inp,.liste-cherche .inp,.recherche-g input,.hdr-aide,.hdr-params,button.chip,.chip[role=button],.ia-choix .liste-champ.inp{min-height:44px}
+  .hdr-aide,.hdr-params,[data-hdr-plus]{min-width:44px}
+  .appfoot button,.appfoot a,.appfoot select,.appfoot .liste-champ,.langue-compacte select.inp,.langue-compacte .liste-champ.inp{min-height:44px;min-width:44px}
+  .check-l input[type=checkbox],.check-l input[type=radio],.case-touch input,.tbl input[type=checkbox]{width:22px;height:22px}
+  .case-touch{min-width:44px;min-height:44px}
+  button.linkish,a.linkish{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
+  .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
+  details>summary{min-height:44px;align-content:center}
+  .op-fav{min-width:44px;min-height:44px}
+  .opr-tog,.sheet-sub-btn,.topbar button{min-height:44px}.sheet-sub-btn{min-width:44px}
+  .pitem .pdots{min-width:calc(44px / var(--plan-z,1));min-height:calc(44px / var(--plan-z,1))}
+}
+/* L6a-07 : au téléphone, le message passager reste en haut — sur l'en-tête de la page, ou sur la fiche sans couvrir « ✕ Fermer » — et ne prend que sa place */
+@media (max-width:760px){
+  .toast{top:max(8px,env(safe-area-inset-top,0px));bottom:auto;padding:8px 14px;width:max-content;max-width:calc(100vw - 16px)}
+  body:has(.overlay) .toast{left:8px;transform:none;max-width:calc(100vw - 116px)}
+}
+/* L6a-13 : pastille de la campagne en mode sombre (bandeau de la couleur de la page) et libellé ouvert de la barre du bas : 4,5:1 au moins */
+:root[data-mode="dark"][data-band="light"] .topbar .chip-ok{color:color-mix(in srgb,var(--ok) 60%,#fff)}
+:root[data-mode="dark"][data-band="light"] .topbar .chip-bad{color:color-mix(in srgb,var(--bad) 60%,#fff)}
+.bb-btn.actif .bb-l{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+/* L6a-15 : rappel de la touche qui valide une fiche (ordinateur seulement) */
+.sheet-raccourci{align-self:center;margin-right:4px;color:var(--ink2);font-size:12px;white-space:nowrap}
+.sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
+@media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
+.liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="__SRI_reactDom__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <div id="root"><p style="padding:24px;font-family:system-ui">Chargement d’Œnotrack…</p></div>
-<pre id="fatal"></pre>
+<div id="fatal" role="alert" translate="no"></div>
 <script>
-/* 0.85.0-alpha.1 (audit de stabilité) : messages de secours bornés (une erreur qui se répète ne fait plus grossir la page sans fin) */
-window.__fatalAjouter=function(t){var f=document.getElementById('fatal');if(!f)return;var v=f.textContent;if(v.indexOf(t)>=0)return;if(v.length>4000)return;f.style.display='block';f.textContent=v+t+'\n';};
-window.addEventListener('error',function(e){window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+e.lineno):''));});
-window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('promesse rejetée: '+(e.reason&&e.reason.message||e.reason));});
+/* 0.206.0-alpha.1 (audit L8-16) : message de secours lisible — ce qui s'est passé, quoi faire, puis le détail à copier (message, version,
+   construction, endroit exact). Écrit sans l'application, qui peut ne pas avoir démarré ; dans la langue choisie sur l'appareil.
+   0.85.0-alpha.1 : borné (une erreur qui se répète ne fait pas grossir la page sans fin) */
+window.__construction='__CONSTRUCTION__';
+window.__fatalTextes={fr:['Œnotrack a rencontré une erreur.','Vos données ne sont pas effacées. Si l’écran répond encore, continuez ; sinon, rechargez la page. Si l’erreur revient, copiez le détail et envoyez-le à la personne qui vous aide.','Recharger la page','Copier le détail','Fermer','Détail technique','Détail copié.'],
+en:['Œnotrack has run into an error.','Your data has not been erased. If the screen still responds, carry on; otherwise, reload the page. If the error comes back, copy the details and send them to the person who helps you.','Reload the page','Copy the details','Close','Technical details','Details copied.'],
+es:['Œnotrack ha encontrado un error.','Sus datos no se han borrado. Si la pantalla sigue respondiendo, continúe; si no, recargue la página. Si el error vuelve, copie el detalle y envíelo a la persona que le ayuda.','Recargar la página','Copiar el detalle','Cerrar','Detalle técnico','Detalle copiado.'],
+it:['Œnotrack ha riscontrato un errore.','I suoi dati non sono stati cancellati. Se lo schermo risponde ancora, continui; altrimenti, ricarichi la pagina. Se l’errore si ripete, copi il dettaglio e lo invii alla persona che la aiuta.','Ricaricare la pagina','Copiare il dettaglio','Chiudere','Dettaglio tecnico','Dettaglio copiato.'],
+de:['In Œnotrack ist ein Fehler aufgetreten.','Ihre Daten wurden nicht gelöscht. Wenn der Bildschirm noch reagiert, arbeiten Sie weiter; andernfalls laden Sie die Seite neu. Tritt der Fehler erneut auf, kopieren Sie die Einzelheiten und senden Sie sie an die Person, die Ihnen hilft.','Seite neu laden','Einzelheiten kopieren','Schließen','Technische Einzelheiten','Einzelheiten kopiert.'],
+pt:['O Œnotrack encontrou um erro.','Os seus dados não foram apagados. Se o ecrã ainda responde, continue; caso contrário, recarregue a página. Se o erro voltar, copie o detalhe e envie-o à pessoa que o ajuda.','Recarregar a página','Copiar o detalhe','Fechar','Detalhe técnico','Detalhe copiado.']};
+window.__fatalAjouter=function(t){
+var f=document.getElementById('fatal');if(!f||/ResizeObserver loop/.test(t))return;var d=f.querySelector('pre');
+if(!d){var lg='fr';try{lg=localStorage.getItem('oenotrack-langue')||'fr';}catch(e){}var T=window.__fatalTextes[lg]||window.__fatalTextes.fr;
+var c=function(n,x,p){var e=document.createElement(n);if(x)e.textContent=x;(p||f).appendChild(e);return e;};
+f.lang=lg;c('b',T[0]);c('p',T[1]);var z=c('div');var b=function(x,k,g){var e=c('button',x,z);e.type='button';e.setAttribute('data-fatal',k);e.onclick=g;return e;};
+b(T[2],'recharger',function(){location.reload();});
+var k=b(T[3],'copier',function(){var o=f.querySelector('details');var fini=function(){k.textContent=T[6];};var non=function(){o.open=true;};try{navigator.clipboard.writeText(d.textContent).then(fini,non);}catch(e){non();}});
+b(T[4],'fermer',function(){f.style.display='none';});
+var o=c('details');c('summary',T[5],o);d=c('pre','',o);
+d.textContent='Œnotrack '+window.__construction+'\n'+navigator.userAgent+'\n'+new Date().toISOString()+'\n\n';}
+var v=d.textContent;if(v.indexOf(t)>=0||v.length>4000)return;f.style.display='block';d.textContent=v+t+'\n';};
+/* pile : noms des fonctions et positions, sans l'adresse de la page */
+window.__fatalPile=function(e){var s=e&&e.stack;if(!s)return'';return String(s).split('\n').filter(function(l){return /:\d+:\d+/.test(l);}).slice(0,6).map(function(l){return'\n    '+l.trim().replace(/(?:https?|file|blob):[^\s)]*?(:\d+:\d+)/g,'$1').replace(/\(:/,'(');}).join('');};
+window.addEventListener('error',function(e){window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+e.lineno+':'+(e.colno||0)):'')+window.__fatalPile(e.error));});
+window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('promesse rejetée: '+(e.reason&&e.reason.message||e.reason)+window.__fatalPile(e.reason));});
 </script>
 <script>
 /*__APPJS__*/

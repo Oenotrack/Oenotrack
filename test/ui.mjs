@@ -1,7 +1,8 @@
 // Harnais UI : sert dist/cuverie.html (enveloppé ; OENOTRACK_HTML=chemin : un autre fichier produit), CDN remplacés par des copies locales. Usage: node test/ui.mjs [script.mjs]
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const require = createRequire(import.meta.url);
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const NM = process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'; // 0.206.0-alpha.1 : dossier des outils au choix
+const { chromium } = require(`${NM}/playwright`);
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const page0 = fs.readFileSync(process.env.OENOTRACK_HTML || path.join(dir, '..', 'dist', 'cuverie.html'), 'utf8'); // OENOTRACK_HTML : autre fichier produit (build.mjs --sortie=…), pour essayer sans toucher à dist/
 // 0.38.0-alpha.1 : React et les bibliothèques sont vérifiés par leur empreinte (integrity) ; le harnais sert des copies de test (React
@@ -33,14 +34,17 @@ async function preparer(page, opts, errors) {
   const BASE = opts.https ? 'https://app.test/' : 'http://app.test/';
   await page.route('**/*', async (route) => {
     const u = route.request().url();
+    // 0.206.0-alpha.1 (audit L3a-12) : jsDelivr répond à toute origine — sans cet en-tête, la bibliothèque des tableurs simulée ne pouvait pas être
+    // relue pour la lecture à part, et les essais passaient par la relecture dans la page, aujourd'hui retirée
+    if (/cdn\.jsdelivr\.net/.test(u)) { const rendre = route.fulfill.bind(route); route.fulfill = (o) => rendre(o && !o.response ? { ...o, headers: { 'access-control-allow-origin': '*', ...(o.contentType ? { 'content-type': o.contentType } : {}), ...(o.headers || {}) } } : o); }
     if (opts.routes) { const fait = await opts.routes(route, u); if (fait) return undefined; }
     if (u.startsWith(BASE) && /config\.json/.test(u)) return route.fulfill({ contentType: 'application/json', body: '{}' });
     if (u.startsWith(BASE)) return route.fulfill({ contentType: 'text/html', body: opts.sri ? htmlSri : html });
     if (u.includes('react-dom') ) return route.fulfill({ contentType: 'text/javascript', body: '' });
     if (u.includes('/react/') || u.includes('/react@')) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(dir, 'shim', 'react-shim.js'), 'utf8') });
     if (u.includes('tailwindcss')) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(dir, 'shim', 'tw.js'), 'utf8') });
-    if (u.includes('maplibre-gl')) { const f = u.includes('worker') ? 'maplibre-gl-csp-worker.js' : u.endsWith('.css') ? 'maplibre-gl.css' : 'maplibre-gl-csp.js'; return route.fulfill({ contentType: f.endsWith('.css') ? 'text/css' : 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync('/opt/npm-tools/node_modules/maplibre-gl/dist/' + f) }); } // 0.55
-    if (u.includes('pdf-lib')) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/opt/npm-tools/node_modules/pdf-lib/dist/pdf-lib.min.js', 'utf8') });
+    if (u.includes('maplibre-gl')) { const f = u.includes('worker') ? 'maplibre-gl-csp-worker.js' : u.endsWith('.css') ? 'maplibre-gl.css' : 'maplibre-gl-csp.js'; return route.fulfill({ contentType: f.endsWith('.css') ? 'text/css' : 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(`${NM}/maplibre-gl/dist/` + f) }); } // 0.55
+    if (u.includes('pdf-lib')) return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(`${NM}/pdf-lib/dist/pdf-lib.min.js`, 'utf8') });
     if (u.includes('xlsx')) return route.fulfill({ contentType: 'text/javascript', body: 'window.XLSX={utils:{book_new(){return{}},aoa_to_sheet(){return{}},book_append_sheet(){}},write(){return new Uint8Array(1)}};' });
     if (u.includes('fonts.g')) return route.fulfill({ contentType: 'text/css', body: '' });
     return route.abort();

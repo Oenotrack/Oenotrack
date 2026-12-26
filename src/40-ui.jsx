@@ -19,7 +19,8 @@ const EChip = ({ info, id, compact }) => {
 // stade et couleur du vin
 const StadeChip = ({ id, compact }) => { const { db } = useApp(); if (!id) return null; return <span className="chip chip-c" style={{ '--c': stadeColor(db, id) }} title={`Stade : ${stadeLabel(db, id)}`}>{compact ? stadeCourt(db, id) : stadeLabel(db, id)}</span>; };
 const CouleurChip = ({ id }) => { const { db } = useApp(); if (!id) return null; return <span className="chip" title={`Couleur du vin : ${couleurLabel(db, id)}`}><i className="swatch" style={{ background: couleurColor(db, id), width: 10, height: 10, borderRadius: 999, marginRight: 4 }} />{couleurLabel(db, id)}</span>; };
-const Btn = ({ kind, size, className, children, ...p }) => <button type="button" className={cx('btn', kind && `btn-${kind}`, size === 'sm' && 'btn-sm', className)} {...p}>{children}</button>;
+// 0.206.0-alpha.1 (audit L6a-02) : droit = droit(s) dont dépend le bouton, libre = n'écrit rien ; module en lecture : « ＋ … » n'est pas montré (40h)
+const Btn = ({ kind, size, className, children, droit, libre, ...p }) => { const c = consultBouton(useContext(DroitCtx), children, droit, libre); return c === null ? null : <button type="button" className={cx('btn', kind && `btn-${kind}`, size === 'sm' && 'btn-sm', className)} {...p}>{c}</button>; };
 // champ (0.48.0-alpha.1) : nom du champ du formulaire (data-champ) — une erreur renvoyée par le moteur (fail(msg, { champ })) s'affiche dessous
 const Field = ({ label, help, children, className, champ }) => (<label className={cx('block min-w-0', className)} data-champ={champ || undefined}><span className="lbl">{label}</span>{children}{help ? <span className="help block">{help}</span> : null}</label>);
 const Group = ({ label, help, children, className, champ }) => (<div className={cx('min-w-0', className)} data-champ={champ || undefined}><span className="lbl">{label}</span>{children}{help ? <span className="help block">{help}</span> : null}</div>);
@@ -139,6 +140,15 @@ const SubNav = ({ value, onChange, items: tous, module: mod }) => {
 /* ---------- fiches (Sheet) : focus, clavier, page inerte, erreurs de validation, téléphone (0.48.0-alpha.1) ---------- */
 const SHEET_DEFIL = { avant: '' }; // défilement de la page avant la première fiche
 const SHEETS = []; // feuilles ouvertes (la dernière est au premier plan : seule elle réagit à Échap, retient le focus et affiche les erreurs)
+/* 0.206.0-alpha.1 : retour de fenêtre — en revenant d'une autre fenêtre (choix d'un fichier, fichier glissé, autre application), le navigateur
+   redonne le focus au champ qui l'avait : une liste ne s'ouvre pas pour autant (avant, joindre un document ouvrait la liste « Produit »).
+   Au moment où la fenêtre perd la main, le champ actif est retenu ; il est oublié juste après le retour. */
+const FENETRE_RETOUR = { el: null };
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('blur', () => { FENETRE_RETOUR.el = document.activeElement; });
+  window.addEventListener('focus', () => { setTimeout(() => { FENETRE_RETOUR.el = null; }, 0); });
+}
+const retourDeFenetre = (el) => !!el && FENETRE_RETOUR.el === el;
 const FOCUS_DOUX = { actif: false }; // focus posé par la fiche (ouverture, erreur) : une liste de choix (Combo) ne s'ouvre pas pour autant
 const SHEET_INERTES = []; // éléments rendus inertes par la fiche au premier plan (rendus actifs quand elle change ou se ferme)
 const TEL_MQ = '(max-width: 760px)'; // téléphone : même seuil que les styles
@@ -211,9 +221,13 @@ function SheetPiedTel({ footer, onClose }) {
     {prim}
   </>);
 }
-function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer, wide, avis }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
+const TOUCHE_VALIDER = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘ + Entrée' : 'Ctrl + Entrée';
+function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture, raccourci }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
+  const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
+  useEffect(() => { if (consult.on) consultFigerChamps(ov.current); });
   const [err, setErr] = useState(null); const [subVu, setSubVu] = useState(false); const tel = useTel(); const errId = `fe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  me.current.raccourci = !!raccourci && !consult.on;
   me.current.erreur = (r) => setErr(r ? { msg: r.msg, champ: r.champ || '', n: Date.now() } : null);
   // déclencheur : élément actif au premier rendu (avant qu'un champ autoFocus de la fiche ne prenne le focus)
   const decl = useRef(undefined); if (decl.current === undefined) decl.current = typeof document !== 'undefined' ? document.activeElement : null;
@@ -225,6 +239,10 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
     const k = (e) => {
       if (SHEETS[SHEETS.length - 1] !== me.current) return;
       if (e.key === 'Escape') { cb.current(); return; }
+      // 0.206.0-alpha.1 (audit L6a-15) : Ctrl + Entrée (⌘ + Entrée) valide la fiche depuis n'importe quel champ — même bouton, mêmes contrôles
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.defaultPrevented && me.current.raccourci && ov.current && !document.querySelector('[role="alertdialog"]')) {
+        const b = [...ov.current.querySelectorAll('.sheet-f .btn-primary')].pop(); if (!b || b.disabled) return; e.preventDefault(); if (document.activeElement && ov.current.contains(document.activeElement)) document.activeElement.blur(); setTimeout(() => { if (b.isConnected && !b.disabled) b.click(); }, 0); return;
+      }
       if (e.key !== 'Tab' || !ov.current) return; // focus retenu dans la fiche (Tab, Maj+Tab)
       const a = document.activeElement; const dans = ov.current.contains(a);
       if (!dans && a && a !== document.body && a.closest && a.closest('[role="alertdialog"],[role="dialog"],[role="menu"],[data-verrou]')) return; // autre fenêtre au-dessus
@@ -237,7 +255,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
     // focus initial, une seule fois : premier champ (bureau) ou titre (téléphone : pas de clavier ouvert d'office) ; un champ autoFocus est respecté
     if (ov.current && !ov.current.contains(document.activeElement)) {
       const bureau = !(window.matchMedia && window.matchMedia(TEL_MQ).matches);
-      const champ = bureau ? [...ov.current.querySelectorAll('.sheet-b input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.sheet-b select,.sheet-b textarea')].find((x) => visibleEl(x) && !x.disabled && !x.readOnly) : null;
+      const champ = bureau && !consult.on ? [...ov.current.querySelectorAll('.sheet-b input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),.sheet-b select,.sheet-b textarea')].find((x) => visibleEl(x) && !x.disabled && !x.readOnly) : null;
       focusDoux(champ || titre.current, { preventScroll: true });
     }
     // 0.38.0-alpha.3 : défilement rendu à la fermeture de la DERNIÈRE fiche (plusieurs fiches fermées ensemble le laissaient bloqué)
@@ -273,8 +291,8 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
         <div className={cx('sheet-h', subVu && 'sub-vu')}><div className="min-w-0">{onBack ? <button type="button" className="linkish mb-0.5 text-xs" onClick={onBack}>← Retour{backLabel ? ` : ${backLabel}` : ''}</button> : null}<h2 className="sheet-title break-words text-2xl font-semibold leading-tight" tabIndex={-1} ref={titre}>{title}</h2>{sub ? <div className="sheet-sub text-sm text-ink2">{sub}</div> : null}</div>
           {sub && tel ? <button type="button" className="sheet-sub-btn" aria-expanded={subVu} aria-label="Détails" title="Détails" onClick={() => setSubVu(!subVu)} data-sheet-sub="">ⓘ</button> : null}
           <Btn size="sm" kind="ghost" className="shrink-0" onClick={onCloseAll || onClose} aria-label="Fermer">✕ Fermer</Btn></div>
-        <div className="sheet-b">{children}</div>
-        {pied || alerte ? <div className={cx('sheet-f', tel && 'sheet-f-tel')}>{alerte}{avis && avis.length ? <div className="sheet-avis" role="status" data-sheet-avis={avis.length}>⚠ <span>{avis[0]}</span>{avis.length > 1 ? <span>{` (+ ${avis.length - 1})`}</span> : null}</div> : null}{pied}</div> : null}
+        <div className="sheet-b">{consult.on ? <ConsultNotice profil={consult.D.profil} /> : null}{droit || libre ? <DroitCtx.Provider value={{ ...consult.D, lect: consult.lect }}>{children}</DroitCtx.Provider> : children}</div>
+        {pied || alerte ? <div className={cx('sheet-f', tel && 'sheet-f-tel')}>{alerte}{avis && avis.length ? <div className="sheet-avis" role="status" data-sheet-avis={avis.length}>⚠ <span>{avis[0]}</span>{avis.length > 1 ? <span>{` (+ ${avis.length - 1})`}</span> : null}</div> : null}{me.current.raccourci && !tel ? <span className="sheet-raccourci" data-sheet-raccourci=""><kbd>{TOUCHE_VALIDER}</kbd> <span>pour valider</span></span> : null}{pied}</div> : null}
       </div>
     </div>
   );

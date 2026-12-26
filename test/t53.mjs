@@ -52,7 +52,7 @@ ok('formulaire prérempli : désignation, millésime, volume reçu (hL)', vals.i
 // expéditeur inconnu chez le receveur : partenaire créé d'un clic (nom et adresse du fichier), choisi dans le formulaire
 await page.locator('[data-trace-creer-partenaire]').click(); await page.waitForTimeout(500);
 const pf = page.locator('.overlay').last(); const pfv = await pf.locator('input:not([type]), input[type=text], textarea').evaluateAll((L) => L.map((x) => x.value));
-const vend = await pf.locator('label', { hasText: 'Vendeur de vins' }).locator('input[type=checkbox]').isChecked().catch(() => null);
+const vend = await pf.locator('label', { hasText: 'Vendeur de vins en vrac' }).locator('input[type=checkbox]').isChecked().catch(() => null);
 ok('« Créer le partenaire » : nom et adresse repris, rôle vendeur de vins', pfv.includes('Maison Démo Expéditrice') && pfv.some((v) => /1 rue des Essais, 51000 Exemple/.test(v)) && vend === true, [pfv, vend]);
 await pf.locator('button', { hasText: /^Enregistrer$/ }).click(); await page.waitForTimeout(600);
 const dP = await db(); const part = (dP.apporteurs || []).find((x) => x.nom === 'Maison Démo Expéditrice');

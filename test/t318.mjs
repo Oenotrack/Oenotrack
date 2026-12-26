@@ -1,0 +1,20 @@
+// 0.206.0-alpha.1 (lot e) : partenaires — vendeur de vins en flacons (états facultatifs), proposé en premier à la réception de flacons. Données fictives.
+import { open } from './ui.mjs';
+let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 600) : ''); };
+const { browser, page, errors } = await open({ viewport: { width: 1300, height: 1000 } }); page.setDefaultTimeout(10000); const w = (ms = 400) => page.waitForTimeout(ms);
+await page.evaluate(() => { window.__db0 = null; }); await page.click('#tab-params'); await w(600); await page.locator('[data-params-item="apporteurs"]').click(); await w(600);
+await page.getByRole('button', { name: /Partenaire$/ }).last().click(); await w(500);
+const F = page.locator('.overlay').last(); await F.locator('input').first().fill('Zzz Flacons Fictifs'); await F.getByText('Apporteur (raisins, moûts)').click(); await F.locator('.btn-primary').last().click(); await w(500);
+ok('1. aucun rôle : refusé', /au moins un rôle/.test(await F.innerText())); ok('1. états cachés tant que le rôle n’est pas coché', await F.locator('[data-partenaire-ventes]').count() === 0);
+await F.getByText('Vendeur de vins en flacons', { exact: true }).click(); await w(200); await F.locator('[data-partenaire-vente="lattes"] input').check(); await F.locator('[data-partenaire-vente="degorges"] input').check(); await F.locator('.btn-primary').last().click(); await w(900);
+const l = await page.locator('tr', { hasText: 'Zzz Flacons Fictifs' }).innerText(); ok('2. enregistré, rôles affichés dans la liste', /sur lattes/i.test(l) && /dégorgés/i.test(l) && !/apporteur/i.test(l), l);
+await page.locator('tr', { hasText: 'Zzz Flacons Fictifs' }).locator('button', { hasText: 'Modifier' }).click(); await w(500); ok('3. fiche rouverte : états cochés', await page.locator('.overlay [data-partenaire-vente="lattes"] input').isChecked() && !(await page.locator('.overlay [data-partenaire-vente="mis"] input').isChecked())); await page.keyboard.press('Escape'); await w(300);
+const premier = async (kind) => { await page.locator('.overlay select[aria-label="Nature"], .overlay [data-reception-nature] select, .overlay select[data-reception-nature]').first().selectOption(kind).catch(() => {}); await w(400); const c = page.locator('.overlay [role=combobox][aria-label="Partenaire"], .overlay input[aria-label="Partenaire"]').first(); await c.click(); await w(400); const t = await page.locator('[role=option]').first().innerText(); await page.keyboard.press('Escape'); await w(150); return t; };
+await page.click('#tab-ops'); await w(500); await page.locator('[data-nouvelle-op-recherche]').first().fill('Réception de vin'); await w(400); await page.locator('[data-nouvelle-op-panneau] button', { hasText: 'Réception de vin' }).first().click(); await w(800);
+const nat = page.locator('.overlay').getByLabel(/Nature/).first(); ok('4. formulaire de réception ouvert', await nat.count() > 0 || /Réception de vin/.test(await page.locator('.overlay').last().innerText()));
+ok('4. vin en contenant : un vendeur en vrac d’abord', !/Zzz/.test(await premier('vin')));
+await page.evaluate(() => { const g = [...document.querySelectorAll('.overlay input[role=combobox], .overlay input')].find((x) => x.value === 'Vin en contenant'); if (g) g.focus(); }); const cn = page.locator('.overlay input').filter({ hasNot: page.locator('x') });
+const idx = await cn.evaluateAll((L) => L.findIndex((x) => x.value === 'Vin en contenant')); if (idx >= 0) { await cn.nth(idx).click(); await w(300); await page.locator('[role=option]', { hasText: 'Flacons' }).first().click(); await w(500); }
+const p2 = await premier('bouteilles'); ok('4. flacons : le vendeur de flacons d’abord', /Zzz Flacons Fictifs/.test(p2), p2);
+await page.keyboard.press('Escape'); await w(300); await page.evaluate(() => { langueChanger('en'); }); await w(700); ok('5. aucune erreur de page', !errors.length, errors.slice(0, 3));
+await browser.close(); console.log(ko ? `\n${ko} ÉCHEC(S)` : '\nToutes les vérifications passent'); process.exit(ko ? 1 : 0);

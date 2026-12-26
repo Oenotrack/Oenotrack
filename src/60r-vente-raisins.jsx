@@ -48,16 +48,16 @@ function BonVenteRaisins({ id, onClose }) {
 }
 // liste de l'année, sous le registre des pesées
 function VentesRaisinsSec({ annee }) {
-  const { db, R, camp, act, confirm } = useApp(); const droits = usePressoirDroits(); const [form, setForm] = useState(null); const [bon, setBon] = useState(null); const L = useMemo(() => ventesRaisinsAnnee(db, annee).slice().reverse(), [db, annee]);
+  const { db, R, uid, camp, act, confirm } = useApp(); const droits = usePressoirDroits(); const [form, setForm] = useState(null); const [bon, setBon] = useState(null); const L = useMemo(() => ventesRaisinsAnnee(db, annee).slice().reverse(), [db, annee]);
   const bouton = droits.ecrit ? <Btn disabled={camp.figee} onClick={() => setForm({})} data-vente-raisins-nouvelle="">＋ Vente de raisins</Btn> : null;
   const del = (o) => opSupprimerDemander({ db, confirm, act }, o, { corps: `${opNom(o)} du ${fmtDate(o.date)} — ${opSummaryEcran(db, R, o)}.`, fn: (d, x) => opDelete(d, o.id, x), msg: 'Vente de raisins supprimée.' });
   return (<div data-ventes-raisins={L.length}>
     {L.length ? <Sec title={`Raisins vendus ${annee}`} right={bouton}>
       <Tbl id="ventes-raisins" perso={false} rows={L} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Acheteur', r: (o) => <span translate="no">{venteAcheteurNom(db, o)}</span> }, { h: 'Origine', r: (o) => <span translate="no">{[o.cruId ? cruName(db, o.cruId) : '', o.parcelleId ? parcelleName(db, o.parcelleId) : ''].filter(Boolean).join(' · ')}</span> }, { h: 'Cépage', r: (o) => apportCepageTexte(db, o) }, { h: 'N° de bon', r: (o) => o.ref || '—' }, { h: 'Poids vendu', cls: 'r', r: (o) => <span className="num">{kgTxt(venteRaisinsKg(o))}</span> },
-        { h: '', r: (o) => <div className="flex flex-wrap items-center gap-1"><Btn size="sm" onClick={() => setBon(o.id)} data-vente-raisins-imprimer={o.id}>🖨 Bon</Btn>{droits.ecrit && !isLocked(db, o.date) ? <LigneActions titre={venteAcheteurNom(db, o)} onModifier={() => setForm({ id: o.id })} onSupprimer={droits.annuler ? () => del(o) : null} /> : null}</div> }]} />
+        { h: '', r: (o) => <div className="flex flex-wrap items-center gap-1"><Btn size="sm" onClick={() => setBon(o.id)} data-vente-raisins-imprimer={o.id}>🖨 Bon</Btn>{droits.ecrit && !isLocked(db, o.date) ? <LigneActions supprLibre voir={!opModifierPermis(db, uid, o)} titre={venteAcheteurNom(db, o)} onModifier={() => setForm({ id: o.id })} onSupprimer={opSupprimerPermis(db, uid, o) ? () => del(o) : null} /> : null}</div> }]} />
       <p className="help mt-2">{`Total vendu : ${kgTxt(sum(L, venteRaisinsKg))}, hors du registre des pesées et des raisins à presser ; compté dans le rendement des parcelles et la déclaration de récolte.`}</p>
     </Sec> : bouton ? <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink2"><span>Vous vendez une partie de vos raisins ?</span>{bouton}</div> : null}
-    {form ? <VenteRaisinsForm editId={form.id || null} onClose={() => setForm(null)} /> : null}
+    {form ? <ModuleDroits lectOp={{ type: 'apport', id: form.id }}><VenteRaisinsForm editId={form.id || null} onClose={() => setForm(null)} /></ModuleDroits> : null}
     {bon ? <BonVenteRaisins id={bon} onClose={() => setBon(null)} /> : null}
   </div>);
 }

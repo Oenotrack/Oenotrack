@@ -2,7 +2,9 @@
    0.74.0-alpha.1 : « 🖨 Fiche à remplir » (intervention de maintenance), « 🖨 » sur chaque intervention.
    Moteur : 16c-plans-hygiene.js (plans, règles, tâches, contrôles à la saisie). */
 const ETAT_TACHE = { nonconforme: ['bad', 'Non-conformité'], retard: ['warn', 'En retard'], afaire: ['info', 'À faire'] };
-function usePlanTaches() { const { db, uid } = useApp(); return useMemo(() => tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => siteElementVisible(db, uid, 'tache', x)) /* 0.201.0-alpha.1 : sans les sites masqués de la personne */, [db, uid]); /* 0.178.0-alpha.1 : sans les tâches marquées « vu » */ } // 0.58.0-alpha.2 : tâches partagées avec les badges des onglets
+// 0.178.0-alpha.1 : sans les tâches marquées « vu » ; 0.201.0-alpha.1 : sans les sites masqués de la personne
+const planTachesVues = (db, uid) => tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => siteElementVisible(db, uid, 'tache', x));
+function usePlanTaches() { const { db, uid } = useApp(); return useMemo(() => planTachesVues(db, uid), [db, uid]); } // 0.58.0-alpha.2 : tâches partagées avec les badges des onglets
 
 // tâches et alertes : nettoyages dus, non-conformités à justifier, maintenance
 // quoi (0.28.0-alpha.1) : 'hygiene' (sans la maintenance, dans l'onglet Équipements), 'equipements' (maintenance et vérifications), sinon tout
@@ -271,7 +273,7 @@ function MaintInterventionForm({ id, preset, cloturer, onClose }) {
   const aEnvoyer = () => { const x = complet(); if (ecrEquip) return x; const { produits, ...reste } = x; return reste; }; // sans droit sur Équipements : les lignes de produits ne sont pas renvoyées (gardées telles quelles)
   const save = () => { const r = act((d) => maintInterventionSave(d, aEnvoyer(), id, uid), panne ? 'Panne signalée : elle reste dans l’onglet À faire jusqu’à sa réparation.' : id ? 'Intervention enregistrée.' : 'Intervention ajoutée.'); if (r && r.ok) onClose(); };
   return (
-    <FormSheet title={panne ? 'Signaler une panne' : cloturer ? 'Clore la panne (réparation faite)' : id ? 'Modifier l’intervention' : 'Intervention de maintenance'} onClose={onClose} onSave={save} saveLabel={panne ? 'Signaler' : 'Enregistrer'} extraFooter={<FicheBrouillonBtn coll="maintenance" kind="maintenance" save={(d) => maintInterventionSave(d, aEnvoyer(), id, uid)} editId={id} partiel={{ ...f }} />}>
+    <FormSheet droit="hygiene equipements" title={panne ? 'Signaler une panne' : cloturer ? 'Clore la panne (réparation faite)' : id ? 'Modifier l’intervention' : 'Intervention de maintenance'} onClose={onClose} onSave={save} saveLabel={panne ? 'Signaler' : 'Enregistrer'} extraFooter={<FicheBrouillonBtn coll="maintenance" kind="maintenance" save={(d) => maintInterventionSave(d, aEnvoyer(), id, uid)} editId={id} partiel={{ ...f }} />}>
       <G n={3}><Field label="Date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field>
         <Field label="Matériel (plan)"><SI plain value={f.entreeId} onChange={choisirLigne} options={[{ value: '', label: '— hors plan —' }, ...planMaintenance(db).map((e) => ({ value: e.id, label: e.libelle }))]} aria-label="Matériel du plan" /></Field>
         <Field label="Équipement" champ="equipementId"><SI plain value={f.equipementId} onChange={(v) => set('equipementId', v)} options={[{ value: '', label: '—' }, ...equipementsProposes(db, f.equipementId).map((x) => ({ value: x.id, label: equipLibelle(x) }))]} aria-label="Équipement" /></Field></G>
@@ -439,13 +441,17 @@ function HygControlesNotices({ spec, editId, pv }) {
 }
 // après une opération : les nouvelles tâches d'hygiène qu'elle crée (cuve vide → rinçage…) sont proposées tout de suite
 function SuiteHygiene() {
-  const { db, openHyg } = useApp(); const T = usePlanTaches(); const prec = useRef(null); const [L, setL] = useState([]); const [vu, setVu] = useState({});
+  const { db, uid, openHyg } = useApp(); const prec = useRef(null);
+  // 0.206.0-alpha.1 (audit L8-03) : tâches lues après l'affichage (89h) — « Valider » ne les attend plus ; chaque liste garde les opérations dont
+  // elle est tirée (une entrée d'hygiène puis une opération enregistrées coup sur coup : la suite reste proposée)
+  const T0 = useApresAffichage(() => ({ T: planTachesVues(db, uid), ops: db.ops }), [db, uid], { reset: uid || '', vide: null, egal: (a, b) => !!a && JSON.stringify(a.T) === JSON.stringify(b.T) }); const T = T0 ? T0.T : []; const [L, setL] = useState([]); const [vu, setVu] = useState({});
   useEffect(() => {
-    const cles = new Set(T.map((x) => x.cle)); const p = prec.current; prec.current = { cles, ops: db.ops };
-    if (!p || p.ops === db.ops) return; // premier calcul, ou rien de changé dans les opérations
+    if (!T0) { prec.current = null; return; }
+    const cles = new Set(T.map((x) => x.cle)); const p = prec.current; prec.current = { cles, ops: T0.ops };
+    if (!p || p.ops === T0.ops) return; // premier calcul, ou rien de changé dans les opérations
     const nouv = T.filter((x) => !p.cles.has(x.cle) && x.origine === 'nettoyage' && x.etat !== 'nonconforme' && x.opId && !vu[x.cle]);
     if (nouv.length) setL((l) => [...l.filter((y) => !nouv.some((z) => z.cle === y.cle)), ...nouv].slice(-5));
-  }, [T]);
+  }, [T0]);
   const reste = L.filter((x) => T.some((y) => y.cle === x.cle)); if (!reste.length) return null;
   const fermer = () => { setVu((v) => ({ ...v, ...Object.fromEntries(reste.map((x) => [x.cle, true])) })); setL([]); };
   return (

@@ -62,17 +62,20 @@ function AppEchellesSec() {
       </li>); })}</ul>
   </div>);
 }
-function ListCard({ meta, q, replie, onBasculer }) {
+// 0.206.0-alpha.1 (audit L6a-02) : sans le droit de cette liste, elle se lit sans bouton
+function ListCard(p) { return <ModuleDroits droit={listeDroits(p.meta.key)}><ListCarteCorps {...p} /></ModuleDroits>; }
+function ListCarteCorps({ meta, q, replie, onBasculer }) {
+  const D = useContext(DroitCtx);
   const { db, act } = useApp(); const [nv, setNv] = useState(''); const [ed, setEd] = useState(null); const tous = db.lists[meta.key] || []; const items = q ? tous.filter((it) => norm(it.label).includes(q) || norm(meta.title).includes(q)) : tous;
   const add = () => { const r = act((d) => listAdd(d, meta.key, nv), 'Élément ajouté.'); if (r.ok) setNv(''); };
   const ren = () => { const r = act((d) => listRename(d, meta.key, ed.id, ed.label), 'Élément renommé.'); if (r.ok) setEd(null); };
   return (
     <div className="card p-3" data-liste-section={meta.key}><h4 className="text-lg font-semibold"><ListeTete titre={meta.title} n={tous.length} replie={replie} onBasculer={onBasculer} id={meta.key} /></h4>
       {replie ? null : <>
-      <ul className="mt-2 space-y-1">{items.map((it) => { const n = listUsage(db, meta.key, it.id); return (
+      <ul className="mt-2 space-y-1">{items.map((it) => { const n = usageMemo(db, meta.key, it.id); return (
         <li key={it.id} className="flex items-center gap-2">{ed && ed.id === it.id ? <><TI value={ed.label} onChange={(v) => setEd({ ...ed, label: v })} autoFocus onKeyDown={(e) => { if (e.key === 'Enter') ren(); if (e.key === 'Escape') setEd(null); }} /><Btn size="sm" kind="primary" onClick={ren}>OK</Btn><Btn size="sm" onClick={() => setEd(null)}>✕</Btn></>
-          : <><span className="min-w-0 flex-1 truncate">{it.label}</span>{n ? <Chip title="Nombre d’utilisations">{n}×</Chip> : null}<Btn size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label })}>Renommer</Btn><Btn size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? 'Utilisé : renommez plutôt que supprimer' : 'Supprimer'} onClick={() => act((d) => listRemove(d, meta.key, it.id), 'Élément supprimé.')}>Supprimer</Btn></>}</li>); })}</ul>
-      <div className="mt-3 flex gap-2"><TI value={nv} onChange={setNv} placeholder="Nouvel élément…" onKeyDown={(e) => { if (e.key === 'Enter') add(); }} aria-label={`Ajouter à ${meta.title}`} /><Btn onClick={add}>Ajouter</Btn></div>
+          : <><span className="min-w-0 flex-1 truncate">{it.label}</span>{n ? <Chip title="Nombre d’utilisations">{n}×</Chip> : null}{D.lect ? null : <><Btn size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label })}>Renommer</Btn><Btn size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? 'Utilisé : renommez plutôt que supprimer' : 'Supprimer'} onClick={() => act((d) => listRemove(d, meta.key, it.id), 'Élément supprimé.')}>Supprimer</Btn></>}</>}</li>); })}</ul>
+      {D.lect ? null : <div className="mt-3 flex gap-2"><TI value={nv} onChange={setNv} placeholder="Nouvel élément…" onKeyDown={(e) => { if (e.key === 'Enter') add(); }} aria-label={`Ajouter à ${meta.title}`} /><Btn onClick={add}>Ajouter</Btn></div>}
       </>}
     </div>
   );
@@ -89,7 +92,7 @@ function ListeSection({ id, titre, n, replie, onBasculer, children, ...p }) {
   return (<div className="card mb-4 p-4" data-liste-section={id} {...p}><h3 className="text-lg font-semibold"><ListeTete id={id} titre={titre} n={n} replie={replie} onBasculer={onBasculer} /></h3>{replie ? null : <div className="mt-2">{children}</div>}</div>);
 }
 function ListesView() {
-  const { db } = useApp(); const [q0, setQ] = useState(''); const q = norm(q0.trim()); const [replis, setReplis] = useState(listesReplisLire);
+  const { db } = useApp(); const [q0, setQ] = useState(''); const q = norm(q0.trim()); const [replis, setReplis] = useState(listesReplisLire); const suite = useEnsuite(); // 0.206.0-alpha.1 : les listes sous l'écran juste après l'affichage
   const sections = useMemo(() => [
     { id: 'qualifs', titre: 'Revendications', labels: qualifList(db).map((x) => x.label) },
     { id: 'vin', titre: 'Stades, mélanges et couleurs du vin', labels: [...stadeList(db), ...couleurList(db)].map((x) => x.label) },
@@ -112,10 +115,10 @@ function ListesView() {
     </div>
     {q && !vis.length ? <Empty>Aucune liste ne contient ce texte.</Empty> : null}
     {sec('qualifs', <QualifsEditor />, { 'data-qualifs-editor': '' })}
-    {sec('vin', <VinListesView />)}
+    {suite || q ? <>{sec('vin', <VinListesView />)}
     {sec('fractions', <FractionsEditor />)}
     {sec('fdTypes', <HygListeCarte def={hygListeDef('fdTypes')} />)}{/* 0.147.0-alpha.1 : types de documents des fournisseurs */}
-    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>{LIST_META.filter((m) => S[m.key] && trouve(S[m.key])).map((m) => <ListCard key={m.key} meta={m} q={norm(S[m.key].titre).includes(q) ? '' : q} replie={replie(m.key)} onBasculer={() => basculer(m.key)} />)}</div>
+    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>{LIST_META.filter((m) => S[m.key] && trouve(S[m.key])).map((m) => <ListCard key={m.key} meta={m} q={norm(S[m.key].titre).includes(q) ? '' : q} replie={replie(m.key)} onBasculer={() => basculer(m.key)} />)}</div></> : null}
   </div>);
 }
 

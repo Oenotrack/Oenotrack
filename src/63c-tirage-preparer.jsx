@@ -26,7 +26,7 @@ function TirageCalculateur({ onPreparer }) {
         <Field label="Format"><SI plain value={x.format} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, format: v } : y)))} options={TIRAGE_FORMATS.filter((t) => !t.mise).map((t) => ({ value: t.id, label: t.label }))} aria-label="Format" /></Field>
         <Field label="Cols"><NI entier value={x.nb} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, nb: v } : y)))} aria-label={`Cols ${i + 1}`} /></Field>
         {formats.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => setFormats(formats.filter((y, k) => k !== i))} aria-label="Retirer le format">✕</Btn> : null}</div>))}
-        <div><Btn size="sm" onClick={() => setFormats([...formats, { format: 'magnum', nb: '' }])}>＋ Format</Btn></div></div>)}
+        <div><Btn size="sm" libre onClick={() => setFormats([...formats, { format: 'magnum', nb: '' }])}>＋ Format</Btn></div></div>)}
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
       {S('pointGL', 'Point de tirage de la cuvée (g/L)', 'Sucre apporté par la liqueur, choisi pour chaque cuvée (24 g/L ≈ 6 bar de pression relative, environ 7 bar de pression absolue, dans le flacon à 20 °C).')}{S('levainPct', 'Levain (%)')}{S('titreLiqueurGL', 'Liqueur (g/L)')}{S('remplissagePct', 'Volume en plus (%)', 'Casse, remplissage, fond de cuve.')}
     </div>
@@ -182,10 +182,10 @@ function LevainSheet({ prepId, onClose }) {
           { h: 'Ajouts', r: (o) => <span className="text-xs">{[num(o.sourceVolL) ? `vin ${fmtL(o.sourceVolL)}` : '', (o.prepUses || []).length ? `liqueur ${fmtL(sum(o.prepUses, (u) => u.volL))}` : '', num(o.eauL) ? `eau ${fmtL(o.eauL)}` : '', lignesText(db, o.lignes)].filter(Boolean).join(' · ') || '—'}</span> },
           { h: 'Relevés', r: (o) => { const m = o.mesures || {}; return <span className="text-xs">{[hasNum(m.tempReleve) ? `${fmt(m.tempReleve, 1)} °C` : '', hasNum(m.densite) ? `d ${fmt(m.densite, 1)}` : '', m.aerationMatin ? 'aération matin' : '', m.aerationSoir ? 'aération soir' : '', hasNum(m.populationMml) ? `${fmt(m.populationMml)} M/mL` : '', hasNum(m.viabilitePct) ? `viabilité ${fmt(m.viabilitePct)} %` : '', hasNum(o.volMesureL) ? `mesuré ${fmtL(o.volMesureL)}` : ''].filter(Boolean).join(' · ') || '—'}</span>; } },
           { h: 'Opérateur(s)', r: (o) => <OperateursChips ids={o.operateurs} /> },
-          { h: '', r: (o) => (lect || isLocked(db, o.date) ? null : <div className="flex gap-1"><Btn size="sm" onClick={() => setForm({ editId: o.id })}>Modifier</Btn><Btn size="sm" kind="ghost" onClick={() => suppr(o)}>Supprimer</Btn></div>) }]} />
+          { h: '', r: (o) => (lect || isLocked(db, o.date) ? null : <div className="flex gap-1"><Btn size="sm" onClick={() => setForm({ editId: o.id })}>{opModifierPermis(db, uid, o) ? 'Modifier' : 'Voir'}</Btn>{opSupprimerPermis(db, uid, o) ? <Btn size="sm" kind="ghost" onClick={() => suppr(o)}>Supprimer</Btn> : null}</div>) }]} />
       </Sec>
     </div>
-    {form ? <AlimentationForm prepId={prepId} editId={form.editId} preset={form.preset} onClose={() => setForm(null)} /> : null}
+    {form ? <ModuleDroits lectOp={{ type: 'alimentation', id: form.editId }}><AlimentationForm prepId={prepId} editId={form.editId} preset={form.preset} onClose={() => setForm(null)} /></ModuleDroits> : null}
     {imp ? <LevainImpression prepId={prepId} onClose={() => setImp(false)} /> : null}
   </Sheet>);
 }

@@ -15,7 +15,7 @@ function OperateurForm({ id, preset, onClose, onSaved }) {
   const auto = operateurInitiales({ prenom: f.prenom, nom: f.nom });
   return (
     <FormSheet title={o ? `Modifier ${operateurPlein(o)}` : 'Nouvel opérateur'} sub="Personne qui réalise des opérations : salarié, saisonnier, apprenti, prestataire, conseiller…" onClose={onClose} onSave={save}>
-      <div className="grid2"><Field label="Prénom"><TI value={f.prenom} onChange={(v) => set('prenom', v)} autoFocus={!o} autoComplete="off" /></Field><Field label="Nom" help={dup ? '⚠ Cet opérateur existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoComplete="off" /></Field></div>
+      <div className="grid2"><Field label="Prénom" champ="prenom"><TI value={f.prenom} onChange={(v) => set('prenom', v)} autoFocus={!o} autoComplete="off" /></Field><Field label="Nom" champ="nom" help={dup ? '⚠ Cet opérateur existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoComplete="off" /></Field></div>
       <div className="grid2"><Field label="Fonction" help="Choisissez dans la liste ou écrivez librement."><ComboLibre value={f.fonction} onChange={(v) => set('fonction', v)} options={OPERATEUR_FONCTIONS} placeholder="ex. Caviste" aria-label="Fonction" /></Field>
         <Field label="Initiales" help={`Pastilles et fiches (automatique : ${auto || '—'}).`}><TI value={f.initiales} onChange={(v) => set('initiales', v.toUpperCase().slice(0, 4))} placeholder={auto} autoComplete="off" /></Field></div>
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
@@ -33,7 +33,8 @@ function SiteHabituelChamp({ value, onChange }) {
 }
 
 // Choix des opérateurs d'une opération : un bouton par personne (un appui = choisi / retiré), plusieurs possibles
-function OperateursPicker({ value, onChange, label = 'Opérateur(s)', help, allowAdd = true }) {
+function OperateursPicker({ value, onChange, label = 'Opérateur(s)', help, allowAdd: ajout = true }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db, moi } = useApp(); const [add, setAdd] = useState(false);
   const sel = Array.isArray(value) ? value.filter((id) => operateurDe(db, id)) : [];
   const actifs = operateursTries(db, false);

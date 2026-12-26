@@ -95,7 +95,7 @@ function EnvoiDistillerieSheet({ preset, onClose }) {
   const tot = sum(f.lignes, (l) => num(l.volL));
   const save = () => { let cle = ''; const r = act((d) => { const x = distEnvoyer(d, f); if (x.ok) cle = x.gid ? `g:${x.gid}` : `o:${x.ids[0]}`; return x; }, f.lignes.length > 1 ? `${f.lignes.length} cuves envoyées en distillerie.` : 'Lies envoyées en distillerie.'); if (r && r.ok) { onClose(); if (openBon) openBon(cle); } };
   return (
-    <FormSheet wide title="Envoyer en distillerie" sub="Le volume sort de la cave ; un bon imprimable reprend le détail par lot" onClose={onClose} onSave={save} saveLabel={`✓ Envoyer (${f.lignes.length})`}>
+    <FormSheet droit="ops" wide title="Envoyer en distillerie" sub="Le volume sort de la cave ; un bon imprimable reprend le détail par lot" onClose={onClose} onSave={save} saveLabel={`✓ Envoyer (${f.lignes.length})`}>
       <div className="grid gap-3" data-envoi-dist={f.lignes.length}>
         <G><Field label="Date" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field>
           <Field label="Distillerie destinataire" champ="destinataire" help="Vos partenaires et les destinataires déjà saisis ; le dernier utilisé est proposé."><ComboLibre value={f.destinataire} onChange={(v) => set('destinataire', v)} options={options} placeholder="Partenaire ou nom" aria-label="Distillerie destinataire" /></Field></G>

@@ -61,6 +61,6 @@ async function ongletReprendre(recharger) {
   const cede = new Promise((r) => { _onglet.attenteCede = r; setTimeout(r, 2000); });
   await ongletTenir(true); ongletPoster({ type: 'prendre' });
   await cede; _onglet.attenteCede = null;
-  if (recharger !== false) { try { window.location.reload(); } catch (e) { /* ignoré */ } }
+  if (recharger !== false) { envoiFermetureLibre(); try { window.location.reload(); } catch (e) { /* ignoré */ } }
   return true;
 }

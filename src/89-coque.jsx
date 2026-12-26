@@ -131,7 +131,7 @@ function RechercheGlobale() {
     <div className="recherche-g" ref={ref} data-recherche-globale="">
       {etroit && ICONES_DESSINEES && !q ? <span className="recherche-g-ic" aria-hidden="true"><Icone c="🔎" texte={false} /></span> : null /* 0.85.0-alpha.1 : loupe dessinée */}
       <input ref={champ} className="inp" type="search" value={q} placeholder={etroit ? (ICONES_DESSINEES ? '' : '🔎') : 'Rechercher (Ctrl+K)'} aria-label="Rechercher un lot, une cuve, une pesée, un réglage…" role="combobox" aria-expanded={ouvert && q.trim().length >= 2} aria-controls="recherche-g-liste" aria-autocomplete="list" aria-activedescendant={ouvert && q.trim().length >= 2 && (res.length || trace) ? `recherche-g-o${sel}` : undefined}
-        onChange={(e) => { setQ(e.target.value); setSel(0); setOuvert(true); }} onFocus={() => setOuvert(true)} onKeyDown={clavier} />
+        onChange={(e) => { setQ(e.target.value); setSel(0); setOuvert(true); }} onFocus={(e) => { if (!retourDeFenetre(e.target)) setOuvert(true); }} onMouseDown={() => setOuvert(true)} onKeyDown={clavier} />
       {ouvert && q.trim().length >= 2 ? (
         <div className="recherche-pop" id="recherche-g-liste" role="listbox" aria-label="Résultats">
           {res.length ? res.map((x, i) => (
@@ -161,7 +161,7 @@ function FilAriane({ tab, sub }) {
 function ToastVue({ t, onFin }) {
   return (
     <div className={cx('toast', t.kind === 'bad' && 'bad')} role={t.kind === 'bad' ? 'alert' : 'status'} aria-live={t.kind === 'bad' ? 'assertive' : 'polite'} data-toast="">
-      {t.msg}{t.action ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.action.fn(); }} data-toast-action="">{t.action.label}</button> : null}
+      {t.msg}{t.action ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.action.fn(); }} data-toast-action="">{t.action.label}</button> : null}{t.annuler ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.annuler(); }} data-toast-annuler="">Annuler</button> : null}
     </div>
   );
 }
@@ -198,16 +198,18 @@ const BARRE_BASSE = [
   { id: 'recherche', ic: '🔎', label: 'Recherche' },
   { id: 'menu', ic: '☰', label: 'Menu' },
 ];
-function BarreBasse({ visibles, tab, badge, figee, onTab, onOperation, onMenu, menuOuvert, aFaire, onAFaire, aFaireOuvert }) {
+function BarreBasse({ visibles, opPermise = true, onPesee, tab, badge, figee, onTab, onOperation, onMenu, menuOuvert, aFaire, onAFaire, aFaireOuvert }) {
   const chercher = () => { try { window.scrollTo({ top: 0 }); } catch (e) { /* ignoré */ } const c = document.querySelector('[data-recherche-globale] input'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } } };
-  const items = BARRE_BASSE.filter((x) => !x.module || visibles.includes(x.module));
-  const actif = (x) => (x.id === 'menu' ? menuOuvert : x.id === 'afaire' ? aFaireOuvert : x.module && x.id !== 'operation' && tab === x.module);
+  // 0.206.0-alpha.1 (audit L6a-04, L6a-05) : « ＋ Opération » seulement si une opération peut être saisie ; compte de quai : « ＋ Pesée »
+  const items = BARRE_BASSE.map((x) => (x.id === 'operation' && onPesee ? { id: 'pesee', ic: '＋', label: 'Pesée', module: 'pressoir' } : x)).filter((x) => (!x.module || visibles.includes(x.module)) && (x.id !== 'operation' || opPermise));
+  const plus = (x) => x.id === 'operation' || x.id === 'pesee';
+  const actif = (x) => (x.id === 'menu' ? menuOuvert : x.id === 'afaire' ? aFaireOuvert : x.module && !plus(x) && tab === x.module);
   return (
     <nav className="barre-basse no-print" aria-label="Navigation rapide" data-barre-basse="">
-      {items.map((x) => { const b = x.id === 'afaire' ? aFaire : x.module ? badge[x.module] : null; const dis = x.id === 'operation' && figee;
-        return (<button key={x.id} type="button" className={cx('bb-btn', x.id === 'operation' && 'bb-op', actif(x) && 'actif')} aria-current={actif(x) && x.id !== 'menu' && x.id !== 'afaire' ? 'page' : undefined} aria-expanded={x.id === 'menu' ? !!menuOuvert : x.id === 'afaire' ? !!aFaireOuvert : undefined} disabled={dis} title={dis ? 'Campagne figée' : undefined} data-barre-basse-item={x.id}
-          onClick={() => (x.id === 'operation' ? onOperation() : x.id === 'menu' ? onMenu() : x.id === 'afaire' ? onAFaire() : x.id === 'recherche' ? chercher() : onTab(x.module))}>
-          <span className="bb-ic" aria-hidden="true">{x.module === 'cuverie' ? moduleIcone('cuverie') : x.ic}{b && x.id !== 'operation' ? <span className={`bb-pastille chip-${b.tone}`} aria-hidden="true">{b.n}</span> : null}</span><span className="bb-l">{x.label}</span>{b && x.id !== 'operation' ? <span className="sr-only">{` (${b.n})`}</span> : null}
+      {items.map((x) => { const b = x.id === 'afaire' ? aFaire : x.module ? badge[x.module] : null; const dis = plus(x) && figee;
+        return (<button key={x.id} type="button" className={cx('bb-btn', plus(x) && 'bb-op', actif(x) && 'actif')} aria-current={actif(x) && x.id !== 'menu' && x.id !== 'afaire' ? 'page' : undefined} aria-expanded={x.id === 'menu' ? !!menuOuvert : x.id === 'afaire' ? !!aFaireOuvert : undefined} disabled={dis} title={dis ? 'Campagne figée' : undefined} data-barre-basse-item={x.id}
+          onClick={() => (x.id === 'operation' ? onOperation() : x.id === 'pesee' ? onPesee() : x.id === 'menu' ? onMenu() : x.id === 'afaire' ? onAFaire() : x.id === 'recherche' ? chercher() : onTab(x.module))}>
+          <span className="bb-ic" aria-hidden="true">{x.module === 'cuverie' ? moduleIcone('cuverie') : x.ic}{b && !plus(x) ? <span className={`bb-pastille chip-${b.tone}`} aria-hidden="true">{b.n}</span> : null}</span><span className="bb-l">{x.label}</span>{b && !plus(x) ? <span className="sr-only">{` (${b.n})`}</span> : null}
         </button>); })}
     </nav>
   );
@@ -260,7 +262,7 @@ function PastilleOnglet({ b, texte }) {
   return <span className={`chip chip-${b.tone}`} title={texte} aria-label={texte} data-pastille={b.n}>{b.n}</span>;
 }
 const ongletIcone = (id) => ((MODULE_DEFS[id] || ONGLET_GROUPE_DEFS[id] || {}).icone || '•');
-function MenuLateral({ entrees, tab, pastille, pastilleTexte, onEspace, onTab, nouvelleOp, peutOp, journee, journeeOuverte, onJournee, figee, replie, onReplier }) {
+function MenuLateral({ entrees, tab, pastille, pastilleTexte, onEspace, onTab, nouvelleOp, peutOp, onPesee, journee, journeeOuverte, onJournee, figee, replie, onReplier }) {
   const actifEsp = ongletDe(tab); const survol = !!replie; // 0.94.0-alpha.3 : un rail s'ouvre toujours au survol
   // rail (0.86.0-alpha.2, demande de l'exploitation) : à la souris, il reste déplié tant qu'elle est sur le menu et se replie quand elle
   // le quitte ; au toucher ou au stylet (aucun « quitter »), il se replie après le choix d'une entrée et se déplie de nouveau au
@@ -301,6 +303,7 @@ function MenuLateral({ entrees, tab, pastille, pastilleTexte, onEspace, onTab, n
     <aside ref={asideRef} className={cx('menu-lat no-print', replie && 'replie', replie && survol && 'survol', ferme && 'ferme')} aria-label="Menu principal" data-menu-lateral={replie ? 'replie' : 'ouvert'}
       onPointerDownCapture={appui} onClickCapture={clic} onMouseMove={bouge} onMouseLeave={() => ferme && setFerme(false)}>
       <div className="menu-lat-int">
+        {onPesee ? <button type="button" className="btn btn-primary menu-lat-op" onClick={onPesee} disabled={figee} title={figee ? 'Campagne figée' : 'Saisir une pesée, depuis n’importe quel écran'} aria-label={replie ? 'Nouvelle pesée' : undefined} data-nouvelle-pesee-global="">＋<span className="menu-lat-l"> Pesée</span></button> : null}
         {peutOp ? <button type="button" className="btn btn-primary menu-lat-op" onClick={nouvelleOp} disabled={figee} title={figee ? 'Campagne figée' : 'Choisir et saisir une opération, depuis n’importe quel écran'} aria-label={replie ? 'Nouvelle opération' : undefined} data-nouvelle-op-global="">＋<span className="menu-lat-l"> Opération</span></button> : null}
         {onJournee ? <button type="button" className={cx('menu-lat-item menu-lat-journee', journeeOuverte && 'actif')} onClick={onJournee} aria-expanded={!!journeeOuverte} aria-label={replie ? 'Ma journée' : undefined} data-ma-journee-ouvrir="">{/* 0.107.0-alpha.1 : « Ma journée » (tâches du jour) */}
           <span className="menu-lat-ic" aria-hidden="true" data-ic={ICONES_DESSINEES ? undefined : '☀'}>{ICONES_DESSINEES ? <Icone c="☀" texte={false} /> : null}</span><span className="menu-lat-l">Ma journée</span>

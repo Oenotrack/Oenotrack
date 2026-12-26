@@ -2,6 +2,30 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.206.0-alpha.1 — 26/12/2026
+
+- « Valider » répond plus vite : l’opération est enregistrée et l’écran revient aussitôt ; les tâches d’hygiène, « Ma journée » et les pastilles se mettent à jour juste après.
+- Transfert, soutirage, assemblage : l’aperçu du résultat s’affiche plus vite pendant la saisie, même quand la cuve d’arrivée contient déjà un vin.
+- Après cinq ou dix campagnes, Œnotrack reste rapide : les volumes, les lots et les doses se recalculent plusieurs fois plus vite, avec exactement les mêmes résultats.
+- Opérations, Intrants et Paramètres › Listes s’ouvrent plus vite : le haut de la page s’affiche d’abord, la suite aussitôt après. Les réceptions d’intrants se lisent par pages de 50, avec « Afficher plus ».
+- Synchronisation plus légère : tant que rien ne change, Œnotrack ne refait plus aucun calcul sur toute la base. Sur un téléphone, un tour de synchronisation coûte environ cinq fois moins de travail à l’appareil.
+- Réseau lent : les saisies rapprochées partent ensemble vers le dossier partagé, au plus tard une minute après la première. Elles partent aussitôt quand vous quittez Œnotrack ou verrouillez la session ; si vous fermez la page trop tôt, Œnotrack vous prévient.
+- Une erreur se lit enfin : le message dit que vos données sont là, quoi faire, et un bouton copie le détail exact à envoyer à la personne qui vous aide.
+- Tableur reçu : si sa lecture à part n’est pas possible, le fichier est refusé avec une explication, sans jamais risquer de figer la page.
+- « Annuler » pendant dix secondes : après chaque saisie (pesée, opération, analyse, hygiène, réception…), le message porte un bouton « Annuler ». La saisie est défaite, sa copie reste au journal, et ce qui est arrivé d’un autre appareil entre-temps est gardé.
+- Se corriger soi-même : le quai et le chai peuvent corriger ou annuler leurs propres saisies du jour, avec un motif, tant que personne d’autre ne les a reprises. L’ancienne valeur, la personne, l’heure et le motif sont gardés. Le lendemain, il faut quelqu’un qui a le droit de corriger.
+- Déjà fait aujourd’hui : en ouvrant une opération, Œnotrack dit si la même, ou le même produit, a déjà été saisie ce jour-là sur la cuve, par qui et à quelle heure. Vous pouvez toujours continuer.
+- Ticket déjà imprimé : une pesée corrigée ou annulée après l’impression est signalée (« ticket à refaire »), dans la liste, le registre et le journal du pressoir.
+- Erreurs de saisie dites au bon endroit : une température en lettres, « 1,5 » caisse, un nom déjà pris ou un transfert d’une cuve vers elle-même sont refusés sous le champ concerné.
+- Votre profil, vos écrans : ce que vous pouvez seulement lire s’ouvre en consultation. Plus de bouton « Nouveau » ou « Enregistrer » qui finit par un refus, et l’avis dit ce qui vous reste permis.
+- Au quai, Œnotrack s’ouvre sur les pesées, la barre du bas porte « ＋ Pesée » et « Ma journée » ne montre que ce que la personne peut faire. Chaque métier arrive sur sa page, sauf si vous avez choisi vous-même l’onglet d’ouverture.
+- Une cuve d’un autre site : dès qu’elle est choisie, la fiche dit qu’elle est hors de vos sites et rappelle les vôtres, avant « Valider ». Votre compte les rappelle aussi.
+- Tablette et téléphone : boutons, champs et cases plus grands sur tout écran tactile, message de confirmation placé hors des boutons, et textes qui suivent la taille de police choisie dans le navigateur.
+- Moins de gestes : Ctrl + Entrée valide toute fiche, la seule cuve pleine est déjà choisie, les opérations sont triées d’office quand vous ne faites qu’une couleur, et le stade posé par une opération est dit avant de valider.
+- Joindre un fichier n’ouvre plus la liste du premier champ du formulaire (« Produit », par exemple). Un fichier déjà joint au même endroit n’est plus ajouté une seconde fois : un message le dit.
+- Un lot d’intrant dont le restant affiché est 0,00 est désormais « épuisé » : il quitte la liste « En stock seulement ». Un inventaire compté à 0 vide le lot exactement.
+- Partenaires : nouveau rôle « Vendeur de vins en flacons », à côté du vrac. Vous pouvez préciser ce qu’il vend : vins mis en flacons, flacons sur lattes, sur pointes ou dégorgés. Une réception de flacons propose ces partenaires en premier.
+
 ## 0.205.0-alpha.1 — 26/12/2026
 
 - Accès retirés : un compte désactivé, une clé d’accès retirée ou des droits réduits s’appliquent maintenant partout dès la synchronisation, même là où la personne est connectée ; sa session se ferme. Ce qui donne un accès attend toujours l’accord d’un administrateur. Une erreur ? « Rétablir… » dans Paramètres › Utilisateurs & droits.

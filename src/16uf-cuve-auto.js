@@ -60,7 +60,11 @@ function cuveAutoDests(db, op) {
 function cuveAutoEtats(db, op) {
   const ex = new Set(cuveAutoDe(db, op.id).map((o) => o.id));
   const garde = (o) => o && !ex.has(o.id) && !(o.date === op.date && num(o.seq) > num(op.seq));
-  return { apres: replay({ ...db, ops: (db.ops || []).filter(garde) }, op.date), avant: replayAvant(db, op, [...ex]) };
+  // 0.206.0-alpha.1 (audit L8-08) : l'état d'avant (contenu des cuves) est relevé pendant le même rejeu, juste avant l'opération — sauf si une
+  // autre opération du jour partage sa place (alors rejoué à part, comme avant)
+  let avant = null; const seule = !(db.ops || []).some((o) => garde(o) && o !== op && o.date === op.date && num(o.seq) === num(op.seq));
+  const apres = replay({ ...db, ops: (db.ops || []).filter(garde) }, op.date, seule ? { avantOp: (o, R) => { if (o === op) { avant = { portions: {} }; Object.keys(R.portions).forEach((k) => { avant.portions[k] = { ...R.portions[k] }; }); } } } : undefined);
+  return { apres, avant: avant || replayAvant(db, op, [...ex]) };
 }
 const cuveAutoPortions = (R, cid) => Object.values(R.portions || {}).filter((p) => p && p.contenantId === cid && num(p.vol) > 0.5);
 // parties d'un code sans le compteur (pour comparer deux codes d'une même règle)
@@ -124,9 +128,10 @@ function saigneeCouleur(db, op, L, avantIds) {
 // plans de toutes les cuves de l'opération
 // o.filtre(p) : plan retenu (sinon ni gardé ni réservé : le rang de compteur reste libre) ; o.sousLots : sous-lots proposés pour toutes
 // les cuves vides (aperçu), sinon seulement là où l'opération en demande un (op.reunion)
+// o.etats (0.206.0-alpha.1) : états déjà rejoués par cuveAutoEtats pour cette opération et cette base
 function cuveAutoPlans(db, op, o) {
   o = o || {}; const D = cuveAutoDests(db, op); if (!D.length) return [];
-  const E = cuveAutoEtats(db, op); const reserves = []; const ex = [...(o.exclure || []), ...cuveAutoDe(db, op.id).map((a) => a.lotId)];
+  const E = o.etats || cuveAutoEtats(db, op); const reserves = []; const ex = [...(o.exclure || []), ...cuveAutoDe(db, op.id).map((a) => a.lotId)];
   return D.map((cid) => { const e = reunionEntree(op, cid); const p = cuveAutoPlanCuve(db, op, cid, E, { reserves, exclure: ex, sousLot: !!o.sousLots || !!(e && e.reunir === true) || (saigneeSousLot(op) && !(e && e.reunir === false)) });
     if (!p || (o.filtre && !o.filtre(p))) return null;
     const saisi = reunionCodeSaisi(op, cid); const code = saisi || p.code; if (p.gen) reserves.push({ code, cpt: p.gen.cpt, cle: p.gen.cle }); else if (p.mode !== 'garde') reserves.push({ code }); return p; }).filter(Boolean);

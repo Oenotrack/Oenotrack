@@ -253,6 +253,8 @@ function peseeSpec(db, f) {
   if (rempli(f.sucres) && !(num(f.sucres) > 0 && num(f.sucres) <= 600)) return fail('Richesse en sucre invalide : entre 0 et 600 g/L.', { champ: 'sucres' });
   if (f.etatTrie && !(typeof TRIE_ETATS !== 'undefined' && TRIE_ETATS.some((e) => e.id === f.etatTrie))) return fail('État de la trie inconnu.', { champ: 'etatTrie' });
   if (f.appellationId && !((db.lists && db.lists.appellations) || []).some((a) => a && a.id === f.appellationId)) return fail('Appellation introuvable dans la liste.', { champ: 'appellationId' });
+  // 0.206.0-alpha.1 (audit L6a-10) : un nombre de caisses illisible ou à virgule était arrondi ou perdu sans rien dire
+  if (rempli(f.caisses) && !(hasNum(f.caisses) && num(f.caisses) >= 0 && Number.isInteger(num(f.caisses)))) return fail('Nombre de caisses : indiquez un nombre entier.', { champ: 'caisses' });
   const pesee = { heure: f.heure }; if (f.appellationId) pesee.appellationId = f.appellationId; // 0.57.0-alpha.1
   if (rempli(f.trie)) pesee.trie = num(f.trie); if (rempli(f.sucres)) pesee.sucres = Math.round(num(f.sucres) * 10) / 10; if (f.etatTrie && rempli(f.trie)) pesee.etatTrie = f.etatTrie;
   if (rempli(f.tap)) pesee.tap = Math.round(num(f.tap) * 100) / 100; if (pa) pesee.pourritureAcide = Math.round(num(f.pourritureAcide) * 10) / 10; if (bo) pesee.botrytis = Math.round(num(f.botrytis) * 10) / 10; if (oi) pesee.oidium = Math.round(num(f.oidium) * 10) / 10;
@@ -542,7 +544,7 @@ function registrePeseesLignes(db, annee) {
     rows.push([regNum(o) || '', fmtDate(o.date), p.heure || '', o.apporteurId ? apporteurName(db, o.apporteurId) : 'Exploitation', ap ? ap.commune || '' : '', o.cruId ? cruName(db, o.cruId) : '', o.parcelleId ? parcelleName(db, o.parcelleId) : '', apportCepageTexte(db, o), qLabel(o.qualifId), p.mention || '', hasNum(p.brutKg) ? num(p.brutKg) : '', hasNum(p.tareKg) ? num(p.tareKg) : '', num(o.kg), p.caisses || '', p.etat ? (ETATS_SANITAIRES.find((e) => e.id === p.etat) || {}).label : '', hasNum(p.pourritureAcide) ? num(p.pourritureAcide) : '', hasNum(p.tap) ? num(p.tap) : '', hasNum(p.botrytis) ? num(p.botrytis) : '', hasNum(p.oidium) ? num(p.oidium) : '', p.heureCueillette || '', p.balanceId ? lbl(db, 'equipements', p.balanceId) : '', marcsDeLaPesee(o.id), `${p.valide ? 'validée' : 'à valider'}${peseeRefusee(o) ? ` · refusée : ${peseeRefusTexte(o)}` : ''}${peseeLuTexte(p) ? ` · ${peseeLuTexte(p)}` : ''}`, ...perso.map((d) => persoVal(o, d))]); });
   // ligne d'une pesée annulée : n°, date, heure, poids net, statut ; autres colonnes vides (autant que l'en-tête)
   const iNet = rows[0].indexOf('Poids net (kg)'); const iSt = rows[0].indexOf('Statut');
-  annulesDe(db, 'pesee', annee).forEach((j) => { const r = rows[0].map(() => ''); r[0] = regNumJournal(j); r[1] = j.avant ? fmtDate(j.avant.date) : ''; r[2] = j.avant ? j.avant.heure || '' : ''; r[iNet] = j.avant ? j.avant.kg : ''; r[iSt] = `annulée le ${fmtDate(String(j.quand).slice(0, 10))} : ${j.motif}`; rows.push(r); });
+  annulesDe(db, 'pesee', annee).forEach((j) => { const r = rows[0].map(() => ''); r[0] = regNumJournal(j); r[1] = j.avant ? fmtDate(j.avant.date) : ''; r[2] = j.avant ? j.avant.heure || '' : ''; r[iNet] = j.avant ? j.avant.kg : ''; r[iSt] = `annulée le ${fmtDate(String(j.quand).slice(0, 10))} : ${j.motif}${sjTicketAvant(db, j) ? ' (ticket déjà imprimé)' : ''}`; rows.push(r); });
   return rows;
 }
 const registrePeseesCsv = (db, annee) => csvLignes(registrePeseesLignes(db, annee));

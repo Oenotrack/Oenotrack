@@ -11,7 +11,7 @@ const JOURNEE_TON_TEXTE = { bad: 'urgent', warn: 'en retard', info: 'à faire' }
 function JourneeLigne({ l, children, titre, detail, chips, coche, onVu }) {
   return (
     <div className="card journee-ligne flex flex-wrap items-center gap-2 p-3" data-journee-ligne={l.cle} data-journee-sorte={l.sorte} data-journee-ton={l.tone}>
-      {coche ? <input type="checkbox" className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--accent)' }} checked={coche.on} onChange={(e) => coche.set(e.target.checked)} aria-label="Cocher cette ligne" data-journee-choisir={l.cle} /> : null}
+      {coche ? <label className="case-touch shrink-0"><input type="checkbox" className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--accent)' }} checked={coche.on} onChange={(e) => coche.set(e.target.checked)} aria-label="Cocher cette ligne" data-journee-choisir={l.cle} /></label> : null}
       <span className={cx('journee-point', `journee-${l.tone || 'info'}`)} aria-hidden="true" />
       <span className="min-w-0 flex-1" style={{ flexBasis: 200 }}>
         <span className="block font-semibold">{titre}</span>
@@ -137,7 +137,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
           {J.tons.bad ? <Chip tone="bad"><b>{J.tons.bad}</b> urgent(s)</Chip> : null}
           {J.tons.warn ? <Chip tone="warn"><b>{J.tons.warn}</b> en retard</Chip> : null}
           {J.tons.info ? <Chip tone="info"><b>{J.tons.info}</b> à faire</Chip> : null}
-          {!J.n && !A.length ? (coupes ? <Chip>Rien dans les rappels actifs</Chip> : <Chip tone="ok">Rien à faire aujourd’hui</Chip>) : null}
+          {!J.n && !A.length ? (coupes ? <Chip>Rien dans les rappels actifs</Chip> : J0.autres ? <Chip tone="ok">Rien à faire pour vous aujourd’hui</Chip> : <Chip tone="ok">Rien à faire aujourd’hui</Chip>) : null}
           <JourneeLieuFiltre options={lieuOpts} value={lieuOk} onChange={(v) => { setLieu(v); setSel([]); }} />
           {J.n ? <Btn size="sm" className="ml-auto" onClick={() => setImp(true)} data-journee-imprimer="">🖨 Imprimer</Btn> : null}
           {nEcarts ? <Btn size="sm" kind="ghost" className={J.n ? '' : 'ml-auto'} onClick={() => setEcarts(true)} data-journee-ecarts-ouvrir="">{`Écartés et vus (${nEcarts})`}</Btn> : null}
@@ -168,7 +168,8 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
             <span aria-hidden="true">{moduleIcone(x.id)}</span><span className="min-w-0 flex-1 text-left"><span className="block">{moduleNom(x.id)}</span><span className="block text-xs text-ink2">{texte(x.id)}</span></span><span className={`chip chip-${x.tone}`}>{x.n}</span></button>))}</div></div>
         </section> : null}
         {(() => { const off = JOURNEE_RAPPELS.filter((k) => suiviRappels(db)[k] === false); return off.length ? <p className="text-xs text-ink2" data-journee-rappels-off={off.join(' ')}><span>Rappels désactivés dans les seuils :</span>{' '}{off.map((k, i) => <span key={k}>{i ? ', ' : ''}<span>{JOURNEE_RAPPELS_LIBELLES[k]}</span></span>)}<span>.</span></p> : null; })()}
-        {!J.n && !A.length && !coupes ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
+        {J0.autres ? <p className="text-sm text-ink2" data-journee-hors-droits={J0.autres}>{`Seules les lignes que votre profil peut traiter sont montrées : ${J0.autres} autre(s) attendent une autre personne de l’équipe.`}</p> : null}{/* 0.206.0-alpha.1 (audit L6a-04) */}
+        {!J.n && !J0.autres && !A.length && !coupes ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
         {visibles.includes('previsions') ? <div className="menu-modules-l"><button type="button" className="menu-module" onClick={() => onTab('previsions')} data-a-faire-module="previsions"><span aria-hidden="true">{moduleIcone('previsions')}</span><span className="min-w-0 flex-1 text-left">{moduleNom('previsions')}</span></button></div> : null}
       </div>
       {selL.length ? <div className="journee-selbar no-print" role="region" aria-label="Lignes cochées" data-journee-selbar={selL.length}>

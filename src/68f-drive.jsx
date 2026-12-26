@@ -50,8 +50,21 @@ const etatEcrire = (x) => { try { window.localStorage.setItem(SYNC_KEY, JSON.str
 const nowISO = () => new Date().toISOString();
 // empreinte de la base affichée (0.38.0-alpha.3) : calculée une fois par état, partagée par la synchronisation par fichier et le cloud
 // (la base de l'interface n'est jamais modifiée en place : chaque modification en fait une copie)
-const _empUI = { db: null, e: '' };
-const empreinteUI = (db) => { if (_empUI.db !== db) { _empUI.db = db; _empUI.e = syncEmpreinte(db); } return _empUI.e; };
+// 0.206.0-alpha.1 (audit L8-09) : gardée aussi pour les tours de synchronisation (33j), et calculée juste après l'affichage — plus pendant
+// chaque « Valider ». C'est celle de la base qui part (syncSortie : sans les changements reçus en attente d'un administrateur).
+const EMPREINTE_UI = syncMemoEmpreinte();
+const empreinteUI = (db, o) => EMPREINTE_UI.de(db, o);
+// → { sue, e } ; pas encore calculée : la base affichée a changé depuis l'ouverture, elle est supposée « à envoyer » le temps du calcul
+function useEmpreinteDb(db, actif, distante) {
+  const [, relire] = useState(0); const depart = useRef(db); const e = actif ? EMPREINTE_UI.connue(db) : ''; const suppose = db !== depart.current;
+  useEffect(() => {
+    if (!actif || EMPREINTE_UI.connue(db)) return undefined; let vivant = true; let idle = 0;
+    const calculer = () => { if (!vivant) return; const x = empreinteUI(db); if ((x !== distante) !== suppose) relire((n) => n + 1); };
+    const t = setTimeout(() => { if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(calculer, { timeout: 1200 }); else calculer(); }, 500);
+    return () => { vivant = false; clearTimeout(t); if (idle) window.cancelIdleCallback(idle); };
+  }, [db, actif, distante]);
+  return { sue: !!e, aEnvoyer: !!actif && (e ? e !== distante : suppose) };
+}
 const nouvelIdSync = () => `s${Date.now().toString(36)}${appareilMarque(6)}`;
 const fmtQuand = (iso) => { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return ''; return `${d.toLocaleDateString('fr-FR')} à ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`; };
 const nomFichierSync = (db) => `Oenotrack-${(norm((db.entreprise && db.entreprise.nom) || db.settings.domaine || 'exploitation').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'exploitation').slice(0, 40)}.json`;
@@ -66,7 +79,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   const setEtat = useCallback((p) => { const n = typeof p === 'function' ? p(etatRef.current) : { ...etatRef.current, ...p }; etatRef.current = n; etatEcrire(n); setEtat0(n); }, []);
   const [lien, setLien0] = useState(null); const lienRef = useRef(null); const setLien = useCallback((l) => { lienRef.current = l; setLien0(l); }, []);
   const [survol, setSurvol] = useState(false); const [rapport, setRapport] = useState(null); const [occupe, setOccupe] = useState('');
-  const busy = useRef(false); const empreinte = useMemo(() => (etat.fichierNom ? empreinteUI(db) : ''), [db, etat.fichierNom]); // 0.58.0-alpha.2 : seulement avec un fichier relié
+  const busy = useRef(false); const emp = useEmpreinteDb(db, !!etat.fichierNom, etat.empreinteFichier); // 0.58.0-alpha.2 : seulement avec un fichier relié
   const [appareil, setAppareil] = useState(appareilInfo);
   const marquer = () => { const d0 = dbRef.current; if (d0.meta.derniereSync !== todayISO()) applyDb({ ...d0, meta: { ...d0.meta, derniereSync: todayISO() } }); };
 
@@ -98,7 +111,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const w = await h.createWritable(); await w.write(texte); await w.close();
     let lm = null; try { lm = (await h.getFile()).lastModified; } catch (er) { lm = Date.now(); }
     await snapEcrire(id, normalizeDb(clone(S)));
-    setEtat({ fichierNom: h.name || e.fichierNom, syncId: id, lignee: anc, empreinteFichier: syncEmpreinte(S), fichierModifie: lm, derniereSync: nowISO(), derniereEcriture: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), suspendu: false, exportEnAttente: false, erreur: '' });
+    setEtat({ fichierNom: h.name || e.fichierNom, syncId: id, lignee: anc, empreinteFichier: empreinteUI(dbx), fichierModifie: lm, derniereSync: nowISO(), derniereEcriture: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), suspendu: false, exportEnAttente: false, erreur: '' });
     marquer();
   };
   // applique une analyse : « fusion » (réunir), « remplacer » (prendre la base du Drive)
@@ -173,7 +186,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   };
   const pousser = async () => {
     const l = lienRef.current; const e = etatRef.current; if (!l || l.perm !== 'granted' || e.suspendu || busy.current || rapport) return;
-    const dbx = dbRef.current; if (syncEmpreinte(syncSortie(dbx)) === e.empreinteFichier) return;
+    const dbx = dbRef.current; if (empreinteUI(dbx) === e.empreinteFichier) return;
     busy.current = true; setOccupe('ecriture'); let relire = false;
     try {
       const f = await l.handle.getFile();
@@ -204,7 +217,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       const S = syncSortie(dbx); const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO() } });
       const texte = await sauvTexteSortie(dbx, b.text, true);
       const r = await saveFile(nom, new Blob([texte], { type: 'application/json' }), 'application/json');
-      if (r.ok) { await snapEcrire(id, normalizeDb(clone(S))); setEtat({ fichierNom: nom, syncId: id, lignee: anc, empreinteFichier: syncEmpreinte(S), derniereEcriture: nowISO(), derniereSync: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), exportEnAttente: true, suspendu: false, erreur: '' }); marquer(); toast(`« ${nom} » enregistré : placez-le dans votre Drive à la place de l’ancien.`); }
+      if (r.ok) { await snapEcrire(id, normalizeDb(clone(S))); setEtat({ fichierNom: nom, syncId: id, lignee: anc, empreinteFichier: empreinteUI(dbx), derniereEcriture: nowISO(), derniereSync: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), exportEnAttente: true, suspendu: false, erreur: '' }); marquer(); toast(`« ${nom} » enregistré : placez-le dans votre Drive à la place de l’ancien.`); }
       else if (r.declined) toast('Envoi annulé.'); else toast(failMsg(r), 'bad');
     } catch (er) { toast('Préparation du fichier impossible.', 'bad'); }
     setOccupe('');
@@ -289,10 +302,10 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const t = setInterval(tick, 15000); window.addEventListener('focus', tick); document.addEventListener('visibilitychange', tick); tick();
     return () => { clearInterval(t); window.removeEventListener('focus', tick); document.removeEventListener('visibilitychange', tick); };
   }, [auto]);
-  useEffect(() => { if (!auto || empreinte === etat.empreinteFichier) return undefined; const t = setTimeout(() => pousserRef.current(), 2500); return () => clearTimeout(t); }, [auto, empreinte, etat.empreinteFichier]);
+  useEffect(() => { if (!auto || !emp.aEnvoyer) return undefined; const t = setTimeout(() => pousserRef.current(), 2500); return () => clearTimeout(t); }, [auto, db, emp.aEnvoyer, etat.empreinteFichier]);
 
   const mode = !etat.fichierNom ? 'aucun' : etat.suspendu ? 'suspendu' : auto ? 'auto' : lien && lien.handle && lien.perm === 'prompt' && !etat.autoImpossible ? 'reconnecter' : 'manuel';
-  const aEnvoyer = !!etat.fichierNom && !etat.suspendu && empreinte !== etat.empreinteFichier;
+  const aEnvoyer = !etat.suspendu && emp.aEnvoyer;
   return { etat, lien, mode, aEnvoyer, survol, rapport, occupe, appareil, fsAuto: typeof window.showSaveFilePicker === 'function' || typeof window.FileSystemFileHandle !== 'undefined',
     recevoir, appliquer, remplacerFichier, fermer: () => setRapport(null), envoyer, creer, autoriser, delier, suspendre, renommer, synchroniser: () => verifier(true) };
 }

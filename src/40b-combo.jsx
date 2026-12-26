@@ -33,7 +33,7 @@ function Combo({ value, onChange, options, placeholder, className, disabled, aut
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(shown.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
-    else if (e.key === 'Enter') { if (open && shown[hi]) { e.preventDefault(); choose(shown[hi]); } }
+    else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { if (open && shown[hi]) { e.preventDefault(); choose(shown[hi]); } }
     else if (e.key === 'Tab') { if (open && typed && q.trim() && shown[hi]) choose(shown[hi]); else reset(); }
     else if (e.key === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); reset(); } }
   };
@@ -44,7 +44,7 @@ function Combo({ value, onChange, options, placeholder, className, disabled, aut
     <div ref={box} className={cx('combo', className, open && 'ouvert')} onBlur={(e) => { if (box.current && !box.current.contains(e.relatedTarget)) reset(); }}>
       <input ref={inp} className="inp" role="combobox" aria-expanded={open} aria-controls={`cb${uid}`} aria-autocomplete="list" aria-label={ariaLabel} autoComplete="off" spellCheck={false}
         aria-activedescendant={open && shown[hi] ? `cb${uid}-${hi}` : undefined} value={text} placeholder={placeholder || 'Commencez à écrire…'} disabled={disabled} autoFocus={autoFocus} title={sel ? `${lb(sel)}${sel.sub ? ' · ' + sel.sub : ''}` : undefined}
-        onFocus={(e) => { if (typeof FOCUS_DOUX !== 'undefined' && FOCUS_DOUX.actif) return; /* focus posé par la fiche (0.48.0-alpha.1) : liste fermée */ setOpen(true); setHi(Math.max(0, options.findIndex((o) => o.value === value))); e.target.select(); }}
+        onFocus={(e) => { if (typeof FOCUS_DOUX !== 'undefined' && FOCUS_DOUX.actif) return; /* focus posé par la fiche (0.48.0-alpha.1) : liste fermée */ if (retourDeFenetre(e.target)) return; /* 0.206.0-alpha.1 */ setOpen(true); setHi(Math.max(0, options.findIndex((o) => o.value === value))); e.target.select(); }}
         onMouseDown={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setTyped(true); setOpen(true); setHi(0); }} onKeyDown={key} />
       <span className="combo-chevron" aria-hidden="true" />{/* 0.158.0-alpha.1 : même flèche que toutes les listes */}
       {value && !disabled && !required ? <button type="button" tabIndex={-1} className="combo-x" aria-label="Effacer la saisie" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(''); reset(); }}>×</button> : null}
@@ -76,7 +76,7 @@ function ComboLibre({ value, onChange, options, placeholder, className, disabled
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) ouvrir(true); else setHi((h) => Math.min(list.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
-    else if (e.key === 'Enter') { if (open && list[hi]) { e.preventDefault(); choisir(list[hi]); } }
+    else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { if (open && list[hi]) { e.preventDefault(); choisir(list[hi]); } }
     else if (e.key === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }
   };
   return (

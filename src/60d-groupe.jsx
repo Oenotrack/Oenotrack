@@ -183,7 +183,7 @@ function GroupeForm({ action: a0, contIds, gid: gidCorr, prevGid, onClose, onFai
   const tous = lignes.length && lignes.every((l) => ovDe(l).inclus);
   const titre = mode === 'corriger' ? `Corriger la saisie groupée — ${cat.label}` : mode === 'valider' ? `Valider en groupe — ${cat.label}` : `Saisie groupée — ${cat.label}`;
   return (
-    <FormSheet wide title={titre} sub={`${lignes.length} ligne(s) · ${uniq(lignes.flatMap((l) => l.contIds)).length} contenant(s)`} onClose={onClose} onSave={valider} saveLabel={`✓ Valider (${C.out.length})`}
+    <FormSheet droit={OPS_SAISIE_MODULES} wide title={titre} sub={`${lignes.length} ligne(s) · ${uniq(lignes.flatMap((l) => l.contIds)).length} contenant(s)`} onClose={onClose} onSave={valider} saveLabel={`✓ Valider (${C.out.length})`}
       secondary={mode !== 'corriger' ? <Btn onClick={planifier} title="Une opération à réaliser par cuve, sans effet sur les stocks : imprimez la fiche, puis validez en groupe">📋 Planifier (à réaliser)</Btn> : null}>
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
         <Field label="Date"><DI value={date} onChange={setDate} /></Field>
@@ -290,15 +290,15 @@ function GroupeDeplier({ gid, ouvert, onToggle, libelle }) {
 const groupeCompteTexte = (e) => (e.filtre ? `${e.rows.length} sur ${e.total} opérations` : `${e.total} opérations`);
 // actions de la ligne d'un groupe du journal : « ✎ Corriger le groupe » et « ⋯ » (récapitulatif, fiche multi-lignes, annuler le groupe)
 function JournalGroupeActions({ gid, libelle }) {
-  const { db, act, confirm, openGroupe, openFiche, camp } = useApp(); const ops = opsDuGroupe(db, gid); if (!ops.length) return null;
+  const { db, uid, act, confirm, openGroupe, openFiche, camp } = useApp(); const ops = opsDuGroupe(db, gid); if (!ops.length) return null; const modif = ops.every((o) => opModifierPermis(db, uid, o)); const annul = ops.every((o) => opSupprimerPermis(db, uid, o)); // 0.206.0-alpha.1 (audit L6a-05)
   const fige = camp.figee || ops.some((o) => isLocked(db, o.date)); const corrigeable = !fige && !!groupeActionDe(ops[0]);
   return (
     <div className="op-acts flex flex-wrap items-center gap-1" data-groupe-actions={gid}>
-      {fige ? <Chip title="Campagne figée">🔒 figée</Chip> : corrigeable ? <Btn size="sm" onClick={() => openGroupe({ form: { gid } })} data-groupe-corriger={gid}>✎ Corriger le groupe</Btn> : null}
+      {fige ? <Chip title="Campagne figée">🔒 figée</Chip> : corrigeable && modif ? <Btn size="sm" onClick={() => openGroupe({ form: { gid } })} data-groupe-corriger={gid}>✎ Corriger le groupe</Btn> : null}
       <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${libelle}`} aria-label={`Autres actions — ${libelle}`} data-groupe-menu={gid}>{(fermer) => (<>
         <MenuItem ic="⛓" onClick={() => { fermer(); openGroupe({ gid }); }} data-groupe-recap={gid}>Récapitulatif du groupe</MenuItem>
         <MenuItem ic="🖨" onClick={() => { fermer(); openFiche(ops.map((o) => ({ kind: 'op', id: o.id }))); }} data-groupe-fiche={gid}>Fiche multi-lignes</MenuItem>
-        {!fige ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); groupeAnnulerDemander({ db, confirm, act }, gid); }} data-groupe-annuler={gid}>Annuler le groupe…</MenuItem> : null}
+        {!fige && annul ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); groupeAnnulerDemander({ db, confirm, act }, gid); }} data-groupe-annuler={gid}>Annuler le groupe…</MenuItem> : null}
       </>)}</MenuDeroulant>
     </div>
   );

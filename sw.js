@@ -9,11 +9,11 @@
 // - la copie de l'application n'est écrite qu'ici, à l'installation, après contrôle (marque du site et empreinte SHA-256 de la page) :
 //   une page d'erreur, un 404 ou la page de quelqu'un d'autre à la même adresse ne la remplace jamais ;
 // - la page est prise une seule fois : celle que le navigateur vient de recevoir est reprise de son cache quand l'empreinte correspond.
-const VERSION = 'oenotrack-0.205.0-alpha.1-6374bd46';
+const VERSION = 'oenotrack-0.206.0-alpha.1-ca26187f';
 // page de l'application : une seule adresse demandée (« ./ »), une seule copie (« ./index.html »)
 const PAGE_ADRESSE = './';
 const PAGE_CLE = './index.html';
-const PAGE_EMPREINTE = '/LUyEuV4cMbDH1OpZgNZ2hjSehpmrEJzq89IAFmCjgk='; // SHA-256 (base64) des octets entre les deux repères
+const PAGE_EMPREINTE = 'pKYPpNB8O39HqlfVglP9OLC6Dbvu89Igtz87QMweuhU='; // SHA-256 (base64) des octets entre les deux repères
 const PAGE_MARQUE = '<meta name="oenotrack-bibliotheques"';
 const PAGE_DEBUT = '<!--oenotrack:debut-->';
 const PAGE_FIN = '<!--oenotrack:fin-->';

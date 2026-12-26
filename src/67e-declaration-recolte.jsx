@@ -143,7 +143,7 @@ function DrDestinations({ d, cols, lect, onDest }) {
   return (<div data-dr-destinations={L.length}><div className="lbl mb-1">Destinations de la récolte (G à J)</div>
     <Tbl cols={[{ h: 'Produit', r: (x) => <span translate="no">{x.c.libelle}</span> }, { h: 'Ligne', r: (x) => x.ligne }, { h: 'Destinataire', r: (x) => <><span translate="no">{`${x.nom}${x.ident ? ` · ${x.ident}` : ''}`}</span>{x.auto ? <span className="block text-xs text-ink2" data-dr-dest-vente="">d’après vos ventes de raisins</span> : null}</> },
       { h: 'Raisins (kg)', r: (x) => (x.kg ? fmt(x.kg) : '—'), cls: 'r' }, { h: 'Moûts (hL)', r: (x) => (x.moutL ? drHLTexte(x.moutL) : '—'), cls: 'r' }, { h: 'Vin obtenu (hL)', r: (x) => (x.auto ? <span className="text-warn">à compléter</span> : drHLTexte(x.volL)), cls: 'r' },
-      ...(lect ? [] : [{ h: '', r: (x) => <LigneActions titre={x.nom} onModifier={() => onDest(x.c.cle, x)} onSupprimer={x.auto ? null : () => supprimer('Retirer cette destination ?', (y) => drDeclDestinationRetirer(y, d.id, x.c.cle, x.id, uid), 'Destination retirée.')} /> }])]} rows={L} />
+      ...(lect ? [] : [{ h: '', r: (x) => <LigneActions supprLibre titre={x.nom} onModifier={() => onDest(x.c.cle, x)} onSupprimer={x.auto ? null : () => supprimer('Retirer cette destination ?', (y) => drDeclDestinationRetirer(y, d.id, x.c.cle, x.id, uid), 'Destination retirée.')} /> }])]} rows={L} />
   </div>);
 }
 function DrSites({ d, cols, lect }) {

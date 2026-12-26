@@ -6,7 +6,7 @@
 const PREV_STATUT = { prevue: { label: 'À réaliser', tone: 'info' }, realisee: { label: 'Validée', tone: 'ok' }, annulee: { label: 'Annulée', tone: '' } };
 
 function PrevisionsView() {
-  const { db, act, confirm, openOp, openFiche, openGroupe, setTab, moi } = useApp(); const today = todayISO(); const sit = useSites(); // 0.201.0-alpha.1
+  const { db, act, confirm, openOp, openFiche, openGroupe, setTab, moi } = useApp(); const today = todayISO(); const sit = useSites(); /* 0.201.0-alpha.1 */ const D = useContext(DroitCtx); const saisie = D.ecrit(OPS_SAISIE_MODULES); // 0.206.0-alpha.1 (audit L6a-02)
   const [statut, setStatut] = useState('prevue'); const [sel, setSel] = useState([]); const [q, setQ] = useState(''); const [oprF, setOprF] = useState(''); const [jour, setJour] = useState(false); const [relire, setRelire] = useState(null);
   const all = db.previsions || []; const quiDe = (p) => operateursValides(db, (p.f || {}).operateurs);
   const quiOK = (p) => !oprF || (oprF === '-' ? !quiDe(p).length : quiDe(p).includes(oprF));
@@ -37,7 +37,7 @@ function PrevisionsView() {
         <Kpi label="Validées" value={all.filter((p) => p.statut === 'realisee').length} sub="depuis la liste" />
         <Kpi label="Fiches imprimées" value={(db.fiches || []).length} />
       </div>
-      <div className="mb-4"><Notice tone="info" title="Planifier une opération">Ouvrez l’opération depuis n’importe où (clic droit sur une cuve, journal, fiche d’un lot…) puis choisissez <b>« 📋 Planifier (à réaliser) »</b> au lieu de « ✓ Valider » : elle arrive ici sans toucher aux stocks. Imprimez la fiche pour les opérateurs, puis <b>« ✓ Valider… »</b> avec les valeurs réelles. <button type="button" className="linkish" onClick={() => setTab('ops')}>Nouvelle opération…</button></Notice></div>
+      <div className="mb-4"><Notice tone="info" title="Planifier une opération">Ouvrez l’opération depuis n’importe où (clic droit sur une cuve, journal, fiche d’un lot…) puis choisissez <b>« 📋 Planifier (à réaliser) »</b> au lieu de « ✓ Valider » : elle arrive ici sans toucher aux stocks. Imprimez la fiche pour les opérateurs, puis <b>« ✓ Valider… »</b> avec les valeurs réelles. {saisie ? <button type="button" className="linkish" onClick={() => setTab('ops')}>Nouvelle opération…</button> : null}</Notice></div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {[['prevue', 'À réaliser'], ['realisee', 'Validées'], ['annulee', 'Annulées'], ['toutes', 'Toutes']].map(([k, l]) => <Btn key={k} size="sm" kind={statut === k ? 'primary' : undefined} onClick={() => { setStatut(k); setSel([]); }}>{l}</Btn>)}
         {operateursTries(db, true).length ? <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 240 }} value={oprF} onChange={(e) => { setOprF(e.target.value); setSel([]); }} aria-label="Opérateur">
@@ -57,14 +57,14 @@ function PrevisionsView() {
         { h: 'Détail prévu', r: (x) => (x.g ? <div className="text-sm text-ink2">Saisie groupée : « ▸ » montre chaque opération.</div> : ((p) => <div className="text-sm"><PrevResume p={p} />{p.notes ? <div className="text-xs text-ink2">{p.notes}</div> : null}</div>)(x.p)) },
         { h: 'Opérateur(s)', r: (x) => (x.g ? <OperateursChips ids={groupeEtat(x.g).qui} vide="non attribuée" /> : ((p) => <OperateursChips ids={quiDe(p)} vide="non attribuée" />)(x.p)) },
         { h: 'Statut', r: (x) => (x.g ? <div className="flex flex-wrap gap-1">{Object.keys(PREV_STATUT).map((k) => { const n = x.g.rows.filter((p) => p.statut === k).length; return n ? <Chip key={k} tone={PREV_STATUT[k].tone}><span className="num">{n}</span> <span>{PREV_STATUT[k].label}</span></Chip> : null; })}</div> : ((p) => <div><Chip tone={PREV_STATUT[p.statut].tone}>{PREV_STATUT[p.statut].label}</Chip>{p.statut === 'realisee' && p.realiseLe ? <div className="mt-1 text-xs text-ink2">le {fmtDate(p.realiseLe)}</div> : null}{p.ficheOrdre ? <div className="num mt-1 text-xs text-ink2">fiche {p.ficheOrdre}</div> : null}</div>)(x.p)) },
-        { h: '', r: (x) => (x.g ? <div className="flex flex-wrap gap-1" data-groupe-actions={x.g.gid}>{groupeEtat(x.g).nPrev ? <Btn size="sm" kind="primary" onClick={() => openGroupe({ form: { prevGid: x.g.gid } })} data-groupe-valider={x.g.gid}>✓ Valider le groupe…</Btn> : null}<Btn size="sm" onClick={() => openFiche(x.g.rows.map((p) => ({ kind: 'prev', id: p.id })))} title="Fiche multi-lignes à imprimer">🖨 Fiche</Btn></div> : ((p) => <div className="flex flex-wrap gap-1">
-          {p.statut === 'prevue' ? <Btn size="sm" kind="primary" onClick={() => ouvrir(p)} title="Ouvrir avec les valeurs prévues, corriger avec les valeurs réelles puis valider">✓ Valider…</Btn> : null}
+        { h: '', r: (x) => (x.g ? <div className="flex flex-wrap gap-1" data-groupe-actions={x.g.gid}>{groupeEtat(x.g).nPrev ? <Btn droit={OPS_SAISIE_MODULES} size="sm" kind="primary" onClick={() => openGroupe({ form: { prevGid: x.g.gid } })} data-groupe-valider={x.g.gid}>✓ Valider le groupe…</Btn> : null}<Btn size="sm" onClick={() => openFiche(x.g.rows.map((p) => ({ kind: 'prev', id: p.id })))} title="Fiche multi-lignes à imprimer">🖨 Fiche</Btn></div> : ((p) => <div className="flex flex-wrap gap-1">
+          {p.statut === 'prevue' ? <Btn droit={OPS_SAISIE_MODULES} size="sm" kind="primary" onClick={() => ouvrir(p)} title="Ouvrir avec les valeurs prévues, corriger avec les valeurs réelles puis valider">✓ Valider…</Btn> : null}
           <Btn size="sm" onClick={() => openFiche([{ kind: 'prev', id: p.id }])} title="Fiche d’enregistrement à imprimer">🖨 Fiche</Btn>
           {p.statut !== 'realisee' || docsOf(db, 'prev', p.id).length ? <DocsButton cible={{ type: 'prev', id: p.id }} kind="op" title={`${opNom(p)} — ${fmtDate(p.date)}`} /> : null}
-          {p.statut === 'prevue' ? <><Btn size="sm" onClick={() => ouvrir(p)}>Modifier</Btn><Btn size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'annulee'), 'Opération annulée (elle reste dans « Annulées »).')}>Annuler</Btn></> : null}
-          {p.statut === 'annulee' ? <Btn size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'prevue'), 'Opération remise « à réaliser ».')}>Rétablir</Btn> : null}
+          {p.statut === 'prevue' ? <><Btn droit="previsions" size="sm" onClick={() => ouvrir(p)}>Modifier</Btn><Btn droit="previsions" size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'annulee'), 'Opération annulée (elle reste dans « Annulées »).')}>Annuler</Btn></> : null}
+          {p.statut === 'annulee' ? <Btn droit="previsions" size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'prevue'), 'Opération remise « à réaliser ».')}>Rétablir</Btn> : null}
           {p.statut === 'realisee' && p.opId && !db.ops.some((o) => o.id === p.opId) ? <Chip>opération supprimée</Chip> : null}
-          <Btn size="sm" kind="danger" onClick={() => del(p)} aria-label="Supprimer l’opération à réaliser">✕</Btn>
+          {D.suppr ? <Btn droit="previsions" size="sm" kind="danger" onClick={() => del(p)} aria-label="Supprimer l’opération à réaliser">✕</Btn> : null}
         </div>)(x.p)) }]} />
       {jour ? <FicheJourDialog onClose={() => setJour(false)} /> : null}
       {relire ? <FicheRelueDialog ficheId={relire.ficheId} selection={relire.sel} onClose={() => setRelire(null)} /> : null}

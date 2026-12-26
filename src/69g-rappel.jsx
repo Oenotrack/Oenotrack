@@ -17,7 +17,7 @@ function blocageIntercepter(avant, apres, uid) {
 function BlocageHote() {
   const { db, toast } = useApp(); const [dem, setDem] = useState(null);
   useEffect(() => {
-    BLOC_DEMANDER = setDem; const clic = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || b.closest('[data-blocage-confirmer]')) return; BLOC_CLICS.push(b); if (BLOC_CLICS.length > 6) BLOC_CLICS.shift(); };
+    BLOC_DEMANDER = setDem; const clic = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || b.closest('[data-blocage-confirmer]')) return; { const ici = BLOC_CLICS.filter((x) => x.isConnected).slice(-5); BLOC_CLICS.splice(0, BLOC_CLICS.length, ...ici, b); } /* 0.206.0-alpha.1 (audit L8-10) : les fenêtres fermées ne restent pas en mémoire */ };
     document.addEventListener('click', clic, true); return () => { BLOC_DEMANDER = null; document.removeEventListener('click', clic, true); };
   }, []);
   if (!dem) return null;

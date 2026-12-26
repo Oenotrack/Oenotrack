@@ -73,7 +73,7 @@ function iconesCreerElement(type, props) {
 }
 React.createElement = iconesCreerElement;
 // réglage de l'appareil (Paramètres › Affichage & application) : la page est rechargée pour tout redessiner d'un coup
-function iconesBasculer(dessinees) { iconesReglageEcrire(dessinees); ICONES_DESSINEES = !!dessinees; try { location.reload(); } catch (e) { /* ignoré */ } }
+function iconesBasculer(dessinees) { iconesReglageEcrire(dessinees); ICONES_DESSINEES = !!dessinees; envoiFermetureLibre(); try { location.reload(); } catch (e) { /* ignoré */ } }
 // feuille de style des icônes pour un fichier HTML exporté (fiches, rapports) : bloc ICONES-DEBUT … ICONES-FIN de head.html
 function iconesCssExport() {
   const css = Array.from(document.querySelectorAll('style')).map((x) => x.textContent).join('\n');

@@ -6,7 +6,7 @@ function CruForm({ id, preset, onClose, onSaved }) {
   const dup = f.nom.trim() && nameTaken(db.crus, f.nom, id);
   return (
     <FormSheet title={id ? `Modifier le cru ${c.nom}` : 'Nouveau cru (village)'} sub="Ajoutez un village absent de la liste ou corrigez un classement." onClose={onClose} onSave={save}>
-      <Field label="Nom du cru (village)" help={dup ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Cramant" /></Field>
+      <Field label="Nom du cru (village)" champ="nom" help={dup ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Cramant" /></Field>
       <G><Field label={ECH.nom}><SI value={f.echelle} onChange={(v) => set('echelle', v)} options={[...ECHELLES].reverse().map((e) => ({ value: e.id, label: e.un }))} /></Field><Field label="Département"><ComboLibre value={f.dep} onChange={(v) => set('dep', v)} options={DEPARTEMENTS} placeholder="Marne" aria-label="Département" /></Field></G>
       <Field label="Autres graphies (recherche)" help="Variantes d’orthographe, séparées par des virgules : elles servent uniquement à la recherche."><TI value={f.alias} onChange={(v) => set('alias', v)} /></Field>
       <Check checked={f.masque} onChange={(v) => set('masque', v)} label="Masquer ce cru dans les listes de saisie (il reste visible dans l’historique et les registres)" />
@@ -16,14 +16,16 @@ function CruForm({ id, preset, onClose, onSaved }) {
 // Partenaire (db.apporteurs) : apporteur de raisins ou de moûts, vendeur de vins, ou les deux ; crus par défaut proposés à la saisie
 function ApporteurForm({ id, preset, onClose, onSaved }) {
   const { db } = useApp(); const act = useActFiche(); /* 0.48.0-alpha.1 */ const a = id ? db.apporteurs.find((x) => x.id === id) : null; const p = preset || {};
-  const [f, set] = useDraft({ nom: a ? a.nom : p.nom || '', commune: a ? a.commune : '', ident: a ? a.ident || '' : '', statutPro: (a && a.statutPro) || '', siret: partenaireSiret(a), tva: partenaireTva(a) /* 0.185.0-alpha.1 */, numInterne: a ? a.numInterne || '' : partenaireNumSuivant(db), contact: a ? a.contact : '', notes: a ? a.notes : p.notes || '', apporteur: a ? a.apporteur !== false : p.vendeur ? false : true, vendeur: a ? !!a.vendeur : !!p.vendeur, crusDefaut: a ? [...(a.crusDefaut || [])] : [], cruAuto: a ? !!a.cruAuto : true, compte: a && a.compte ? { ...a.compte } : null, associe: a && a.associe && a.associe.numero ? { ...a.associe, actif: true } : undefined }); // 0.134.0-alpha.1 : vins confiés ; 0.135.0-alpha.1 : associé coopérateur
+  const [f, set] = useDraft({ nom: a ? a.nom : p.nom || '', commune: a ? a.commune : '', ident: a ? a.ident || '' : '', statutPro: (a && a.statutPro) || '', siret: partenaireSiret(a), tva: partenaireTva(a) /* 0.185.0-alpha.1 */, numInterne: a ? a.numInterne || '' : partenaireNumSuivant(db), contact: a ? a.contact : '', notes: a ? a.notes : p.notes || '', apporteur: a ? a.apporteur !== false : p.vendeur ? false : true, ventes: a ? [...partenaireVentes(a)] : p.ventes ? [...p.ventes] : p.vendeur ? ['vrac'] : [], crusDefaut: a ? [...(a.crusDefaut || [])] : [], cruAuto: a ? !!a.cruAuto : true, compte: a && a.compte ? { ...a.compte } : null, associe: a && a.associe && a.associe.numero ? { ...a.associe, actif: true } : undefined }); // 0.134.0-alpha.1 : vins confiés ; 0.135.0-alpha.1 : associé coopérateur
   const [cru, setCru] = useState('');
   const save = () => { const r = act((d) => apporteurSave(d, f, id), id ? 'Partenaire modifié.' : 'Partenaire ajouté.'); if (r.ok) { if (onSaved) onSaved(r.id); onClose(); } };
+  const vente = (k, v) => set('ventes', v ? uniq([...f.ventes, k]) : f.ventes.filter((x) => x !== k && (k !== 'flacons' || x === 'vrac'))); // 0.206.0-alpha.1 : vrac, flacons et leur état
   const addCru = (v) => { if (v && !f.crusDefaut.includes(v)) set('crusDefaut', [...f.crusDefaut, v]); setCru(''); };
   return (
-    <FormSheet title={id ? `Modifier ${a.nom}` : 'Nouveau partenaire'} sub="Viticulteur, coopérative ou négociant : apporteur de raisins ou de moûts, vendeur de vins, ou les deux." onClose={onClose} onSave={save}>
-      <Field label="Nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
-      <Group label="Rôles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.vendeur} onChange={(v) => set('vendeur', v)} label="Vendeur de vins (réception de vin)" /></div></Group>
+    <FormSheet title={id ? `Modifier ${a.nom}` : 'Nouveau partenaire'} sub="Viticulteur, coopérative ou négociant : apporteur de raisins ou de moûts, vendeur de vins en vrac ou en flacons, client ; plusieurs rôles possibles." onClose={onClose} onSave={save}>
+      <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
+      <Group label="Rôles" champ="roles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.ventes.includes('vrac')} onChange={(v) => vente('vrac', v)} label="Vendeur de vins en vrac" /><Check checked={f.ventes.includes('flacons')} onChange={(v) => vente('flacons', v)} label="Vendeur de vins en flacons" /></div>
+        {f.ventes.includes('flacons') ? <div className="mt-2 rounded-md border border-line px-3 py-2" data-partenaire-ventes=""><div className="help mb-1">Ce qu’il vend en flacons (facultatif)</div><div className="flex flex-wrap gap-x-6 gap-y-1">{VENTES_FLACONS.map(([k, l]) => <span key={k} data-partenaire-vente={k}><Check checked={f.ventes.includes(k)} onChange={(v) => vente(k, v)} label={l} /></span>)}</div></div> : null}</Group>
       <G><Field label="Commune"><TI value={f.commune} onChange={(v) => set('commune', v)} /></Field><Field label="Contact"><TI value={f.contact} onChange={(v) => set('contact', v)} placeholder="Téléphone, e-mail…" /></Field></G>
       <G><Field label="Identifiant officiel (facultatif)" help="Imprimé sur les bons de pesée : n° CVI, n° interprofessionnel…"><TI value={f.ident} onChange={(v) => set('ident', v)} placeholder="ex. CVI 51…" aria-label="Identifiant du partenaire" /></Field>
         <Field label="N° interne" champ="numInterne" help={f.numInterne && partenaireNumPris(db, f.numInterne, id) ? '⚠ Ce n° est déjà celui d’un autre partenaire.' : 'Propre à l’exploitation, unique : utilisable dans le code des lots (Paramètres › Codification).'}><span className="flex gap-1"><TI value={f.numInterne} onChange={(v) => set('numInterne', v)} placeholder={partenaireNumSuivant(db)} aria-label="N° interne du partenaire" data-partenaire-num="" />{!f.numInterne ? <Btn size="sm" onClick={() => set('numInterne', partenaireNumSuivant(db))} data-partenaire-num-proposer="">Proposer</Btn> : null}</span></Field></G>
@@ -50,7 +52,8 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
 const cruOptions = (db, value, includeHidden) => [...ECHELLES].reverse().concat([{ id: '', un: 'Non classé', label: 'Non classés' }]).flatMap((e) => db.crus.filter((c) => (e.id ? c.echelle === e.id : !eDef(c.echelle)) && (includeHidden || !c.masque || c.id === value))
   .map((c) => ({ value: c.id, label: c.nom, sub: `${e.un}${c.dep && c.dep !== 'Marne' ? ' · ' + c.dep : ''}${c.custom ? ' · perso' : ''}${c.masque ? ' · masqué' : ''}`, group: e.label, keys: c.alias || '' })));
 // 0.58.0-alpha.1 : filtre (Set d'identifiants) — seuls ces crus sont proposés (la valeur choisie reste toujours proposée)
-function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez à écrire…', allowAdd = true, includeHidden, className, filtre }) {
+function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez à écrire…', allowAdd: ajout = true, includeHidden, className, filtre }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null);
   const options = useMemo(() => { const L = cruOptions(db, value, includeHidden); return filtre ? L.filter((o) => o.value === value || filtre.has(o.value)) : L; }, [db, value, includeHidden, filtre]);
   return (
@@ -64,7 +67,8 @@ function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez �
 // Parcelles : choisies par nom, lieu-dit, cadastre ou cru ; rangées par cru
 const parcelleOptions = (db, value) => (db.parcelles || []).filter((p) => !p.masque || p.id === value).sort((a, b) => cruName(db, a.cruId).localeCompare(cruName(db, b.cruId), 'fr') || a.nom.localeCompare(b.nom, 'fr'))
   .map((p) => ({ value: p.id, label: p.nom, sub: [p.lieuDit, parcelleCepageTexte(db, p), p.surface ? `${fmt(p.surface, 2)} a` : '', p.masque ? 'masquée' : ''].filter(Boolean).join(' · '), group: cruName(db, p.cruId), keys: `${p.lieuDit || ''} ${p.cadastre || ''} ${cruName(db, p.cruId)}` }));
-function ParcelleSelect({ value, onChange, placeholder = 'Parcelle : commencez à écrire…', allowAdd = true, className, preset, filtre, apporteurId }) {
+function ParcelleSelect({ value, onChange, placeholder = 'Parcelle : commencez à écrire…', allowAdd: ajout = true, className, preset, filtre, apporteurId }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null);
   const options0 = useMemo(() => { const L = parcelleOptions(db, value); return filtre ? L.filter((o) => o.value === value || filtre.has(o.value)) : L; }, [db, value, filtre]);
   // 0.200.0-alpha.1 : parcelles de l'apporteur choisi seulement (s'il en a), les autres à la demande
@@ -93,7 +97,7 @@ function ParcelleForm({ id, preset, onClose, onSaved }) {
   };
   return (
     <FormSheet title={id ? `Modifier la parcelle ${p.nom}` : 'Nouvelle parcelle'} sub="Une parcelle appartient à un cru (village) : la choisir dans un apport renseigne le cru automatiquement." onClose={onClose} onSave={save}>
-      <div className="grid2"><Field label="Nom de la parcelle"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
+      <div className="grid2"><Field label="Nom de la parcelle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
       <div className="grid2"><Field label="Lieu-dit"><TI value={f.lieuDit} onChange={(v) => set('lieuDit', v)} /></Field><Field label="Référence cadastrale" help={<span data-cadastre-aide="">Plusieurs références : séparez-les par une virgule ( , ) ou un point-virgule ( ; ) — ex. AB 12 ; AB 13, ZC 4. Les espaces en trop sont ignorés ; mêmes données que la carte du cadastre.</span>}><TI value={f.cadastre} onChange={(v) => set('cadastre', v)} placeholder="AB 12 ; AB 13" /></Field></div>
       <div className="grid3"><Field label="Surface (ares)"><NI value={f.surface} onChange={(v) => set('surface', v)} placeholder="ex. 35,20" /></Field><Field label="Cépage principal"><SI value={f.cepageId} onChange={(v) => set('cepageId', v)} placeholder="—" options={opts(db, 'cepages')} /></Field><Field label="Année de plantation"><TI value={f.annee} onChange={(v) => set('annee', v)} inputMode="numeric" placeholder="ex. 1998" /></Field></div>
       <ParcelleCepagesChamp f={f} set={set} />
@@ -117,16 +121,17 @@ function ParcelleAppellation({ f, set }) {
 }
 // 0.58.0-alpha.2 : « Apporteur » pour la vendange (pesées, moûts : rôle apporteur) ; « Partenaire » ailleurs (vendeur de vins, recherche…)
 // 0.200.0-alpha.1 : n° d'associé et n° interne affichés ; recherche aussi par n° (avec ou sans signes), commune et n° EVV — n° exact d'abord
-const apporteurOptions = (db, role) => [...db.apporteurs].sort((x, y) => (role === 'vendeur' ? (!!y.vendeur - !!x.vendeur) : role === 'apporteur' ? ((y.apporteur !== false) - (x.apporteur !== false)) : 0) || x.nom.localeCompare(y.nom, 'fr'))
+const apporteurOptions = (db, role) => [...db.apporteurs].sort((x, y) => (role === 'vendeur' ? ((partenaireVrac(y) - partenaireVrac(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'flacons' ? ((partenaireFlacons(y) - partenaireFlacons(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'apporteur' ? ((y.apporteur !== false) - (x.apporteur !== false)) : 0) || x.nom.localeCompare(y.nom, 'fr'))
   .map((a) => { const K = partenaireNumsCles(a); return { value: a.id, label: a.nom, sub: [partenaireNumsTexte(a), apporteurRoles(a).join(' · '), a.commune || ''].filter(Boolean).join(' · '), keys: [...partenaireNums(a), ...K].join(' '), exacts: K }; });
-function ApporteurSelect({ value, onChange, placeholder, allowAdd = true, className, role, ariaLabel }) {
-  const { db } = useApp(); const [add, setAdd] = useState(null); const ap = role === 'apporteur';
+function ApporteurSelect({ value, onChange, placeholder, allowAdd: ajout = true, className, role, ariaLabel }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
+  const { db } = useApp(); const [add, setAdd] = useState(null); const ap = role === 'apporteur'; const vend = role === 'flacons' ? { vendeur: true, ventes: ['flacons'] } : { vendeur: role === 'vendeur' };
   const ph = placeholder || (ap ? 'Apporteur : commencez à écrire…' : 'Partenaire : commencez à écrire…'); const al = ariaLabel || (ap ? 'Apporteur' : 'Partenaire');
   const options = useMemo(() => apporteurOptions(db, role), [db.apporteurs, role]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={cx('flex min-w-0 gap-1', className)}>
-      <Combo value={value || ''} onChange={onChange} placeholder={ph} aria-label={al} options={options} onCreate={allowAdd ? (t) => setAdd({ nom: t, vendeur: role === 'vendeur' }) : undefined} createLabel={ap ? 'Créer l’apporteur' : 'Créer le partenaire'} />
-      {allowAdd ? <Btn size="sm" title={ap ? 'Ajouter un apporteur' : 'Ajouter un partenaire'} aria-label={ap ? 'Ajouter un apporteur' : 'Ajouter un partenaire'} onClick={() => setAdd({ vendeur: role === 'vendeur' })}>+</Btn> : null}
+      <Combo value={value || ''} onChange={onChange} placeholder={ph} aria-label={al} options={options} onCreate={allowAdd ? (t) => setAdd({ nom: t, ...vend }) : undefined} createLabel={ap ? 'Créer l’apporteur' : 'Créer le partenaire'} />
+      {allowAdd ? <Btn size="sm" title={ap ? 'Ajouter un apporteur' : 'Ajouter un partenaire'} aria-label={ap ? 'Ajouter un apporteur' : 'Ajouter un partenaire'} onClick={() => setAdd({ ...vend })}>+</Btn> : null}
       {add ? <ApporteurForm preset={add} onClose={() => setAdd(null)} onSaved={(id) => onChange(id)} /> : null}
     </div>
   );

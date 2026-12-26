@@ -2,7 +2,9 @@
    0.48.0-alpha.1 : clavier (focus sur la première entrée, flèches, Début / Fin, Échap), MenuDeroulant (journal, fiche du lot), menu ouvert depuis un lot */
 const useLayoutEffect = React.useLayoutEffect;
 
-const MenuItem = ({ ic, children, onClick, disabled, hint, tone, ...p }) => (
+// 0.206.0-alpha.1 : droit = entrée non proposée sans ce droit (40h)
+const MenuItem = ({ droit, ...p }) => { const D = useContext(DroitCtx); return droit && !D.ecrit(droit) ? null : <MenuItemVue {...p} />; };
+const MenuItemVue = ({ ic, children, onClick, disabled, hint, tone, ...p }) => (
   <button type="button" role="menuitem" className="mi" disabled={disabled} onClick={onClick} style={tone === 'bad' ? { color: 'var(--bad)' } : undefined} {...p}><span className="ic" aria-hidden="true">{ic}</span><span className="min-w-0">{children}</span>{hint ? <small>{hint}</small> : null}</button>
 );
 
@@ -37,11 +39,13 @@ function useSupprimer() {
     const r = act(fn, okMsg); if (r && r.ok && o && o.apres) o.apres(r); return r;
   };
 }
-function LigneActions({ titre, onModifier, onSupprimer, avant, children }) {
+// voir : la fiche s'ouvre en consultation ; supprLibre : retirer un élément d'une fiche ou d'une liste (le droit « Supprimer » n'est pas demandé)
+function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir }) {
+  const D = useContext(DroitCtx); const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>
       {avant}
-      {onModifier ? <Btn size="sm" onClick={onModifier}>Modifier</Btn> : null}
+      {onModifier ? <Btn size="sm" onClick={onModifier}>{voir ? 'Voir' : 'Modifier'}</Btn> : null}
       {onSupprimer || children ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
         {typeof children === 'function' ? children(fermer) : children}
         {onSupprimer ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); onSupprimer(); }} data-ligne-supprimer="">Supprimer…</MenuItem> : null}
@@ -127,14 +131,15 @@ function CtxMenu({ m, onClose }) {
         {kids.map((k) => <MenuItem key={k.id} ic="▤" onClick={go(() => openMenu(k.id, m.x, m.y))} hint={<span className="num">{fmtL(R.contVol[k.id] || 0)}</span>} data-ctx-comp={k.id}><span translate="no">{k.nom}</span></MenuItem>)}
         <div className="ms">Contenant</div>
         <MenuItem ic="▦" onClick={go(() => showCont(c.id))}>Fiche du contenant</MenuItem>
-        <MenuItem ic="✎" onClick={go(() => editCont(c.id))}>Modifier le contenant</MenuItem>
-        <MenuItem ic="🧽" onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: c.id }))}>Hygiène (nettoyage, rinçage…)</MenuItem>
-        <MenuItem ic="📍" onClick={go(() => rangerZone([c.id]))} data-menu-zone="">Ranger dans une zone…</MenuItem>
+        <MenuItem droit="cuverie" ic="✎" onClick={go(() => editCont(c.id))}>Modifier le contenant</MenuItem>
+        <MenuItem droit="hygiene" ic="🧽" onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: c.id }))}>Hygiène (nettoyage, rinçage…)</MenuItem>
+        <MenuItem droit="cuverie" ic="📍" onClick={go(() => rangerZone([c.id]))} data-menu-zone="">Ranger dans une zone…</MenuItem>
       </div>
     );
   }
   const p = ps.find((q) => q.portionId === sel) || ps[0] || null;
   const lot = p ? R.lots[p.lotId] : null; const vol = R.contVol[c.id] || 0; const lock = camp.figee;
+  const ecritOps = opSaisiePermise(db, uid) || droitEcrit(db, uid, 'pressoir'); // 0.206.0-alpha.1 (audit L6a-05) : rien de proposé qui serait refusé
   const go = (fn) => () => { onClose(); fn(); };
   const op = (type, preset) => go(() => openOp(type, preset));
   // raccourcis du catalogue (Paramètres › Opérations) puis, sur demande, toutes les opérations sur une portion, par groupe
@@ -164,7 +169,7 @@ function CtxMenu({ m, onClose }) {
       <MenuItem ic="▦" onClick={go(() => showCont(c.id))}>Fiche du contenant (composition, intrants)</MenuItem>
       {ps.map((q) => (ps.length === 1 || (p && q.portionId === p.portionId)) ? <MenuItem key={q.portionId} ic="◍" onClick={go(() => showLot(q.lotId))}>Fiche du lot {(R.lots[q.lotId] || {}).code}</MenuItem> : null)}
       <MenuItem ic="🖨" onClick={go(() => openReport({ kind: 'cont', ids: [c.id] }))}>Rapport imprimable…</MenuItem>
-      {p ? (<>
+      {p && ecritOps ? (<>
         <div className="ms">Opérations sur {lot ? lot.code : 'le lot'} · {fmtL(p.vol)}{lock ? ' (campagne figée)' : ''}</div>
         {lotEstLies(lot) ? <><MenuItem ic="⚗" disabled={lock} onClick={go(() => openEnvoiDist({ contIds: [c.id] }))} data-menu-distillerie="">Envoyer en distillerie</MenuItem>
           {(opDef(db, FILTR_BOURBES) || { masque: true }).masque ? null : <MenuItem ic={opIcone(db, FILTR_BOURBES)} disabled={lock} onClick={op(FILTR_BOURBES, { sources: [{ portionId: p.portionId, volL: String(r2(p.vol)) }] })} data-menu-filtr-bourbes="">Filtration des bourbes</MenuItem>}</> : null}{/* 0.170.0-alpha.1 */}
@@ -176,21 +181,23 @@ function CtxMenu({ m, onClose }) {
         <MenuItem ic={IC.assemblage} disabled={lock} onClick={op('assemblage', { sources: [{ portionId: p.portionId, volL: String(r2(p.vol)) }, { portionId: '', volL: '' }] })}>Assemblage (ce lot comme source)</MenuItem>
         {(() => { const nx = lot ? stadeNext(db, lot.stade) : null; return nx ? <MenuItem ic="➜" disabled={lock} onClick={op(opEtapePour(db, nx.id), { lotId: p.lotId, newStade: nx.id })}>Passer en « {nx.court || nx.label} »</MenuItem> : null; })()}
         <MenuItem ic={IC.etape} disabled={lock} onClick={op('etape', { lotId: p.lotId, newStade: lot ? lot.stade : '' })}>Changer de stade / couleur…</MenuItem>
-        <MenuItem ic="🧪" onClick={go(() => openAnalyse({ lotId: p.lotId, contenantId: c.id }))}>Analyse sur ce contenant</MenuItem>
+      </>) : null}
+      {p ? (<>
+        <MenuItem droit="analyses" ic="🧪" onClick={go(() => openAnalyse({ lotId: p.lotId, contenantId: c.id }))}>Analyse sur ce contenant</MenuItem>
         {moduleActif(db, 'degustation') && dgDroit(db, uid, 'animer') ? <MenuItem ic="🥂" onClick={go(() => openDeg({ lotId: p.lotId, portionId: p.portionId, contenantId: c.id }))} data-menu-deguster="">Dégustation de ce contenant</MenuItem> : null}
       </>) : null}
-      <div className="ms">Remplir ce contenant{lock ? ' (campagne figée)' : ''}</div>
-      <MenuItem ic="🍇" disabled={lock} onClick={op('pressurage', fracPreset())}>Pressurage → cuvée ici</MenuItem>
-      <MenuItem ic="🫗" disabled={lock} onClick={op('entree_mout', { entrees: [moutLine(db, c.id)] })}>Réception de moûts ici</MenuItem>
-      <MenuItem ic="⇢" disabled={lock} onClick={op('transfert', { destId: c.id })}>Recevoir un transfert / soutirage</MenuItem>
-      <MenuItem ic={opIcone(db, 'entree_vin')} disabled={lock} onClick={op('entree_vin', { kind: 'vin', contenantId: c.id })} data-menu-reception="">Réception de vin ici</MenuItem>
-      <div className="ms">Contenant</div>
-      <MenuItem ic="🧽" onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: c.id }))}>Hygiène (nettoyage, rinçage…)</MenuItem>
-      <MenuItem ic="✎" onClick={go(() => editCont(c.id))}>Modifier le contenant</MenuItem>
-      {c.compDe ? null : (() => { const zid = contZoneId(db, c); const z = zid ? ((siteDe(db, c.siteId) || {}).zones || []).find((y) => y.id === zid) : null; return <MenuItem ic="📍" onClick={go(() => rangerZone([c.id]))} hint={z ? <span translate="no">{z.label || '—'}</span> : null} data-menu-zone="">Ranger dans une zone…</MenuItem>; })()}
-      {c.compDe ? null : <MenuItem ic={contHorsPlan(c) ? '👁' : '🙈'} onClick={go(() => act((d) => contsPlanMasquer(d, [c.id], !contHorsPlan(c)), contHorsPlan(c) ? 'Contenant remis sur le plan.' : 'Contenant masqué du plan : il reste dans les cartes et la liste.'))} data-menu-plan={contHorsPlan(c) ? 'remettre' : 'masquer'}>{contHorsPlan(c) ? 'Remettre sur le plan' : 'Masquer du plan'}</MenuItem>}
-      {c.compDe || contHorsPlan(c) ? null : <MenuPlanIci id={c.id} onFait={go(() => {})} />}
-      <MenuItem ic={c.statut === 'archive' ? '↺' : '🗄'} onClick={go(() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, c.id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.'))}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</MenuItem>
+      {ecritOps ? <div className="ms">Remplir ce contenant{lock ? ' (campagne figée)' : ''}</div> : null}
+      <MenuItem droit="pressoir ops" ic="🍇" disabled={lock} onClick={op('pressurage', fracPreset())}>Pressurage → cuvée ici</MenuItem>
+      <MenuItem droit="ops" ic="🫗" disabled={lock} onClick={op('entree_mout', { entrees: [moutLine(db, c.id)] })}>Réception de moûts ici</MenuItem>
+      <MenuItem droit="ops" ic="⇢" disabled={lock} onClick={op('transfert', { destId: c.id })}>Recevoir un transfert / soutirage</MenuItem>
+      <MenuItem droit="ops" ic={opIcone(db, 'entree_vin')} disabled={lock} onClick={op('entree_vin', { kind: 'vin', contenantId: c.id })} data-menu-reception="">Réception de vin ici</MenuItem>
+      {droitEcrit(db, uid, 'cuverie hygiene') ? <div className="ms">Contenant</div> : null}
+      <MenuItem droit="hygiene" ic="🧽" onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: c.id }))}>Hygiène (nettoyage, rinçage…)</MenuItem>
+      <MenuItem droit="cuverie" ic="✎" onClick={go(() => editCont(c.id))}>Modifier le contenant</MenuItem>
+      {c.compDe ? null : (() => { const zid = contZoneId(db, c); const z = zid ? ((siteDe(db, c.siteId) || {}).zones || []).find((y) => y.id === zid) : null; return <MenuItem droit="cuverie" ic="📍" onClick={go(() => rangerZone([c.id]))} hint={z ? <span translate="no">{z.label || '—'}</span> : null} data-menu-zone="">Ranger dans une zone…</MenuItem>; })()}
+      {c.compDe ? null : <MenuItem droit="cuverie" ic={contHorsPlan(c) ? '👁' : '🙈'} onClick={go(() => act((d) => contsPlanMasquer(d, [c.id], !contHorsPlan(c)), contHorsPlan(c) ? 'Contenant remis sur le plan.' : 'Contenant masqué du plan : il reste dans les cartes et la liste.'))} data-menu-plan={contHorsPlan(c) ? 'remettre' : 'masquer'}>{contHorsPlan(c) ? 'Remettre sur le plan' : 'Masquer du plan'}</MenuItem>}
+      {c.compDe || contHorsPlan(c) || !droitEcrit(db, uid, 'cuverie') ? null : <MenuPlanIci id={c.id} onFait={go(() => {})} />}
+      <MenuItem droit="cuverie" ic={c.statut === 'archive' ? '↺' : '🗄'} onClick={go(() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, c.id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.'))}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</MenuItem>
     </div>
   );
 }
@@ -203,7 +210,7 @@ function SiteForm({ id, onClose, onSaved }) {
   const del = async () => { const ok = await confirm({ title: `Supprimer le site ${s.nom} ?`, body: 'Possible seulement si aucun contenant n’y est rattaché.', ok: 'Supprimer', danger: true }); if (ok) { const r = act((d) => siteDelete(d, id), 'Site supprimé.'); if (r.ok) onClose(); } };
   return (
     <FormSheet title={id ? `Modifier le site ${s.nom}` : 'Nouveau site de cuverie'} sub="Les stocks restent communs à tous les sites : un site ne fait que regrouper des contenants et leur plan." onClose={onClose} onSave={save} extraFooter={id ? <Btn kind="danger" onClick={del} className="mr-auto">Supprimer</Btn> : null}>
-      <Field label="Nom du site" help={f.nom.trim() && nameTaken(db.sites, f.nom, id) ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Chai de Vertus" /></Field>
+      <Field label="Nom du site" champ="nom" help={f.nom.trim() && nameTaken(db.sites, f.nom, id) ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Chai de Vertus" /></Field>
       <Field label="Adresse / commentaire"><TI value={f.adresse} onChange={(v) => set('adresse', v)} /></Field>
       <Field label="N° de site de la douane (facultatif)" champ="codeDouane" help="13 caractères, attribué par la douane : repris dans vos déclarations de récolte et de production."><TI value={f.codeDouane} onChange={(v) => set('codeDouane', v)} aria-label="N° de site de la douane" translate="no" data-site-code-douane="" /></Field>
       {id ? <div className="help">{n} contenant(s) rattaché(s) à ce site. Pour en déplacer un : fiche du contenant › Modifier › Site.</div> : null}

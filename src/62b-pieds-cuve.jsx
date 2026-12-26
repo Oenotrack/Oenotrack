@@ -46,7 +46,7 @@ function PiedSheet({ prepId, onClose }) {
       </Sec>
       {op0 && !lect ? <div className="mt-2"><Btn size="sm" onClick={() => setOpF({ editId: op0.id })}>✎ Modifier la préparation</Btn></div> : null}
     </div>
-    {form ? <AlimentationForm prepId={prepId} editId={form.editId || null} preset={form.preset} onClose={() => setForm(null)} /> : null}
+    {form ? <ModuleDroits lectOp={{ type: 'alimentation', id: form.editId }}><AlimentationForm prepId={prepId} editId={form.editId || null} preset={form.preset} onClose={() => setForm(null)} /></ModuleDroits> : null}
     {opF ? <OpForm type={opF.type} editId={opF.editId} preset={opF.preset} onClose={() => setOpF(null)} /> : null}
   </Sheet>);
 }
