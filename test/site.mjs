@@ -13,6 +13,7 @@ export async function servirSite({ dossier, port }) {
     let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const panne = S.pannes.find((x) => x.re.test(p)); if (panne && panne.quoi === 'muet') return;
     const dit = (code, h, corps) => { S.journal.push({ p, code, octets: corps ? corps.length : 0 }); r.writeHead(code, h); r.end(corps); };
     if (panne && panne.quoi === '404') { dit(404, { 'Content-Type': 'text/html' }, Buffer.from('<h1>404</h1>')); return; }
+    if (p.startsWith('/api/')) { dit(503, { 'Content-Type': 'application/json' }, Buffer.from('{}')); return; } // relais de connexion : pas d'essai ici
     let f = path.join(S.dossier, p); if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(S.dossier, 'index.html');
     let o = fs.readFileSync(f); if (panne && panne.quoi === 'coupe') o = o.subarray(0, Math.floor(o.length / 2)); if (panne && panne.quoi === 'modifie') o = Buffer.from(o.toString('utf8').replace(/"[^"]{3}/, '"xyz'));
     const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' }; regles().forEach(([re, H]) => { if (re.test(p)) Object.assign(h, H); });
