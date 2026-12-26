@@ -64,7 +64,7 @@ async function cloudClairRetirer(f, dossier, e, h, docsR, res) {
           let b = (e.docsLiberes && e.docsLiberes[x.id]) ? null : await h.docLire(x.id);
           if (!b) b = await f.lireDoc(dossier, x.ref); if (!b) { res.clairEchecs += 1; continue; }
           const deja = h.octetsChiffres ? await h.octetsChiffres(b) : false; // copie déjà chiffrée sous un nom en clair : gardée telle quelle
-          const nomC = `${x.id}.chiffre`; const ref = await f.ecrireDoc(dossier, nomC, deja ? b : await h.docEnvoi(b));
+          const nomC = `${x.id}.chiffre`; const ref = await f.ecrireDoc(dossier, nomC, deja ? b : await h.docEnvoi(b, x.id));
           docsR[nomC] = ref; e.docsDistants[x.id] = ref;
         }
         await f.corbeille(dossier, x.ref, 'documents'); delete docsR[x.nom]; res.clairDocs += 1;
