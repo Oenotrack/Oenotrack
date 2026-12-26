@@ -82,7 +82,7 @@ async function parcourir(page, cb) {
   ok('… Assistant IA : « Your AI, with your own account », « Load the list of models »', /Your AI, with your own account/.test(ia) && /Load the list of models/.test(ia));
   await page.locator('[data-params-item="base"]').click(); await page.waitForTimeout(400);
   const ba = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-  ok('… Affichage & application : installation et chartes traduites, noms des chartes gardés', /App on phone, tablet and computer/.test(ba) && /Every theme exists in light and dark/.test(ba) && /Terroir & Millésime/.test(ba) && !/Thème par défaut/.test(ba));
+  ok('… Affichage & application : installation et chartes traduites, noms des chartes gardés', /App on phone, tablet and computer/.test(ba) && /Every theme exists in light and dark/.test(ba) && /Terroirs/.test(ba) && /Négoce/.test(ba) && !/Thème par défaut/.test(ba));
   ok('aucune erreur (anglais)', errors.length === 0, errors);
   await browser.close();
 }

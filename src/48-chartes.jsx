@@ -93,7 +93,7 @@ function ThemePerso({ C, onFin }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Police du texte"><ListeSelect className="inp" value={f.police || ''} onChange={(e) => setF({ ...f, police: e.target.value })} aria-label="Police du texte"><option value="">Celle du thème</option>{THEME_POLICES.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}</ListeSelect></Field>
         <Group label="Taille du texte"><div className="flex flex-wrap gap-2" role="group" aria-label="Taille du texte">{THEME_TAILLES.map(([id, nom]) => { const on = (f.taille || base.taille) === id; return <Btn key={id} kind={on ? 'primary' : undefined} aria-pressed={on} onClick={() => setF({ ...f, taille: id })} data-theme-taille={id}>{nom}</Btn>; })}</div></Group></div>
-      {equipe ? <div><span data-theme-logo=""><Check checked={logo && !!logoUrl} disabled={!logoUrl} onChange={setLogo} label="Montrer le logo de l’exploitation dans le bandeau" /></span>{logoUrl ? null : <span className="help block">Ajoutez d’abord votre logo dans Paramètres › Identité de la société.</span>}</div> : null}
+      {equipe ? <div><span data-theme-logo=""><Check checked={logo && !!logoUrl} disabled={!logoUrl} onChange={setLogo} label="Montrer le logo de l’exploitation dans le bandeau" /></span>{logoUrl ? null : <span className="help block">Ajoutez d’abord votre logo dans Paramètres › Société & opérateurs.</span>}</div> : null}
       <div className="flex flex-wrap gap-2"><Btn kind="primary" onClick={enregistrer} data-theme-enregistrer="">Enregistrer</Btn><Btn onClick={onFin}>Annuler</Btn>
         <Btn kind="ghost" onClick={() => setF({ id: f.id, couleurs: {} })} data-theme-origine="">↺ Thème d’origine</Btn></div>
     </div>
