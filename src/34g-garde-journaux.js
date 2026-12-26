@@ -23,6 +23,7 @@ function gardeSecondRang(avant, apres, o) {
     if (!(k === 'ecrituresChaine' && attente('ecrituresChaine'))) return k === 'ecritures' ? 'une correction gardée ne se retire ni ne se modifie' : 'une écriture numérotée ne se retire ni ne se modifie';
   }
   { const d = gardeAjoutSeul(avant.ticketsImprimes, apres.ticketsImprimes); if ((d.retirees.length || d.modifiees.length) && !sp('supprimer')) return 'la trace d’un ticket de pesée imprimé ne se retire pas'; }
+  if (!admin) { const m = sjMarquesRefus(avant, apres); if (m) return m; } // 0.206.0-alpha.1 : le droit de reprendre ses saisies du jour en dépend (34i)
   if (!admin) {
     const A = avant.meta || {}; const B = apres.meta || {}; if (['syncQuarantaine', ...ACCES_META_LOCALES].some((k) => A[k] !== undefined && canon(A[k]) !== canon(B[k] === undefined ? null : B[k]))) return 'seul un administrateur décide des changements de sécurité reçus';
     const S = A.supprimes || {}; const T = B.supprimes || {}; if (Object.keys(S).some((k) => !T[k])) return 'les marques de suppression ne se retirent pas';

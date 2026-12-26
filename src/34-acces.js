@@ -297,12 +297,19 @@ function gardeDroits(avant, apres, uid) {
     // pesée ou marc pas encore validé au registre du pressoir (marc en cours : volumes, TAV, validation) : se complète sans le droit de correction
     const enCoursRegistre = (o) => !!(o && ((o.type === 'apport' && o.pesee && !o.pesee.valide) || (o.type === 'pressurage' && o.marc && !o.marc.valide)));
     // 0.58.0-alpha.2 (audit A11) : module contrôlé avant ET après la correction ; un déclassement créé, transformé ou corrigé exige « déclasser »
-    for (const x of d.modif) { for (const o of [x.avant, x.apres]) { const m = moduleDeType(o.type, o); if (!(ecr(m) || ecr('ops'))) return refus(`le profil ${nomP} ne permet pas de saisir dans « ${nomMod(m)} »`); } if ((x.avant.type === 'declassement' || x.apres.type === 'declassement') && !sp('declasser')) return refus(`le profil ${nomP} ne permet pas de décider des déclassements`); if (!sp('modifier') && !enCoursRegistre(x.avant) && !(x.avant.cuveAuto && enCoursRegistre((apres.ops || []).find((o) => o && o.id === x.avant.cuveAuto.origineId)))) return refus(`le profil ${nomP} ne permet pas de corriger une opération validée`); }
-    if (d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer une opération`);
+    for (const x of d.modif) { for (const o of [x.avant, x.apres]) { const m = moduleDeType(o.type, o); if (!(ecr(m) || ecr('ops'))) return refus(`le profil ${nomP} ne permet pas de saisir dans « ${nomMod(m)} »`); } if ((x.avant.type === 'declassement' || x.apres.type === 'declassement') && !sp('declasser')) return refus(`le profil ${nomP} ne permet pas de décider des déclassements`); }
+    // 0.206.0-alpha.1 (audit L6a-01) : sans le droit de corriger ou de supprimer, ses propres saisies du jour seulement, avec un motif (34i)
+    const aCorriger = sp('modifier') ? [] : d.modif.filter((x) => !enCoursRegistre(x.avant) && !(x.avant.cuveAuto && enCoursRegistre((apres.ops || []).find((o) => o && o.id === x.avant.cuveAuto.origineId)))); const aSupprimer = sp('supprimer') ? [] : d.suppr; const duJour = new Set();
+    if (aCorriger.length || aSupprimer.length) {
+      const j = sjGarde(avant, apres, uid, aCorriger, aSupprimer);
+      if (!j.ok) { if (j.cle === 'autre') return refus(`le profil ${nomP} ne permet pas de ${aCorriger.length ? 'corriger une opération validée' : 'supprimer une opération'}`); return { ok: false, msg: j.msg, ...(j.motif ? { champ: 'ecrMotif', ecrMotif: true } : {}) }; }
+      j.ids.forEach((id) => duJour.add(id));
+    }
+    const suiteJour = (id) => (duJour.has(id) ? `${AUDIT_SEP}sa saisie du jour` : '');
     for (const o of d.suppr) { const m = moduleDeType(o.type, o); if (!(ecr(m) || ecr('ops'))) return refus(`le profil ${nomP} ne permet pas de supprimer dans « ${nomMod(m)} »`); if (o.type === 'declassement' && !sp('declasser')) return refus(`le profil ${nomP} ne permet pas de décider des déclassements`); }
     d.cree.forEach((o) => { marques.cree.push(o.id); audit.push({ uid, action: 'creation', type: 'op', cibleId: o.id, resume: `${opNom(o)} du ${fmtDate(o.date)}` }); });
-    d.modif.forEach((x) => { marques.modif.push(x.apres.id); audit.push({ uid, action: 'modification', type: 'op', cibleId: x.apres.id, resume: `${opNom(x.apres)} du ${fmtDate(x.apres.date)}` }); });
-    d.suppr.forEach((o) => audit.push({ uid, action: 'suppression', type: 'op', cibleId: o.id, resume: `${opNom(o)} du ${fmtDate(o.date)}` }));
+    d.modif.forEach((x) => { marques.modif.push(x.apres.id); audit.push({ uid, action: 'modification', type: 'op', cibleId: x.apres.id, resume: `${opNom(x.apres)} du ${fmtDate(x.apres.date)}${suiteJour(x.apres.id)}` }); });
+    d.suppr.forEach((o) => audit.push({ uid, action: 'suppression', type: 'op', cibleId: o.id, resume: `${opNom(o)} du ${fmtDate(o.date)}${suiteJour(o.id)}` }));
   }
   for (const k of ch) {
     if (k === 'ops') continue;
@@ -457,7 +464,7 @@ function gardeDroits(avant, apres, uid) {
       const d = diffParId(avant[k], apres[k]); const tous = [...d.cree, ...d.suppr, ...d.modif.flatMap((x) => [x.avant, x.apres])];
       if (tous.length && tous.every((x) => essaiCible(x))) {
         if (!ecr('degustation') && !ecr('analyses')) return refus(`le profil ${nomP} ne permet pas de saisir les analyses des essais`);
-        if (d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k] || k})`);
+        if (d.suppr.length && !sp('supprimer') && !d.suppr.every((x) => sjRecente(k, x, uid)) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie */) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k] || k})`);
         if (d.cree.length) audit.push({ uid, action: 'creation', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.cree.length} ajout(s)` }); if (d.modif.length) audit.push({ uid, action: 'modification', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.modif.length} modification(s)` }); if (d.suppr.length) audit.push({ uid, action: 'suppression', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.suppr.length} suppression(s)` });
         continue;
       }
@@ -502,7 +509,7 @@ function gardeDroits(avant, apres, uid) {
       if (['plafonds', 'regles'].includes(k) && ecr('conformite') && !ecr(m)) { if (d && d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`); continue; } // valeurs notées par le relevé des seuils
       if (k === 'regles' && !ecr(m) && ecr('technique') && ch.includes('lists')) { audit.push({ uid, action: 'modification', type: k, resume: 'Règles des intrants : suivent la liste des revendications' }); continue; }
       if (!(ecr(m) || (['planMaintenance', 'maintenance'].includes(k) && ecr('equipements')) || (['compteursReleves', 'reglesMaintenance'].includes(k) && ecr('hygiene')) || (k === 'fournisseursMaintenance' && ecr('hygiene')) || (k === 'habillages' && ecr('mise')) || (['lotsFinis', 'habillages'].includes(k) && (ecr('cave') || ecr('mise')) && flaconsRangSeul(avant[k], apres[k]) /* 0.181.0-alpha.1 : rangement des flacons finis */))) return refus(`le profil ${nomP} ne permet pas de saisir dans « ${nomMod(m)} »`);
-      if (d && d.suppr.length && !sp('supprimer') && !['conformiteEcarts', 'hygieneAcquits'].includes(k) /* 0.142.0-alpha.1 : remettre une alerte écartée (0.178 : une tâche clôturée) n'est pas supprimer une donnée */) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
+      if (d && d.suppr.length && !sp('supprimer') && !['conformiteEcarts', 'hygieneAcquits'].includes(k) && !d.suppr.every((x) => sjRecente(k, x, uid)) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie */ /* 0.142.0-alpha.1 : remettre une alerte écartée (0.178 : une tâche clôturée) n'est pas supprimer une donnée */) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
       if (d) { if (d.cree.length) audit.push({ uid, action: 'creation', type: k, resume: `${GARDE_NOMS[k]} : ${d.cree.length} ajout(s)` }); if (d.modif.length) audit.push({ uid, action: 'modification', type: k, resume: `${GARDE_NOMS[k]} : ${d.modif.length} modification(s)` }); if (d.suppr.length) audit.push({ uid, action: 'suppression', type: k, resume: `${GARDE_NOMS[k]} : ${d.suppr.length} suppression(s)` }); }
       continue;
     }
@@ -513,9 +520,9 @@ function gardeDroits(avant, apres, uid) {
   if (ch.includes('regles') || ch.includes('plafonds') || ch.includes('settings')) { const E = confSeuilsEcarts(avant, apres); E.slice(0, 20).forEach((x) => audit.push({ uid, action: 'modification', type: 'conformite', cibleId: `${x.p}:${x.k}`.slice(0, 80), resume: x.texte })); if (E.length > 20) audit.push({ uid, action: 'modification', type: 'conformite', resume: `Seuils de conformité : ${E.length - 20} autre(s) valeur(s) modifiée(s)` }); }
   return { ok: true, audit, marques };
 }
-// après une action permise : qui a saisi / corrigé chaque opération, et entrées du journal
-function gardeAppliquer(db, g, uid) {
-  if (!g || !g.ok) return; const now = new Date().toISOString();
+// après une action permise : qui a saisi / corrigé chaque opération, et entrées du journal (avant : base d'avant, 0.206.0-alpha.1 — ses propres saisies de l'instant, 34i)
+function gardeAppliquer(db, g, uid, avant) {
+  if (!g || !g.ok) return; if (avant) sjNoter(avant, db, uid); const now = new Date().toISOString();
   (g.marques.cree || []).forEach((id) => { const o = db.ops.find((x) => x.id === id); if (o) { o.saisiPar = o.saisiPar || uid; o.saisiLe = o.saisiLe || now; } });
   (g.marques.modif || []).forEach((id) => { const o = db.ops.find((x) => x.id === id); if (o) { o.modifiePar = uid; o.modifieLe = now; } });
   if (g.audit.length) auditAjouter(db, g.audit.map((x) => ({ ...x, date: now })));

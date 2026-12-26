@@ -203,7 +203,7 @@ function SiteForm({ id, onClose, onSaved }) {
   const del = async () => { const ok = await confirm({ title: `Supprimer le site ${s.nom} ?`, body: 'Possible seulement si aucun contenant n’y est rattaché.', ok: 'Supprimer', danger: true }); if (ok) { const r = act((d) => siteDelete(d, id), 'Site supprimé.'); if (r.ok) onClose(); } };
   return (
     <FormSheet title={id ? `Modifier le site ${s.nom}` : 'Nouveau site de cuverie'} sub="Les stocks restent communs à tous les sites : un site ne fait que regrouper des contenants et leur plan." onClose={onClose} onSave={save} extraFooter={id ? <Btn kind="danger" onClick={del} className="mr-auto">Supprimer</Btn> : null}>
-      <Field label="Nom du site" help={f.nom.trim() && nameTaken(db.sites, f.nom, id) ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Chai de Vertus" /></Field>
+      <Field label="Nom du site" champ="nom" help={f.nom.trim() && nameTaken(db.sites, f.nom, id) ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Chai de Vertus" /></Field>
       <Field label="Adresse / commentaire"><TI value={f.adresse} onChange={(v) => set('adresse', v)} /></Field>
       <Field label="N° de site de la douane (facultatif)" champ="codeDouane" help="13 caractères, attribué par la douane : repris dans vos déclarations de récolte et de production."><TI value={f.codeDouane} onChange={(v) => set('codeDouane', v)} aria-label="N° de site de la douane" translate="no" data-site-code-douane="" /></Field>
       {id ? <div className="help">{n} contenant(s) rattaché(s) à ce site. Pour en déplacer un : fiche du contenant › Modifier › Site.</div> : null}

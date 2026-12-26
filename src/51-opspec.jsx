@@ -157,6 +157,7 @@ function vinChoix(type, f, db, Rd) {
 }
 function buildSpec(type, f, db, Rd, old) {
   const r = buildSpec0(type, f, db, Rd, old); if (!r.spec) return r;
+  { const np = nombrePerduRefus(type, f); if (np) return err(np.msg, np.champ); } // 0.206.0-alpha.1 (audit L6a-10) : « tiède » n'est plus perdu sans rien dire
   if (VIN_CREE.includes(type) || VIN_APRES.includes(type)) { const v = vinChoix(type, f, db, Rd); if (v.stade && !(type === 'reprise' && Array.isArray(r.spec.flacons))) r.spec.stade = v.stade; /* 0.105.0-alpha.1 : stade d'une réception de flacons = état des lignes */ if (v.couleur) r.spec.couleur = v.couleur; }
   if (f.sousType && f.sousType !== type) r.spec.sousType = f.sousType;
   { const h = ligneHeureSpec(type, f); if (h.msg) return err(h.msg, 'heure'); if (h.heure) r.spec.heure = h.heure; } // 0.173.0-alpha.1
@@ -264,6 +265,8 @@ function buildSpec0(type, f, db, Rd, old) {
     case 'debourbage': case 'soutirage': case 'transfert': {
       const e = needPortion(); if (e) return err(e, 'portionId');
       if (!f.destId) return err('Choisissez le contenant de destination.', 'destId'); if (!(num(f.volL) > 0)) return err('Indiquez le volume transféré (hL).', 'volL');
+      // 0.206.0-alpha.1 (audit L6a-12) : même cuve au départ et à l'arrivée, sans perte notée : rien ne bouge — refusé avant l'enregistrement (un débourbage sur place note ses bourbes)
+      if (!old && ((Rd.pinfo || {})[f.portionId] || {}).contenantId === f.destId && !cleanPertes(f.pertes).length) return err('La cuve de destination est aussi la cuve de départ : choisissez-en une autre.', 'destId');
       return { spec: { ...base, portionId: f.portionId, volL: num(f.volL), destId: f.destId, pertes: cleanPertes(f.pertes), lignes: cleanLignes(f.lignes), equipementIds: f.equipementIds } };
     }
     case 'intrant': {

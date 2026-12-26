@@ -4,14 +4,15 @@
    désactivés par défaut (Paramètres › Documents expérimentaux). */
 const ECR_HOTE = { ouvrir: null };
 // motif manquant : fenêtre, puis le geste refusé est refait (bouton cliqué encore là → cliqué de nouveau, sinon la modification est relancée)
-function ecrMotifDemander(relancer) {
-  if (typeof document === 'undefined' || !ECR_HOTE.ouvrir) return; if ([...document.querySelectorAll('[data-champ="ecrMotif"]')].some(visibleEl)) return;
-  const ev = window.event; const t = ev && ev.target && ev.target.closest ? (ev.type === 'submit' ? ev.target : ev.target.closest('button')) : null; ECR_HOTE.ouvrir({ relancer, cible: t });
+// jour (0.206.0-alpha.1) : c'est sa propre saisie du jour ; rend true quand la fenêtre s'ouvre
+function ecrMotifDemander(relancer, jour) {
+  if (typeof document === 'undefined' || !ECR_HOTE.ouvrir) return false; if ([...document.querySelectorAll('[data-champ="ecrMotif"]')].some(visibleEl)) return false;
+  const ev = window.event; const t = ev && ev.target && ev.target.closest ? (ev.type === 'submit' ? ev.target : ev.target.closest('button')) : null; ECR_HOTE.ouvrir({ relancer, cible: t, jour: !!jour }); return true;
 }
 function EcrMotifHote() {
   const [x, setX] = useState(null); const [m, setM] = useState(''); useEffect(() => { ECR_HOTE.ouvrir = (o) => { setM(''); setX(o); }; return () => { ECR_HOTE.ouvrir = null; }; }, []); const err = useErreurFiche(); if (!x) return null;
   const ok = () => { if (!m.trim()) { err('Indiquez le motif de la correction.', 'motifEcr'); return; } const c = x.cible; setX(null); ecrMotifPoser('*', m); setTimeout(() => { if (c && c.isConnected && c.requestSubmit) c.requestSubmit(); else if (c && c.isConnected && !c.disabled) c.click(); else x.relancer(); }, 60); };
-  return (<Sheet title="Motif de la correction" sub="Cette écriture appartient à un mois validé : l’original reste lisible, la correction est numérotée à la suite." onClose={() => setX(null)} footer={<><Btn onClick={() => setX(null)}>Annuler</Btn><Btn kind="primary" onClick={ok} data-ecr-motif-ok="">Enregistrer la correction</Btn></>}>
+  return (<Sheet title="Motif de la correction" sub={x.jour ? 'Votre saisie du jour : la valeur d’avant et le motif sont gardés.' : 'Cette écriture appartient à un mois validé : l’original reste lisible, la correction est numérotée à la suite.'} onClose={() => setX(null)} footer={<><Btn onClick={() => setX(null)}>Annuler</Btn><Btn kind="primary" onClick={ok} data-ecr-motif-ok="">Enregistrer la correction</Btn></>}>
     <Field label="Motif" champ="motifEcr"><input className="inp" value={m} maxLength={ECR_MOTIF_MAX} onChange={(e) => setM(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } }} autoFocus data-ecr-motif="" /></Field>
   </Sheet>);
 }
@@ -43,10 +44,10 @@ function EcrChip({ kind, id }) {
   </span>);
 }
 // dans le formulaire d'une écriture enregistrée : suivi, et motif de la correction (obligatoire quand le mois est validé)
-function EcrSuivi({ kind, id, date }) {
+function EcrSuivi({ kind, id, date, jour }) { // jour (0.206.0-alpha.1) : correction de sa propre saisie du jour, motif obligatoire
   const { db } = useApp(); const [m, setM] = useState(''); const cle = `${kind}|${id}`; const valide = !!id && ecrMoisValide(db, date) && (!!ECR_SUIVIS[kind] || !!(ecrDe(db, kind, id) || {}).valide); useEffect(() => () => ecrMotifPoser(cle, ''), [cle]); if (!id) return null;
   return (<div className="rounded-md border border-line p-3" data-ecr-suivi={cle}>
-    <Field label={valide ? 'Motif de la correction' : 'Motif de la correction (facultatif)'} champ="ecrMotif" help={valide ? 'Mois validé : obligatoire. L’original reste lisible, la correction est numérotée à la suite.' : 'L’ancienne et la nouvelle valeur de chaque champ changé sont gardées.'}><input className="inp" value={m} maxLength={ECR_MOTIF_MAX} onChange={(e) => { setM(e.target.value); ecrMotifPoser(cle, e.target.value); }} data-ecr-motif-champ="" /></Field>
+    <Field label={valide || jour ? 'Motif de la correction' : 'Motif de la correction (facultatif)'} champ="ecrMotif" help={valide ? 'Mois validé : obligatoire. L’original reste lisible, la correction est numérotée à la suite.' : jour ? 'Obligatoire : la valeur d’avant et le motif sont gardés.' : 'L’ancienne et la nouvelle valeur de chaque champ changé sont gardées.'}><input className="inp" value={m} maxLength={ECR_MOTIF_MAX} onChange={(e) => { setM(e.target.value); ecrMotifPoser(cle, e.target.value); }} data-ecr-motif-champ="" /></Field>
     <div className="mt-1"><EcrChip kind={kind} id={id} /></div>
   </div>);
 }
@@ -68,7 +69,7 @@ function EcrCorrections({ onOuvrir }) {
     <p className="help mb-2">Opérations, habillages, expéditions, arrivages, analyses, hygiène, maintenance, régularisations de stock et codes de lots : chaque correction garde l’ancienne et la nouvelle valeur, la date, la personne et le motif. Rien ne s’efface.</p>
     <Tbl id="ecritures-corrections" rows={L} dates={(e) => ecrJour(e.le)} page={50} plus="ecritures" empty="Aucune correction gardée : elles s’inscrivent ici d’elles-mêmes." cols={[
       { h: 'Écriture', r: (e) => <EcrQuoi e={e} onOuvrir={() => onOuvrir(e)} /> }, { h: 'Corrigée le', r: (e) => fmtDateHeure(e.le) }, { h: 'Par', r: (e) => <span translate="no">{ecrQui(db, e) || '—'}</span> }, { h: 'Action', r: (e) => <EcrAction e={e} /> }, { h: 'Ancienne valeur → nouvelle', r: (e) => <EcrChangements e={e} max={4} /> },
-      { h: 'Motif', r: (e) => <span className="break-words" translate="no">{e.motif || '—'}</span> }, ...(ecrEtat(db).mois.size ? [{ h: 'N°', r: (e) => e.n || '—' }] : [])]} />
+      { h: 'Motif', r: (e) => <><span className="break-words" translate="no">{e.motif || '—'}</span>{sjImprimeAvant(db, e) ? <div className="text-xs text-warn" data-ecr-imprimee={e.cid}>déjà imprimée avant ce changement</div> : null}</> }, ...(ecrEtat(db).mois.size ? [{ h: 'N°', r: (e) => e.n || '—' }] : [])]} />
     {imp ? <EcrImpression nom="corrections" titre="Corrections et suppressions" sub={T.P ? tabPeriodeTexte(T.P) : ''} onClose={() => setImp(false)} sections={[{ head: ['Corrigée le', 'Par', 'Écriture', 'Action', 'Ancienne valeur → nouvelle', 'Motif', 'N°'], rows: vues.map((e) => [fmtDateHeure(e.le), ecrQui(db, e), <><span>{e.nom}</span>{` ${fmtDate(e.date)} · ${e.detail}`}</>, <span>{ECR_ACTIONS[e.action]}</span>, ecrImpChangements(e), e.motif || '', e.n || '']), vide: 'Aucune correction sur cette période.' }]} /> : null}
   </div></Sec>);
 }

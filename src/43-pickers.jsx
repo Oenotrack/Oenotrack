@@ -6,7 +6,7 @@ function CruForm({ id, preset, onClose, onSaved }) {
   const dup = f.nom.trim() && nameTaken(db.crus, f.nom, id);
   return (
     <FormSheet title={id ? `Modifier le cru ${c.nom}` : 'Nouveau cru (village)'} sub="Ajoutez un village absent de la liste ou corrigez un classement." onClose={onClose} onSave={save}>
-      <Field label="Nom du cru (village)" help={dup ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Cramant" /></Field>
+      <Field label="Nom du cru (village)" champ="nom" help={dup ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Cramant" /></Field>
       <G><Field label={ECH.nom}><SI value={f.echelle} onChange={(v) => set('echelle', v)} options={[...ECHELLES].reverse().map((e) => ({ value: e.id, label: e.un }))} /></Field><Field label="Département"><ComboLibre value={f.dep} onChange={(v) => set('dep', v)} options={DEPARTEMENTS} placeholder="Marne" aria-label="Département" /></Field></G>
       <Field label="Autres graphies (recherche)" help="Variantes d’orthographe, séparées par des virgules : elles servent uniquement à la recherche."><TI value={f.alias} onChange={(v) => set('alias', v)} /></Field>
       <Check checked={f.masque} onChange={(v) => set('masque', v)} label="Masquer ce cru dans les listes de saisie (il reste visible dans l’historique et les registres)" />
@@ -22,7 +22,7 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
   const addCru = (v) => { if (v && !f.crusDefaut.includes(v)) set('crusDefaut', [...f.crusDefaut, v]); setCru(''); };
   return (
     <FormSheet title={id ? `Modifier ${a.nom}` : 'Nouveau partenaire'} sub="Viticulteur, coopérative ou négociant : apporteur de raisins ou de moûts, vendeur de vins, ou les deux." onClose={onClose} onSave={save}>
-      <Field label="Nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
+      <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
       <Group label="Rôles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.vendeur} onChange={(v) => set('vendeur', v)} label="Vendeur de vins (réception de vin)" /></div></Group>
       <G><Field label="Commune"><TI value={f.commune} onChange={(v) => set('commune', v)} /></Field><Field label="Contact"><TI value={f.contact} onChange={(v) => set('contact', v)} placeholder="Téléphone, e-mail…" /></Field></G>
       <G><Field label="Identifiant officiel (facultatif)" help="Imprimé sur les bons de pesée : n° CVI, n° interprofessionnel…"><TI value={f.ident} onChange={(v) => set('ident', v)} placeholder="ex. CVI 51…" aria-label="Identifiant du partenaire" /></Field>
@@ -93,7 +93,7 @@ function ParcelleForm({ id, preset, onClose, onSaved }) {
   };
   return (
     <FormSheet title={id ? `Modifier la parcelle ${p.nom}` : 'Nouvelle parcelle'} sub="Une parcelle appartient à un cru (village) : la choisir dans un apport renseigne le cru automatiquement." onClose={onClose} onSave={save}>
-      <div className="grid2"><Field label="Nom de la parcelle"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
+      <div className="grid2"><Field label="Nom de la parcelle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
       <div className="grid2"><Field label="Lieu-dit"><TI value={f.lieuDit} onChange={(v) => set('lieuDit', v)} /></Field><Field label="Référence cadastrale" help={<span data-cadastre-aide="">Plusieurs références : séparez-les par une virgule ( , ) ou un point-virgule ( ; ) — ex. AB 12 ; AB 13, ZC 4. Les espaces en trop sont ignorés ; mêmes données que la carte du cadastre.</span>}><TI value={f.cadastre} onChange={(v) => set('cadastre', v)} placeholder="AB 12 ; AB 13" /></Field></div>
       <div className="grid3"><Field label="Surface (ares)"><NI value={f.surface} onChange={(v) => set('surface', v)} placeholder="ex. 35,20" /></Field><Field label="Cépage principal"><SI value={f.cepageId} onChange={(v) => set('cepageId', v)} placeholder="—" options={opts(db, 'cepages')} /></Field><Field label="Année de plantation"><TI value={f.annee} onChange={(v) => set('annee', v)} inputMode="numeric" placeholder="ex. 1998" /></Field></div>
       <ParcelleCepagesChamp f={f} set={set} />
