@@ -1974,6 +1974,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .sheet-raccourci{align-self:center;margin-right:4px;color:var(--ink2);font-size:12px;white-space:nowrap}
 .sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
 @media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
+.liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

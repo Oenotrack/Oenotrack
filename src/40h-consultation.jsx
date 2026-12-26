@@ -30,7 +30,7 @@ function consultBouton(D, children, droit, libre) {
 // boutons d'une fiche qui écrivent dans la base (libellés de la règle du projet)
 const CONSULT_ENREGISTRE = /^\s*(?:✓|＋|📋 Planifier|💾|Enregistrer|Créer|Ajouter|Valider|Appliquer|Supprimer|Retirer|Archiver|Désarchiver|Réactiver|Remettre|Clôturer|Clore|Rattacher|Ranger|Importer|Joindre)/;
 const consultEnregistre = (c) => !!c && (c.type === Btn || c.type === 'button') && !c.props.libre && !c.props.droit && (CONSULT_ENREGISTRE.test(consultTexte(c.props.children)) || c.props.kind === 'danger');
-const ConsultNotice = ({ profil }) => <div data-consultation-fiche=""><Notice tone="info" title="Consultation">{`Votre profil « ${profil} » permet de lire cette fiche, pas de l’enregistrer.`}</Notice></div>;
+const ConsultNotice = ({ profil }) => <div data-consultation-fiche="" className="mb-4"><Notice tone="info" title="Consultation">{`Votre profil « ${profil} » permet de lire cette fiche, pas de l’enregistrer.`}</Notice></div>;
 // fiche (Sheet) : { on, footer, D } — droit = droit(s) propres à la fiche, à la place de ceux du module
 function useConsultFiche(footer, droit, libre, onClose) {
   const D = useContext(DroitCtx); const lect = !libre && (droit ? !D.ecrit(droit) : D.lect); if (!lect || !footer) return { on: false, footer, D, lect };

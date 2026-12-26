@@ -28,6 +28,7 @@ const combo = async (page, champ, q) => { const i = ov(page).locator(`[data-cham
   ok('1. Hygiène en lecture : aucun « ＋ », « Voir » au lieu de « Modifier »', !L.some((x) => /^＋/.test(x)) && L.includes('Voir') && !L.includes('Modifier'), L);
   await page.locator('main button', { hasText: /^Voir$/ }).first().click(); await w(page, 700);
   const f = await page.evaluate(() => { const o = [...document.querySelectorAll('.overlay')].pop(); const C = [...o.querySelectorAll('.sheet-b input:not([type=hidden]),.sheet-b select,.sheet-b textarea')]; return { n: C.length, libres: C.filter((x) => !x.disabled).length, avis: !!o.querySelector('[data-consultation-fiche]') }; });
+  ok('1. listes déroulantes de la fiche figées elles aussi', await ov(page).locator('.liste-champ').evaluateAll((L) => L.length > 0 && L.every((x) => getComputedStyle(x).pointerEvents === 'none')));
   ok('1. fiche ouverte en consultation : avis en tête, champs figés, ni « Enregistrer » ni « Annuler », seul « Fermer »', f.avis && f.n > 3 && f.libres === 0 && (await pied(page)).includes('Fermer') && !(await pied(page)).some((x) => /Enregistrer|Annuler/.test(x)), [f, await pied(page)]);
   await page.screenshot({ path: `${SC}/shots/t314-consultation.png` }); await fermer(page);
   await sous(page, 'Réglages'); L = await vu(page); ok('1. listes de l’hygiène lisibles, sans « Ajouter », « Modifier » ni « Supprimer »', (await page.locator('[data-hyg-liste]').count()) > 2 && !L.some((x) => /^(Ajouter|Modifier|Supprimer|Masquer|▲|▼)$/.test(x)), L);
