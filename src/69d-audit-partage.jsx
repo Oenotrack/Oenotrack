@@ -56,7 +56,7 @@ function AuditCodeSheet({ code, lien, onClose }) {
   return (
     <Sheet title="Code d’accès de l’auditeur" sub="Montré une seule fois : notez-le ou communiquez-le maintenant." onClose={onClose} footer={<Btn kind="primary" onClick={onClose} data-audit-code-ok="">J’ai communiqué le code</Btn>}>
       <div className="space-y-3" data-audit-code="">
-        <div className={cx('text-center font-semibold num', code.length > 20 ? 'text-xl' : 'text-2xl tracking-widest')} style={{ overflowWrap: 'anywhere' }} translate="no" data-audit-code-valeur="">{code}</div>
+        <div className="text-center text-2xl font-semibold tracking-widest num" style={code.length > 20 ? { fontSize: 20, lineHeight: 1.5 } : undefined} translate="no" data-audit-code-valeur="">{code}</div>
         <Notice tone="warn" title="Jamais dans le même message que le lien">Dictez ce code à l’auditeur par téléphone ou envoyez-le par SMS. Avec le lien seul, les documents restent illisibles.</Notice>
         <div className="flex flex-wrap gap-2"><Btn size="sm" onClick={() => copier(code)} data-audit-code-copier="">⧉ Copier le code</Btn>{lien ? <Btn size="sm" onClick={() => copier(lien)} data-audit-lien-copier="">⧉ Copier le lien du dossier</Btn> : null}</div>
         <p className="help">Œnotrack ne garde pas ce code, seulement de quoi le vérifier : sur un autre appareil, il vous sera redemandé pour envoyer une pièce.</p>
