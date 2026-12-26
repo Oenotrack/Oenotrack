@@ -572,7 +572,7 @@ function ModeleEditor({ tpl, onClose }) {
       <div className="space-y-5">
         <Sec title="1 · En-tête">
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}>
-            <Field label="Titre"><TI value={m.titre} onChange={(v) => set('titre', v)} /></Field>
+            <Field label="Titre" champ="titre"><TI value={m.titre} onChange={(v) => set('titre', v)} /></Field>
             <Field label="Sous-titre (facultatif)"><TI value={m.sous || ''} onChange={(v) => set('sous', v)} placeholder="ex. Mouvements de vin entre contenants" /></Field>
             <Field label="Préfixe du n° de fiche" help="ex. MVT → MVT-261119-1 (date AAMMJJ, rang du jour)"><TI value={m.prefixe} onChange={(v) => set('prefixe', v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} /></Field>
             <Field label="Format"><SI plain value={m.orientation} onChange={(v) => set('orientation', v)} options={[{ value: 'paysage', label: 'A4 paysage' }, { value: 'portrait', label: 'A4 portrait' }]} /></Field>

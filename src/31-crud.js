@@ -206,7 +206,7 @@ function apporteurSave(db, s, id) {
   const client = compte ? compte.client : !!(id && pcClient((db.apporteurs || []).find((x) => x.id === id)));
   // 0.135.0-alpha.1 : fiche de l'associé coopérateur ; absente = gardée, { actif: false } = retirée
   let associe; if (s.associe !== undefined) { const ra = caAssocieNorm(db, s.associe, id); if (ra.msg) return fail(ra.msg, { champ: ra.champ }); associe = ra.associe; }
-  if (s.apporteur === false && !s.vendeur && !client) return fail('Choisissez au moins un rôle : apporteur (raisins, moûts) ou vendeur de vins.');
+  if (s.apporteur === false && !s.vendeur && !client) return fail('Choisissez au moins un rôle : apporteur (raisins, moûts) ou vendeur de vins.', { champ: 'roles' });
   const crus = uniq((Array.isArray(s.crusDefaut) ? s.crusDefaut : []).filter((c) => c && db.crus.some((x) => x.id === c)));
   let numI; if (s.numInterne !== undefined) { const rn = partenaireNumControle(db, s.numInterne, id); if (!rn.ok) return rn; numI = rn.v; } // 0.59.0-alpha.1 : n° interne (unique), gardé quand il n'est pas envoyé
   // 0.185.0-alpha.1 : statut, SIRET, n° de TVA (absents = gardés)
@@ -242,8 +242,8 @@ function operateurUsage(db, id) {
 function operateurSave(db, s, id) {
   if (!Array.isArray(db.operateurs)) db.operateurs = [];
   const prenom = String(s.prenom || '').trim(); const nom = String(s.nom || '').trim();
-  if (!prenom && !nom) return fail('Indiquez le prénom ou le nom de l’opérateur.');
-  if (db.operateurs.some((o) => o && o.id !== id && operateurCle(o.prenom, o.nom) === operateurCle(prenom, nom))) return fail(`L’opérateur « ${[prenom, nom].filter(Boolean).join(' ')} » existe déjà.`);
+  if (!prenom && !nom) return fail('Indiquez le prénom ou le nom de l’opérateur.', { champ: 'prenom' });
+  if (db.operateurs.some((o) => o && o.id !== id && operateurCle(o.prenom, o.nom) === operateurCle(prenom, nom))) return fail(`L’opérateur « ${[prenom, nom].filter(Boolean).join(' ')} » existe déjà.`, { champ: 'nom' });
   const item = { prenom, nom, initiales: String(s.initiales || '').trim().toUpperCase().replace(/[^A-ZÀ-Ý0-9]/g, '').slice(0, 4), fonction: String(s.fonction || '').trim(), contact: String(s.contact || '').trim(), notes: String(s.notes || ''), actif: s.actif !== false, ...(s.siteId !== undefined ? { siteId: quaiSiteOk(db, s.siteId) } : {}) }; // siteId (0.200.0-alpha.1) : site habituel
   let rid = id;
   if (id) { const o = operateurDe(db, id); if (!o) return fail('Opérateur introuvable.'); Object.assign(o, item); } // champs inconnus (versions plus récentes) conservés
@@ -356,14 +356,16 @@ function ongletReglage(db, moment) {
 function ongletOuverture(db, mods, moment, derniere) {
   return ongletOuvertureNav(db, mods, moment, derniere).tab;
 }
-function ongletOuvertureNav(db, mods, moment, derniere) {
+// uid (0.206.0-alpha.1, audit L6a-04) : sans onglet choisi par l'exploitation, un profil sans saisie en cuverie arrive sur son module (34i)
+function ongletOuvertureNav(db, mods, moment, derniere, uid) {
   const L = Array.isArray(mods) ? mods : modulesVisibles(db); let pref = ongletReglage(db, moment);
   if (pref === 'derniere') {
     if (derniere && derniere.tab && L.includes(derniere.tab)) return { tab: derniere.tab, sub: derniere.sub || null, derniere: true };
     pref = moment && moment !== 'demarrage' && ongletReglage(db, 'demarrage') !== 'derniere' ? ongletReglage(db, 'demarrage') : 'premier';
   }
   const m = pref && pref !== 'premier' ? ongletMembres(pref, L).filter((x) => L.includes(x)) : [];
-  return { tab: m[0] || L[0] || MODULE_FIXE, sub: null };
+  const propre = !m.length && uid ? ouvertureProfil(db, uid, L) : '';
+  return { tab: m[0] || propre || L[0] || MODULE_FIXE, sub: null };
 }
 function ongletDefautSet(db, id, moment) {
   const v = String(id || ''); const m = moment || 'demarrage';
@@ -542,10 +544,10 @@ function produitSave(db, s, id) {
   const item = { nom, categorie: s.categorie, unite: s.unite, fournisseurId: s.fournisseurId || '', actif: s.actif !== false, notes: s.notes || '' };
   // 0.20.0-alpha.1 : référence, page du produit chez le fournisseur, FDS non requise (champs repris seulement s'ils sont fournis)
   if (s.reference !== undefined) item.reference = String(s.reference || '').trim().slice(0, 60);
-  if (s.lien !== undefined) { const l = String(s.lien || '').trim(); if (l && !lienNorm(l)) return fail('Lien du produit : adresse web invalide (ex. https://www.fournisseur.fr/produit).'); item.lien = lienNorm(l); }
+  if (s.lien !== undefined) { const l = String(s.lien || '').trim(); if (l && !lienNorm(l)) return fail('Lien du produit : adresse web invalide (ex. https://www.fournisseur.fr/produit).', { champ: 'lien' }); item.lien = lienNorm(l); }
   if (s.fdsNonRequise !== undefined) item.fdsNonRequise = !!s.fdsNonRequise;
   // 0.40.0-alpha.1 : fiche technique et FDS en ligne (site du fournisseur)
-  for (const k of ['ftUrl', 'fdsUrl']) { if (s[k] !== undefined) { const l = String(s[k] || '').trim(); if (l && !lienNorm(l)) return fail('Lien de la fiche technique ou de la FDS : adresse web invalide.'); item[k] = lienNorm(l); } }
+  for (const k of ['ftUrl', 'fdsUrl']) { if (s[k] !== undefined) { const l = String(s[k] || '').trim(); if (l && !lienNorm(l)) return fail('Lien de la fiche technique ou de la FDS : adresse web invalide.', { champ: k }); item[k] = lienNorm(l); } }
   // 0.26.0-alpha.1 : informations du produit (FT, FDS), reprises seulement si elles sont fournies
   PRODUIT_INFOS.forEach(([k, , max]) => { if (s[k] !== undefined) item[k] = String(s[k] == null ? '' : s[k]).trim().slice(0, max); });
   // 0.30.0-alpha.1 : famille (catalogues), teneur en SO₂ (« 150 g/L », « 0,5 g/g », « 5 g/u ») pour l'estimation du SO₂ total
@@ -738,14 +740,14 @@ const opCatEnsure = (db) => { if (!Array.isArray(db.lists.operations) || !db.lis
 // x : { id?, label, base, groupe, icone, aide, motif, stadeAuto, ficheId, masque, menu, couleurs, phases } · opts.fiche : modèle de fiche à créer avec l'opération
 function opCatSave(db, x, opts) {
   opts = opts || {}; const L = opCatEnsure(db); const label = String(x.label || '').trim().slice(0, 60);
-  if (!label) return fail('Le nom de l’opération est obligatoire.');
+  if (!label) return fail('Le nom de l’opération est obligatoire.', { champ: 'label' });
   const i = x.id ? L.findIndex((y) => y.id === x.id) : -1; const cur = i >= 0 ? L[i] : null;
   if (x.id && !cur) return fail('Opération introuvable.');
   const base = cur ? cur.base : x.base;
-  if (!cur && !(typeof opComportementsTous === 'function' ? opComportementsTous() : OP_COMPORTEMENTS).some((c) => c[0] === base)) return fail('Choisissez le comportement de l’opération.'); // 0.114.0-alpha.1 : quinze comportements (audit OP51)
-  const dup = L.find((y) => y !== cur && norm(y.label) === norm(label)); if (dup) return fail(`Une opération « ${dup.label} » existe déjà.`);
+  if (!cur && !(typeof opComportementsTous === 'function' ? opComportementsTous() : OP_COMPORTEMENTS).some((c) => c[0] === base)) return fail('Choisissez le comportement de l’opération.', { champ: 'base' }); // 0.114.0-alpha.1 : quinze comportements (audit OP51)
+  const dup = L.find((y) => y !== cur && norm(y.label) === norm(label)); if (dup) return fail(`Une opération « ${dup.label} » existe déjà.`, { champ: 'label' });
   const sa = x.stadeAuto || (cur && cur.stadeAuto) || null;
-  if (sa && sa.actif && !stadeDef(db, sa.stade)) return fail('Choisissez le stade appliqué automatiquement (ou désactivez le changement de stade).');
+  if (sa && sa.actif && !stadeDef(db, sa.stade)) return fail('Choisissez le stade appliqué automatiquement (ou désactivez le changement de stade).', { champ: 'stadeAuto' });
   const grD = (!cur && typeof OP_GROUPE_PAR_BASE === 'function' && OP_GROUPE_PAR_BASE()[base]) || OP_GROUPE_VINIFICATION; // 0.114.0-alpha.1 : groupe proposé selon le comportement
   const it = { ...(cur || {}), ...x, label, base, groupe: String(x.groupe || (cur && cur.groupe) || grD).trim() || grD };
   if ('equipements' in x) { if (x.equipements == null) delete it.equipements; else { const n = typeof opEquipNorm === 'function' ? opEquipNorm(x.equipements, db) : null; if (n) it.equipements = n; else delete it.equipements; } } // 0.114.0-alpha.1 : équipements proposés
@@ -850,8 +852,8 @@ function analyseSave(db, s, id) {
 }
 function analyseDelete(db, id) { const a = db.analyses.find((x) => x.id === id); if (!a) return fail('Introuvable.'); if (isLocked(db, a.date)) return fail('Analyse verrouillée (campagne figée).'); db.analyses = db.analyses.filter((x) => x.id !== id); if (a.echantillonId) echApresAnalyse(db, a.echantillonId); return okr(); }
 function paramSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du paramètre requis.');
-  if (nameTaken(db.analysesParams, nom, id)) return fail('Ce paramètre existe déjà.');
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du paramètre requis.', { champ: 'nom' });
+  if (nameTaken(db.analysesParams, nom, id)) return fail('Ce paramètre existe déjà.', { champ: 'nom' });
   const item = { nom, unite: s.unite || '', dec: clamp(parseInt(s.dec, 10) || 0, 0, 6) };
   if (id) Object.assign(db.analysesParams.find((p) => p.id === id), item); else db.analysesParams.push({ id: nid(db, 'pa'), ...item });
   return okr();
@@ -861,8 +863,8 @@ function paramDelete(db, id) {
   db.analysesParams = db.analysesParams.filter((p) => p.id !== id); db.analysesModeles.forEach((m) => { m.paramIds = m.paramIds.filter((x) => x !== id); }); return okr();
 }
 function modeleSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du modèle requis.');
-  if (nameTaken(db.analysesModeles, nom, id)) return fail('Ce modèle existe déjà.');
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du modèle requis.', { champ: 'nom' });
+  if (nameTaken(db.analysesModeles, nom, id)) return fail('Ce modèle existe déjà.', { champ: 'nom' });
   const item = { nom, etape: s.etape || '', paramIds: s.paramIds || [] };
   if (id) Object.assign(db.analysesModeles.find((m) => m.id === id), item); else db.analysesModeles.push({ id: nid(db, 'mo'), ...item });
   return okr();
@@ -901,8 +903,8 @@ function hygieneDelete(db, id) { const h = db.hygiene.find((x) => x.id === id); 
 /* ---------- lots : métadonnées modifiables ---------- */
 function lotEdit(db, id, s) {
   const l = db.lots.find((x) => x.id === id); if (!l) return fail('Lot introuvable.');
-  const code = String(s.code || '').trim(); if (!code) return fail('Le code lot est obligatoire.');
-  if (nameTaken(db.lots, code, id, 'code')) return fail(`Le code « ${code} » est déjà utilisé par un autre lot.`);
+  const code = String(s.code || '').trim(); if (!code) return fail('Le code lot est obligatoire.', { champ: 'code' });
+  if (nameTaken(db.lots, code, id, 'code')) return fail(`Le code « ${code} » est déjà utilisé par un autre lot.`, { champ: 'code' });
   // 0.41.0-alpha.1 : l'ancien code est gardé (cherchable) et écrit dans l'opération qui a créé le lot (sinon la réenregistrer le remettrait)
   if (code !== l.code && l.code) { l.codesPrecedents = [...(l.codesPrecedents || []), { code: l.code, jusquau: todayISO(), motif: String(s.motif || '').trim() || 'Modification manuelle', par: s.par || '', le: new Date().toISOString() }]; if (l.codif) l.codif = { ...l.codif, manuel: true }; if (typeof codifCodeDansOp === 'function') codifCodeDansOp(db, 'lot', id, code); }
   Object.assign(l, { code, designation: s.designation || '', millesime: s.millesime || '' }); return okr();
@@ -975,7 +977,7 @@ function enrichissement(db, tap, volL, tavVise, regions) {
 
 /* ---------- prévisions de mouvements (opérations planifiées, sans effet sur les stocks) ---------- */
 function previsionSave(db, s, id) {
-  if (!isoOK(s.date)) return fail('Date prévue invalide.');
+  if (!isoOK(s.date)) return fail('Date prévue invalide.', { champ: 'date' });
   if (!OP_LABELS[s.type]) return fail('Type d’opération inconnu.');
   if (!db.previsions) db.previsions = [];
   const item = { type: s.type, date: s.date, f: clone(s.f || {}), resume: String(s.resume || '').slice(0, 600), notes: s.notes || '' };
@@ -1004,7 +1006,7 @@ function ficheAdd(db, s) {
   return okr({ id });
 }
 function modeleFicheSave(db, tpl) {
-  if (!tpl || !tpl.id) return fail('Modèle invalide.'); if (!String(tpl.titre || '').trim()) return fail('Le titre du modèle est obligatoire.');
+  if (!tpl || !tpl.id) return fail('Modèle invalide.'); if (!String(tpl.titre || '').trim()) return fail('Le titre du modèle est obligatoire.', { champ: 'titre' });
   if (!db.modelesFiches) db.modelesFiches = [];
   const i = db.modelesFiches.findIndex((x) => x.id === tpl.id); const t = clone(tpl); t.modifieLe = todayISO();
   if (i >= 0) db.modelesFiches[i] = t; else db.modelesFiches.push(t);

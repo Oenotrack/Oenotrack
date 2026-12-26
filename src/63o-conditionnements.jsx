@@ -34,7 +34,7 @@ function ConditionnementsReglages() {
           { h: 'Utilisé', cls: 'r', r: (c) => <span className="num">{fmt(usage(c.id))}</span> },
           { h: '', r: (c) => (lect ? null : <div className="flex flex-wrap justify-end gap-1">
             {c.id === 'bouteille' ? null : <Btn size="sm" onClick={() => masquer(c)} data-conditionnement-masquer={c.id}>{c.masque ? 'Réafficher' : 'Masquer'}</Btn>}
-            {c.perso ? <LigneActions titre={c.label} onModifier={() => setForm({ id: c.id })} onSupprimer={usage(c.id) ? undefined : () => suppr(`Supprimer « ${c.label} » ?`, (d) => conditionnementDelete(d, c.id), 'Conditionnement supprimé.')} /> : null}</div>) }]} />
+            {c.perso ? <LigneActions supprLibre titre={c.label} onModifier={() => setForm({ id: c.id })} onSupprimer={usage(c.id) ? undefined : () => suppr(`Supprimer « ${c.label} » ?`, (d) => conditionnementDelete(d, c.id), 'Conditionnement supprimé.')} /> : null}</div>) }]} />
       </div>))}
       <p className="help mt-3">Un format masqué ici n’est plus proposé à la mise en flacons ; les Tirages gardent tous leurs formats.</p>
     </Sec>

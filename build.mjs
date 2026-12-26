@@ -64,6 +64,16 @@ const twReq = createRequire(fs.realpathSync(path.join(NM, 'tailwindcss', 'packag
 const twCss = (await twReq('postcss')([twReq('tailwindcss')(TW_CONFIG)]).process('@tailwind base;@tailwind components;@tailwind utilities;', { from: undefined })).css;
 const twMin = esbuild.transformSync(twCss, { loader: 'css', minify: true, legalComments: 'none' }).code;
 let head = fs.readFileSync(path.join(srcDir, 'head.html'), 'utf8');
+// 0.206.0-alpha.1 (audit L6a-16) : les tailles de texte écrites en pixels deviennent des rem (même taille à l'écran par défaut) — la page suit la
+// taille de police choisie dans le navigateur ou l'appareil. Restent en pixels : ce qui s'imprime (rapports, fiches, étiquettes, @media print),
+// les dessins du plan et des graphiques (texte placé au pixel) et les petites pastilles dont la hauteur est fixe.
+const PX_GARDE = /\.report|\.fiche|\.fiche-|@page|--plan-z|\.plan-vif|\.plan-propose|\.dg-viz|\bsvg\b|text-anchor|\.bb-|\.pastille|\.etiq|\.bon|\.planpage|\.ppl|impression-zone/;
+const pxEnRem = (css) => { let print = 0; return css.split('\n').map((l) => {
+  const ouvre = (l.match(/\{/g) || []).length - (l.match(/\}/g) || []).length; if (print) { print = Math.max(0, print + ouvre); return l; } if (/@media print/.test(l)) { print = Math.max(0, ouvre); return l; }
+  if (PX_GARDE.test(l)) return l; const rem = (n) => `${+(Number(n) / 16).toFixed(5)}rem`;
+  return l.replace(/font-size:(\d+(?:\.\d+)?)px/g, (m, n) => `font-size:${rem(n)}`).replace(/(font:[^;{}]*?)(\d+(?:\.\d+)?)px(\/\d+(?:\.\d+)?px)?/g, (m, a, n, h) => (h ? m : `${a}${rem(n)}`));
+}).join('\n'); };
+head = head.replace(/<style[^>]*>[\s\S]*?<\/style>/g, (b) => pxEnRem(b));
 head = head.replace('/*__TAILWIND__*/', () => twMin.replace(/<\/style/gi, '<\\/style'));
 for (const [nom, b] of Object.entries(BIB)) head = head.split(`__SRI_${nom}__`).join(b.sri);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');

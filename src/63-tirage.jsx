@@ -4,10 +4,10 @@
    0.48.0-alpha.1 : préparations créées dans « Préparer » seulement (lien depuis « Tirer »), tableaux en cartes au téléphone (TblCartes),
    « 🖨 Imprimer / PDF » des listes de Cave et de Dégorgement, sous-onglet de Tirages ouvert par setTab('tirage', sous-onglet). */
 function OpBtns({ op, onEdit }) {
-  const { db, R, act, confirm } = useApp();
+  const { db, uid, R, act, confirm } = useApp();
   if (isLocked(db, op.date)) return <Chip title="Campagne figée">🔒 figée</Chip>;
   const del = () => opSupprimerDemander({ db, confirm, act }, op, { corps: `${opNom(op)} du ${fmtDate(op.date)} — ${opSummaryEcran(db, R, op)}.`, msg: 'Opération supprimée.' }); // 0.58.0-alpha.2 : éléments rattachés confirmés
-  return <LigneActions titre={`${opNom(op)} du ${fmtDate(op.date)}`} onModifier={() => onEdit(op.id)} onSupprimer={del} />; // 0.76.0-alpha.1 : « Supprimer… » dans « ⋯ »
+  return <LigneActions titre={`${opNom(op)} du ${fmtDate(op.date)}`} onModifier={() => onEdit(op.id)} supprLibre onSupprimer={opSupprimerPermis(db, uid, op) ? del : null} voir={!opModifierPermis(db, uid, op)} />; // 0.76.0-alpha.1 : « Supprimer… » dans « ⋯ »
 }
 
 const PREPS_DEGORGEMENT = ['liqueur_exp']; // les autres préparations (levain, pied de cuve, liqueur de tirage) sont au module Tirages
@@ -79,7 +79,7 @@ function TabTirage() {
   const decl = profilElementVisible(db, 'sub:declarationsTirage') && docExpActif(db, 'declarationsTirage'); /* 0.52.0-alpha.1 : document expérimental activé par un administrateur */ const vueV = (vue === 'declarations' && !decl) || (vue === 'reglages' && !regl) ? 'preparer' : vue;
   return (<div>
     <div className="no-print"><SubNav module="tirage" value={vueV} onChange={choisir} items={[{ id: 'preparer', label: '⚗ Préparer' }, { id: 'tirer', label: '🍾 Tirer' }, { id: 'fournitures', label: '📦 Fournitures' }, ...(decl ? [{ id: 'declarations', label: '📄 Déclarations' }] : []), ...(regl ? [{ id: 'reglages', label: '⚙ Réglages' }] : [])]} /></div>
-    {vueV === 'reglages' ? <div data-tirage-reglages=""><ParamsLecture /><Sec title="Tirage : levain, liqueur et calculateur"><TirageProfilCard /></Sec><p className="help">Les coefficients communs (sucre par point de densité, enrichissement, fin de fermentation) sont dans Paramètres › Calculs œnologiques.</p></div> : vueV === 'declarations' ? <TirageDeclarations /> : vueV === 'fournitures' ? <TirageFournitures pour="tirage" /> : vueV === 'tirer' ? <TabTirageTirer onPreparer={() => choisir('preparer')} /> : <TiragePreparer onForm={camp.figee ? () => {} : setForm} />}
+    {vueV === 'reglages' ? <div data-tirage-reglages=""><ParamsLecture /><Sec title="Tirage : levain, liqueur et calculateur"><TirageProfilCard /></Sec><p className="help">Les coefficients communs (sucre par point de densité, enrichissement, fin de fermentation) sont dans Paramètres › Calculs œnologiques.</p></div> : vueV === 'declarations' ? <TirageDeclarations /> : vueV === 'fournitures' ? <ModuleDroits droit="intrants"><TirageFournitures pour="tirage" /></ModuleDroits> : vueV === 'tirer' ? <TabTirageTirer onPreparer={() => choisir('preparer')} /> : <TiragePreparer onForm={camp.figee ? () => {} : setForm} />}
     {form ? <OpForm type={form.type} editId={form.editId} preset={form.preset} onClose={() => setForm(null)} /> : null}
   </div>);
 }
@@ -218,7 +218,7 @@ function TabDegorgement() {
   return (
     <div data-degorgement={vue}>
       <div className="no-print"><SubNav module="degorgement" value={vue} onChange={choisir} items={[{ id: 'degorger', label: 'Dégorger', badge: aDeg.length || undefined, tone: 'info', badgeTitre: aDeg.length ? `${aDeg.length} lot(s) à dégorger` : undefined }, { id: 'liqueurs', label: 'Liqueurs d’expédition' }, { id: 'habillage', label: 'Habillage & expédition' }, ...(tvOK ? [{ id: 'transvasage', label: 'Transvasage', badge: tvSans || undefined, tone: 'info', badgeTitre: tvSans ? `${tvSans} transvasage(s) sans déclaration` : undefined }] : [])]} /></div>
-      {vue === 'transvasage' && tvOK ? <TransvasagesSec onForm={setForm} /> : vue === 'habillage' ? <HabillageSec source={moduleActif(db, 'mise') ? 'degorgement' : undefined} /> : vue === 'liqueurs' ? <Sec title="Liqueurs d’expédition" data-vg="liqueurs-expedition" right={<Btn kind="primary" disabled={camp.figee} onClick={() => setForm({ type: 'preparation', preset: { ptype: 'liqueur_exp' } })} data-liqueur-exp-nouvelle="">＋ {PREP_TYPES.liqueur_exp}</Btn>}>
+      {vue === 'transvasage' && tvOK ? <TransvasagesSec onForm={setForm} /> : vue === 'habillage' ? <ModuleDroits droit="degorgement mise"><HabillageSec source={moduleActif(db, 'mise') ? 'degorgement' : undefined} /></ModuleDroits> : vue === 'liqueurs' ? <Sec title="Liqueurs d’expédition" data-vg="liqueurs-expedition" right={<Btn kind="primary" disabled={camp.figee} onClick={() => setForm({ type: 'preparation', preset: { ptype: 'liqueur_exp' } })} data-liqueur-exp-nouvelle="">＋ {PREP_TYPES.liqueur_exp}</Btn>}>
         <p className="help mb-2">Saccharose dissous dans du vin de réserve, ou MCR ; SO₂ et intrants autorisés ; distillat de vin éventuel (signalé). Jamais d’eau. Le titre et le TAV sont gardés et repris au dégorgement ; son SO₂ va au lot fini dégorgé, jamais au lot de tirage.</p>
         <LiqueursTable ptype="liqueur_exp" module="degorgement" onEdit={edit} empty="Aucune liqueur d’expédition enregistrée." /></Sec> : <>
       <div className="mb-5 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>

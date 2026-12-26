@@ -23,7 +23,7 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
   return (
     <FormSheet title={id ? `Modifier ${a.nom}` : 'Nouveau partenaire'} sub="Viticulteur, coopérative ou négociant : apporteur de raisins ou de moûts, vendeur de vins, ou les deux." onClose={onClose} onSave={save}>
       <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
-      <Group label="Rôles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.vendeur} onChange={(v) => set('vendeur', v)} label="Vendeur de vins (réception de vin)" /></div></Group>
+      <Group label="Rôles" champ="roles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.vendeur} onChange={(v) => set('vendeur', v)} label="Vendeur de vins (réception de vin)" /></div></Group>
       <G><Field label="Commune"><TI value={f.commune} onChange={(v) => set('commune', v)} /></Field><Field label="Contact"><TI value={f.contact} onChange={(v) => set('contact', v)} placeholder="Téléphone, e-mail…" /></Field></G>
       <G><Field label="Identifiant officiel (facultatif)" help="Imprimé sur les bons de pesée : n° CVI, n° interprofessionnel…"><TI value={f.ident} onChange={(v) => set('ident', v)} placeholder="ex. CVI 51…" aria-label="Identifiant du partenaire" /></Field>
         <Field label="N° interne" champ="numInterne" help={f.numInterne && partenaireNumPris(db, f.numInterne, id) ? '⚠ Ce n° est déjà celui d’un autre partenaire.' : 'Propre à l’exploitation, unique : utilisable dans le code des lots (Paramètres › Codification).'}><span className="flex gap-1"><TI value={f.numInterne} onChange={(v) => set('numInterne', v)} placeholder={partenaireNumSuivant(db)} aria-label="N° interne du partenaire" data-partenaire-num="" />{!f.numInterne ? <Btn size="sm" onClick={() => set('numInterne', partenaireNumSuivant(db))} data-partenaire-num-proposer="">Proposer</Btn> : null}</span></Field></G>
@@ -50,7 +50,8 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
 const cruOptions = (db, value, includeHidden) => [...ECHELLES].reverse().concat([{ id: '', un: 'Non classé', label: 'Non classés' }]).flatMap((e) => db.crus.filter((c) => (e.id ? c.echelle === e.id : !eDef(c.echelle)) && (includeHidden || !c.masque || c.id === value))
   .map((c) => ({ value: c.id, label: c.nom, sub: `${e.un}${c.dep && c.dep !== 'Marne' ? ' · ' + c.dep : ''}${c.custom ? ' · perso' : ''}${c.masque ? ' · masqué' : ''}`, group: e.label, keys: c.alias || '' })));
 // 0.58.0-alpha.1 : filtre (Set d'identifiants) — seuls ces crus sont proposés (la valeur choisie reste toujours proposée)
-function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez à écrire…', allowAdd = true, includeHidden, className, filtre }) {
+function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez à écrire…', allowAdd: ajout = true, includeHidden, className, filtre }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null);
   const options = useMemo(() => { const L = cruOptions(db, value, includeHidden); return filtre ? L.filter((o) => o.value === value || filtre.has(o.value)) : L; }, [db, value, includeHidden, filtre]);
   return (
@@ -64,7 +65,8 @@ function CruSelect({ value, onChange, placeholder = 'Cru (village) : commencez �
 // Parcelles : choisies par nom, lieu-dit, cadastre ou cru ; rangées par cru
 const parcelleOptions = (db, value) => (db.parcelles || []).filter((p) => !p.masque || p.id === value).sort((a, b) => cruName(db, a.cruId).localeCompare(cruName(db, b.cruId), 'fr') || a.nom.localeCompare(b.nom, 'fr'))
   .map((p) => ({ value: p.id, label: p.nom, sub: [p.lieuDit, parcelleCepageTexte(db, p), p.surface ? `${fmt(p.surface, 2)} a` : '', p.masque ? 'masquée' : ''].filter(Boolean).join(' · '), group: cruName(db, p.cruId), keys: `${p.lieuDit || ''} ${p.cadastre || ''} ${cruName(db, p.cruId)}` }));
-function ParcelleSelect({ value, onChange, placeholder = 'Parcelle : commencez à écrire…', allowAdd = true, className, preset, filtre, apporteurId }) {
+function ParcelleSelect({ value, onChange, placeholder = 'Parcelle : commencez à écrire…', allowAdd: ajout = true, className, preset, filtre, apporteurId }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null);
   const options0 = useMemo(() => { const L = parcelleOptions(db, value); return filtre ? L.filter((o) => o.value === value || filtre.has(o.value)) : L; }, [db, value, filtre]);
   // 0.200.0-alpha.1 : parcelles de l'apporteur choisi seulement (s'il en a), les autres à la demande
@@ -119,7 +121,8 @@ function ParcelleAppellation({ f, set }) {
 // 0.200.0-alpha.1 : n° d'associé et n° interne affichés ; recherche aussi par n° (avec ou sans signes), commune et n° EVV — n° exact d'abord
 const apporteurOptions = (db, role) => [...db.apporteurs].sort((x, y) => (role === 'vendeur' ? (!!y.vendeur - !!x.vendeur) : role === 'apporteur' ? ((y.apporteur !== false) - (x.apporteur !== false)) : 0) || x.nom.localeCompare(y.nom, 'fr'))
   .map((a) => { const K = partenaireNumsCles(a); return { value: a.id, label: a.nom, sub: [partenaireNumsTexte(a), apporteurRoles(a).join(' · '), a.commune || ''].filter(Boolean).join(' · '), keys: [...partenaireNums(a), ...K].join(' '), exacts: K }; });
-function ApporteurSelect({ value, onChange, placeholder, allowAdd = true, className, role, ariaLabel }) {
+function ApporteurSelect({ value, onChange, placeholder, allowAdd: ajout = true, className, role, ariaLabel }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null); const ap = role === 'apporteur';
   const ph = placeholder || (ap ? 'Apporteur : commencez à écrire…' : 'Partenaire : commencez à écrire…'); const al = ariaLabel || (ap ? 'Apporteur' : 'Partenaire');
   const options = useMemo(() => apporteurOptions(db, role), [db.apporteurs, role]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -42,7 +42,7 @@ function pastillesCalculer(db, R, uid, visibles) {
     // 0.178.0-alpha.1 : sans les « vu » ; 0.201.0-alpha.1 : sans les sites masqués de la personne
     hygiene: essai(() => { if (!moduleActif(db, 'hygiene')) return { n: 0, nc: 0 }; const T = tachesNonVues(db, planTachesMemo(db, t)).filter((x) => !(x.origine === 'maintenance' && dansEquip) && siteElementVisible(db, uid, 'tache', x)); return { n: T.length, nc: T.filter((x) => x.etat === 'nonconforme').length }; }, { n: 0, nc: 0 }),
     equipements: essai(() => { if (!dansEquip) return null; const T = tachesNonVues(db, equipTaches(db, t, { memo: true })); return T.length ? { n: T.length, tone: T.some((x) => x.etat === 'retard' || x.interventionId) ? 'bad' : 'warn' } : null; }, null),
-    journee: essai(() => journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid), null),
+    journee: essai(() => journeeDuProfil(db, uid, journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid)), null), // 0.206.0-alpha.1 (audit L6a-04) : seulement ce que la personne peut traiter
   };
 }
 function usePastilles({ db, R, uid, visibles, ouverte }) {

@@ -69,7 +69,7 @@ function IaAssistantsCard({ onEcrire }) {
       <p className="help">Ajoutez autant d’assistants que de services ou de clés : un même service peut y figurer plusieurs fois. Celui « par défaut » sert partout ; à côté de chaque bouton de l’IA, une petite liste permet d’en prendre un autre, et ce choix est retenu.</p>
       {L.length || equipe ? <ul className="space-y-2" data-ia-assistants={L.length}>
         {L.map((a, k) => ligne(a.id, a.nom, norm(iaFournisseur(a.fournisseur).court) === norm(a.nom) ? '' : iaFournisseur(a.fournisseur).court, a.modele, a.pret, a.fournisseur === 'perso' ? 'adresse et modèle à renseigner' : 'clé à renseigner', iaActivePerso(c, a.id, L),
-          <LigneActions titre={a.nom} onModifier={() => { setTest(null); setForm(a); }} onSupprimer={() => supprimer(a)}>{L.length > 1 ? (fermer) => (<>
+          <LigneActions supprLibre titre={a.nom} onModifier={() => { setTest(null); setForm(a); }} onSupprimer={() => supprimer(a)}>{L.length > 1 ? (fermer) => (<>
             <MenuItem ic="↑" disabled={!k} onClick={() => { fermer(); poser(iaAssistantDeplacer(iaConfigLire(), a.id, -1)); }} data-ia-assistant-monter={a.id}>Monter</MenuItem>
             <MenuItem ic="↓" disabled={k === L.length - 1} onClick={() => { fermer(); poser(iaAssistantDeplacer(iaConfigLire(), a.id, 1)); }} data-ia-assistant-descendre={a.id}>Descendre</MenuItem></>) : null}</LigneActions>, [a.fournisseur === 'perso' ? iaServiceNom(iaServiceCle(a)) : '', a.cle ? iaMasque(a.cle) : ''].filter(Boolean).join(' · ')))}
         {equipe ? ligne(IA_EQUIPE, S.nom, '', S.modele, S.pret, 'clé commune indisponible sur cet appareil', S, null) : null}

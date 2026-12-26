@@ -83,7 +83,7 @@ function LotEditForm({ id, onClose }) {
   const [f, set] = useDraft({ code: l.code, designation: l.designation || '', millesime: l.millesime || '', motif: '' });
   const save = () => { const r = act((d) => lotEdit(d, id, { ...f, par: uid }), 'Lot modifié.'); if (r.ok) onClose(); };
   return (<FormSheet title={`Modifier le lot ${l.code}`} onClose={onClose} onSave={save}>
-    <Field label="Code du lot (unique)"><TI value={f.code} onChange={(v) => set('code', v)} /></Field>
+    <Field label="Code du lot (unique)" champ="code"><TI value={f.code} onChange={(v) => set('code', v)} /></Field>
     {String(f.code).trim() !== l.code ? <Field label="Motif du changement de code" help="L’ancien code est gardé et reste cherchable en traçabilité."><TI value={f.motif} onChange={(v) => set('motif', v)} placeholder="ex. réétiquetage, erreur de saisie" aria-label="Motif du changement de code" /></Field> : null}
     <Field label="Désignation"><TI value={f.designation} onChange={(v) => set('designation', v)} /></Field>
     <Field label="Millésime"><TI value={f.millesime} onChange={(v) => set('millesime', v)} /></Field>

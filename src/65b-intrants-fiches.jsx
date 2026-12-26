@@ -311,7 +311,7 @@ function useVeilleListe(type) {
 /* ---------- onglet Intrants › Fiches FT & FDS ---------- */
 const FICHES_FILTRES = [['revoir', 'À revoir'], ['tous', 'Tous les intrants'], ['manquante', 'FDS manquante'], ['ancienne', `FDS de plus de ${PROD_FDS_ANS} ans`], ['nouvelle', 'Nouvelle version en ligne'], ['sansft', 'Sans fiche technique'], ['sanslien', 'Sans lien fournisseur'], ['jamais', 'Jamais vérifiés en ligne']];
 function IntrantsFichesView() {
-  const { db, confirm, setTab } = useApp(); const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [filtre, setFiltre] = useState('tous'); const [inactifs, setInactifs] = useState(false);
+  const Dr = useContext(DroitCtx); const { db, confirm, setTab } = useApp(); const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [filtre, setFiltre] = useState('tous'); const [inactifs, setInactifs] = useState(false);
   const [depot, setDepot] = useState(null); const [form, setForm] = useState(null); const [voir, setVoir] = useState(null); const dossierRef = useRef(null); const V = useVeille(); useIaRegle(); const A = iaPour('veille');
   const R = prodFichesResume(db); const fo = (p) => ficheFournisseur(db, { type: 'produit', id: p.id }, p);
   const passe = (p) => { const e = prodFdsEtat(db, p); const v = prodVeilleEtat(db, p);
@@ -350,7 +350,7 @@ function IntrantsFichesView() {
       {V.etat ? <div className="mb-3"><VeilleProgres v={V} /></div> : null}
       <div className="hidden md:block"><Tbl rows={rows} empty={filtre === 'revoir' ? 'Rien à revoir : toutes les FDS sont jointes et récentes.' : 'Aucun intrant ne correspond.'} cols={[
         { h: 'Produit', r: (p) => <div><button type="button" className="linkish text-left font-semibold" onClick={() => setForm(p.id)}>{p.nom}</button>{p.actif === false ? <Chip className="ml-1">inactif</Chip> : null}<div className="text-xs text-ink2">{[CATEGORIES[p.categorie], fo(p), p.reference ? `réf. ${p.reference}` : ''].filter(Boolean).join(' · ')}</div></div> },
-        { h: 'Lien fournisseur', r: (p) => (lienNorm(p.lien) ? <LienProduit url={p.lien} court /> : <button type="button" className="linkish text-xs text-ink2" onClick={() => setForm(p.id)}>＋ ajouter</button>) },
+        { h: 'Lien fournisseur', r: (p) => (lienNorm(p.lien) ? <LienProduit url={p.lien} court /> : Dr.lect ? '—' : <button type="button" className="linkish text-xs text-ink2" onClick={() => setForm(p.id)}>＋ ajouter</button>) },
         { h: 'FDS', r: (p) => <FdsChipProd p={p} /> },
         { h: 'Fiche technique', r: (p) => { const e = prodFtEtat(db, p); return p.categorie === 'sec' && !e.n ? <span className="text-xs text-ink2">—</span> : <span className={cx('text-sm', !e.n && 'text-ink2')}>{e.label}</span>; } },
         { h: 'En ligne', r: (p) => (p.categorie === 'sec' && !p.veille ? <span className="text-xs text-ink2">—</span> : <VeilleChip p={p} onClick={() => setVoir(p.id)} />) },

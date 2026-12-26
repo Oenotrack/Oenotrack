@@ -3,14 +3,16 @@
    produits, protections individuelles, moments du plan, types et résultats de maintenance ; actions et locaux (listes de Paramètres,
    mêmes données) repris ici. Un élément utilisé se masque (l'historique le garde) ; un élément d'origine ne se supprime pas.
    0.84.0-alpha.1 : un élément d'origine jamais utilisé se supprime aussi (confirmation), « Rétablir » en pied de liste. */
-function HygListeCarte({ def }) {
+// 0.206.0-alpha.1 (audit L6a-02) : chaque liste suit son propre droit ; sans lui, elle se lit sans bouton
+function HygListeCarte(p) { return <ModuleDroits droit={listeDroits(p.def.key)}><HygListeCorps {...p} /></ModuleDroits>; }
+function HygListeCorps({ def }) {
   // 0.84.0-alpha.1 : éléments d'origine non utilisés supprimables (confirmation), plus affichés ; « Rétablir » en pied de liste
   const { db, act, confirm } = useApp(); const items = hygListeItems(db, def.key).filter((x) => !hygListeSupprime(x) || usageMemo(db, def.key, x.id, true)); const nSup = hygListeSupprimes(db, def.key).length;
   const supprimer = async (it) => {
     if (it.origine && !(await confirm({ title: `Supprimer « ${it.label} » ?`, body: 'Élément proposé d’origine par Œnotrack, jamais utilisé : il ne sera plus proposé ni affiché dans cette liste. Vous pourrez le rétablir en bas de la liste.', ok: 'Supprimer', danger: true }))) return;
     act((d) => hygListeSupprimer(d, def.key, it.id), 'Élément supprimé.');
   };
-  const [nv, setNv] = useState(''); const [nvA, setNvA] = useState(''); const [ed, setEd] = useState(null); // ed : { id, label, attendu }
+  const D = useContext(DroitCtx); const [nv, setNv] = useState(''); const [nvA, setNvA] = useState(''); const [ed, setEd] = useState(null); // ed : { id, label, attendu }
   const ajouter = () => { const r = act((d) => hygListeAjouter(d, def.key, nv, { attendu: nvA }), 'Élément ajouté.'); if (r && r.ok) { setNv(''); setNvA(''); } };
   const enregistrer = () => { const r = act((d) => hygListeModifier(d, def.key, ed.id, { label: ed.label, ...(def.attendu ? { attendu: ed.attendu } : {}) }), 'Élément modifié.'); if (r && r.ok) setEd(null); };
   return (
@@ -27,23 +29,23 @@ function HygListeCarte({ def }) {
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1" style={{ overflowWrap: 'anywhere' }}><span className="font-medium">{it.label}</span>{it.masque ? <Chip className="ml-1.5">masqué</Chip> : null}{n ? <Chip className="ml-1.5" title="Nombre d’utilisations">{`${n}×`}</Chip> : null}
                 {def.attendu && it.attendu ? <div className="text-xs text-ink2">{`attendu : ${it.attendu}`}</div> : null}</div>
-              <div className="flex flex-none items-center">
+              {D.lect ? null : <div className="flex flex-none items-center">
                 <Btn size="sm" kind="ghost" disabled={i === 0} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, -1))} aria-label={`Monter ${it.label}`} title="Monter">▲</Btn>
-                <Btn size="sm" kind="ghost" disabled={i === items.length - 1} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, 1))} aria-label={`Descendre ${it.label}`} title="Descendre">▼</Btn></div>
+                <Btn size="sm" kind="ghost" disabled={i === items.length - 1} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, 1))} aria-label={`Descendre ${it.label}`} title="Descendre">▼</Btn></div>}
             </div>
-            <div className="mt-0.5 flex flex-wrap gap-1">
+            {D.lect ? null : <div className="mt-0.5 flex flex-wrap gap-1">
               <Btn size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label, attendu: it.attendu || '' })}>Modifier</Btn>
               <Btn size="sm" kind="ghost" onClick={() => act((d) => hygListeModifier(d, def.key, it.id, { masque: !it.masque }), it.masque ? 'Élément de nouveau proposé.' : 'Élément masqué : il n’est plus proposé (l’historique le garde).')}>{it.masque ? 'Afficher' : 'Masquer'}</Btn>
               <Btn size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? `Utilisé ${n} fois : masquez-le plutôt (l’historique le garde)` : 'Supprimer'} onClick={() => supprimer(it)} data-hyg-supprimer={it.id}>Supprimer</Btn>
-            </div>
+            </div>}
           </>}
         </li>); })}</ul>
-      {nSup ? <p className="help mt-2" data-hyg-supprimes={nSup}>{`${nSup} élément(s) d’origine supprimé(s).`} <button type="button" className="linkish" onClick={() => act((d) => hygListeRetablir(d, def.key), 'Éléments d’origine rétablis.')} data-hyg-retablir="">Rétablir</button></p> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
+      {nSup && !D.lect ? <p className="help mt-2" data-hyg-supprimes={nSup}>{`${nSup} élément(s) d’origine supprimé(s).`} <button type="button" className="linkish" onClick={() => act((d) => hygListeRetablir(d, def.key), 'Éléments d’origine rétablis.')} data-hyg-retablir="">Rétablir</button></p> : null}
+      {D.lect ? null : <div className="mt-3 flex flex-wrap gap-2">
         <TI value={nv} onChange={setNv} placeholder="Nouvel élément…" aria-label={`Ajouter à ${def.titre}`} onKeyDown={(e) => { if (e.key === 'Enter') ajouter(); }} style={{ minWidth: 150, flex: 1 }} />
         {def.attendu ? <TI value={nvA} onChange={setNvA} placeholder="Résultat attendu (ex. pH 7)" aria-label="Résultat attendu du nouvel élément" style={{ minWidth: 150, flex: 1 }} /> : null}
         <Btn onClick={ajouter}>Ajouter</Btn>
-      </div>
+      </div>}
     </div>
   );
 }

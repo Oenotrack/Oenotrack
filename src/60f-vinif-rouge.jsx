@@ -4,7 +4,7 @@
    (vin de presse mesuré), recalage tracé, bilan (rendement réel). Moteur : 16wc-vinif-rouge.js. */
 const rougeOptsCuves = (db) => (db.contenants || []).filter((c) => !c.archive).map((c) => ({ value: c.id, label: contName(db, c.id) }));
 function VinifRougeView() {
-  const { db, R, act, camp, showLot, confirm } = useApp(); const lect = useLectureSeule('pressoir');
+  const { db, R, uid, act, camp, showLot, confirm } = useApp(); const lect = useLectureSeule('pressoir');
   const [form, setForm] = useState(null);
   const V = useMemo(() => vendangesEnCuve(db, R), [db, R]);
   const E = useMemo(() => (db.ops || []).filter((o) => estEncuvage(o) && o.date >= camp.debut && o.date <= camp.fin).sort((a, b) => (a.date < b.date ? 1 : -1)).map((o) => rougeBilan(db, R, o.id)).filter(Boolean), [db, R, camp]);
@@ -30,10 +30,10 @@ function VinifRougeView() {
           { h: 'Estimé', cls: 'r', r: (b) => <span className="num">{fmtL(b.estimeL)}</span> }, { h: 'Goutte', cls: 'r', r: (b) => <span className="num">{b.goutteL ? fmtL(b.goutteL) : '—'}</span> }, { h: 'Presse', cls: 'r', r: (b) => <span className="num">{b.presseL ? fmtL(b.presseL) : '—'}</span> },
           { h: 'Rendement réel', cls: 'r', r: (b) => (b.rendementReel != null ? <span className="num" data-rendement-reel="">{`${fmt(b.rendementReel, 1)} L/100 kg`}</span> : <Chip>en cours</Chip>) },
           { h: 'Écart à l’estimation', cls: 'r', r: (b) => (b.ecartL != null ? <span className="num">{`${b.ecartL >= 0 ? '+' : ''}${fmtL(b.ecartL)}`}</span> : '') },
-          { h: '', r: (b) => (lect || camp.figee ? null : <span className="flex gap-1"><Btn size="sm" onClick={() => setForm({ type: 'encuvage', editId: b.op.id })}>Modifier</Btn><Btn size="sm" kind="ghost" onClick={() => suppr(b.op)}>Supprimer</Btn></span>) }]} />
+          { h: '', r: (b) => (lect || camp.figee ? null : <span className="flex gap-1"><Btn size="sm" onClick={() => setForm({ type: 'encuvage', editId: b.op.id })}>{opModifierPermis(db, uid, b.op) ? 'Modifier' : 'Voir'}</Btn>{opSupprimerPermis(db, uid, b.op) ? <Btn size="sm" kind="ghost" onClick={() => suppr(b.op)}>Supprimer</Btn> : null}</span>) }]} />
       </Sec>
-      {form && form.type === 'encuvage' ? <EncuvageForm editId={form.editId} onClose={() => setForm(null)} /> : null}
-      {form && form.type !== 'encuvage' ? <RougeSortieForm sousType={form.type} portionId={form.portionId} editId={form.editId} onClose={() => setForm(null)} /> : null}
+      {form && form.type === 'encuvage' ? <ModuleDroits lectOp={{ type: 'pressurage', id: form.editId }}><EncuvageForm editId={form.editId} onClose={() => setForm(null)} /></ModuleDroits> : null}
+      {form && form.type !== 'encuvage' ? <ModuleDroits lectOp={{ type: form.type, id: form.editId }}><RougeSortieForm sousType={form.type} portionId={form.portionId} editId={form.editId} onClose={() => setForm(null)} /></ModuleDroits> : null}
     </div>
   );
 }

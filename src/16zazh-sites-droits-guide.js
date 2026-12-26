@@ -7,7 +7,7 @@
     etapes: [
       { titre: 'Choisir les sites d’une personne', texte: 'Paramètres › Utilisateurs & droits : « Modifier » un compte, puis « Sites de cette personne » › « Certains sites » et cochez ses sites. Son site habituel doit en faire partie. Un administrateur garde toujours tous les sites.', module: 'params', sub: 'utilisateurs', cible: cibleComptes },
       { titre: 'Ailleurs : lecture seule ou masqué', texte: '« Lecture seule » : les autres sites restent visibles, la saisie y est grisée avec sa raison. « Masqué » : leurs cuves, pesées, opérations, tâches d’hygiène et emplacements ne sont plus montrés ; un lot réparti sur plusieurs sites reste visible avec ses seules cuves permises.', module: 'params', sub: 'utilisateurs', cible: cibleComptes },
-      { titre: 'Ce que voit la personne', texte: 'Un bandeau discret rappelle ses sites. Une saisie qui touche un autre site est refusée avec le nom du site ; un mouvement entre deux sites demande les deux. Traçabilité, registres et rapports restent complets, en lecture : un document partiel serait faux.' },
+      { titre: 'Ce que voit la personne', texte: 'Un bandeau discret et la fiche de son compte rappellent ses sites. Dès qu’elle choisit une cuve d’un autre site, la fiche le dit et ne s’enregistre pas ; un mouvement entre deux sites demande les deux. Traçabilité, registres et rapports restent complets, en lecture : un document partiel serait faux.' },
       { titre: 'Ce que ce réglage ne fait pas', texte: 'Comme les autres droits, il organise le travail : il ne protège pas d’une personne laissée seule devant le poste, et la synchronisation transporte toujours toute la base sur chaque appareil.' },
     ] });
   const c = VISITE_CHAPITRES.find((x) => x.id === 'params');

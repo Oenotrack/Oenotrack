@@ -48,7 +48,7 @@ function HygieneForm({ id, preset, onClose }) {
   const ajouterAction = (v) => { if (v && v !== f.actionId && !f.actions.includes(v)) set('actions', [...f.actions, v]); };
   const save = () => { const r = act((d) => hygieneSave(d, f, id), id ? 'Entrée modifiée.' : 'Entrée ajoutée au journal d’hygiène.'); if (r.ok) onClose(); };
   return (
-    <FormSheet title={id ? 'Modifier l’entrée d’hygiène' : 'Nouvelle entrée d’hygiène'} onClose={onClose} onSave={save} extraFooter={<FicheBrouillonBtn coll="hygiene" kind="hygiene" save={(d) => hygieneSave(d, f, id)} editId={id} partiel={{ ...f }} />}>
+    <FormSheet site={{ kind: 'hygiene', x: { ...f, cibles: [{ type: f.cibleType, id: f.cibleId }, ...f.cibles] } }} title={id ? 'Modifier l’entrée d’hygiène' : 'Nouvelle entrée d’hygiène'} onClose={onClose} onSave={save} extraFooter={<FicheBrouillonBtn coll="hygiene" kind="hygiene" save={(d) => hygieneSave(d, f, id)} editId={id} partiel={{ ...f }} />}>
       <G><Field label="Date" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field><Field label="Action"><SI value={f.actionId} onChange={(v) => set('actionId', v)} options={opts(db, 'actionsHygiene')} /></Field></G>
       <G><Field label="Cible"><SI value={f.cibleType} onChange={(v) => setF((x) => ({ ...x, cibleType: v, cibleId: '', planId: '' }))} options={[{ value: 'contenant', label: 'Contenant (cuve, fût…)' }, { value: 'equipement', label: 'Équipement (pressoir, filtre…)' }, { value: 'local', label: 'Pièce ou élément à nettoyer (sol, caisses, tuyaux…)' }]} /></Field>
         <Field label={f.cibleType === 'contenant' ? 'Contenant' : f.cibleType === 'local' ? 'Pièce ou élément à nettoyer' : 'Équipement'} champ="cibleId"><SI value={f.cibleId} onChange={(v) => setF((x) => ({ ...x, cibleId: v, planId: x.planId && planNettoyage(db).some((e) => e.id === x.planId && hygCibles(db, e.cible).some((c) => c.type === x.cibleType && c.id === v)) ? x.planId : '' }))} placeholder="Choisir…" options={f.cibleType === 'contenant' ? contOptions(db, true) : f.cibleType === 'local' ? locauxProposes(db, f.cibleId).map((l) => ({ value: l.id, label: l.label })) : equipementsProposes(db, f.cibleId).map((e) => ({ value: e.id, label: equipLibelle(e) }))} /></Field></G>
@@ -189,12 +189,14 @@ function HygFournisseursView() {
 // maintenance dans l'onglet Équipements (0.28.0-alpha.1) quand il est actif et autorisé ; sinon dans l'Hygiène, comme avant
 // 0.200.0-alpha.1 : … et affiché (type de structure, niveau)
 const maintDansEquipements = (db, uid) => moduleActif(db, 'equipements') && moduleAutorise(db, uid, 'equipements') && structureVisible(db, uid, 'module:equipements');
+// la maintenance se saisit avec le droit de l'Hygiène ou des Équipements (0.206.0-alpha.1, audit L6a-02)
+const MaintenanceDroits = () => <ModuleDroits droit="hygiene equipements"><PlanMaintenanceView /></ModuleDroits>;
 function TabHygiene() {
   const { db, uid } = useApp(); const nMq = hygListe(db).filter((p) => !p.archive && hygFdsEtat(db, p).k === 'manquante').length; const T0 = usePlanTaches();
   const eq = maintDansEquipements(db, uid); const T = eq ? T0.filter((x) => x.origine !== 'maintenance') : T0; const fdA = useFdBadge('hygiene'); // 0.147.0-alpha.1
   const items = [{ id: 'journal', label: 'Journal d’hygiène' }, { id: 'afaire', label: 'À faire', badge: T.length || null, tone: T.some((x) => x.etat === 'nonconforme') ? 'bad' : 'warn', badgeTitre: `${T.length} tâche(s) à faire, en retard ou non conformes` }, { id: 'plan', label: 'Plan de nettoyage' }, ...(eq ? [] : [{ id: 'maintenance', label: 'Maintenance' }]), { id: 'produits', label: 'Produits d’hygiène', badge: nMq || null, badgeTitre: `${nMq} FDS manquante(s)` }, { id: 'fournisseurs', label: 'Fournisseurs', badge: fdA.length || null, tone: fdA.some((r) => r.etat === 'expire') ? 'bad' : 'warn', badgeTitre: `${fdA.length} document(s) de fournisseurs expiré(s) ou à renouveler` }, { id: 'listes', label: '⚙ Réglages' }];
   const [sub, setSub] = useSousOnglet(items, 'journal');
-  const V = { produits: HygProduitsView, plan: PlanNettoyageView, maintenance: PlanMaintenanceView, fournisseurs: HygFournisseursView }[sub];
+  const V = { produits: HygProduitsView, plan: PlanNettoyageView, maintenance: MaintenanceDroits, fournisseurs: HygFournisseursView }[sub];
   return (<div data-col-figee=""><SubNav module="hygiene" value={sub} onChange={setSub} items={items} />{sub === 'afaire' ? <HygAFaire quoi={eq ? 'hygiene' : undefined} /> : sub === 'listes' ? <><HygLieuxReglages /><HygListesView groupes={eq ? ['hygiene'] : ['hygiene', 'maintenance']} /></> : V ? <V /> : <HygJournal onAFaire={() => setSub('afaire')} />}</div>);
 }
 TABS_REG.hygiene = TabHygiene;

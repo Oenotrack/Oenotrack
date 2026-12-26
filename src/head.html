@@ -1946,6 +1946,37 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .registre-tableau{max-height:none}
 }
 @media print{.chercher-questions,.trace-filtres{display:none}}
+/* ===== 0.206.0-alpha.1 (audit n° 5, lot 6a) — cibles tactiles, message passager, contrastes, validation au clavier ===== */
+/* L6a-06 : écran tactile = 44 px, quelle que soit la largeur (téléphone et tablette) ; un lien dans un texte garde sa ligne et s'étend sans la pousser */
+@media (pointer:coarse){
+  .btn,.btn-sm,.btn.btn-sm,.subtab,.dots,.check-l,.params-item,.lieu-tel-btn,.trf,.plan-outil,.dg-famille-btn,[data-plan-alertes-ligne]{min-height:44px}
+  .btn-sm:not(.w-full){min-width:44px}
+  .inp:not(textarea),select.inp,select,.liste-champ,.liste-champ.inp,.liste-cherche .inp,.recherche-g input,.hdr-aide,.hdr-params,button.chip,.chip[role=button],.ia-choix .liste-champ.inp{min-height:44px}
+  .hdr-aide,.hdr-params,[data-hdr-plus]{min-width:44px}
+  .appfoot button,.appfoot a,.appfoot select,.appfoot .liste-champ,.langue-compacte select.inp,.langue-compacte .liste-champ.inp{min-height:44px;min-width:44px}
+  .check-l input[type=checkbox],.check-l input[type=radio],.case-touch input,.tbl input[type=checkbox]{width:22px;height:22px}
+  .case-touch{min-width:44px;min-height:44px}
+  button.linkish,a.linkish{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
+  .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
+  details>summary{min-height:44px;align-content:center}
+  .op-fav{min-width:44px;min-height:44px}
+  .opr-tog,.sheet-sub-btn,.topbar button{min-height:44px}.sheet-sub-btn{min-width:44px}
+  .pitem .pdots{min-width:calc(44px / var(--plan-z,1));min-height:calc(44px / var(--plan-z,1))}
+}
+/* L6a-07 : au téléphone, le message passager reste en haut — sur l'en-tête de la page, ou sur la fiche sans couvrir « ✕ Fermer » — et ne prend que sa place */
+@media (max-width:760px){
+  .toast{top:max(8px,env(safe-area-inset-top,0px));bottom:auto;padding:8px 14px;width:max-content;max-width:calc(100vw - 16px)}
+  body:has(.overlay) .toast{left:8px;transform:none;max-width:calc(100vw - 116px)}
+}
+/* L6a-13 : pastille de la campagne en mode sombre (bandeau de la couleur de la page) et libellé ouvert de la barre du bas : 4,5:1 au moins */
+:root[data-mode="dark"][data-band="light"] .topbar .chip-ok{color:color-mix(in srgb,var(--ok) 60%,#fff)}
+:root[data-mode="dark"][data-band="light"] .topbar .chip-bad{color:color-mix(in srgb,var(--bad) 60%,#fff)}
+.bb-btn.actif .bb-l{color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+/* L6a-15 : rappel de la touche qui valide une fiche (ordinateur seulement) */
+.sheet-raccourci{align-self:center;margin-right:4px;color:var(--ink2);font-size:12px;white-space:nowrap}
+.sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
+@media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
+.liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
