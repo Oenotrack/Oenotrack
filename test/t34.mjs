@@ -127,8 +127,9 @@ await login('compta', provCompta);
 await sheet().locator('input[aria-label="Nouveau mot de passe"]').fill(MDP_COMPTA); await sheet().locator('input[aria-label="Confirmer le nouveau mot de passe"]').fill(MDP_COMPTA); await sheet().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(800);
 await page.click('#tab-ops'); await page.waitForTimeout(300);
 ok('Opérations en consultation : bandeau', (await page.locator('main').innerText()).includes('permet de consulter ce module'));
-await page.locator('main button:text-is("Soutirage")').click(); await page.waitForTimeout(400);
-ok('nouvelle opération : « Droits insuffisants »', (await sheet().innerText()).includes('Droits insuffisants'));
+// 0.206.0-alpha.1 (audit L6a-02) : un profil qui ne fait que consulter ne voit plus de bouton de saisie ; l'enregistrement refuse toujours
+ok('consultation : aucune opération proposée à la saisie', (await page.locator('main button:text-is("Soutirage")').count()) === 0 && (await page.locator('[data-nouvelle-op]:visible, [data-nouvelle-op-global]:visible').count()) === 0);
+ok('… et une saisie est refusée à l’enregistrement', await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const y = JSON.parse(JSON.stringify(x)); y.ops.push({ ...y.ops[y.ops.length - 1], id: 'op-essai' }); const g = gardeDroits(x, y, x.utilisateurs.find((u) => u.identifiant === 'compta').id); return !g.ok && /Droits insuffisants/.test(g.msg); }));
 await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 await page.click('#tab-cuverie'); await page.waitForTimeout(300);
 await page.locator('main select[aria-label="Ce que montre le contour des contenants"]').selectOption('cepage'); await page.waitForTimeout(300);
