@@ -72,4 +72,16 @@ function journeeDuProfil(db, uid, J) {
 // ce que signalent les autres modules : seulement ceux où la personne peut agir
 const journeeAutresDuProfil = (db, uid, L) => (!securiteActive(db) || !uid ? L : (L || []).filter((x) => niveauModule(db, uid, x.id) === 'ecriture' || (x.id === 'ops' && peut(db, uid, 'declasser'))));
 
-/* ---------- droits par site dits dans la fiche ---------- */
+/* ---------- droits par site dits dans la fiche (audit L6a-18) ---------- */
+// L : formulaires de la saisie (le premier et ses autres contenants, lots ou mouvements) ; R : état à la date de l'opération
+// → null (rien à dire) | { site, siteId, sites: [sites de la personne] }, dès que la cuve est choisie et avant « Valider »
+function siteSaisieHors(db, uid, L, R) {
+  const lim = sitesLimite(db, uid); if (!lim) return null; const Rp = R || {};
+  for (const f of L || []) {
+    if (!f) continue; const x = { f: { ...f, lotId: '' } };
+    const S = [...siteElementListe(db, 'prevision', x, Rp), ...siteElementListe(db, 'op', { envoi: f.envoi, repartition: f.repartition, versContenantId: f.versContenantId, placeId: f.placeId, versPlace: f.versPlace, lots: f.lots, pertes: f.pertes }, null)];
+    const h = S.find((id) => !sitePermisL(lim, id)); if (h) return { siteId: h, site: quaiSiteNom(db, h), sites: sitesPermisNoms(db, lim) };
+  }
+  return null;
+}
+const siteSaisieTexte = (h) => (!h ? '' : h.sites.length ? `Cuve ou emplacement du site « ${h.site} », hors de vos sites : cette saisie ne pourra pas être enregistrée. Choisissez une cuve de vos sites (${h.sites.join(', ')}) ou demandez à un administrateur.` : `Cuve ou emplacement du site « ${h.site} », hors de vos sites : cette saisie ne pourra pas être enregistrée. Demandez à un administrateur.`);

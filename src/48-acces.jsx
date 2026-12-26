@@ -216,6 +216,11 @@ function UtilisateurChip() {
     {open ? ReactDOM.createPortal(<CompteSheet onClose={() => setOpen(false)} />, document.body) : null}
   </>);
 }
+// 0.206.0-alpha.1 (audit L6a-18) : ses sites, quand ses saisies y sont limitées
+function CompteSites({ u }) {
+  const { db } = useApp(); const L = sitesLimite(db, u.id); if (!L) return null;
+  return (<><dt>Vos sites</dt><dd data-compte-sites=""><b translate="no">{sitesPermisNoms(db, L).join(', ') || '—'}</b><div className="text-xs text-ink2">{L.masque ? 'Vos saisies sont limitées à ces sites ; les autres ne vous sont pas montrés.' : 'Vos saisies sont limitées à ces sites ; les autres se lisent seulement. Un administrateur peut en ouvrir un autre.'}</div></dd></>);
+}
 function CompteSheet({ onClose }) {
   const { db, uid, verrouiller, deconnecter, setTab, droit } = useApp(); const u = utilisateurDe(db, uid); const [mdp, setMdp] = useState(false);
   if (!u) return null; const p = profilDe(db, u);
@@ -226,7 +231,8 @@ function CompteSheet({ onClose }) {
         <dl className="kv"><dt>Profil</dt><dd>{p ? profilNomAffiche(p) : '—'}{p && p.description ? <div className="text-xs text-ink2">{profilDescAffiche(p)}</div> : null}</dd>
           <dt>Opérateur</dt><dd>{u.operateurId ? operateurNom(db, u.operateurId) : <span className="text-ink2">non relié (les opérations proposent l’opérateur de l’appareil)</span>}</dd>
           <dt>Dernière connexion</dt><dd>{fmtDateHeure(derniereConnexion(db, uid)) || '—'}</dd>
-          <dt>Verrouillage</dt><dd>{securiteReglages(db).verrouMin ? `après ${securiteReglages(db).verrouMin} min sans activité` : 'jamais automatique'}</dd></dl>
+          <dt>Verrouillage</dt><dd>{securiteReglages(db).verrouMin ? `après ${securiteReglages(db).verrouMin} min sans activité` : 'jamais automatique'}</dd>
+          <CompteSites u={u} /></dl>
         <div className="flex flex-wrap gap-2"><Btn onClick={() => setMdp(true)}>🔑 Changer mon mot de passe</Btn>{droit('utilisateurs') ? <Btn onClick={() => { onClose(); setTab('params', 'utilisateurs'); }}>Gérer les utilisateurs et les droits</Btn> : null}</div>
         <div data-compte-affichage=""><div className="lbl">Mon niveau d’affichage</div><StPourMoi /></div>{/* 0.200.0-alpha.1 : aussi pour les profils sans accès aux Paramètres */}
         <MesClesBloc />

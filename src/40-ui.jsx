@@ -212,11 +212,13 @@ function SheetPiedTel({ footer, onClose }) {
     {prim}
   </>);
 }
-function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
+const TOUCHE_VALIDER = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘ + ↵' : 'Ctrl + ↵';
+function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture, raccourci }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
   const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
   useEffect(() => { if (consult.on) consultFigerChamps(ov.current); });
   const [err, setErr] = useState(null); const [subVu, setSubVu] = useState(false); const tel = useTel(); const errId = `fe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  me.current.raccourci = !!raccourci && !consult.on;
   me.current.erreur = (r) => setErr(r ? { msg: r.msg, champ: r.champ || '', n: Date.now() } : null);
   // déclencheur : élément actif au premier rendu (avant qu'un champ autoFocus de la fiche ne prenne le focus)
   const decl = useRef(undefined); if (decl.current === undefined) decl.current = typeof document !== 'undefined' ? document.activeElement : null;
@@ -228,6 +230,10 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
     const k = (e) => {
       if (SHEETS[SHEETS.length - 1] !== me.current) return;
       if (e.key === 'Escape') { cb.current(); return; }
+      // 0.206.0-alpha.1 (audit L6a-15) : Ctrl + Entrée (⌘ + Entrée) valide la fiche depuis n'importe quel champ — même bouton, mêmes contrôles
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.defaultPrevented && me.current.raccourci && ov.current && !document.querySelector('[role="alertdialog"]')) {
+        const b = [...ov.current.querySelectorAll('.sheet-f .btn-primary')].pop(); if (!b || b.disabled) return; e.preventDefault(); if (document.activeElement && ov.current.contains(document.activeElement)) document.activeElement.blur(); setTimeout(() => { if (b.isConnected && !b.disabled) b.click(); }, 0); return;
+      }
       if (e.key !== 'Tab' || !ov.current) return; // focus retenu dans la fiche (Tab, Maj+Tab)
       const a = document.activeElement; const dans = ov.current.contains(a);
       if (!dans && a && a !== document.body && a.closest && a.closest('[role="alertdialog"],[role="dialog"],[role="menu"],[data-verrou]')) return; // autre fenêtre au-dessus
@@ -277,7 +283,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
           {sub && tel ? <button type="button" className="sheet-sub-btn" aria-expanded={subVu} aria-label="Détails" title="Détails" onClick={() => setSubVu(!subVu)} data-sheet-sub="">ⓘ</button> : null}
           <Btn size="sm" kind="ghost" className="shrink-0" onClick={onCloseAll || onClose} aria-label="Fermer">✕ Fermer</Btn></div>
         <div className="sheet-b">{consult.on ? <ConsultNotice profil={consult.D.profil} /> : null}{droit || libre ? <DroitCtx.Provider value={{ ...consult.D, lect: consult.lect }}>{children}</DroitCtx.Provider> : children}</div>
-        {pied || alerte ? <div className={cx('sheet-f', tel && 'sheet-f-tel')}>{alerte}{avis && avis.length ? <div className="sheet-avis" role="status" data-sheet-avis={avis.length}>⚠ <span>{avis[0]}</span>{avis.length > 1 ? <span>{` (+ ${avis.length - 1})`}</span> : null}</div> : null}{pied}</div> : null}
+        {pied || alerte ? <div className={cx('sheet-f', tel && 'sheet-f-tel')}>{alerte}{avis && avis.length ? <div className="sheet-avis" role="status" data-sheet-avis={avis.length}>⚠ <span>{avis[0]}</span>{avis.length > 1 ? <span>{` (+ ${avis.length - 1})`}</span> : null}</div> : null}{me.current.raccourci && !tel ? <span className="sheet-raccourci" data-sheet-raccourci=""><kbd>{TOUCHE_VALIDER}</kbd> <span>pour valider</span></span> : null}{pied}</div> : null}
       </div>
     </div>
   );

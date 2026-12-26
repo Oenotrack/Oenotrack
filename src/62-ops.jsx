@@ -17,7 +17,7 @@ function OpWarns({ r, open, setOpen }) {
 /* 0.48.0-alpha.1 — sélecteur « ＋ Nouvelle opération » : recherche, favoris et dernières opérations choisies (souvenir de cet appareil,
    localStorage oenotrack-ops-choix = { favoris: [id], recentes: [id] }, jamais dans la base) ; les familles restent dans le sélecteur. */
 const OPS_CHOIX_KEY = 'oenotrack-ops-choix'; const OPS_RECENTES_MAX = 6;
-const opsChoixLire = () => { try { const o = JSON.parse(window.localStorage.getItem(OPS_CHOIX_KEY) || '{}'); return { favoris: Array.isArray(o && o.favoris) ? o.favoris.filter((x) => typeof x === 'string') : [], recentes: Array.isArray(o && o.recentes) ? o.recentes.filter((x) => typeof x === 'string') : [], couleur: OP_COULEURS_IDS.includes(o && o.couleur) ? o.couleur : '', phase: OP_PHASES_IDS.includes(o && o.phase) ? o.phase : '' }; } catch (e) { return { favoris: [], recentes: [], couleur: '', phase: '' }; } }; // 0.95.0-alpha.2 : phase choisie // 0.70.0-alpha.1 : couleur choisie (pastilles)
+const opsChoixLire = () => { try { const o = JSON.parse(window.localStorage.getItem(OPS_CHOIX_KEY) || '{}'); return { favoris: Array.isArray(o && o.favoris) ? o.favoris.filter((x) => typeof x === 'string') : [], recentes: Array.isArray(o && o.recentes) ? o.recentes.filter((x) => typeof x === 'string') : [], couleur: OP_COULEURS_IDS.includes(o && o.couleur) ? o.couleur : '', ...(o && o.couleurDite ? { couleurDite: 1 } : {}), phase: OP_PHASES_IDS.includes(o && o.phase) ? o.phase : '' }; } catch (e) { return { favoris: [], recentes: [], couleur: '', phase: '' }; } }; // 0.95.0-alpha.2 : phase choisie // 0.70.0-alpha.1 : couleur choisie (pastilles)
 const opsChoixEcrire = (o) => { try { window.localStorage.setItem(OPS_CHOIX_KEY, JSON.stringify(o)); } catch (e) { /* stockage indisponible : souvenir de la session seulement */ } };
 const JOURNAL_PAGE = 50;
 // 0.143.0-alpha.1 : colonnes du journal (clés = titres) et texte de chacune pour le tri et les filtres
@@ -149,7 +149,8 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
   useEffect(() => { if (champ.current) { try { champ.current.focus({ preventScroll: true }); } catch (e) { champ.current.focus(); } } }, []);
   const favoris = uniq(choix.favoris.map(opFusionVers)).filter((t) => tous.includes(t)); const recentes = uniq(choix.recentes.map(opFusionVers)).filter((t) => tous.includes(t)); // 0.131.0-alpha.1 : un favori sur une opération fusionnée mène à l'opération gardée
   // 0.70.0-alpha.1 : filtre par couleur de vin (gardé sur cet appareil) — les opérations communes à tous les vins restent proposées
-  const couleur = choix.couleur || ''; const comptes = useMemo(() => opsCouleursComptes(db, montrees), [db, montrees]);
+  // 0.206.0-alpha.1 (audit L6c-19) : un Vignoble à une seule couleur pose sa pastille d'office (« Toutes » reste un choix) ; pastilles absentes quand elles n'écartent rien
+  const couleur = choix.couleur || (choix.couleurDite ? '' : couleurSeuleProfil(db)); const comptes = useMemo(() => opsCouleursComptes(db, montrees), [db, montrees]);
   const phase = choix.phase || ''; const comptesP = useMemo(() => opsPhasesComptes(db, opsPourCouleur(db, montrees, couleur)), [db, montrees, couleur]); const phaseBout = useMemo(() => montrees.some((t) => opPhasesDe(db, t).includes('bout')), [db, montrees]); // 0.95.0-alpha.2
   const groupesC = couleur || phase ? groupes.map((g) => ({ ...g, items: g.items.filter((t) => opPourCouleur(db, t, couleur) && opPourPhase(db, t, phase)) })).filter((g) => g.items.length) : groupes;
   // 0.198.0-alpha.1 (audit E-M2) : noms avant l'aide, mots usuels, « SO2 » = « SO₂ » ; saisies des autres modules avec leur page
@@ -171,7 +172,7 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
       {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div><IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></div> : null}
-      {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2"><OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c }))} comptes={comptes} /><OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
+      {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">{couleur || couleursTrient(comptes) ? <OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c, couleurDite: 1 }))} comptes={comptes} /> : null}<OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
       {nq ? (<>
         {ailleursAvant ? blocAilleurs : null}
         {trouves.length ? <div className="flex flex-wrap gap-2" data-nouvelle-op-trouves="">{trouves.map((t) => btn(t))}</div> : ailleurs.length ? null : <Empty>Aucune opération ne correspond à « {q.trim()} ».</Empty>}

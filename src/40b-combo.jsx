@@ -33,7 +33,7 @@ function Combo({ value, onChange, options, placeholder, className, disabled, aut
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setOpen(true); else setHi((h) => Math.min(shown.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
-    else if (e.key === 'Enter') { if (open && shown[hi]) { e.preventDefault(); choose(shown[hi]); } }
+    else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { if (open && shown[hi]) { e.preventDefault(); choose(shown[hi]); } }
     else if (e.key === 'Tab') { if (open && typed && q.trim() && shown[hi]) choose(shown[hi]); else reset(); }
     else if (e.key === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); reset(); } }
   };
@@ -76,7 +76,7 @@ function ComboLibre({ value, onChange, options, placeholder, className, disabled
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) ouvrir(true); else setHi((h) => Math.min(list.length - 1, h + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); }
-    else if (e.key === 'Enter') { if (open && list[hi]) { e.preventDefault(); choisir(list[hi]); } }
+    else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { if (open && list[hi]) { e.preventDefault(); choisir(list[hi]); } }
     else if (e.key === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); setOpen(false); } }
   };
   return (

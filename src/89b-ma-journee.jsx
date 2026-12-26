@@ -11,7 +11,7 @@ const JOURNEE_TON_TEXTE = { bad: 'urgent', warn: 'en retard', info: 'à faire' }
 function JourneeLigne({ l, children, titre, detail, chips, coche, onVu }) {
   return (
     <div className="card journee-ligne flex flex-wrap items-center gap-2 p-3" data-journee-ligne={l.cle} data-journee-sorte={l.sorte} data-journee-ton={l.tone}>
-      {coche ? <input type="checkbox" className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--accent)' }} checked={coche.on} onChange={(e) => coche.set(e.target.checked)} aria-label="Cocher cette ligne" data-journee-choisir={l.cle} /> : null}
+      {coche ? <label className="case-touch shrink-0"><input type="checkbox" className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--accent)' }} checked={coche.on} onChange={(e) => coche.set(e.target.checked)} aria-label="Cocher cette ligne" data-journee-choisir={l.cle} /></label> : null}
       <span className={cx('journee-point', `journee-${l.tone || 'info'}`)} aria-hidden="true" />
       <span className="min-w-0 flex-1" style={{ flexBasis: 200 }}>
         <span className="block font-semibold">{titre}</span>
