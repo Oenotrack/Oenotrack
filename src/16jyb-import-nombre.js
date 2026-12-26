@@ -171,10 +171,11 @@ function impRoles(t) {
   if (/ (associes?|adherents?|cooperateurs?|societaires?|members?) /.test(x)) { o.associe = true; o.apporteur = true; }
   if (/ (apporteurs?|livreurs?|raisins?|mouts?|vendanges?|growers?) /.test(x)) o.apporteur = true;
   if (/ (clients?|customers?) /.test(x)) o.client = true;
-  if (/ (vendeurs?|suppliers?) /.test(x)) { if (/ (raisins?|mouts?|vendanges?) /.test(x) && !/ vins? /.test(x)) o.apporteur = true; else { o.vendeur = true; if (!/ vins? /.test(x)) o.apporteur = true; } } else if (/ (vins?|vrac) /.test(x)) o.vendeur = true;
+  // 0.206.0-alpha.1 : vend des flacons (mis, sur lattes, dégorgés…), en plus ou à la place du vrac
+  if (/ (flacons?|bouteilles?|lattes?|pointes?|degorgee?s?|bottles?) /.test(x)) { o.flacons = true; if (/ vrac /.test(x)) o.vendeur = true; if (/ (vendeurs?|suppliers?) /.test(x) && !/ vins? /.test(x) && / (raisins?|mouts?) /.test(x)) o.apporteur = true; } else if (/ (vendeurs?|suppliers?) /.test(x)) { if (/ (raisins?|mouts?|vendanges?) /.test(x) && !/ vins? /.test(x)) o.apporteur = true; else { o.vendeur = true; if (!/ vins? /.test(x)) o.apporteur = true; } } else if (/ (vins?|vrac) /.test(x)) o.vendeur = true;
   return Object.keys(o).length ? o : null;
 }
-const IMP_ROLES_DEFAUT = { apporteur: { apporteur: true }, vendeur: { vendeur: true }, deux: { apporteur: true, vendeur: true }, client: { client: true } };
+const IMP_ROLES_DEFAUT = { apporteur: { apporteur: true }, vendeur: { vendeur: true }, flacons: { flacons: true }, deux: { apporteur: true, vendeur: true }, client: { client: true } };
 const impCle = (t) => impSimple(t).replace(/['’]/g, ' ').replace(/\bste?\b/g, (x) => (x === 'st' ? 'saint' : 'sainte')).replace(/[^a-z0-9]+/g, ' ').trim();
 const impNomPris = (t) => norm(t).trim(); // même comparaison que nameTaken (30-store)
 const impNum = (t) => partenaireNumNorm(t).replace(/^0+(?=\d)/, '');
@@ -248,8 +249,8 @@ function impPartenaires(C, D, lire) {
     const P = r.champs; const g = (k) => lire(o.d, k); const e = ex || {};
     if (!ex || !o.cands.some((c) => impCle(c) === impCle(ex.nom))) { if (ex && parNom.has(cl)) r.alertes.push(`« ${o.nom} » est déjà le nom d’un autre partenaire.`); else impPoser(P, 'nom', e.nom, nomF, { nom: nomF }); }
     const R0 = impRoles(g('roles')); if (g('roles') && !R0) r.alertes.push(`Rôle non reconnu : « ${g('roles')} ».`); const R = { ...(R0 || (ex ? {} : IMP_ROLES_DEFAUT[(K.defauts || {}).roles] || IMP_ROLES_DEFAUT.apporteur)) }; if (o.ass) R.apporteur = R.apporteur || !ex;
-    if (ex) { const q = { apporteur: ex.apporteur !== false, vendeur: !!ex.vendeur, client: pcClient(ex) }; const M = ['apporteur', 'vendeur', 'client'].filter((x) => R[x] && !q[x]); if (M.length) P.push({ k: 'roles', avant: apporteurRoles(ex).join(', '), apres: [...apporteurRoles(ex), ...M.map((x) => IMP_ROLES_NOMS[x])].join(', '), type: 'suite', patch: { ...(R.apporteur ? { apporteur: true } : {}), ...(R.vendeur ? { vendeur: true } : {}), ...(M.includes('client') ? { compte: { ...pcCompteDe(ex), client: true } } : {}) } }); }
-    else impPoser(P, 'roles', '', ['apporteur', 'vendeur', 'client'].filter((x) => R[x]).map((x) => IMP_ROLES_NOMS[x]).join(', '), { apporteur: !!R.apporteur, vendeur: !!R.vendeur, ...(R.client ? { compte: { client: true } } : {}) });
+    if (ex) { const q = { apporteur: ex.apporteur !== false, vendeur: partenaireVrac(ex), flacons: partenaireFlacons(ex), client: pcClient(ex) }; const M = ['apporteur', 'vendeur', 'flacons', 'client'].filter((x) => R[x] && !q[x]); if (M.length) P.push({ k: 'roles', avant: apporteurRoles(ex).join(', '), apres: [...apporteurRoles(ex), ...M.map((x) => IMP_ROLES_NOMS[x])].join(', '), type: 'suite', patch: { ...(R.apporteur ? { apporteur: true } : {}), ...(R.vendeur || R.flacons ? { vendeur: true } : {}), ...(M.includes('flacons') || (M.includes('vendeur') && q.flacons) ? { ventes: [...partenaireVentes(ex), ...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(M.includes('client') ? { compte: { ...pcCompteDe(ex), client: true } } : {}) } }); }
+    else impPoser(P, 'roles', '', ['apporteur', 'vendeur', 'flacons', 'client'].filter((x) => R[x]).map((x) => IMP_ROLES_NOMS[x]).join(', '), { apporteur: !!R.apporteur, vendeur: !!(R.vendeur || R.flacons), ...(R.flacons ? { ventes: [...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(R.client ? { compte: { client: true } } : {}) });
     if (o.num) { const a = parInt.get(impNum(o.num)); if (a && a !== ex) r.alertes.push(`N° interne « ${o.num} » déjà donné à « ${a.nom} » : non repris.`); else if (String(o.num).length > 40) r.alertes.push(`N° interne trop long : non repris.`); else impPoser(P, 'numInterne', e.numInterne, o.num, { numInterne: o.num }, impNum(e.numInterne) === impNum(o.num)); }
     const as = caAssocieDe(ex); const ad = impDate(g('adhesion')); if (g('adhesion') && !ad) r.alertes.push(`Date d’adhésion illisible : « ${g('adhesion')} ».`);
     if (R.associe && !o.ass && !as) r.alertes.push('Associé sans n° : fiche associé non créée.');
@@ -270,7 +271,7 @@ function impPartenaires(C, D, lire) {
     return impFin(r, ex, o.par);
   });
 }
-const IMP_ROLES_NOMS = { apporteur: 'apporteur', vendeur: 'vendeur de vins', client: 'client (vins confiés)' };
+const IMP_ROLES_NOMS = { apporteur: 'apporteur', vendeur: 'vendeur de vins', flacons: 'vendeur de flacons', client: 'client (vins confiés)' };
 function impFin(r, ex, par) { if (ex) { r.exId = ex.id; r.exNom = ex.nom; r.par = par; r.etat = r.champs.length ? 'complete' : 'identique'; } else r.etat = 'nouvelle'; return r; }
 
 /* ---------- parcelles ---------- */
