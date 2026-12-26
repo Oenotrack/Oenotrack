@@ -18,7 +18,7 @@ const SJ_PREUVE_MS = 30000;
 const SJ_MOTIF_ANNULER = 'Annulée aussitôt après la saisie';
 // saisies que « Annuler » défait, et collections en ajout seul qu'il ne touche jamais
 const SJ_SAISIES = ['ops', 'analyses', 'echantillons', 'hygiene', 'maintenance', 'arrivages', 'regulStocks', 'mouvementsHygiene', 'mouvementsMaintenance', 'habillages', 'compteursReleves', 'caissesMouvements', 'comptesMouvements', 'previsions'];
-const SJ_AJOUT_SEUL = ['audit', 'auditArchives', 'fiches', 'ecritures', 'ecrituresChaine', 'ticketsImprimes', 'journalPressoir', 'gardeJournal'];
+const SJ_AJOUT_SEUL = ['audit', 'auditArchives', 'fiches', 'ecritures', 'ecrituresChaine', 'ecrituresAvant', 'ticketsImprimes', 'journalPressoir', 'gardeJournal'];
 const sjHeure = (iso) => { const t = new Date(String(iso || '')); return !iso || Number.isNaN(t.getTime()) ? '' : `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`; };
 const sjCollection = (L) => Array.isArray(L) && L.every((x) => !x || (typeof x === 'object' && x.id != null));
 

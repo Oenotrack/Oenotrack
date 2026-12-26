@@ -18,9 +18,9 @@ function gardeSecondRang(avant, apres, o) {
   const admin = !!(o && o.admin); const sp = (o && o.sp) || (() => admin); const attente = (cle) => (admin ? syncQuarantaineDe(avant).find((q) => q.cle === cle) : null);
   { const d = gardeAjoutSeul(avant.audit, apres.audit); const q = d.modifiees.length ? attente('audit') : null; const recus = q ? new Set((q.modif || []).map(canon)) : null; if (d.modifiees.some((p) => !(recus && recus.has(canon(p[1]))))) return 'une entrée du journal des accès ne se réécrit pas'; } // retrait : auditArchivesGarde (34d)
   { const d = gardeAjoutSeul(avant.fiches, apres.fiches); if (d.retirees.length || d.modifiees.length) return 'une fiche imprimée ne se retire ni ne se modifie'; }
-  for (const k of ['ecritures', 'ecrituresChaine']) {
+  for (const k of ['ecritures', 'ecrituresChaine', 'ecrituresAvant']) {
     const d = gardeAjoutSeul(avant[k], apres[k]); if (!d.retirees.length && !d.modifiees.length) continue; if (k === 'ecritures' && !d.retirees.length && d.modifiees.every(([x, y]) => y.court && ecrRaccourcie(x) === ecrRaccourcie(y))) continue;
-    if (!(k === 'ecrituresChaine' && attente('ecrituresChaine'))) return k === 'ecritures' ? 'une correction gardée ne se retire ni ne se modifie' : 'une écriture numérotée ne se retire ni ne se modifie';
+    if (!(k === 'ecrituresChaine' && attente('ecrituresChaine'))) return k === 'ecritures' ? 'une correction gardée ne se retire ni ne se modifie' : k === 'ecrituresAvant' ? 'la piste d’avant un remplacement de la base ne se retire ni ne se modifie' : 'une écriture numérotée ne se retire ni ne se modifie';
   }
   { const d = gardeAjoutSeul(avant.ticketsImprimes, apres.ticketsImprimes); if ((d.retirees.length || d.modifiees.length) && !sp('supprimer')) return 'la trace d’un ticket de pesée imprimé ne se retire pas'; }
   if (!admin) { const m = sjMarquesRefus(avant, apres); if (m) return m; } // 0.206.0-alpha.1 : le droit de reprendre ses saisies du jour en dépend (34i)

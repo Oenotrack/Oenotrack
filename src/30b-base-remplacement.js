@@ -91,7 +91,7 @@ function baseReinitialisee(av, o) {
   }
   if (securiteActive(nd)) auditAjouter(nd, { uid: o.uid || '', action: 'securite', resume: 'Base réinitialisée à vide (comptes gardés)', ...(o.appareil ? { appareil: o.appareil } : {}) });
   nd.meta.souche = baseSoucheNouvelle('vide', o); // 0.103.0-alpha.2 : nouvelle souche — les autres appareils encore sur l'ancienne base le verront
-  return nd;
+  return preuveGarder(av, nd, { ...o, par: securiteActive(nd) ? o.uid : '', motif: 'vide' }); // 0.209.0-alpha.1 (audit L5-06) : corrections, mois validés et dépôts rangés à part
 }
 
 /**
@@ -117,7 +117,7 @@ function baseImportee(av, nd, o) {
   profilsTracesSuivre(g, garde.includes('profils') ? av : null); // 0.205.0-alpha.1 (audit L1-08)
   if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
   g.meta.souche = baseSoucheNouvelle('import', o); // 0.103.0-alpha.2 : nouvelle souche (toute la base est remplacée)
-  return g;
+  return preuveGarder(av, g, { ...o, par: securiteActive(g) ? o.uid : '', motif: 'import' }); // 0.209.0-alpha.1 (audit L5-06)
 }
 
 /* 0.124.0-alpha.1 — « Remplacer le contenu du dossier par les données de cet appareil » (choix validé : administrateurs seulement,
