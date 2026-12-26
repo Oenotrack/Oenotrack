@@ -1,7 +1,8 @@
 /* ============ PASTILLES DE L'EN-TÊTE CALCULÉES APRÈS L'AFFICHAGE (0.206.0-alpha.1, audit L8-03, L8-04) ============
    « Valider » attendait les tâches d'hygiène, les échéances de maintenance et « Ma journée » avant de montrer l'écran. Désormais l'écran
    s'affiche, puis ces trois calculs se font pendant le temps mort qui suit ; en attendant, les pastilles gardent leur dernière valeur.
-   Rien n'est relancé quand le résultat est le même (l'écran n'est pas redessiné pour rien). « Ma journée » ouverte : calculée aussitôt.
+   Rien n'est relancé quand le résultat est le même (l'écran n'est pas redessiné pour rien). La nouvelle valeur est gardée quand même : les lignes de
+   « Ma journée » peuvent changer sans que son compte change. « Ma journée » ouverte : calculée aussitôt.
    Aussi ici : useEnsuite, pour les écrans longs (journal des opérations, Paramètres › Listes).
    Personne ou base entièrement changée (o.reset) : la valeur d'avant n'est jamais montrée. */
 const PASTILLES_ATTENTE_MS = 400;
@@ -14,7 +15,7 @@ function useApresAffichage(calc, deps, o) {
   useEffect(() => {
     if (etat.current.jeton === jeton) return undefined;
     const ric = window.requestIdleCallback; let h = null; let fini = false;
-    const faire = () => { if (fini) return; fini = true; const av = etat.current.v; const n = calc(); const change = !o.egal(av, n); etat.current = { jeton, v: change ? n : av, reset: o.reset }; if (change) redessiner((n) => n + 1); };
+    const faire = () => { if (fini) return; fini = true; const av = etat.current.v; const n = calc(); const change = !o.egal(av, n); etat.current = { jeton, v: n, reset: o.reset }; if (change) redessiner((n) => n + 1); };
     // une image d'abord : l'écran est dessiné avant le calcul
     const r = window.requestAnimationFrame ? null : setTimeout(faire, 30);
     const a = r === null ? requestAnimationFrame(() => { h = ric ? ric(faire, { timeout: PASTILLES_ATTENTE_MS }) : setTimeout(faire, 30); }) : null;
