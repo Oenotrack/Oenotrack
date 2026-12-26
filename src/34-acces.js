@@ -111,7 +111,7 @@ function mdpQualite(mdp, longueurMin) {
 /* ---------- profils et droits ---------- */
 const DROITS_NIVEAUX = [['aucun', 'Aucun accès'], ['lecture', 'Lecture'], ['ecriture', 'Lecture et saisie']];
 const DROITS_SPECIAUX = [
-  ['modifier', 'Corriger une opération validée', 'Modifier une opération déjà enregistrée (sinon : création seulement).'],
+  ['modifier', 'Corriger une opération validée', 'Modifier une opération déjà enregistrée (sinon : création, et ses propres saisies du jour avec un motif).'],
   ['supprimer', 'Supprimer', 'Supprimer des opérations, documents, opérations à réaliser et autres enregistrements.'],
   ['declasser', 'Décider des déclassements', 'Valider ou refuser les alertes de déclassement.'],
   ['campagnes', 'Campagnes', 'Créer, figer et rouvrir les campagnes.'],

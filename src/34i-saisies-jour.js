@@ -26,7 +26,7 @@ const sjCollection = (L) => Array.isArray(L) && L.every((x) => !x || (typeof x =
 // opérations d'autres personnes, saisies ensuite, qui partent de celle-ci : dépendances (cuve, préparation, pesée, lot), ou même lot
 function sjReprises(db, op, uid, R0) {
   const R = R0 || getR(db); const out = new Map(); const autre = (o) => !!o && o.id !== op.id && o.saisiPar !== uid;
-  const ensuite = (o) => (o.saisiLe && op.saisiLe ? String(o.saisiLe) > String(op.saisiLe) : o.date > op.date || (o.date === op.date && num(o.seq) > num(op.seq)));
+  const ensuite = (o) => (o.saisiLe && op.saisiLe && o.saisiLe !== op.saisiLe ? String(o.saisiLe) > String(op.saisiLe) : o.date > op.date || (o.date === op.date && num(o.seq) > num(op.seq)));
   dependentsOf(db, op, R).filter(autre).forEach((o) => out.set(o.id, o));
   const lots = uniq([...opLots(op, R), ...opCreates(op).lots]); const parId0 = new Map(); (db.ops || []).forEach((o) => { if (o) parId0.set(o.id, o); });
   lots.forEach((l) => ((R.opsByLot || {})[l] || []).forEach((id) => { const o = parId0.get(id); if (autre(o) && o.type !== 'suivi' && ensuite(o)) out.set(o.id, o); }));

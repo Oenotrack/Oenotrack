@@ -26,8 +26,8 @@ const DFIN_ORIGINE = {
 };
 // description affichée tant que le profil est d'origine (les données gardent la leur)
 const DFIN_DESCRIPTIONS = {
-  pf_operateur: 'Saisie des opérations, analyses, réceptions d’intrants, hygiène et opérations à réaliser ; consultation du reste ; ni correction ni suppression, ni seuils de conformité, ni contrats d’achat.',
-  pf_quai: 'Pesées, tickets et pressurages ; consultation de la cuverie, des opérations à réaliser et de l’hygiène ; rien d’autre, ni contrats d’achat, ni clients, ni analyses.',
+  pf_operateur: 'Saisie des opérations, analyses, réceptions d’intrants, hygiène et opérations à réaliser ; consultation du reste ; ni correction ni suppression, sauf ses saisies du jour, ni seuils de conformité, ni contrats d’achat.',
+  pf_quai: 'Pesées, tickets et pressurages, avec la correction de ses saisies du jour ; consultation de la cuverie, des opérations à réaliser et de l’hygiène ; rien d’autre, ni contrats d’achat, ni clients, ni analyses.',
   pf_administratif: 'Partenaires et société, contrats d’achat, réceptions d’intrants, traçabilité, registres et déclarations ; consultation du reste ; ni réglages techniques, ni seuils de conformité, ni correction, ni suppression.',
   pf_qualite: 'Hygiène, équipements, analyses, dégustation, réceptions d’intrants et traçabilité ; consultation du reste ; ni correction ni suppression, ni seuils de conformité, ni contrats d’achat.',
 };

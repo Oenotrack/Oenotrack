@@ -186,7 +186,7 @@ function App() {
 
   // 0.206.0-alpha.1 (audit L6a-01) : saisie de l'instant que « Annuler » défait — le message qui l'annonce (celui d'act ou celui du formulaire) porte le bouton
   const annulerRef = useRef(null);
-  const toast = useCallback((msg, kind, action) => { const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' && Date.now() - a.t < 1500 ? a.fn : null, id: Date.now() }); }, []);
+  const toast = useCallback((msg, kind, action) => { const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' ? a.fn : null, id: Date.now() }); }, []);
   // mot de passe de chiffrement demandé au besoin (sauvegarde, restauration, Drive chiffré) : (en-tête, raison) → clé ou null (0.29.0-alpha.1)
   useEffect(() => { CHIFFRE_DEMANDER = (entete, raison) => new Promise((res) => setMdpDlg({ mode: 'saisir', entete: entete || {}, raison, res })); return () => { CHIFFRE_DEMANDER = null; }; }, []);
   const dangerRef = useRef(0); // 0.48.0-alpha.1 : action dangereuse confirmée → la modification qui suit peut être annulée pendant 10 s
@@ -213,7 +213,8 @@ function App() {
     dbRef.current = d; setDb(d);
     if (!(opts && opts.systeme)) { // 0.206.0-alpha.1 : « Annuler » dix secondes après une saisie — défait sur la base en cours, élément par élément (34i)
       const an = annulable || (opts && opts.annuler) ? null : sjAnnulable(avant, d);
-      annulerRef.current = an && sjAnnulerPermis(d, an, sessionRef.current) ? { t: Date.now(), fn: () => { actRef.current((x) => sjAnnuler(x, avant, d, { par: securiteActive(x) ? sessionRef.current : '', maintenant: new Date().toISOString() }), an.n > 1 ? 'Saisies annulées.' : 'Saisie annulée.', { annuler: true }); ecrMotifPoser('*', ''); } } : null;
+      annulerRef.current = an && sjAnnulerPermis(d, an, sessionRef.current) ? { fn: () => { actRef.current((x) => sjAnnuler(x, avant, d, { par: securiteActive(x) ? sessionRef.current : '', maintenant: new Date().toISOString() }), an.n > 1 ? 'Saisies annulées.' : 'Saisie annulée.', { annuler: true }); ecrMotifPoser('*', ''); } } : null;
+      const garde = annulerRef.current; if (garde) setTimeout(() => { if (annulerRef.current === garde) annulerRef.current = null; }, 1500); // la base d'avant n'est pas retenue au-delà du message
     }
     if (annulable) { // « Annuler » : rétablit la base d'avant, seulement si rien n'a changé depuis (contrôlée et tracée comme toute modification)
       toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
