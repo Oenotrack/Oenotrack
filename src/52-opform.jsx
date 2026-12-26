@@ -289,6 +289,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   };
   // « Valider » : l'opération est réalisée, les stocks sont mis à jour
   const valider = async (suite) => { // suite === true : « Valider et lot suivant » (0.104.0-alpha.1) — le même formulaire se rouvre avec les réglages gardés
+    if (duJour && old && f.motifRegistre) ecrMotifPoser(`op|${old.id}`, f.motifRegistre); // 0.206.0-alpha.1 : motif de sa saisie du jour, relevés compris
     if (built.error) { erreur(built.error, built.champ); return; }
     if (ligne) { ligne.onValide(f); onClose(); return; } // détail d'un autre contenant : valeurs rendues au formulaire, rien n'est enregistré
     // 0.99.0-alpha.1 : la même opération dans plusieurs contenants — une opération par contenant, tout ou rien, réunies en saisie groupée
@@ -742,7 +743,9 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   const regEnCours = !!(old && ((old.type === 'apport' && old.pesee && !old.pesee.valide) || (old.type === 'pressurage' && old.marc && !old.marc.valide))); // registre du pressoir : pas encore validé
   const regValide = !!(old && ((old.type === 'apport' && old.pesee && old.pesee.valide) || (old.type === 'pressurage' && old.marc && old.marc.valide)));
   const liee = !!(old && lieEst(old) && lieOrigine(db, old)); // 0.102.0-alpha.1 : opération créée par une autre (transfert lié, lies récupérées) → consultation seule
-  const lecture = (secu && (old ? !(ecrit && (peut(db, uid, 'modifier') || regEnCours)) : !ecrit)) || liee;
+  // 0.206.0-alpha.1 (audit L6a-01) : sans le droit de corriger, sa propre saisie du jour, avec un motif (contrôlé aussi par gardeDroits, 34i)
+  const corr = useMemo(() => (old && secu && ecrit ? sjPermis(db, old, uid, 'modifier') : { ok: true }), [db, editId, uid, ecrit]);
+  const lecture = (secu && (old ? !(ecrit && (corr.ok || regEnCours)) : !ecrit)) || liee; const duJour = !!corr.jour && !lecture && !regEnCours;
   if (lecture && !old && !prevId) return <Sheet title={`${cat.label || OP_LABELS[type]}`} onClose={onClose} footer={<Btn kind="primary" onClick={onClose}>Fermer</Btn>}><Notice tone="bad" title="Droits insuffisants">Votre profil « {profilNom(db, uid)} » ne permet pas de saisir cette opération ({moduleNom(moduleDeType(type, f))} en consultation). Demandez à un administrateur.</Notice></Sheet>;
   const tracePar = old && (old.saisiPar || old.modifiePar) ? <div className="text-xs text-ink2" data-saisi-par="">{old.saisiPar ? `Saisie par ${utilisateurNom(db, old.saisiPar)}${old.saisiLe ? ` le ${fmtDateHeure(old.saisiLe)}` : ''}` : ''}{old.modifiePar ? `${old.saisiPar ? ' · ' : ''}corrigée par ${utilisateurNom(db, old.modifiePar)}${old.modifieLe ? ` le ${fmtDateHeure(old.modifieLe)}` : ''}` : ''}</div> : null;
   return (
@@ -753,8 +756,10 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       extraFooter={ligne ? null : <Btn kind="ghost" className="mr-auto" onClick={() => openFiche(estMulti ? [{ kind: 'draft', type, f: fSeul(), editId }, ...builtM.map((x) => ({ kind: 'draft', type, f: x.g, editId: x.a.editId || null }))] : [prevId && plan0 ? { kind: 'prev', id: prevId } : { kind: 'draft', type, f, editId }])} title="Fiche d’enregistrement pré-remplie à imprimer pour les opérateurs">🖨 Fiche à remplir</Btn>}>
       {liee ? <LieeNotice op={old} onClose={onClose} /> : null}{/* 0.102.0-alpha.1 */}
       {old && !ligne ? <TitreOpNotice op={old} onClose={onClose} /> : null}{/* 0.186.0-alpha.1 : titre de mouvement relié */}
-      {lecture && !liee ? <Notice tone="info" title="Consultation">Votre profil « {profilNom(db, uid)} » ne permet pas de {old ? 'corriger une opération validée' : 'valider cette opération'} : les valeurs sont affichées sans pouvoir être enregistrées.</Notice> : null}
+      {lecture && !liee ? <Notice tone="info" title="Consultation">Votre profil « {profilNom(db, uid)} » ne permet pas de {old ? 'corriger une opération validée' : 'valider cette opération'} : les valeurs sont affichées sans pouvoir être enregistrées.{corr.msg ? <> <span data-sj-refus={corr.cle}>{corr.msg}</span></> : null}</Notice> : null}
+      {duJour && !ligne ? <div data-sj-jour=""><Notice tone="info" title="Votre saisie du jour">Vous pouvez la corriger aujourd’hui, avec un motif : la valeur d’avant est gardée.</Notice></div> : null}
       {tracePar}
+      {lecture || ligne ? null : <DejaFaitNotice db={db} Rd={Rd} type={type} catId={cat.id} f={f} autres={estMulti ? builtM.map((x) => x.g) : []} sauf={[editId, ...exclus]} />}{/* 0.206.0-alpha.1 (audit L6a-03) : déjà fait aujourd'hui sur cette cuve (jamais un refus) */}
       {!old && !ligne && Array.isArray(f.lignes) && f.portionId ? <PlanPrefillNotice catId={cat.id} f={f} onApply={(l) => upd({ lignes: l })} /> : null}
       {!old && f.ia ? <IaPrerempliNotice ia={f.ia} /> : old && old.ia ? <div className="mb-2"><IaTrace ia={old.ia} /></div> : null /* 0.49.0-alpha.1 : formulaire prérempli par l'IA, opération proposée par l'IA (S4) */}
       {prevId ? <Notice tone="info" title="Opération à réaliser">Après l’opération, corrigez avec les valeurs réelles relevées (sur la fiche remplie, par exemple) puis « ✓ Valider ». « Enregistrer (à réaliser) » la garde en attente.</Notice> : null}
@@ -773,7 +778,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       <ChampsPerso defs={persoF} tous={persoOp} f={f} upd={upd} type={type} planifier={planifOK} />
       {VIN_CREE.includes(type) || VIN_APRES.includes(type) ? <CF k="vin" label="Stade et couleur du vin" bare><VinFields type={type} f={f} upd={upd} Rd={Rd} /></CF> : null}
       <ChampsPlusBloc />{/* 0.201.0-alpha.1 : champs repliés et champs ajoutés repliés réunis */}
-      {old && !ligne && !lecture && !regValide ? <EcrSuivi kind="op" id={old.id} date={old.date} /> : old && !ligne ? <EcrChip kind="op" id={old.id} /> : null}{/* 0.191.0-alpha.1 : corrections gardées, motif */}
+      {old && !ligne && !lecture && !regValide ? <EcrSuivi kind="op" id={old.id} date={old.date} jour={duJour} /> : old && !ligne ? <EcrChip kind="op" id={old.id} /> : null}{/* 0.191.0-alpha.1 : corrections gardées, motif */}
       <CF k="operateurs" label="Opérateur(s)" bare><OperateursPicker value={f.operateurs} onChange={(v) => upd({ operateurs: v })} label={<>{champEffectif(fcfg, type, 'operateurs').libelle || 'Opérateur(s)'}{champEffectif(fcfg, type, 'operateurs').obligatoire ? <CfReq /> : null}</>}
         help={champEffectif(fcfg, type, 'operateurs').aide || `${prevId ? 'Qui réalise l’opération' : 'Qui a fait l’opération (ou, si vous la planifiez, qui doit la faire)'} : une ou plusieurs personnes${(db.settings.operateurObligatoire || champEffectif(fcfg, type, 'operateurs').obligatoire) && !old ? ' — obligatoire pour valider' : ''}. Liste : Paramètres › Société & opérateurs.`} /></CF>
       <RegExChampsOp type={type} sousType={sousType} f={f} upd={upd} />{/* 0.189.0-alpha.1 */}

@@ -47,8 +47,8 @@ function contMove(db, id, x, y) { const c = db.contenants.find((k) => k.id === i
 /* ---------- sites (stock commun : un site n'isole jamais les stocks) ---------- */
 // 0.186.0-alpha.1 : codeDouane = n° du site pour les déclarations de la douane (13 caractères ; absent de la saisie = gardé)
 function siteSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du site est obligatoire.');
-  if (nameTaken(db.sites, nom, id)) return fail(`Le site « ${nom} » existe déjà.`);
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du site est obligatoire.', { champ: 'nom' });
+  if (nameTaken(db.sites, nom, id)) return fail(`Le site « ${nom} » existe déjà.`, { champ: 'nom' });
   const cd = s.codeDouane === undefined ? undefined : String(s.codeDouane || '').replace(/\s/g, '').toUpperCase();
   if (cd && !/^[A-Z0-9]{13}$/.test(cd)) return fail('Le n° de site de la douane compte 13 caractères (lettres et chiffres).', { champ: 'codeDouane' });
   const poser = (x) => { if (cd) x.codeDouane = cd; else if (cd === '' && x.codeDouane) x.codeDouane = ''; };
@@ -133,7 +133,7 @@ const parcelleName = (db, id) => { const p = (db.parcelles || []).find((x) => x.
 function parcelleUsage(db, id) { return db.ops.filter((o) => (o.type === 'apport' && o.parcelleId === id) || (o.type === 'entree_mout' && (o.entrees || []).some((e) => e.parcelleId === id))).length; }
 function parcelleSave(db, s, id) {
   if (!Array.isArray(db.parcelles)) db.parcelles = [];
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom de la parcelle est obligatoire.');
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom de la parcelle est obligatoire.', { champ: 'nom' });
   if (!s.cruId || !db.crus.some((c) => c.id === s.cruId)) return fail('Choisissez le cru (village) de la parcelle.');
   if (db.parcelles.some((p) => p.id !== id && p.cruId === s.cruId && norm(p.nom).trim() === norm(nom).trim())) return fail(`La parcelle « ${nom} » existe déjà dans ce cru.`);
   const item = { nom, cruId: s.cruId, lieuDit: String(s.lieuDit || '').trim(), cadastre: String(s.cadastre || '').trim(), surface: hasNum(s.surface) ? num(s.surface) : null, cepageId: s.cepageId || '', annee: String(s.annee || '').trim(), apporteurId: s.apporteurId || '', notes: String(s.notes || '').trim(), masque: !!s.masque };
@@ -165,8 +165,8 @@ function cruUsage(db, id) {
 }
 function cruSave(db, s, id) {
   let nid_ = null;
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du cru (village) est obligatoire.');
-  if (nameTaken(db.crus, nom, id)) return fail(`Le cru « ${nom} » existe déjà dans la liste.`);
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du cru (village) est obligatoire.', { champ: 'nom' });
+  if (nameTaken(db.crus, nom, id)) return fail(`Le cru « ${nom} » existe déjà dans la liste.`, { champ: 'nom' });
   if (!eDef(s.echelle)) return fail(`Choisissez le classement (${ECH.nom.toLowerCase()}) : ${ECHELLES.map((e) => e.un).join(', ')}.`);
   const item = { nom, echelle: s.echelle, dep: String(s.dep || '').trim(), alias: String(s.alias || '').trim(), masque: !!s.masque };
   if (id) { const c = db.crus.find((x) => x.id === id); if (!c) return fail('Cru introuvable.'); Object.assign(c, item); }
@@ -199,8 +199,8 @@ const apporteurRoles = (a) => [a && a.apporteur !== false ? 'apporteur' : null, 
 // cru proposé quand on choisit un partenaire (s'il a des crus par défaut et que la proposition est activée)
 const apporteurCruAuto = (db, id) => { const a = apporteurDe(db, id); return a && a.cruAuto && Array.isArray(a.crusDefaut) && a.crusDefaut.length ? a.crusDefaut[0] : ''; };
 function apporteurSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du partenaire est obligatoire.');
-  if (nameTaken(db.apporteurs, nom, id)) return fail(`Le partenaire « ${nom} » existe déjà.`);
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du partenaire est obligatoire.', { champ: 'nom' });
+  if (nameTaken(db.apporteurs, nom, id)) return fail(`Le partenaire « ${nom} » existe déjà.`, { champ: 'nom' });
   // 0.134.0-alpha.1 : client qui confie des vins (comptes de propriété) ; compte absent = gardé
   let compte; if (s.compte !== undefined && s.compte !== null) { const rc = pcCompteNorm(s.compte); if (rc.msg) return fail(rc.msg, { champ: rc.champ }); compte = rc.compte; }
   const client = compte ? compte.client : !!(id && pcClient((db.apporteurs || []).find((x) => x.id === id)));
@@ -450,8 +450,8 @@ function matiereCont(db, op, id, patch) {
 /* ============ CRUD simples : contenants, produits, arrivages, listes, analyses, hygiène ============ */
 function contSave(db, s, id) {
   const nom = String(s.nom || '').trim();
-  if (!nom) return fail('Le nom du contenant est obligatoire.');
-  if (nameTaken(db.contenants, nom, id)) return fail(`Le nom « ${nom} » est déjà utilisé : il doit être unique.`);
+  if (!nom) return fail('Le nom du contenant est obligatoire.', { champ: 'nom' });
+  if (nameTaken(db.contenants, nom, id)) return fail(`Le nom « ${nom} » est déjà utilisé : il doit être unique.`, { champ: 'nom' });
   // 0.144.0-alpha.1 : compartiments (belon, citerne, cuve à étages) — capacité du cadre = somme de ses compartiments ; un compartiment suit le site de son cadre
   const cAvant = id ? db.contenants.find((x) => x.id === id) : null; const cadreDe = cAvant ? compParent(db, cAvant) : null;
   const lignesC0 = Array.isArray(s.compartiments) ? s.compartiments.filter((x) => x && typeof x === 'object') : null;
@@ -519,7 +519,7 @@ function contDeleteSeul(db, id) {
 
 function fournisseurSave(db, s, id) {
   let nom = String(s.nom || '').trim(); if (!id) nom = nomFournisseurCasse(nom); if (!nom) return fail('Nom du fournisseur requis.', { champ: 'nom' }); // 0.76.0-alpha.1 : nom tout en capitales mis en forme à la création ; 0.86.0-alpha.3 : nom vide de nouveau refusé
-  if (nameTaken(db.fournisseurs, nom, id)) return fail('Ce fournisseur existe déjà.');
+  if (nameTaken(db.fournisseurs, nom, id)) return fail('Ce fournisseur existe déjà.', { champ: 'nom' });
   const roles = Array.isArray(s.roles) ? uniq(s.roles.filter((r) => typeof r === 'string' && r)) : undefined; // rôles (0.42.0-alpha.2 : prestataire de tirage)
   if (id && typeof fdFabricantRenommer === 'function') fdFabricantRenommer(db, 'intrants', id, nom); // 0.154.0-alpha.1 : fabricant des produits reliés
   // 0.189.0-alpha.1 : adresse (facultative), reprise dans les registres des produits détenus et du conditionnement ; absente du formulaire = gardée
@@ -538,7 +538,7 @@ function fournisseurDelete(db, id) {
 
 function produitSave(db, s, id) {
   let nom = String(s.nom || '').trim(); if (!id) nom = nomCasse(nom); if (!nom) return fail('Nom du produit requis.', { champ: 'nom' }); // 0.76.0-alpha.1 : nom tout en capitales mis en forme à la création (« Lysis UC ») ; 0.86.0-alpha.3 : nom vide de nouveau refusé
-  if (nameTaken(db.produits, nom, id)) return fail(`Le produit « ${nom} » existe déjà.`);
+  if (nameTaken(db.produits, nom, id)) return fail(`Le produit « ${nom} » existe déjà.`, { champ: 'nom' });
   const item = { nom, categorie: s.categorie, unite: s.unite, fournisseurId: s.fournisseurId || '', actif: s.actif !== false, notes: s.notes || '' };
   // 0.20.0-alpha.1 : référence, page du produit chez le fournisseur, FDS non requise (champs repris seulement s'ils sont fournis)
   if (s.reference !== undefined) item.reference = String(s.reference || '').trim().slice(0, 60);

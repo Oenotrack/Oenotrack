@@ -41,7 +41,7 @@ function ContForm({ id, onClose, siteId, onCree }) { // onCree (0.198.0-alpha.1,
       <div className="flex items-start gap-4">
         <div className="shrink-0 rounded-md border border-line bg-surface2 p-2"><ContainerSVG forme={forme} matColor={mat.couleur} finition={mat.finition} bands={[{ frac: 0.55, color: cepageColor(db, 'chard') }]} width={78} /></div>
         <div className="min-w-0 flex-1 space-y-3">
-          <Field label="Nom (unique)" help={dup ? '⚠ Ce nom est déjà utilisé : il doit être unique.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Cuve 12" autoFocus /></Field>
+          <Field label="Nom (unique)" champ="nom" help={dup ? '⚠ Ce nom est déjà utilisé : il doit être unique.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Cuve 12" autoFocus /></Field>
           <G><Field label="Type (forme du dessin)"><SI value={f.type} onChange={(v) => set('type', v)} options={opts(db, 'typesContenant')} /></Field><Field label="Matière (couleur, finition)"><SI value={f.matiere} onChange={(v) => set('matiere', v)} options={opts(db, 'matieres')} /></Field></G>
         </div>
       </div>

@@ -161,7 +161,7 @@ function FilAriane({ tab, sub }) {
 function ToastVue({ t, onFin }) {
   return (
     <div className={cx('toast', t.kind === 'bad' && 'bad')} role={t.kind === 'bad' ? 'alert' : 'status'} aria-live={t.kind === 'bad' ? 'assertive' : 'polite'} data-toast="">
-      {t.msg}{t.action ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.action.fn(); }} data-toast-action="">{t.action.label}</button> : null}
+      {t.msg}{t.action ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.action.fn(); }} data-toast-action="">{t.action.label}</button> : null}{t.annuler ? <button type="button" className="annuler-toast" onClick={() => { onFin(); t.annuler(); }} data-toast-annuler="">Annuler</button> : null}
     </div>
   );
 }
