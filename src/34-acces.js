@@ -414,7 +414,7 @@ function gardeDroits(avant, apres, uid) {
       const droitK = dfinDroitCollection(k); // 0.205.0-alpha.1 (audit L3a-05) : partenaires, parcelles et société = Paramètres ; le reste = « Réglages techniques »
       if (!(okListes || ecr(droitK))) return droitK === 'technique' ? refusTech(GARDE_NOMS[k]) : refus(`le profil ${nomP} ne permet pas de modifier les paramètres (${GARDE_NOMS[k]})`);
       if (Array.isArray(apres[k]) && Array.isArray(avant[k]) && diffParId(avant[k], apres[k]).suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
-      audit.push({ uid, action: 'modification', type: 'parametres', resume: droitK === 'technique' ? dfinPhrase(`Paramètres : ${GARDE_NOMS[k]} — `, dfinEcarts(avant[k], apres[k], '')).replace(/ — $/, '') : `Paramètres : ${GARDE_NOMS[k]}` }); continue;
+      audit.push({ uid, action: 'modification', type: 'parametres', resume: droitK === 'technique' ? dfinPhrase(`Paramètres : ${GARDE_NOMS[k]} — `, avant[k] === undefined ? [] : dfinEcarts(avant[k], apres[k], '')).replace(/ — $/, '') : `Paramètres : ${GARDE_NOMS[k]}` }); continue;
     }
     if (k === 'plansLieux') { // 0.162.0-alpha.1 : plans des lieux (Paramètres › Lieux) — paramètres, cuverie ou hygiène
       if (!ecr('technique') && !ecr('cuverie') && !ecr('hygiene') && !(ecr('cave') && planChangeEmpSeul(avant[k], apres[k]))) return refus(`le profil ${nomP} ne permet pas de modifier les plans des lieux`); // 0.175.0-alpha.1 : la Cave y place ses emplacements
@@ -491,7 +491,7 @@ function gardeDroits(avant, apres, uid) {
       if (d && !d.n && k === 'previsions') continue; // seulement le n° d'une fiche imprimée
       // 0.198.0-alpha.1 (audit S-01, S-12) : contenu changé sans différence par élément (ordre, élément sans identifiant) → le droit du module est exigé aussi
       // 0.205.0-alpha.1 (audit L1-07, L3a-05) : plafonds et règles = droit « seuils de conformité » ; les règles d'un produit créé ou supprimé suivent le droit des Intrants
-      if (k === 'plafonds' && !ecr('conformite')) return refus(`le profil ${nomP} ne permet pas de modifier les seuils de conformité (${GARDE_NOMS[k]})`);
+      if (k === 'plafonds' && !ecr('conformite') && ecr(m)) return refus(`le profil ${nomP} ne permet pas de modifier les seuils de conformité (${GARDE_NOMS[k]})`);
       if (k === 'regles' && !ecr('conformite') && dfinReglesPropres(avant, apres).n) return refus(`le profil ${nomP} ne permet pas de modifier les seuils de conformité (${GARDE_NOMS[k]})`);
       if (['plafonds', 'regles'].includes(k) && ecr('conformite') && !ecr(m)) { if (d && d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`); continue; } // valeurs notées par le relevé des seuils
       if (k === 'regles' && !ecr(m) && ecr('technique') && ch.includes('lists')) { audit.push({ uid, action: 'modification', type: k, resume: 'Règles des intrants : suivent la liste des revendications' }); continue; }
