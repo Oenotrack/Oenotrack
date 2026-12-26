@@ -22,3 +22,27 @@ export async function servirSite({ dossier, port }) {
   srv.on('connection', (s) => { ouvertes.add(s); s.on('close', () => ouvertes.delete(s)); }); await new Promise((ok) => srv.listen(port, ok));
   return Object.assign(S, { adresse: `http://localhost:${port}/`, changer: (d) => { S.dossier = d; }, vider: () => { S.journal.length = 0; }, transmis: (re) => S.journal.filter((x) => !re || re.test(x.p)).reduce((n, x) => n + x.octets, 0), demandes: (re) => S.journal.filter((x) => re.test(x.p)).map((x) => `${x.code} ${x.p}`), fermer: () => new Promise((ok) => { ouvertes.forEach((s) => s.destroy()); srv.close(ok); }) });
 }
+const sha256 = (t) => crypto.createHash('sha256').update(t).digest(); const sri = (t) => `sha256-${sha256(t).toString('base64')}`;
+const ENTRE = /<!--oenotrack:debut-->([\s\S]*)<!--oenotrack:fin-->/;
+// politique de la page (empreintes des scripts écrits dans la page) et repères du service worker, refaits après un changement de la page
+function finir(dossier, page, sw, version) {
+  const hs = [...new Set([...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'${sri(m[1])}'`))].sort().join(' '); const p = page.replace(/script-src 'self' (?:'sha256-[^']+' ?)+/, () => `script-src 'self' ${hs} `);
+  fs.writeFileSync(path.join(dossier, 'index.html'), p); fs.writeFileSync(path.join(dossier, 'sw.js'), sw.replace(/const VERSION = 'oenotrack-[^']*'/, `const VERSION = 'oenotrack-${version}'`).replace(/const PAGE_EMPREINTE = '[^']*'/, () => `const PAGE_EMPREINTE = '${sha256(ENTRE.exec(p)[1]).toString('base64')}'`));
+}
+// version suivante fictive : ajouts = { nom du fichier d'app/ sans son empreinte: texte ajouté à la fin }
+export function versionSuivante(src, dossier, version, ajouts) {
+  fs.rmSync(dossier, { recursive: true, force: true }); fs.cpSync(src, dossier, { recursive: true, filter: (f) => !/\.zip$/.test(f) }); let page = fs.readFileSync(path.join(src, 'index.html'), 'utf8'); let sw = fs.readFileSync(path.join(src, 'sw.js'), 'utf8'); const changes = [];
+  for (const [nom, ajout] of Object.entries(ajouts)) {
+    const f = fs.readdirSync(path.join(src, 'app')).find((x) => x.replace(/-[0-9a-f]{12}\.js$/, '') === nom); const avant = fs.readFileSync(path.join(src, 'app', f), 'utf8'); const t = avant + ajout; const g = `${nom}-${sha256(t).toString('hex').slice(0, 12)}.js`;
+    fs.rmSync(path.join(dossier, 'app', f)); fs.writeFileSync(path.join(dossier, 'app', g), t); changes.push(g); const m = (x) => x.split(f).join(g).split(sri(avant)).join(sri(t)); page = m(page).replace(`${sri(t)}",${Buffer.byteLength(avant)}]`, `${sri(t)}",${Buffer.byteLength(t)}]`); sw = m(sw);
+  }
+  finir(dossier, page, sw, version); return changes;
+}
+// le site d'avant la 0.208 : toute l'application dans la page (faite du fichier seul), service worker de la 0.205 (test/fixtures/site/)
+export function siteDUnePage(src, dossier, { seul, modele, version }) {
+  fs.rmSync(dossier, { recursive: true, force: true }); fs.cpSync(src, dossier, { recursive: true, filter: (f) => !/\.zip$|[\\/]app$|_headers$/.test(f) }); const page = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
+  const corps = fs.readFileSync(seul, 'utf8').replace(/<meta http-equiv="Content-Security-Policy" content="default-src [^">]*">\n?/, '').replace(/<link rel="stylesheet" href="https:\/\/fonts[^"]+">/, '<link rel="stylesheet" href="vendor/polices/polices.css">').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/react(-dom)?@[^"]+\/umd\//g, 'vendor/');
+  const L = (nom) => new RegExp(`const ${nom} = (\\[.*\\]);`).exec(fs.readFileSync(path.join(src, 'sw.js'), 'utf8'))[1]; let sw = fs.readFileSync(modele, 'utf8');
+  for (const [k, v] of Object.entries({ __VERSION__: version, __EMPREINTE__: '', __COEUR__: L('COEUR'), __PAGES__: L('PAGES'), __LIBS_COEUR__: JSON.stringify(JSON.parse(L('LIBS_COEUR')).filter(([u]) => !/\/app\//.test(u))), __LIBS__: L('LIBS') })) sw = sw.replace(k, () => v);
+  finir(dossier, page.replace(ENTRE, () => `<!--oenotrack:debut-->${corps}<!--oenotrack:fin-->`), sw, version);
+}
