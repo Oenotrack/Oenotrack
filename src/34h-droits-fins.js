@@ -105,7 +105,7 @@ function dfinEcarts(a, b, chemin, out) {
   if (Array.isArray(a) && Array.isArray(b) && [...a, ...b].every((x) => obj(x) && x.id)) {
     const A = parId(a), B = parId(b); const p = chemin ? `${chemin} › ` : '';
     B.forEach((x, id) => { if (!A.has(id)) out.push(`${p}${nom(x, id)} : ajouté`); else dfinEcarts(A.get(id), x, `${p}${nom(x, id)}`, out); }); A.forEach((x, id) => { if (!B.has(id)) out.push(`${p}${nom(x, id)} : retiré`); });
-    if (!out.length) out.push(`${chemin || 'liste'} : ordre modifié`); return out;
+    if (!out.length && a.map((x) => x.id).join('\u0001') !== b.map((x) => x.id).join('\u0001')) out.push(`${chemin || 'liste'} : ordre modifié`); return out;
   }
   if (obj(a) && obj(b) && !Array.isArray(a) && !Array.isArray(b)) { uniq([...Object.keys(a), ...Object.keys(b)]).filter((k) => !DFIN_TRACES.includes(k)).forEach((k) => dfinEcarts(a[k], b[k], chemin ? `${chemin} › ${k}` : k, out)); return out; }
   out.push(`${chemin || 'valeur'} : ${dfinVal(a)} → ${dfinVal(b)}`); return out;
