@@ -5,7 +5,7 @@
      celles du mode audit (27-audits.js), les registres, et des pièces propres (CTRL_PIECES, identifiants « c_… ») calculées ici ;
      un partenaire ne reçoit que ce qui concerne sa livraison, son lot ou son chantier ; ce qui manque est dit (ctrlManques) ;
    - un contrôle préparé, ouvert sur place ou partagé est un audit (db.audits) avec ces champs en plus : public, cible { type, id },
-     surPlace [{ ouvertLe, ouvertPar, fermeLe?, fermePar? }] ; une version antérieure l'ouvre comme un audit du type le plus proche ;
+     surPlace [{ ouvertLe, ouvertPar, fermeLe?, fermePar?, poste? (marque de l'appareil), code? (fermé par un code), fin?: 'duree' | 'efface', essais? }] ; une version antérieure l'ouvre comme un audit du type le plus proche ;
    - contrôle sur place : état de cet appareil (CTRL_ETAT_CLE, jamais dans la base) — l'application ne montre alors que l'écran du contrôle ;
      avec identifiants, fermer verrouille la session ; sans identifiants, un code choisi à l'ouverture (empreinte seulement). Il organise la
      consultation, il ne protège pas d'une personne laissée seule devant le poste ;
@@ -228,7 +228,7 @@ function ctrlTablesAudit(db, id, o, m) {
 const ctrlExercices = (db) => [...(db.rappels || []).filter(Boolean).map((r) => [r.titre || '', r.date || '', rappelDureeTexte(r.secondes)]), ...(db.audits || []).flatMap((a) => ((a && a.tests) || []).map((t) => [t.titre || '', String(t.le || '').slice(0, 10), rappelDureeTexte(t.secondes)]))].sort((a, b) => String(b[1]).localeCompare(String(a[1])));
 
 /* ---------- contrôle préparé : un audit de plus ---------- */
-// s : { public, debut, fin, cible (identifiant), personne, organisme } ; o : { uid, surPlace, maintenant, reprendre }
+// s : { public, debut, fin, cible (identifiant), personne, organisme } ; o : { uid, surPlace, maintenant, reprendre, poste, code }
 function ctrlOuvrir(db, R, s, o) {
   const x = o || {}; const pub = ctrlPublic(s && s.public); if (!pub) return fail('Choisissez le contrôleur ou le partenaire.', { champ: 'public' });
   if (!isoValide(s.debut) || !isoValide(s.fin) || s.debut > s.fin) return fail('Période invalide.', { champ: 'debut' });
@@ -236,17 +236,34 @@ function ctrlOuvrir(db, R, s, o) {
   const le = x.maintenant || new Date().toISOString(); let a = null;
   if (x.reprendre) a = [...(db.audits || [])].reverse().find((y) => y && y.public === pub.id && y.statut !== 'clos' && y.debut === s.debut && y.fin === s.fin && ((y.cible || {}).id || '') === (pub.cible ? s.cible : '')) || null;
   if (!a) { const r = auditSave(db, null, { modeleId: pub.base, debut: s.debut, fin: s.fin, date: s.date || todayISO(), auditeur: s.personne, organisme: s.organisme }); if (!r.ok) return r; a = auditDe(db, r.id); Object.assign(a, { nom: pub.nom, public: pub.id, ...(pub.cible ? { cible: { type: pub.cible, id: s.cible } } : {}) }); }
-  if (x.surPlace) a.surPlace = [...(Array.isArray(a.surPlace) ? a.surPlace : []), { ouvertLe: le, ouvertPar: x.uid || '' }].slice(-50);
+  if (x.surPlace) a.surPlace = [...(Array.isArray(a.surPlace) ? a.surPlace : []), { ouvertLe: le, ouvertPar: x.uid || '', ...(x.poste ? { poste: String(x.poste) } : {}), ...(x.code ? { code: true } : {}) }].slice(-50);
   return okr({ id: a.id });
 }
-function ctrlFermer(db, id, uid, maintenant) {
-  const a = auditDe(db, id); if (!a) return fail('Contrôle introuvable.'); const L = Array.isArray(a.surPlace) ? a.surPlace : []; const d = L[L.length - 1]; if (d && !d.fermeLe) Object.assign(d, { fermeLe: maintenant || new Date().toISOString(), fermePar: uid || '' }); return okr({ id });
+// essais : codes faux saisis avant le bon (0.205.0-alpha.1)
+function ctrlFermer(db, id, uid, maintenant, essais) {
+  const a = auditDe(db, id); if (!a) return fail('Contrôle introuvable.'); const L = Array.isArray(a.surPlace) ? a.surPlace : []; const d = L[L.length - 1]; if (d && !d.fermeLe) Object.assign(d, { fermeLe: maintenant || new Date().toISOString(), fermePar: uid || '', ...(num(essais) > 0 ? { essais: Math.round(num(essais)) } : {}) }); return okr({ id });
+}
+// 0.205.0-alpha.1 (audit L3a-10) : contrôles ouverts sur cet appareil (poste) dont l'écran n'est plus là sans avoir été fermés — l'état gardé
+// par le navigateur a été effacé, ou les douze heures sont passées ; jamais le contrôle d'un autre appareil de l'équipe
+const ctrlSansCode = (db, poste) => (poste ? (db.audits || []).flatMap((a) => (Array.isArray(a && a.surPlace) ? a.surPlace : []).filter((x) => x && x.poste === poste && !x.fermeLe).map((x) => ({ a, x }))) : []);
+function ctrlFermerSansCode(db, poste, o) {
+  const y = o || {}; const le = y.maintenant || new Date().toISOString(); const L = ctrlSansCode(db, poste);
+  L.forEach(({ a, x }) => {
+    const duree = !!x.code && Date.parse(le) - Date.parse(x.ouvertLe) > CTRL_DUREE_MS; Object.assign(x, { fermeLe: le, fermePar: '', fin: duree ? 'duree' : 'efface' });
+    if (securiteActive(db)) auditAjouter(db, { uid: y.uid || '', action: 'securite', type: 'controle', cibleId: a.id, resume: `Contrôle sur place terminé sans mot de passe (${a.nom || ''})`, ...(y.appareil ? { appareil: y.appareil } : {}) });
+  });
+  return okr({ n: L.length, efface: L.some(({ x }) => x.fin === 'efface') });
+}
+// fin d'un contrôle sur place en clair ; '' = fermé normalement ou encore ouvert
+function ctrlFinTexte(x, maintenant) {
+  if (!x) return ''; if (x.fin === 'duree') return 'fermé seul après 12 heures'; if (x.fin === 'efface') return x.code ? 'terminé sans le code' : 'terminé sans mot de passe';
+  if (!x.fermeLe && x.code && (maintenant || Date.now()) - Date.parse(x.ouvertLe) > CTRL_DUREE_MS) return 'fin non enregistrée'; return '';
 }
 const ctrlListe = (db) => (db.audits || []).filter((a) => a && ctrlPublic(a.public)).sort((a, b) => String(b.creeLe || b.date).localeCompare(String(a.creeLe || a.date)));
 
 /* ---------- contrôle ouvert sur cet appareil ---------- */
 const CTRL_ETAT_CLE = 'oenotrack-controle'; const CTRL_DUREE_MS = 12 * 3600 * 1000; const CTRL_CODE_MIN = 4;
-// état lu : { v, id (audit), ouvertLe, uid?, code? (empreinte) } ; sans identifiants, un code oublié ne bloque pas l'appareil : fermé d'office après 12 heures
+// état lu : { v, id (audit), ouvertLe, uid?, code? (empreinte), essais? { n, jusqua, le } (0.205.0-alpha.1 : codes faux, gardés quand la fenêtre se ferme) } ; sans identifiants, un code oublié ne bloque pas l'appareil : fermé d'office après 12 heures
 function controleEtatNorm(x, maintenant) {
   if (!x || typeof x !== 'object' || !x.id || !x.ouvertLe) return null; const t0 = Date.parse(x.ouvertLe); if (!(t0 > 0)) return null;
   if (x.code && (maintenant || Date.now()) - t0 > CTRL_DUREE_MS) return null; return x;
