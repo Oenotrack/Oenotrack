@@ -56,7 +56,7 @@ function AuditCodeSheet({ code, lien, onClose }) {
   return (
     <Sheet title="Code d’accès de l’auditeur" sub="Montré une seule fois : notez-le ou communiquez-le maintenant." onClose={onClose} footer={<Btn kind="primary" onClick={onClose} data-audit-code-ok="">J’ai communiqué le code</Btn>}>
       <div className="space-y-3" data-audit-code="">
-        <div className="text-center text-2xl font-semibold tracking-widest num" translate="no" data-audit-code-valeur="">{code}</div>
+        <div className={cx('text-center font-semibold num', code.length > 20 ? 'text-xl' : 'text-2xl tracking-widest')} style={{ overflowWrap: 'anywhere' }} translate="no" data-audit-code-valeur="">{code}</div>
         <Notice tone="warn" title="Jamais dans le même message que le lien">Dictez ce code à l’auditeur par téléphone ou envoyez-le par SMS. Avec le lien seul, les documents restent illisibles.</Notice>
         <div className="flex flex-wrap gap-2"><Btn size="sm" onClick={() => copier(code)} data-audit-code-copier="">⧉ Copier le code</Btn>{lien ? <Btn size="sm" onClick={() => copier(lien)} data-audit-lien-copier="">⧉ Copier le lien du dossier</Btn> : null}</div>
         <p className="help">Œnotrack ne garde pas ce code, seulement de quoi le vérifier : sur un autre appareil, il vous sera redemandé pour envoyer une pièce.</p>
@@ -86,13 +86,13 @@ function AuditEnvoiSheet({ a, m, demandeId0, onEnvoyer, onClose }) {
 // ouverture de l'accès en ligne (ou par fichiers)
 function AuditPartageOuvrirSheet({ a, onClose, onOuvert }) {
   const { db, cloud, act, toast, uid } = useApp(); const fid = cloud && cloud.lie && cloud.etat && auditCloudPossible(cloud.etat.fournisseur) ? cloud.etat.fournisseur : '';
-  const [f, set] = useDraft({ emails: '', expireLe: addDays(a.date || todayISO(), 14), mode: fid ? 'lien' : 'paquet' }); const [busy, setBusy] = useState(false); const actF = useActFiche();
+  const [f, set] = useDraft({ emails: '', expireLe: addDays(a.date || todayISO(), 14), mode: fid ? 'lien' : 'paquet', long: false }); const [busy, setBusy] = useState(false); const actF = useActFiche();
   const ouvrir = async () => {
     if (busy) return; const emails = auditEmailsNorm(f.emails); if (!emails) { actF(() => fail('Adresse e-mail de l’auditeur invalide.', { champ: 'emails' })); return; }
     if (f.mode === 'lien' && !emails.length) { actF(() => fail('Saisissez l’adresse e-mail de l’auditeur (son compte Google ou Microsoft).', { champ: 'emails' })); return; }
     setBusy(true); let dossier = null; let garde = false;
     try {
-      const c = await auditCodePreparer(); const permissions = [];
+      const c = await auditCodePreparer(null, null, f.long); const permissions = [];
       if (f.mode === 'lien') {
         dossier = await logoOccupation(() => auditCloudCreerDossier(fid, auditDossierNom(a)));
         const T = auditPageTextes(LANGUE); await auditCloudEnvoyer(fid, dossier, '00 - LISEZ-MOI.txt', new Blob([T.lisez], { type: 'text/plain' }));
@@ -116,6 +116,7 @@ function AuditPartageOuvrirSheet({ a, onClose, onOuvert }) {
           : <p className="help" data-audit-sans-lien="">{fid ? 'Chaque pièce est téléchargée en page chiffrée, à transmettre vous-même (e-mail, clé USB). Une page déjà transmise ne peut pas être reprise.' : 'Lien possible avec Google Drive ou OneDrive relié dans Paramètres › Sauvegarde & Drive. Sinon, chaque pièce est téléchargée en page chiffrée, à transmettre vous-même (e-mail, clé USB) ; une page déjà transmise ne peut pas être reprise.'}</p>}
         <Field label="E-mail de l’auditeur" champ="emails" help={f.mode === 'lien' ? 'Son compte Google ou Microsoft. Plusieurs adresses : séparées par une virgule.' : 'Facultatif (repère dans le journal).'}><TI value={f.emails} onChange={(v) => set('emails', v)} placeholder="auditeur@organisme.fr" aria-label="E-mail de l’auditeur" data-audit-emails="" /></Field>
         <Field label="Accès jusqu’au" champ="expireLe" help="Rappel affiché à cette date pour retirer l’accès (le service en ligne ne le retire pas seul)."><DI value={f.expireLe} onChange={(v) => set('expireLe', v)} /></Field>
+        <div data-audit-code-long={f.long ? 'oui' : 'non'}><Check checked={!!f.long} onChange={(v) => set('long', v)} label="Code long, pour des pièces à garder secrètes plus de dix ans" /><p className="help">Une page remise reste chez son destinataire. Le code habituel (16 caractères) résiste aujourd’hui à tous les essais. Le code long (28 caractères) garde une large marge pour très longtemps, ordinateurs quantiques compris.</p></div>
         <Notice tone="info" title="Comment l’auditeur lit les pièces">Chaque pièce est une page chiffrée : il la télécharge, l’ouvre dans son navigateur et saisit le code d’accès que vous lui communiquez à part (téléphone, SMS). Œnotrack lui est inutile.</Notice>
       </div>
     </FormSheet>

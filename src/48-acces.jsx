@@ -240,7 +240,7 @@ function UtilisateursView() {
   return (
     <div className="space-y-6" data-utilisateurs="">
       {codeSheet}
-      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 120 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 600 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
       <UtilisateursListe />
       <AppareilsAcceptes />
       <ProfilsListe />
@@ -284,7 +284,7 @@ function ActivationView({ onCode }) {
     <div className="space-y-5" data-activation="">
       <Notice tone="info" title="Identifiants et droits (comme un logiciel de traçabilité)">
         Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur.
-        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 120 000 itérations) est gardée. Les données elles-mêmes ne sont pas chiffrées : protégez aussi l’accès aux appareils et au dossier Drive.
+        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive).
       </Notice>
       {anciens.length ? <div className="flex flex-wrap gap-2"><Btn size="sm" kind={mode === 'reactiver' ? 'primary' : undefined} onClick={() => setMode('reactiver')}>Réactiver avec les comptes existants</Btn><Btn size="sm" kind={mode === 'nouveau' ? 'primary' : undefined} onClick={() => setMode('nouveau')}>Nouvel administrateur</Btn></div> : null}
       <form className="card grid max-w-xl gap-3 p-4" onSubmit={(e) => { e.preventDefault(); activer(); }}>
