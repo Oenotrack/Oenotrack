@@ -14,7 +14,7 @@ const LpEpi = ({ p, size }) => <span className="lp-pictos">{(p.epi || []).map((k
 const LpMention = ({ p }) => (p.mention ? <b className={cx('lp-mention', p.mention === 'danger' && 'danger')}>{hygLib(HYG_MENTIONS, p.mention)}</b> : null);
 function LpQr({ dom, p }) { const { db } = useApp(); return <QrImage texte={lpQrTexte(db, dom, p.id, qrBaseDefaut())} titre={`QR ${p.nom}`} className="lp-qr" />; }
 // 0.208.0-alpha.1 : QR codes sans adresse (fichier ouvert hors du site, ou réglage « code seul ») : l'appareil photo du téléphone ne les ouvre pas
-function LpQrCodeSeul() { const { db } = useApp(); return qrAdresseEtat(qrReglages(db), qrBaseDefaut()).mode === 'lien' ? null : <p className="help no-print mt-3" data-lp-qr-code-seul="">Ces QR codes se lisent seulement avec le lecteur d’Œnotrack (Cuverie › Scanner). Pour qu’ils s’ouvrent aussi avec l’appareil photo du téléphone, réglez l’adresse d’Œnotrack en ligne dans « ⚙ Réglages des QR codes » (étiquettes des cuves).</p>; }
+function LpQrCodeSeul() { const { db } = useApp(); return qrAdresseEtat(qrReglages(db), qrBaseDefaut()).mode === 'lien' ? null : <p className="help no-print mt-3" data-lp-qr-code-seul="">Ces QR codes se lisent seulement avec le lecteur d’Œnotrack (« 📷 Scanner » dans la Cuverie). Pour qu’ils s’ouvrent aussi avec l’appareil photo du téléphone, réglez l’adresse d’Œnotrack en ligne dans « ⚙ Réglages des QR codes » (étiquettes des cuves).</p>; }
 // une donnée dans une case : pictogrammes, protections, mention, QR, sinon texte
 function LpDonnee({ c, l, dom, taille = 22 }) {
   if (c.nature === 'pictos') return (l.p.pictos || []).length ? <LpPictos p={l.p} size={taille} /> : null;
