@@ -476,7 +476,7 @@ function App() {
   };
 
   // 0.206.0-alpha.1 (audit L8-03) : tâches d'hygiène, maintenance et « Ma journée » calculées après l'affichage (89h-pastilles.jsx)
-  const pastilles = usePastilles({ db, R, uid, visibles, ouverte: aFaireOuv }); const equipBadge = pastilles.equipements;
+  const pastilles = usePastilles({ db, R, uid, visibles, ouverte: aFaireOuv, journee: () => journeeDuProfil(db, uid, journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid)) /* audit L6a-04 : seulement ce que la personne peut traiter */ }); const equipBadge = pastilles.equipements;
   const pendingAlerts = db.alertes.filter((a) => a.statut === 'attente').length;
   // 0.38.0-alpha.3 : un seul parcours des opérations (plus une recherche par avertissement), refait seulement quand la base change
   const toCheck = useMemo(() => db.ops.filter((o) => (R.warn[o.id] || []).length && !o.verifie && o.date >= camp.debut && o.date <= camp.fin).length, [db, R, camp.debut, camp.fin]);
