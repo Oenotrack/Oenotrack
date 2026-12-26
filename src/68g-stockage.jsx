@@ -13,7 +13,7 @@ const CLOUD_INFOS = {
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
 const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'historiqueJour', 'docsRefuses', 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
-const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', echecDepuis: '', echecMotif: '', echecMessage: '' };
+const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
 // 0.49.0-alpha.2 : un clic peut-il ouvrir la fenêtre de renouvellement de Google ? Non sur l'écran de connexion ou de verrouillage
 // (connexion d'abord), ni dans un champ de saisie, ni sur les boutons du Drive (qui ont leur propre connexion)
@@ -28,16 +28,17 @@ function cloudClicRenouvelle(cible) {
   return true;
 }
 const DOCS_HOTE = { lire: async () => null, liberer: async () => 0, rapatrier: async () => ({ n: 0, reste: 0, message: '' }) }; // 0.100.0-alpha.1 : fonctions du dernier rendu de useCloud
+const CLOUD_HOTE = { vider: () => Promise.resolve(false) }; // 0.206.0-alpha.1 : envoi des saisies en attente avant un verrouillage qui recharge la page
 function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
   const [etat, setEtat0] = useState(cloudEtatLire); const etatRef = useRef(etat);
   const setEtat = useCallback((p) => { const n = typeof p === 'function' ? p(etatRef.current) : { ...etatRef.current, ...p }; etatRef.current = n; cloudEtatEcrire(n); setEtat0(n); }, []);
   const [statut, setStatut] = useState(''); const [message, setMessage] = useState(''); const [config, setConfig] = useState(cloudConfig);
-  const [choix, setChoix] = useState(null); const enCours = useRef(false); const encore = useRef(null); const [clair, setClair] = useState(false); // 0.58.0-alpha.2 : fichier du dossier en clair refusé
+  const [choix, setChoix] = useState(null); const enCours = useRef(false); const encore = useRef(null); const prevuLe = useRef(0); const depuisLe = useRef(0); const revoirEmp = useRef(false); const [clair, setClair] = useState(false); // 0.58.0-alpha.2 : fichier du dossier en clair refusé
   const [rechiffre, setRechiffre] = useState(null); // 0.124.0-alpha.1 : { n, total } pendant le rechiffrement des documents du dossier
   const [nettoyage, setNettoyage] = useState(null); // 0.125.0-alpha.1 : { k, total } pendant le retrait des copies en clair du dossier
   const [porteeCourte, setPorteeCourte] = useState(false); // 0.92.0-alpha.1 : dossier relié invisible avec l'accès réduit (Google)
-  const empreinte = useMemo(() => (etat.fournisseur && etat.dossier ? empreinteUI(db) : ''), [db, etat.fournisseur, etat.dossier]); const integre = cloudIntegre();
-  const F = etat.fournisseur ? CLOUD_FOURNISSEURS[etat.fournisseur] : null; // 0.58.0-alpha.2 : empreinte seulement avec un dossier relié (sinon '')
+  const integre = cloudIntegre(); const emp = useEmpreinteDb(db, !!(etat.fournisseur && etat.dossier), etat.empreinteDistante); // 0.58.0-alpha.2 : empreinte seulement avec un dossier relié ; 0.206.0-alpha.1 : calculée après l'affichage
+  const F = etat.fournisseur ? CLOUD_FOURNISSEURS[etat.fournisseur] : null;
   const lie = !!(F && etat.dossier) && !integre;
   // 0.38.0-alpha.3 : une synchronisation en cours ne rétablit plus l'état d'avant (pause posée par une restauration, dossier changé ou
   // délié pendant l'envoi) : seuls ses champs de suivi sont reportés, et rien n'est envoyé si la synchronisation a été mise en pause
@@ -68,12 +69,14 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     clairProgres: (p) => setNettoyage(p),
     // 0.203.0-alpha.1 (audit L2-01, L2-05) : heure du service, attente au hasard après un envoi, suivi gardé aussitôt sur l'appareil
     ecart: cloudHorlogeEcart, pause: (ms) => new Promise((ok) => { setTimeout(ok, ms); }), suivre: (e) => reporter(e0, e),
+    empreinte: (L) => empreinteUI(L, { revoir: revoirEmp.current }), // 0.206.0-alpha.1 (audit L8-09) : rien n'est recalculé tant que la base n'a pas changé
     docsDesarmes: docsDesarmesLire, docsDesarmesFaits: (ids) => docsDesarmesGarder(docsDesarmesMoins(docsDesarmesLire(), ids)), // 0.184.0-alpha.1
   });
   const synchroniser = async (opts) => {
     const e0 = etatRef.current; const P = e0.fournisseur ? CLOUD_FOURNISSEURS[e0.fournisseur] : null;
     if (!P || !e0.dossier || integre || e0.suspendu) return null;
     if (enCours.current) { encore.current = opts || {}; return null; }
+    prevuLe.current = 0; revoirEmp.current = !!(opts && opts.revoir);
     enCours.current = true; setStatut('synchro'); const e = { ...e0, docsDistants: { ...(e0.docsDistants || {}) }, lignee: [...(e0.lignee || [])], docsLiberes: { ...(e0.docsLiberes || {}) } }; let r = null;
     const cleNow = (chiffrementReglage(dbRef.current) || {}).cleId || '';
     // 0.100.0-alpha.1 : les copies libérées gardent leur référence dans le dossier (elles ne peuvent pas être renvoyées d'ici)
@@ -84,7 +87,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil, ou jeu d'exemple ici — rien n'a été reçu ni envoyé : la synchronisation
       // attend le choix de la personne (bandeau de tous les écrans, Sauvegarde & Drive)
       if (r && r.attente) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, suspendu: true, attente: r.attente } : cur)); setStatut(''); setMessage(''); return r; }
-      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), echecDepuis: '', echecMotif: '', echecMessage: '' }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
+      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), echecDepuis: '', echecMotif: '', echecMessage: '', ...(r && r.envoi ? { dernierEnvoi: r.envoi } : {}) }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
       // 0.58.0-alpha.2 : verdicts des documents reçus calculés ici (jamais repris du fichier), refus notés au journal de sécurité
       if (r && (Object.keys(r.docsGardes || {}).length || (r.docsRefuses || []).length)) {
         const d0 = clone(dbRef.current); gardeDocsNoter(d0, r.docsGardes || {});
@@ -191,6 +194,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     return { n: faits.length, reste: L.length - faits.length, message };
   };
   const synchroRef = useRef(synchroniser); synchroRef.current = synchroniser;
+  const aEnvoyer = lie && !etat.suspendu && emp.aEnvoyer; const aEnvoyerRef = useRef(aEnvoyer); aEnvoyerRef.current = aEnvoyer; const statutRef = useRef(statut); statutRef.current = statut;
   const lier = async (fid, dossier, mode) => {
     // 0.100.0-alpha.1 : changement de dossier — les documents gardés seulement dans l'ancien dossier sont d'abord remis sur l'appareil
     { const c0 = etatRef.current; if (c0.dossier && Object.keys(c0.docsLiberes || {}).length && !memeLien(c0, { fournisseur: fid, dossier })) { const x = await docsRapatrier(); if (x.reste) { toast(`${x.reste} document(s) ne sont que dans le dossier « ${c0.dossier.nom} » et n’ont pas pu être remis sur cet appareil : dossier inchangé.`, 'bad'); setChoix(null); return; } } }
@@ -277,14 +281,37 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     })();
     return () => { vivant = false; };
   }, []);
-  // synchronisation automatique : à l'ouverture, toutes les 30 s, au retour sur la page ou du réseau, 3 s après chaque saisie
+  // synchronisation automatique : à l'ouverture, toutes les 30 s, au retour sur la page ou du réseau, peu après chaque saisie
+  // 0.206.0-alpha.1 (audit L8-09) : le tour de 30 s laisse passer un envoi regroupé déjà prévu ; mise en arrière-plan avec des saisies à
+  // envoyer : envoi aussitôt (au téléphone, c'est souvent le dernier moment sûr)
   useEffect(() => {
     if (!lie || etat.suspendu) return undefined;
-    const tick = () => { if (document.visibilityState === 'visible') synchroRef.current(); };
-    const t = setInterval(tick, 30000); window.addEventListener('focus', tick); window.addEventListener('online', tick); document.addEventListener('visibilitychange', tick); tick();
+    const tick = () => { if (document.visibilityState === 'visible') synchroRef.current(); else if (aEnvoyerRef.current) synchroRef.current(); };
+    const tour = () => { if (document.visibilityState === 'visible' && !(prevuLe.current > Date.now())) synchroRef.current(); };
+    const t = setInterval(tour, 30000); window.addEventListener('focus', tick); window.addEventListener('online', tick); document.addEventListener('visibilitychange', tick); tick();
     return () => { clearInterval(t); window.removeEventListener('focus', tick); window.removeEventListener('online', tick); document.removeEventListener('visibilitychange', tick); };
   }, [lie, etat.suspendu, etat.fournisseur, etat.dossier && etat.dossier.id]);
-  useEffect(() => { if (!lie || etat.suspendu || empreinte === etat.empreinteDistante) return undefined; const t = setTimeout(() => synchroRef.current(), 3000); return () => clearTimeout(t); }, [lie, etat.suspendu, empreinte, etat.empreinteDistante]);
+  // envoi après la dernière saisie : 3 s, un peu plus si le dernier envoi a été long (envoiDelai, 33j) — au plus une minute après la première
+  useEffect(() => {
+    if (!aEnvoyer) { depuisLe.current = 0; prevuLe.current = 0; return undefined; }
+    const n = Date.now(); if (!depuisLe.current || depuisLe.current > n) depuisLe.current = n; const d = envoiDelai({ duree: (etatRef.current.dernierEnvoi || {}).ms, depuis: depuisLe.current, maintenant: n });
+    prevuLe.current = n + d; const t = setTimeout(() => { depuisLe.current = 0; synchroRef.current(); }, d); return () => { clearTimeout(t); prevuLe.current = 0; };
+  }, [aEnvoyer, db, etat.empreinteDistante]);
+  // fermeture de la page : des saisies partent ou attendent → envoi aussitôt, et la page demande avant de se fermer
+  useEffect(() => {
+    if (!lie) return undefined;
+    const f = (ev) => {
+      if (!envoiFermetureARetenir({ lie: true, suspendu: !!etatRef.current.suspendu, statut: statutRef.current, aEnvoyer: aEnvoyerRef.current && empreinteUI(dbRef.current) !== etatRef.current.empreinteDistante, enLigne: navigator.onLine, libre: envoiFermetureEstLibre() })) return undefined;
+      synchroRef.current(); toast('Vos dernières saisies partent vers le dossier partagé : attendez « à jour » avant de fermer. Elles sont gardées sur cet appareil.', 'warn'); ev.preventDefault(); ev.returnValue = ''; return '';
+    };
+    window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f);
+  }, [lie, toast]);
+  // envoi demandé avant de verrouiller : rend la main dès que tout est parti, ou au bout de ms
+  CLOUD_HOTE.vider = (ms) => {
+    const c = etatRef.current; if (!lie || c.suspendu || !['', 'ok', 'synchro'].includes(statutRef.current)) return Promise.resolve(false);
+    const fin = Date.now() + (ms || 0); synchroRef.current();
+    return new Promise((ok) => { const voir = () => { if (!enCours.current && !encore.current && empreinteUI(dbRef.current) === etatRef.current.empreinteDistante) ok(true); else if (Date.now() >= fin) ok(false); else setTimeout(voir, 150); }; setTimeout(voir, 60); });
+  };
 
   // Google donne un jeton d'une heure. 0.69.0-alpha.1 : plus de fenêtre au clic (pastille seule) ; 0.74.0-alpha.2 : bandeau sur tous
   // les écrans ; 0.74.0-alpha.3 (choix validé « Au premier clic ») : jeton expiré → le premier clic dans Œnotrack ouvre la fenêtre de
@@ -323,10 +350,9 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     };
     const t = setTimeout(voir, 1500); window.addEventListener(DOCS_DEMANDE_EVT, voir); return () => { clearTimeout(t); window.removeEventListener(DOCS_DEMANDE_EVT, voir); };
   }, [lie, etat.suspendu, liberesSig, docsSig]);
-  const aEnvoyer = lie && !etat.suspendu && empreinte !== etat.empreinteDistante;
   DOCS_HOTE.lire = docLireDistant; DOCS_HOTE.liberer = docsLiberer; DOCS_HOTE.rapatrier = docsRapatrier;
   cloudRenouvAEnvoyer.current = aEnvoyer;
-  return { etat, statut, message, config, choix, setChoix, integre, lie, F, aEnvoyer, clair, rechiffre, nettoyage, ecraserClair: () => synchroRef.current({ ecraserClair: true }), connecter, reconnecter, deconnecter, changerDossier, changerPortee, porteeCourte, lier, suspendre, delier, reprendre, reprendreMienne /* 0.184.0-alpha.1 */, docsLiberer, docsRapatrier, synchroniser: () => synchroRef.current({}), enregistrerConfig, fermerChoix: () => { setChoix(null); setEtat({ compteAttente: null }); } };
+  return { etat, statut, message, config, choix, setChoix, integre, lie, F, aEnvoyer, clair, rechiffre, nettoyage, ecraserClair: () => synchroRef.current({ ecraserClair: true }), connecter, reconnecter, deconnecter, changerDossier, changerPortee, porteeCourte, lier, suspendre, delier, reprendre, reprendreMienne /* 0.184.0-alpha.1 */, docsLiberer, docsRapatrier, synchroniser: () => synchroRef.current({ revoir: true }), enregistrerConfig, fermerChoix: () => { setChoix(null); setEtat({ compteAttente: null }); } };
 }
 
 // 0.92.0-alpha.1 (audit S-M4) : dossier neuf et chiffrement de l'équipe inactif — proposé fortement avant d'y enregistrer la base
@@ -420,7 +446,7 @@ function StockageLocalChip() {
 }
 function CloudChip() {
   const { cloud, setTab } = useApp(); if (!cloud || !cloud.lie) return null; const s = cloud.statut; const e = cloud.etat;
-  const txt = e.suspendu ? 'en pause' : s === 'reconnecter' ? '↻ Reconnecter' : s === 'hors-ligne' ? 'hors ligne' : s === 'plein' ? 'plein' : s === 'erreur' ? 'à vérifier' : s === 'chiffre' ? 'mot de passe' : s === 'synchro' || cloud.aEnvoyer ? 'envoi…' : 'à jour';
+  const txt = e.suspendu ? 'en pause' : s === 'reconnecter' ? '↻ Reconnecter' : s === 'hors-ligne' ? 'hors ligne' : s === 'plein' ? 'plein' : s === 'erreur' ? 'à vérifier' : s === 'chiffre' ? 'mot de passe' : s === 'synchro' ? 'envoi…' : cloud.aEnvoyer ? 'à envoyer' : 'à jour';
   const ton = s === 'erreur' || s === 'plein' || s === 'chiffre' ? 'chip-bad' : e.suspendu || s === 'reconnecter' || s === 'hors-ligne' ? 'chip-warn' : 'chip-ok';
   return <button type="button" className={cx('chip', ton)} style={{ cursor: 'pointer' }} data-cloud-etat={e.suspendu ? 'suspendu' : s || 'attente'} title={s === 'reconnecter' ? `${cloud.F.nom} : connexion à renouveler — vos saisies restent sur cet appareil et partiront après la reconnexion` : `${cloud.F.nom} · dossier « ${e.dossier.nom} »`} aria-label={s === 'reconnecter' ? `${cloud.F.nom} : reconnecter` : undefined} onClick={() => (s === 'reconnecter' ? cloud.reconnecter() : setTab('params', 'sauvegarde'))}>☁ {cloud.F.nom} · {txt}</button>;
 }
@@ -563,6 +589,7 @@ function CloudCard() {
         : c.statut === 'reconnecter' ? (c.message || 'Connexion à renouveler.') : c.statut === 'hors-ligne' || c.statut === 'erreur' || c.statut === 'plein' || c.statut === 'chiffre' ? c.message
           : c.statut === 'synchro' ? 'Synchronisation en cours…' : c.aEnvoyer ? 'Modifications en attente d’envoi…' : c.F.id === 'reseau' ? 'Données enregistrées dans le dossier réseau de l’entreprise et à jour sur cet appareil.' : 'Données enregistrées sur votre Drive et à jour sur cet appareil.'}</div>
       <div className="text-xs text-ink2" data-cloud-derniere="">{e.derniereSync ? `Dernière synchronisation le ${fmtQuand(e.derniereSync)}` : 'Pas encore synchronisé'}{e.ecritPar ? ` · dernière écriture par « ${e.ecritPar} »${e.ecritLe ? ` le ${fmtQuand(e.ecritLe)}` : ''}` : ''}</div>
+      {!e.suspendu && envoiLent(e.dernierEnvoi) ? <div className="text-xs text-ink2" data-cloud-envoi-lent={envoiLent(e.dernierEnvoi).secondes}>{`Le dernier envoi a pris ${envoiLent(e.dernierEnvoi).secondes} s (${envoiLent(e.dernierEnvoi).taille}). Les saisies rapprochées partent ensemble, au plus tard une minute après la première.`}</div> : null}
       {cloudHorlogeTexte(cloudHorlogeEcart()) ? <div className="text-sm font-semibold" data-cloud-horloge="">{cloudHorlogeTexte(cloudHorlogeEcart())}</div> : null}
       {c.F.portees || c.F.id === 'dropbox' ? <div className="text-xs" data-cloud-portee={c.F.id === 'dropbox' ? (cloudDropboxDossierApp() ? 'reduite' : 'etendue') : cloudPortee(c.F.id)}><span className="text-ink2">{cloudPorteeTexte(c.F.id)}</span>{c.F.portees ? <>{' '}<button type="button" className="linkish" data-cloud-portee-changer="" onClick={() => changer(cloudPortee(c.F.id) === 'reduite' ? 'etendue' : 'reduite')}>{cloudPortee(c.F.id) === 'reduite' ? 'Passer à l’accès étendu…' : 'Réduire l’accès…'}</button></> : null}</div> : null}
       {c.F.id === 'google' && durableDispo ? <GoogleDurable onConnecter={() => c.connecter('google')} /> : null}

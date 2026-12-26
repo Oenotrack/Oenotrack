@@ -2,7 +2,7 @@
 // build.mjs, les tests et tools/paquet-web.py cherchent leurs outils (esbuild, tailwindcss, React, pdf-lib, xlsx, pdfjs-dist, tesseract.js,
 // MapLibre, polices Fontsource, TypeScript, Playwright…) dans /opt/npm-tools/node_modules. Ce script y pose un lien par paquet vers le
 // dossier node_modules du dépôt (rempli par « npm ci », versions figées de package.json et package-lock.json).
-//   npm ci && node tools/lier-outils.cjs            (le dossier /opt/npm-tools doit pouvoir être créé : sudo si besoin)
+//   npm ci && node tools/lier-outils.cjs            (le dossier /opt/npm-tools doit pouvoir être créé : sudo si besoin ; sinon OENOTRACK_OUTILS=un/dossier, lu aussi par build.mjs et les essais)
 //   node tools/lier-outils.cjs --verifier           (ne change rien : dit ce qui manque ou diffère de package.json)
 // Un paquet déjà présent à la bonne version n'est pas touché ; un lien ou un paquet d'une autre version est signalé, jamais remplacé
 // sans --forcer (ce dossier peut servir à autre chose sur la machine).

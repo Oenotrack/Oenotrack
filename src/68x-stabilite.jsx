@@ -12,7 +12,7 @@ function useStabilite({ db, nav, cloud }) {
   const [incidents, setIncidents] = useState(() => []);
   useEffect(() => {
     if (!stabActif()) return undefined;
-    const d0 = stabDemarrer(stabLire(), { version: APP_VERSION, ua: (navigator && navigator.userAgent) || '' }); stabEcrire(d0.o);
+    const d0 = stabDemarrer(stabLire(), { version: APP_VERSION, construction: (window.__construction || '').split(' · ')[1] || '', ua: (navigator && navigator.userAgent) || '' }); stabEcrire(d0.o);
     setIncidents(stabIncidentsNonVus(d0.o));
     const releve = () => {
       if (!stabActif()) return;
@@ -22,8 +22,8 @@ function useStabilite({ db, nav, cloud }) {
         synchros: STAB_SYNCHRO.n, syncMs: STAB_SYNCHRO.derniereMs, syncEnCours: STAB_SYNCHRO.enCours > 0, visible: document.visibilityState !== 'hidden', ops: ((D && D.ops) || []).length, docs: ((D && D.docs) || []).length, baseKo: stabBaseKo() };
       stabEcrire(stabReleve(stabLire(), r));
     };
-    const err = (e) => { try { const m = e && (e.message || (e.error && e.error.message)); stabEcrire(stabErreur(stabLire(), `${m || 'erreur'}${e && e.filename ? ` (${String(e.filename).split('/').pop()}:${e.lineno || ''})` : ''}`)); } catch (x) { /* ignoré */ } };
-    const rej = (e) => { try { const r = e && e.reason; stabEcrire(stabErreur(stabLire(), `Promesse rejetée : ${(r && (r.message || r.msg)) || String(r || '')}`)); } catch (x) { /* ignoré */ } };
+    const err = (e) => { try { const m = e && (e.message || (e.error && e.error.message)); if (/ResizeObserver loop/.test(m || '')) return; /* avis sans gravité du navigateur */ stabEcrire(stabErreur(stabLire(), `${m || 'erreur'}${e && e.filename ? ` (${String(e.filename).split('/').pop()}:${e.lineno || ''}${e.colno ? `:${e.colno}` : ''})` : ''}`, null, stabPile(e && e.error && e.error.stack))); } catch (x) { /* ignoré */ } };
+    const rej = (e) => { try { const r = e && e.reason; stabEcrire(stabErreur(stabLire(), `Promesse rejetée : ${(r && (r.message || r.msg)) || String(r || '')}`, null, stabPile(r && r.stack))); } catch (x) { /* ignoré */ } };
     const fin = () => { releve(); stabEcrire(stabFin(stabLire())); };
     const retour = (e) => { if (e && e.persisted) stabEcrire(stabReprendre(stabLire())); };
     const vis = () => releve(); // 0.168.0-alpha.2 : relevé en partant (application cachée) et en revenant (de nouveau visible)

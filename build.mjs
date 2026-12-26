@@ -12,7 +12,9 @@ import zlib from 'zlib';
 import crypto from 'crypto';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-const esbuild = require('/opt/npm-tools/node_modules/esbuild');
+// 0.206.0-alpha.1 (audit L8-13) : dossier des outils au choix (OENOTRACK_OUTILS, comme tools/lier-outils.cjs) — ni droits d'administrateur ni chemin en dur
+const NM = path.resolve(process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules');
+const esbuild = require(path.join(NM, 'esbuild'));
 
 const args = process.argv.slice(2); const opt = (n) => args.includes(`--${n}`); const val = (n) => { const a = args.find((x) => x.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : null; };
 const inconnues = args.filter((a) => !/^--(dev|source|silencieux|sortie=.+)$/.test(a)); if (inconnues.length) { console.error(`Option inconnue : ${inconnues.join(' ')} (options : --dev, --source, --sortie=chemin, --silencieux)`); process.exit(2); }
@@ -39,7 +41,6 @@ fs.writeFileSync(path.join(distDir, 'app.js'), out.code);
 
 // 0.38.0-alpha.1 : Tailwind précompilé (plus de compilateur chargé depuis un CDN à l'ouverture) et bibliothèques vérifiées
 // (empreintes de src/16r-bibliotheques.js comparées aux paquets npm installés : la construction s'arrête si l'une ne correspond plus)
-const NM = '/opt/npm-tools/node_modules';
 const bibTexte = fs.readFileSync(path.join(srcDir, '16r-bibliotheques.js'), 'utf8');
 const BIB = JSON.parse(bibTexte.slice(bibTexte.indexOf('{', bibTexte.indexOf('/*BIB-DEBUT*/')), bibTexte.lastIndexOf('}', bibTexte.indexOf('/*BIB-FIN*/')) + 1));
 const bibFichier = (b) => path.join(NM, b.npm.replace(/@[^@/]+$/, ''), b.fichier);
@@ -66,6 +67,11 @@ let head = fs.readFileSync(path.join(srcDir, 'head.html'), 'utf8');
 head = head.replace('/*__TAILWIND__*/', () => twMin.replace(/<\/style/gi, '<\\/style'));
 for (const [nom, b] of Object.entries(BIB)) head = head.split(`__SRI_${nom}__`).join(b.sri);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
+// 0.206.0-alpha.1 (audit L8-16) : version et empreinte de cette construction (programme et styles), dites dans le détail d'une erreur — la même
+// source redonne la même empreinte, donc le même code compacté : la position d'une erreur se retrouve
+const versionApp = (/const APP_VERSION = '([^']+)'/.exec(jsx) || [])[1] || '?';
+if (!head.includes('__CONSTRUCTION__')) { console.error('ERREUR : repère __CONSTRUCTION__ absent de head.html'); process.exit(1); }
+head = head.replace('__CONSTRUCTION__', () => `${versionApp} · ${crypto.createHash('sha256').update(out.code).update(head).digest('hex').slice(0, 12)}`);
 head = head.replace('/*__APPJS__*/', () => safe(out.code)).replace('<!--__JSXSRC__-->', () => (avecSource ? `<script type="text/plain" id="jsx-source">\n${safe(jsx)}\n</script>` : ''));
 // 0.58.0-alpha.2 (audit A6) : politique de sécurité du contenu du fichier seul (dist/cuverie.html) — scripts de la page (empreintes SHA-256 des
 // scripts en ligne), bibliothèques de jsDelivr /npm/ (vérifiées par leur empreinte), connexion Google, modules vérifiés importés depuis la mémoire

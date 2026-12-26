@@ -42,6 +42,7 @@ const docIdDistant = (nom) => String(nom || '').split('.')[0];
  *   listerHistorique, lireHistorique, remplacerHistorique
  * 0.126.0-alpha.2 : le jeu d'exemple ne se réunit jamais et ne va jamais dans un dossier — res.attente.motif = « exempleDossier » (le dossier
  *   le porte, pas cet appareil : rien reçu) ou « exempleSeul » (cet appareil le porte, dossier vide ou d'exemple : rien envoyé)
+ * 0.206.0-alpha.1 : h.empreinte(db) facultatif (empreinte gardée d'un tour à l'autre, 33j) ; res.envoi = { ms, octets } du dernier envoi de la base
  * 0.82.0-alpha.1 : vide(db) = baseVierge (30b) ; adoption au premier contact même avec une version commune connue
  * 0.184.0-alpha.1 : copies désarmées renvoyées à la place de l'original (res.desarmes) — hôte : docsDesarmes, docsDesarmesFaits
  * → { recu: fusion|null, adopte: bool, envoye: bool, docsRecus, docsEnvoyes, essais }
@@ -177,8 +178,11 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     // 2. envoyer (0.38.0-alpha.3 : jamais après une mise en pause — la base restaurée n'écrase pas le dossier partagé)
     if (h.interrompu && h.interrompu()) { res.interrompu = true; return res; }
     const L2 = h.lireLocale(); let S2 = syncSortie(L2); // 0.58.0-alpha.2 : sans la liste d'attente ni les changements de sécurité refusés d'office
+    // 0.206.0-alpha.1 (audit L8-09) : comparée avant de relire l'instantané (les marques de suppression, dans meta, n'entrent pas dans l'empreinte) ;
+    // h.empreinte(base de l'appareil) la garde d'un tour à l'autre tant que la base n'a pas changé (33j)
+    const empS = h.empreinte ? h.empreinte(L2) : syncEmpreinte(S2);
+    if (info && empS === e.empreinteDistante && !opts.forcer && !res.clairEcrase) return res;
     let prev = null; if (e.syncId) { try { prev = await h.snapLire(e.syncId); } catch (er) { prev = null; } S2 = syncMarquesSortie(prev, S2, Date.parse(h.maintenant()) || Date.now()); } // 0.87.0-alpha.1 (audit F-C2)
-    if (info && syncEmpreinte(S2) === e.empreinteDistante && !opts.forcer && !res.clairEcrase) return res;
     // 0.103.0-alpha.2 : cet appareil, déjà synchronisé, porte maintenant le jeu d'exemple (base de l'appareil perdue puis exemple rechargé…)
     // et s'apprête à l'envoyer : rien n'est envoyé, la personne choisit.
     // 0.126.0-alpha.2 (choix validé « ne jamais l'envoyer ») : le jeu d'exemple ne va jamais dans un dossier — ni dans un dossier vide, ni à
@@ -209,8 +213,8 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       await h.snapEcrire(id, normalizeDb(clone(S2)), cloudSnapsGardes(e, id)); cloudChaineNoter(e, id, [id, ...histoire]);
       // et sa version notée dans notre histoire, gardée aussitôt sur l'appareil (h.suivre) ; oubliée si le service a refusé l'écriture
       const ligneeAvant = e.lignee; e.lignee = cloudUniques([id, ...e.lignee]); if (h.suivre) h.suivre(e);
-      let w = null; try { w = await f.ecrireBase(dossier, texte, e.rev || null); } catch (er) { if (er && er.conflit) e.lignee = ligneeAvant; if (er && er.plein) await cloudHistoriqueElaguer(f, dossier, e, h, res); throw er; }
-      e.rev = w.rev; e.syncId = id; e.lignee = histoire; e.fil = fil; e.empreinteDistante = syncEmpreinte(S2); e.ecritPar = h.appareil.nom; e.ecritLe = sync.ecritLe; res.envoye = true;
+      const tEnvoi = Date.now(); let w = null; try { w = await f.ecrireBase(dossier, texte, e.rev || null); res.envoi = { ms: Math.max(0, Date.now() - tEnvoi), octets: texte.length }; /* 0.206.0-alpha.1 : durée du dernier envoi (33j) */ } catch (er) { if (er && er.conflit) e.lignee = ligneeAvant; if (er && er.plein) await cloudHistoriqueElaguer(f, dossier, e, h, res); throw er; }
+      e.rev = w.rev; e.syncId = id; e.lignee = histoire; e.fil = fil; e.empreinteDistante = empS; e.ecritPar = h.appareil.nom; e.ecritLe = sync.ecritLe; res.envoye = true;
       const jour = h.aujourdhui();
       if (f.ecrireHistorique && e.historiqueJour !== jour) { try { await f.ecrireHistorique(dossier, `oenotrack-base-${jour}.json`, texte); e.historiqueJour = jour; await cloudHistoriqueElaguer(f, dossier, e, h, res); /* 0.203.0-alpha.1 (audit L2-04) */ } catch (er) { /* l'historique ne bloque pas la synchronisation */ } }
       // 0.203.0-alpha.1 (audit L2-01) : un autre envoi est passé au même moment ? relire, réunir et renvoyer (trois fois au plus de suite)
