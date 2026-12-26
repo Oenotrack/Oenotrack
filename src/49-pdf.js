@@ -152,6 +152,15 @@ function pdfFiligrane(doc, L, F, texte) {
 
 /* Points de coupure entre pages : bas de lignes de tableaux, de titres, de paragraphes ; sauts forcés avant .pdf-break */
 // 0.187.0-alpha.1 : tete = hauteur des titres de colonnes repris en haut de la page qui commence en y (0 sinon)
+/* 0.208.0-alpha.1 : traits obliques d'une case hachurée, coupés à ses bords ; envers : l'autre sens → [[x1, y1, x2, y2]] */
+function pdfHachures(b, envers) {
+  const out = []; const pas = 7; if (!(b.w > 1) || !(b.h > 1)) return out;
+  for (let d = pas; d < b.w + b.h; d += pas) {
+    const x1 = Math.min(d, b.w); const y1 = d - x1; const y2 = Math.min(d, b.h); const x2 = d - y2;
+    out.push(envers ? [b.x + b.w - x1, b.y + y1, b.x + b.w - x2, b.y + y2] : [b.x + x1, b.y + y1, b.x + x2, b.y + y2]);
+  }
+  return out;
+}
 function pdfCuts(root, R0, pageH, H, tete) {
   const rel = (el) => { const r = el.getBoundingClientRect(); return { top: r.top - R0.top, bottom: r.bottom - R0.top }; };
   const cand = uniq(Array.from(root.querySelectorAll('tr, h1, h2, h3, p, li, table, dl, .ft-wrap, .fh-champs, .rcols > div, .rpt-blk, .pdf-blk')).filter((e) => !e.classList.contains('pdf-lie') /* 0.167.0-alpha.1 : titre gardé avec ce qui le suit */).map((e) => Math.round(rel(e).bottom))).filter((y) => y > 0 && y < H).sort((a, b) => a - b);
@@ -199,7 +208,7 @@ async function drawUnit(doc, L, F, unit) {
     if (el.tagName === 'IMG') { imgs.push({ el, box }); continue; }
     const bg = pdfColor(cs.backgroundColor);
     const sides = ['Top', 'Right', 'Bottom', 'Left'].map((k) => ({ k, w: parseFloat(cs[`border${k}Width`]) || 0, st: cs[`border${k}Style`], c: pdfColor(cs[`border${k}Color`]) })).filter((b) => b.w > 0 && b.c && b.st !== 'none' && b.st !== 'hidden');
-    if (bg || sides.length) boxes.push({ box, bg, sides });
+    if (bg || sides.length) boxes.push({ box, bg, sides, hach: el.getAttribute('data-hachures') || '' }); /* 0.208.0-alpha.1 : case hachurée du plan de vinification */
   }
   // texte : chaque mot placé à sa position mesurée
   const words = []; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const rg = document.createRange();
@@ -241,6 +250,7 @@ async function drawUnit(doc, L, F, unit) {
       if (!inside(b.box) || !b.bg) continue;
       const top = Math.max(b.box.y, y0), bot = Math.min(b.box.y + b.box.h, y1);
       page.drawRectangle({ x: X(b.box.x), y: Y(bot), width: b.box.w * s, height: (bot - top) * s, color: C(b.bg) });
+      if (b.hach) pdfHachures({ x: b.box.x, y: top, w: b.box.w, h: bot - top }, b.hach === '2').forEach((h) => page.drawLine({ start: { x: X(h[0]), y: Y(h[1]) }, end: { x: X(h[2]), y: Y(h[3]) }, thickness: 0.6 * s, color: L.rgb(0.68, 0.7, 0.73) }));
     }
     for (const im of imgs) {
       if (!inside(im.box)) continue; const e = await embed(im.el.currentSrc || im.el.src, /grayscale\((?!0)/.test(getComputedStyle(im.el).filter || '')); if (!e) continue;

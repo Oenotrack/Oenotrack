@@ -37,7 +37,7 @@ const routes = async (route, u) => { if (u.includes('xlsx')) { await route.fulfi
   let t = await txt(page.locator('main'));
   ok('« 🧪 Calculs œnologiques » : sucre par point de densité, objectif de tirage, enrichissement', (await page.locator('[data-params-calculs]').count()) === 1 && /g\/L par point de densité/i.test(t) && /Enrichissement des moûts/i.test(t));
   await page.locator('[data-params-item="base"]').click(); await page.waitForTimeout(300); t = await txt(page.locator('main'));
-  ok('« 🖥 Affichage & application » : données, charte graphique, mode d’affichage (calculs ailleurs)', /Charte graphique/i.test(t) && /Mode d’affichage/i.test(t) && !/Enrichissement des moûts/i.test(t));
+  ok('« 🖥 Affichage & application » : données, thème, mode d’affichage (calculs ailleurs)', /Thème/i.test(t) && /Mode d’affichage/i.test(t) && !/Enrichissement des moûts/i.test(t));
   await page.screenshot({ path: SC + '/shots/t75-params.png' });
   // réglages rangés dans Vinification
   await page.locator('[data-params-item="operations"]').click(); await page.waitForTimeout(400);

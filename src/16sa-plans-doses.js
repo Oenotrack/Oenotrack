@@ -73,7 +73,7 @@ function planVinifDosesSet(db, id, ligneId, cle, items, uid) {
     if (base && base !== u[1]) return fail(`« ${pr.nom} » se compte en ${pr.unite} : choisissez une dose ${base === 'g' ? 'en masse (g/hL, mg/L…)' : 'en volume (mL/hL, cL/hL…)'}.`, { champ: 'unite' });
     net.push({ produitId: pr.id, dose: r3(num(x.dose)), unite: u[0] });
   }
-  l.doses = { ...(l.doses || {}) }; l.valeurs = { ...(l.valeurs || {}) };
+  l.doses = { ...(l.doses || {}) }; l.valeurs = { ...(l.valeurs || {}) }; planVinifCleRetirer(l, 'exclus', cle); /* 0.208.0-alpha.1 */
   if (net.length) { l.doses[cle] = net.slice(0, 6); l.valeurs[cle] = planVinifTexte(planVinifDosesTexte(db, net), 120); } else { delete l.doses[cle]; delete l.valeurs[cle]; }
   if (!Object.keys(l.doses).length) delete l.doses;
   delete p.exemple; p.maj = { par: uid || '', le: new Date().toISOString() }; return okr();
@@ -129,7 +129,7 @@ function planVinifAlertes(db, p) {
   const out = {}; if (!p) return out; const interdits = planVinifCdcInterdits(db, p.typeVin);
   (Array.isArray(p.lignes) ? p.lignes : []).filter((l) => l && l.type === 'etape' && l.doses).forEach((l) => { // 0.58.0-alpha.2 : ligne vide ignorée
     planVinifCellules(p, l).forEach((c) => {
-      const items = planVinifDosesDe(l, c.key); if (!items.length) return;
+      const items = planVinifDosesDe(l, c.key); if (!items.length || planVinifExclu(l, c.key)) return;
       const col = l.etendue === 'colonne' ? c.col : l.etendue === 'revendication' ? { ...c.col } : { ...c.col, r: null };
       const A = []; items.forEach((x) => planVinifAlertesItem(db, p, col, x, interdits).forEach((a) => { if (!A.some((y) => y.msg === a.msg)) A.push(a); }));
       if (A.length) out[`${l.id}|${c.key}`] = A;
@@ -147,7 +147,9 @@ function planVinifPrefill(db, catId, portionId, date) {
   const plans = planVinifPourLotChoix(db, R, po.lotId).proposes.filter((p) => planVinifPourType(p, typeLot));
   for (const p of plans) {
     const c = planVinifColonnePourLot(db, R, p, po.lotId); if (!c.col) continue;
-    const l = (p.lignes || []).find((x) => x.type === 'etape' && planVinifOpDe(db, x) === catId && planVinifDosesDe(x, planVinifCle(x.etendue, c.col)).length); if (!l) continue;
+    const E = (p.lignes || []).filter((x) => x.type === 'etape' && planVinifOpDe(db, x) === catId); const horsPlan = (x) => planVinifExclu(x, planVinifCle(x.etendue, c.col));
+    const l = E.find((x) => planVinifDosesDe(x, planVinifCle(x.etendue, c.col)).length && !horsPlan(x)); if (!l && E.some(horsPlan)) return null; /* 0.208.0-alpha.1 : exclue par ce plan, jamais préremplie par un plan plus général */
+    if (!l) continue;
     const items = planVinifDosesDe(l, planVinifCle(l.etendue, c.col)); const volL = num(po.vol);
     const lignes = items.map((x) => { const pr = planVinifProd(db, x.produitId) || {}; const q = planVinifQteItem(x, volL, pr.unite); const ar = (db.arrivages || []).filter((y) => y.produitId === x.produitId && (typeof arrivalRest !== 'function' || arrivalRest(R, y) > 0)).sort((u, v) => ((u.dluo || '9999') < (v.dluo || '9999') ? -1 : 1))[0]; return { produitId: x.produitId, arrivageId: ar ? ar.id : '', qty: q == null ? '' : String(q) }; }); // lot fournisseur : la DDM la plus proche, comme le formulaire
     return { planId: p.id, planNom: p.nom, ligneId: l.id, etape: l.etape, colonne: `${c.col.g.label} · ${c.col.r.label} · ${c.col.f.label}`, volL, items, lignes };
