@@ -63,7 +63,7 @@ ok('… repris : Œuf ajouté (lait, enzymes gardés), bio Oui « lu dans une FT
 ok('… formulaire ouvert : la fiche suit (Œuf coché, bio Oui)', await ov().locator('[data-allergenes] label', { hasText: 'Œuf (albumine' }).locator('input').isChecked() && (await ov().locator('[data-rev="bio"] [data-oui-non="oui"][aria-pressed="true"]').count()) === 1);
 await fermer();
 // 5. fiche récapitulative (colonnes, CSV)
-await page.locator('main [data-recap-ouvrir]').first().click(); await page.waitForTimeout(400); s = ov();
+await page.locator('main [data-liste-produits="intrants"]').first().click(); await page.waitForTimeout(900); await page.locator('[data-recap-ouvrir]').click(); await page.waitForTimeout(400); s = ov(); // 0.208.0-alpha.1 : ouverte depuis la liste des intrants
 ok('fiche récapitulative : colonnes par défaut, aperçu', /Fiche récapitulative des produits œnologiques/.test(await txt(s)) && (await s.locator('[data-recap] th').count()) === 6);
 await s.locator('[data-recap-colonnes] label', { hasText: 'Utilisable en bio' }).locator('input').check(); await s.locator('[data-recap-colonnes] label', { hasText: /^FDS$/ }).locator('input').uncheck(); await page.waitForTimeout(200);
 const ths = await s.locator('[data-recap] th').allInnerTexts(); const lr = await txt(s.locator('[data-recap] tr', { hasText: p2.nom }).first());

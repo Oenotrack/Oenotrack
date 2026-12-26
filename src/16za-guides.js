@@ -154,8 +154,8 @@ const GUIDES = [
     ] },
   { id: 'reception', theme: 'intrants', modules: ['intrants'], titre: 'Réceptionner un intrant et suivre son stock', resume: 'Arrivage par lot fournisseur, utilisations et régularisations.', mots: 'arrivage réception intrant stock lot fournisseur inventaire régularisation casse péremption',
     etapes: [
-      { titre: 'Nouvel arrivage', texte: 'Intrants › Stocks & arrivages › « ＋ Nouvel arrivage » : produit, lot fournisseur, quantité, DDM ; la photo de l’étiquette peut préremplir la fiche avec l’assistant IA.', module: 'intrants', sub: 'stocks', cible: '[data-recap-ouvrir]' },
-      { titre: 'Suivre le restant', texte: 'Chaque lot fournisseur montre son restant et les lots de vin qui l’ont reçu ; la vue « Historique des mouvements » retrace tout.', module: 'intrants', sub: 'stocks', cible: 'select[aria-label="Vue"] || [data-recap-ouvrir]' },
+      { titre: 'Nouvel arrivage', texte: 'Intrants › Stocks & arrivages › « ＋ Nouvel arrivage » : produit, lot fournisseur, quantité, DDM ; la photo de l’étiquette peut préremplir la fiche avec l’assistant IA.', module: 'intrants', sub: 'stocks', cible: '[data-regul-ouvrir]' },
+      { titre: 'Suivre le restant', texte: 'Chaque lot fournisseur montre son restant et les lots de vin qui l’ont reçu ; la vue « Historique des mouvements » retrace tout.', module: 'intrants', sub: 'stocks', cible: 'select[aria-label="Vue"] || [data-regul-ouvrir]' },
       { titre: 'Régulariser', texte: '« ± Régulariser » : inventaire, casse, perte, péremption, échantillon ou retour, toujours avec son motif.', module: 'intrants', sub: 'stocks', cible: '[data-regul-ouvrir]' },
     ] },
   { id: 'regles', theme: 'intrants', modules: ['intrants'], titre: 'Régler les intrants autorisés par revendication', resume: 'Produits & règles par revendication, doses maximales et plafonds de SO₂.', mots: 'règle revendication bio demeter autorisé dose maximale plafond SO2 produit',
@@ -672,6 +672,14 @@ const GUIDES = [
       { titre: 'Écrire le titre et les consignes', texte: '« Titre, consignes et pied » : titre, consignes en tête, numéros d’urgence en gros, référence et version du document.' },
       { titre: 'Imprimer, télécharger, garder le modèle', texte: '« 🖨 Imprimer », ou « ⬇ PDF », « ⬇ Exporter (Excel) », « ⬇ Exporter (CSV) », « ⬇ HTML ». « 💾 Enregistrer comme modèle… » garde vos choix pour toute l’équipe.' },
       { titre: 'Coller des étiquettes sur les bidons', texte: 'Forme « Vignettes » › « 🏷 Planche d’étiquettes autocollantes… » : choisissez le modèle de votre planche ou ses dimensions, le nombre d’étiquettes par produit, puis imprimez à 100 %. La même liste existe pour les intrants (Intrants › Produits & règles).' }, // 0.182.0-alpha.1
+    ] },
+  // 0.208.0-alpha.1 : même outil pour les intrants
+  { id: 'liste-intrants', theme: 'intrants', modules: ['intrants'], titre: 'Imprimer ou télécharger la liste des intrants', resume: 'Stock, lots, revendications, allergènes, sécurité : les données de votre choix, sur papier ou en fichier, avec un QR code par intrant si vous voulez.', mots: 'imprimer liste intrants stock lot DDM revendication bio allergène sécurité affiche vignette étiquette tableau excel csv pdf télécharger modèle qr récapitulative',
+    etapes: [
+      { titre: 'Ouvrir la liste', texte: 'Intrants & stocks › « 🖨 Imprimer ou télécharger la liste », dans Stocks & arrivages comme dans Produits & règles par revendication. La catégorie choisie et « En stock seulement » sont repris.', module: 'intrants', sub: 'stocks', cible: '[data-liste-produits]' },
+      { titre: 'Choisir un modèle', texte: '« Intrants autorisés par revendication » range chaque intrant sous les revendications qui l’acceptent, avec sa dose maximale. « Fiche de sécurité des intrants » donne dangers, protections et premiers secours. Changez ensuite la forme, les données, l’ordre et le regroupement.', module: 'intrants', sub: 'regles', cible: '[data-liste-produits]' },
+      { titre: 'Ajouter un QR code', texte: '« Données à imprimer » › « QR code de la fiche ». Lu avec l’appareil photo du téléphone ou avec le lecteur d’Œnotrack, il ouvre la fiche de l’intrant.', module: 'intrants', sub: 'regles', cible: '[data-liste-produits]' },
+      { titre: 'Imprimer, télécharger, garder le modèle', texte: '« 🖨 Imprimer », ou « ⬇ PDF », « ⬇ Exporter (Excel) », « ⬇ Exporter (CSV) », « ⬇ HTML ». « 💾 Enregistrer comme modèle… » garde vos choix pour toute l’équipe.', module: 'intrants', sub: 'regles', cible: '[data-liste-produits]' },
     ] },
   { id: 'themes', theme: 'donnees', modules: [], titre: 'Choisir et personnaliser un thème', resume: 'Un thème pour la maison, un autre pour vous ou pour un appareil ; couleurs, écriture, taille du texte et logo.', mots: 'thème charte couleur police écriture taille gros caractères lisible daltonisme soleil gants sombre clair logo bandeau personnaliser',
     etapes: [

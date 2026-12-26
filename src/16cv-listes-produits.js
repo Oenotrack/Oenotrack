@@ -25,16 +25,18 @@ const LP_CHAMPS = {
     ['phrasesH', 'Mentions de danger', 'd'], ['epi', 'Protections individuelles', 'epi'], ['incompatibilites', 'Ne jamais mélanger avec', 'd'], ['stockage', 'Stockage', 'd'], ['secours', 'Premiers secours', 'd'], ['urgence', 'Numéro d’appel d’urgence', 'd'],
     ['composition', 'Composition', 'd'], ['conditionnement', 'Conditionnement', 'd'], ['fabricant', 'Fabricant', 'd'], ['fournisseur', 'Fournisseur', 'd'], ['reference', 'Référence', 'd'], ['stock', 'Stock actuel'], ['seuil', 'Stock minimal', 'd'],
     ['fds', 'FDS'], ['ft', 'Fiche technique'], ['champs', 'Champs personnalisés', 'd'], ['notes', 'Notes', 'd'], ['qr', 'QR code de la fiche', 'qr']],
-  intrants: [['nom', 'Produit', 'd'], ['nature', 'Famille'], ['famille', 'Catégorie'], ['dose', 'Dose d’emploi', 'd'], ['revendications', 'Revendications compatibles', 'd'], ['bio', 'Utilisable en bio'], ['allergenes', 'Allergènes'], ['composition', 'Composition', 'd'], ['so2', 'Teneur en SO₂', 'd'],
-    ['stock', 'Stock actuel'], ['lots', 'Lots en stock', 'd'], ['dluo', 'Prochaine DDM'], ['conservation', 'Conservation', 'd'], ['stockage', 'Stockage', 'd'], ['mention', 'Mention d’avertissement', 'mention'], ['pictos', 'Pictogrammes de danger', 'pictos'], ['phrasesH', 'Mentions de danger', 'd'],
+  intrants: [['nom', 'Produit', 'd'], ['nature', 'Famille'], ['famille', 'Catégorie'], ['dose', 'Dose d’emploi', 'd'], ['doseMax', 'Dose maximale par revendication (* à vérifier)', 'd'], ['revendications', 'Revendications compatibles', 'd'], ['interdites', 'Revendications non autorisées', 'd'], ['bio', 'Utilisable en bio'], ['allergenes', 'Allergènes'], ['contactAlimentaire', 'Déclaration de contact alimentaire'], ['composition', 'Composition', 'd'], ['so2', 'Teneur en SO₂', 'd'],
+    ['stock', 'Stock actuel'], ['unite', 'Unité de stock', 'd'], ['lots', 'Lots en stock et DDM', 'd'], ['dluo', 'Prochaine DDM'], ['conservation', 'Conservation', 'd'], ['stockage', 'Stockage', 'd'], ['mention', 'Mention d’avertissement', 'mention'], ['pictos', 'Pictogrammes de danger', 'pictos'], ['phrasesH', 'Mentions de danger', 'd'],
     ['epi', 'Protections individuelles', 'epi'], ['incompatibilites', 'Ne jamais mélanger avec', 'd'], ['secours', 'Premiers secours', 'd'], ['urgence', 'Numéro d’appel d’urgence', 'd'], ['forme', 'Forme'], ['conditionnement', 'Conditionnement', 'd'], ['fabricant', 'Fabricant', 'd'], ['fournisseur', 'Fournisseur', 'd'],
     ['reference', 'Référence', 'd'], ['fds', 'FDS'], ['ft', 'Fiche technique'], ['notes', 'Notes', 'd'], ['qr', 'QR code de la fiche', 'qr']],
 };
 const LP_GROUPES = {
   hygiene: [['', 'Sans regroupement'], ['lieux', 'Lieu d’emploi'], ['nature', 'Nature'], ['fournisseur', 'Fournisseur'], ['fabricant', 'Fabricant'], ['mention', 'Danger']],
   maintenance: [['', 'Sans regroupement'], ['famille', 'Famille'], ['nature', 'Nature'], ['materiel', 'Matériel qui l’emploie'], ['classeAlim', 'Classe alimentaire'], ['fournisseur', 'Fournisseur'], ['fabricant', 'Fabricant'], ['mention', 'Danger']],
-  intrants: [['', 'Sans regroupement'], ['nature', 'Famille'], ['famille', 'Catégorie'], ['fournisseur', 'Fournisseur'], ['fabricant', 'Fabricant'], ['mention', 'Danger']],
+  intrants: [['', 'Sans regroupement'], ['nature', 'Famille'], ['famille', 'Catégorie'], ['revendication', 'Revendication autorisée'], ['forme', 'Forme'], ['fournisseur', 'Fournisseur'], ['fabricant', 'Fabricant'], ['mention', 'Danger']],
 };
+// 0.208.0-alpha.1 : regroupements qu'une version antérieure ne connaît pas (elle les remplace par « Sans regroupement ») : gardés aussi à côté, dans groupePlus
+const LP_GROUPES_PLUS = ['revendication', 'forme'];
 const LP_TRIS = [['nom', 'Par nom'], ['danger', 'Les plus dangereux d’abord']];
 const LP_COLONNES = [2, 3, 4]; // vignettes par ligne
 const LP_MODELES_MAX = 60; const LP_NOM_MAX = 60; const LP_TITRE_MAX = 120; const LP_CONSIGNES_MAX = 1200; const LP_PIED_MAX = 60; const LP_URGENCE_MAX = 200;
@@ -52,9 +54,10 @@ function lpReglageNorm(dom, x) {
   const D = lpDomaine(dom); const d = lpDefaut(D); const o = x && typeof x === 'object' ? x : {};
   const txt = (v, n) => String(v == null ? '' : v).slice(0, n); const ids = (L) => uniq((Array.isArray(L) ? L : []).filter((i) => typeof i === 'string' && i));
   const champs = uniq((Array.isArray(o.champs) ? o.champs : d.champs).filter((c) => lpChampDef(D, c))); const f = o.filtres && typeof o.filtres === 'object' ? o.filtres : {};
+  const groupe = !o.groupe && LP_GROUPES_PLUS.includes(o.groupePlus) ? o.groupePlus : o.groupe;
   return {
     forme: LP_FORMES.some((y) => y.id === o.forme) ? o.forme : d.forme, champs: champs.includes('nom') ? champs : ['nom', ...champs],
-    groupe: LP_GROUPES[D].some((g) => g[0] === o.groupe) ? o.groupe : '', tri: LP_TRIS.some((t) => t[0] === o.tri) ? o.tri : 'nom',
+    groupe: LP_GROUPES[D].some((g) => g[0] === groupe) ? groupe : '', tri: LP_TRIS.some((t) => t[0] === o.tri) ? o.tri : 'nom',
     filtres: { lieu: txt(f.lieu, 80), nature: txt(f.nature, 80), famille: txt(f.famille, 40), fournisseur: txt(f.fournisseur, 120), rev: txt(f.rev, 80), stock: !!f.stock, inactifs: !!f.inactifs },
     ids: Array.isArray(o.ids) ? ids(o.ids) : null, exclus: ids(o.exclus), colonnes: LP_COLONNES.includes(Number(o.colonnes)) ? Number(o.colonnes) : d.colonnes,
     titre: txt(o.titre, LP_TITRE_MAX), consignes: txt(o.consignes, LP_CONSIGNES_MAX), urgence: txt(o.urgence, LP_URGENCE_MAX), reference: txt(o.reference, LP_PIED_MAX), version: txt(o.version, LP_PIED_MAX),
@@ -86,6 +89,9 @@ const LP_MODELES = {
     { id: 'vignettes', nom: 'Vignettes des sacs et bidons', forme: 'vignettes', champs: ['nom', 'nature', 'pictos', 'mention', 'epi', 'dose', 'allergenes', 'qr'], colonnes: 2, logo: false },
     { id: 'famille', nom: 'Liste par famille', forme: 'rubriques', champs: ['nom', 'fournisseur', 'dose', 'stock', 'revendications'], groupe: 'nature' },
     { id: 'audit', nom: 'Liste pour un audit', forme: 'tableau', champs: ['nom', 'fabricant', 'fournisseur', 'reference', 'revendications', 'bio', 'allergenes', 'fds', 'ft'], groupe: 'famille', miseEnPage: { orientation: 'paysage' } },
+    // 0.208.0-alpha.1
+    { id: 'revendications', nom: 'Intrants autorisés par revendication', forme: 'tableau', champs: ['nom', 'nature', 'fournisseur', 'dose', 'doseMax', 'allergenes', 'fds'], groupe: 'revendication', miseEnPage: { orientation: 'paysage' } },
+    { id: 'securite', nom: 'Fiche de sécurité des intrants', forme: 'rubriques', champs: ['nom', 'mention', 'pictos', 'epi', 'phrasesH', 'incompatibilites', 'stockage', 'secours', 'urgence', 'fds', 'qr'], tri: 'danger', urgence: LP_URGENCE_DEFAUT },
   ],
 };
 const lpModelesExpl = (db, dom) => (db && Array.isArray(db.listesProduits) ? db.listesProduits : []).filter((m) => m && m.id && m.domaine === lpDomaine(dom));
@@ -108,7 +114,7 @@ function lpModeleSave(db, dom, s, id, uid, maintenant) {
   // données inconnues ici (version plus récente) : gardées en fin de liste
   const inconnus = av && Array.isArray(av.champs) ? av.champs.filter((c) => typeof c === 'string' && !lpChampDef(D, c)) : [];
   // 0.202.0-alpha.1 : second critère de couleur aussi gardé à côté (une version antérieure ne réécrit que le réglage principal)
-  const item = { domaine: D, nom, ...r, ...cpCopieChamp(r.couleur, av), champs: [...r.champs, ...inconnus], maj: le, majPar: uid || '' };
+  const item = { domaine: D, nom, ...r, ...cpCopieChamp(r.couleur, av), champs: [...r.champs, ...inconnus], ...(LP_GROUPES_PLUS.includes(r.groupe) ? { groupePlus: r.groupe } : av && av.groupePlus ? { groupePlus: '' } : {}), maj: le, majPar: uid || '' };
   if (av) { Object.assign(av, item); return okr({ id: av.id }); }
   const n = nid(db, 'lp'); db.listesProduits.push({ id: n, ...item, par: uid || '', le }); return okr({ id: n });
 }
@@ -169,6 +175,8 @@ function lpGroupesDe(db, dom, groupe, p, v) {
   const rien = (t) => [['~', t, 9999]]; const seul = (id, t, rang) => [[String(id), t, rang == null ? 0 : rang]];
   if (groupe === 'lieux') { const L = hygProduitLieux(p); return L.length ? L.map((z) => [z, hygLieuNom(z), HYG_ZONES.findIndex((x) => x[0] === z)]) : [['*', 'Tous les lieux', -1]]; }
   if (groupe === 'materiel') { const L = (p.equipementIds || []).map((e) => [e, lbl(db, 'equipements', e), 0]).filter((x) => x[1]); return L.length ? L : rien('Aucun matériel précisé'); }
+  if (groupe === 'revendication') return lpGroupesRevendication(db, p);
+  if (groupe === 'forme') return p.forme ? seul(p.forme, v.forme, HYG_FORMES.findIndex((x) => x[0] === p.forme)) : rien('Forme non précisée');
   if (groupe === 'mention') return p.mention ? seul(p.mention, v.mention, lpDangerRang(p)) : seul('-', 'Sans mention d’avertissement', 3);
   if (groupe === 'nature') { const n = lpNature(dom, p); const L = lpNatures(dom); return n ? seul(n, v.nature, L.findIndex((x) => x[0] === n)) : rien(lpDomaine(dom) === 'intrants' ? 'Famille non précisée' : 'Nature non précisée'); }
   if (groupe === 'classeAlim') { const c = maintClasse(p); return c ? seul(c, hygLib(PMAINT_CLASSES, c), PMAINT_CLASSES.findIndex((x) => x[0] === c)) : rien('Classe alimentaire non précisée'); }
@@ -179,11 +187,11 @@ function lpGroupesDe(db, dom, groupe, p, v) {
   return seul('', '');
 }
 // titres de rubrique saisis par l'exploitation (jamais traduits)
-const LP_GROUPES_DONNEES = ['materiel', 'fournisseur', 'fabricant'];
+const LP_GROUPES_DONNEES = ['materiel', 'fournisseur', 'fabricant', 'revendication'];
 // contenu de la liste : { champs, groupes [{ cle, titre, donnee, lignes [{ id, p, v }] }], n (produits différents) }
 function lpListe(db, dom, reglage, today) {
   const D = lpDomaine(dom); const r = lpReglageNorm(D, reglage); const auj = today || todayISO(); const P = lpFiltres(db, D, r).filter((p) => lpCoche(r, p.id)); const G = new Map();
-  P.forEach((p) => { const v = lpValeurs(db, D, p, auj); lpGroupesDe(db, D, r.groupe, p, v).forEach(([cle, titre, rang]) => { if (!G.has(cle)) G.set(cle, { cle, titre, rang, donnee: LP_GROUPES_DONNEES.includes(r.groupe) && cle !== '~', lignes: [] }); G.get(cle).lignes.push({ id: p.id, p, v, cp: cpDe(db, D, p, r.couleur, r.groupe === 'lieux' ? cle : ''), teintes: cpTeintes(db, D, p, r.couleur, r.groupe === 'lieux' ? cle : '') }); }); });
+  P.forEach((p) => { const v = lpValeurs(db, D, p, auj); lpGroupesDe(db, D, r.groupe, p, v).forEach(([cle, titre, rang]) => { if (!G.has(cle)) G.set(cle, { cle, titre, rang, donnee: LP_GROUPES_DONNEES.includes(r.groupe) && !cle.startsWith('~'), lignes: [] }); G.get(cle).lignes.push({ id: p.id, p, v: lpValeursRubrique(db, D, r.groupe, p, v, cle), cp: cpDe(db, D, p, r.couleur, r.groupe === 'lieux' ? cle : ''), teintes: cpTeintes(db, D, p, r.couleur, r.groupe === 'lieux' ? cle : '') }); }); });
   return { domaine: D, reglage: r, champs: r.champs.map((c) => lpChampDef(D, c)), groupes: [...G.values()].sort((a, b) => a.rang - b.rang || String(a.titre).localeCompare(String(b.titre), 'fr')), n: P.length, legende: cpLegende(db, D, [...G.values()].flatMap((g) => g.lignes.map((l) => l.cp)), r.couleur), legendes: cpLegendes(db, D, [...G.values()].flatMap((g) => g.lignes.map((l) => l.teintes)), r.couleur) /* 0.202.0-alpha.1 : une légende par critère */ };
 }
 const LP_TITRES = { hygiene: 'Produits d’hygiène', maintenance: 'Produits de maintenance et consommables', intrants: 'Intrants' };
