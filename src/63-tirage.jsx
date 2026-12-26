@@ -4,10 +4,10 @@
    0.48.0-alpha.1 : préparations créées dans « Préparer » seulement (lien depuis « Tirer »), tableaux en cartes au téléphone (TblCartes),
    « 🖨 Imprimer / PDF » des listes de Cave et de Dégorgement, sous-onglet de Tirages ouvert par setTab('tirage', sous-onglet). */
 function OpBtns({ op, onEdit }) {
-  const { db, R, act, confirm } = useApp();
+  const { db, uid, R, act, confirm } = useApp();
   if (isLocked(db, op.date)) return <Chip title="Campagne figée">🔒 figée</Chip>;
   const del = () => opSupprimerDemander({ db, confirm, act }, op, { corps: `${opNom(op)} du ${fmtDate(op.date)} — ${opSummaryEcran(db, R, op)}.`, msg: 'Opération supprimée.' }); // 0.58.0-alpha.2 : éléments rattachés confirmés
-  return <LigneActions titre={`${opNom(op)} du ${fmtDate(op.date)}`} onModifier={() => onEdit(op.id)} onSupprimer={del} />; // 0.76.0-alpha.1 : « Supprimer… » dans « ⋯ »
+  return <LigneActions titre={`${opNom(op)} du ${fmtDate(op.date)}`} onModifier={() => onEdit(op.id)} onSupprimer={opSupprimerPermis(db, uid, op) ? del : null} voir={!opModifierPermis(db, uid, op)} />; // 0.76.0-alpha.1 : « Supprimer… » dans « ⋯ »
 }
 
 const PREPS_DEGORGEMENT = ['liqueur_exp']; // les autres préparations (levain, pied de cuve, liqueur de tirage) sont au module Tirages

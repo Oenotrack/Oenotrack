@@ -194,15 +194,15 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
 
 // actions d'une ligne du journal : « Modifier » visible, le reste dans « ⋯ » ; pièces jointes, traçabilité aval et amont signalées quand elles existent
 function OpActions({ r, onEdit, onDel }) {
-  const { db, openDocs, openTrace, openFiche } = useApp(); const op = r.op;
+  const { db, uid, openDocs, openTrace, openFiche } = useApp(); const op = r.op; const modif = opModifierPermis(db, uid, op); // 0.206.0-alpha.1 (audit L6a-05) : « Voir » quand la fiche s'ouvre en consultation, « Supprimer… » avec le droit
   const titre = `${opNom(op)} du ${fmtDate(op.date)}`; const nDocs = docsOf(db, 'op', op.id).filter((d) => !d.archive).length;
-  const fiche = op.type !== 'declassement' && !estRepliCuve(op); const liee = lieEst(op); const suppr = !r.locked && !liee && !r.horsSites; /* 0.201.0-alpha.1 : opération d'un site hors de ceux de la personne — consultée seulement */ // 0.102.0-alpha.1 : une opération liée se corrige et se supprime avec son opération d'origine
+  const fiche = op.type !== 'declassement' && !estRepliCuve(op); const liee = lieEst(op); const suppr = !r.locked && !liee && !r.horsSites && opSupprimerPermis(db, uid, op); /* 0.201.0-alpha.1 : opération d'un site hors de ceux de la personne — consultée seulement */ // 0.102.0-alpha.1 : une opération liée se corrige et se supprime avec son opération d'origine
   return (
     <div className="op-acts flex flex-wrap items-center gap-1" data-op-actions={op.id}>
       {traceOpOk(op) ? <Btn size="sm" kind="ghost" onClick={() => openTrace({ k: 'export', opId: op.id })} title="Fichier de traçabilité pour le destinataire" aria-label="Fichier de traçabilité pour le destinataire" data-trace-export-btn={op.id}>📤{(op.traceExports || []).length ? ' ✓' : ''}</Btn> : null}
       {(op.amont || []).length ? <Btn size="sm" kind="ghost" onClick={() => openTrace({ k: 'amont', opId: op.id })} title="Traçabilité amont (fichier de l’expéditeur)" aria-label="Traçabilité amont" data-trace-amont-btn={op.id}>📥</Btn> : null}
       {nDocs ? <DocsButton cible={{ type: 'op', id: op.id }} kind="op" title={titre} /> : null}
-      {r.locked ? <Chip title="Campagne figée">🔒 figée</Chip> : op.type !== 'declassement' || estRepli(op) ? (r.horsSites ? <Btn size="sm" disabled title={r.horsSites} data-op-hors-sites={op.id}>Modifier</Btn> : <Btn size="sm" onClick={onEdit}>{liee ? 'Voir' : 'Modifier'}</Btn>) : null}
+      {r.locked ? <Chip title="Campagne figée">🔒 figée</Chip> : op.type !== 'declassement' || estRepli(op) ? (r.horsSites ? <Btn size="sm" disabled title={r.horsSites} data-op-hors-sites={op.id}>Modifier</Btn> : <Btn size="sm" onClick={onEdit}>{liee || !modif ? 'Voir' : 'Modifier'}</Btn>) : null}
       {!nDocs || fiche || suppr ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre}`} aria-label={`Autres actions — ${titre}`} data-op-menu={op.id}>{(fermer) => (<>
         {!nDocs ? <MenuItem ic="📎" onClick={() => { fermer(); openDocs({ type: 'op', id: op.id }, 'op', titre); }} aria-label={`Documents — ${titre}`}>Joindre des documents</MenuItem> : null}
         {fiche ? <MenuItem ic="🖨" onClick={() => { fermer(); openFiche([{ kind: 'op', id: op.id }]); }} aria-label="Fiche d’enregistrement" title="Fiche d’enregistrement à imprimer">Fiche d’enregistrement</MenuItem> : null}
@@ -314,7 +314,7 @@ function TabOps() {
   const filtres = !!Tj.reglage.periode || typeF || oprF || q || verifF || tabFiltresActifs(Tj.filtres);
   const effacer = () => { setTypeF(''); setOprF(''); setQ(''); setVerifF(false); Tj.effacerFiltres(); };
   // 0.48.0-alpha.1 : états vides — base sans opération, campagne sans opération, filtre sans résultat
-  const vide = !db.ops.length ? <Empty><div data-journal-vide="">Aucune opération enregistrée pour l’instant.</div><div className="mt-2 flex flex-wrap justify-center gap-2">{!camp.figee ? <Btn kind="primary" onClick={ouvrirChoix}>＋ Saisir une première opération</Btn> : null}{moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <Btn onClick={() => setTab('pressoir')}>Pesées et pressurages : onglet Pressoir</Btn> : null}</div></Empty>
+  const vide = !db.ops.length ? <Empty><div data-journal-vide="">Aucune opération enregistrée pour l’instant.</div><div className="mt-2 flex flex-wrap justify-center gap-2">{!camp.figee ? <Btn droit={OPS_SAISIE_MODULES} kind="primary" onClick={ouvrirChoix}>＋ Saisir une première opération</Btn> : null}{moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <Btn onClick={() => setTab('pressoir')}>Pesées et pressurages : onglet Pressoir</Btn> : null}</div></Empty>
     : !nCamp && !filtres ? <Empty><span>{`Aucune opération dans la campagne ${camp.nom}.`}</span> <button type="button" className="linkish" onClick={() => Tj.setPeriode({ mode: 'tout' })}>Voir toutes les campagnes</button></Empty>
       : <Empty><span>Aucune opération pour ces critères.</span>{typeF || oprF || q || verifF || tabFiltresActifs(Tj.filtres) ? <> <button type="button" className="linkish" onClick={effacer} data-effacer-filtre="">Effacer les filtres</button></> : null}</Empty>;
   return (
@@ -325,7 +325,7 @@ function TabOps() {
         <Kpi label={`Opérations ${camp.nom}`} value={fmt(nCamp)} /><Kpi label="À vérifier" value={fmt(toCheck)} tone={toCheck ? 'warn' : undefined} sub="avertissements non bloquants" onClick={toCheck ? () => { Tj.setPeriode(null); setVerifF(true); } : undefined} va={toCheck ? 'Voir les opérations' : undefined} />
         <Kpi label="Volume en cuve" value={`${fmtL(R.totalVol)}`} />{voirDeclass ? <Kpi label="Déclassements à valider" value={fmt(pending)} tone={pending ? 'bad' : undefined} sub={pending ? 'voir « Déclassements »' : 'aucun'} onClick={() => setSousOnglet('declass')} va="Voir les déclassements" /> : <Kpi label="Déclassements à valider" value={fmt(pending)} tone={pending ? 'bad' : undefined} sub={moduleActif(db, 'declass') ? 'non accessible avec votre profil' : 'module Déclassements désactivé'} />}
       </div>
-      <Sec title="Nouvelle opération" data-nouvelle-op-sec="" right={<>{camp.figee ? <Chip tone="bad">Campagne figée : saisie impossible</Chip> : null}{nPlan && moduleActif(db, 'previsions') ? <button type="button" className="linkish text-sm" onClick={() => setTab('previsions')}>{`📋 ${nPlan} à réaliser`}</button> : null}<Btn size="sm" kind="ghost" onClick={() => (voirCatalogue ? setSousOnglet('catalogue') : setTab('params', 'operations'))} title="Renommer, masquer, créer des opérations ; stade automatique et fiche associée">⚙ Personnaliser les opérations</Btn></>}>
+      {opSaisiePermise(db, uid) ? <Sec title="Nouvelle opération" data-nouvelle-op-sec="" right={<>{camp.figee ? <Chip tone="bad">Campagne figée : saisie impossible</Chip> : null}{nPlan && moduleActif(db, 'previsions') ? <button type="button" className="linkish text-sm" onClick={() => setTab('previsions')}>{`📋 ${nPlan} à réaliser`}</button> : null}<Btn size="sm" kind="ghost" onClick={() => (voirCatalogue ? setSousOnglet('catalogue') : setTab('params', 'operations'))} title="Renommer, masquer, créer des opérations ; stade automatique et fiche associée">⚙ Personnaliser les opérations</Btn></>}>
         <div className="flex flex-wrap items-center gap-2">
           <button ref={btnNouv} type="button" className={cx('btn', !choixOuvert && 'btn-primary')} aria-expanded={choixOuvert} aria-controls="nouvelle-op-choix" onClick={() => (choixOuvert ? fermerChoix() : ouvrirChoix())} data-nouvelle-op="" data-vg="ops-nouvelle">{choixOuvert ? '▴ Masquer le choix' : '＋ Nouvelle opération'}</button>
           {!choixOuvert ? <span className="text-sm text-ink2">Recherche, favoris et dernières opérations utilisées.</span> : null}
@@ -334,7 +334,7 @@ function TabOps() {
         <Aide id="ops-nouvelle" className="mt-3" resume="« ✓ Valider » enregistre l’opération faite, « 📋 Planifier » la garde à réaliser.">
           <p className="text-sm">Dans chaque formulaire : « ✓ Valider » enregistre l’opération faite (stocks mis à jour) ou « 📋 Planifier (à réaliser) » la garde en attente, sans toucher aux stocks. Le journal ci-dessous garde toutes les opérations, tirage, cave et dégorgement compris. Astuce : « ⋯ », clic droit ou appui long sur un contenant du plan de cave pour lancer une opération directement dessus.</p>
         </Aide>
-      </Sec>
+      </Sec> : null}
       <Sec title="Journal des opérations" data-journal="" right={<>
         <RepliTel titre={`Filtres${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0) ? ` (${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0)})` : ''}`} data-journal-filtres="">
         <TabPeriodeChoix T={Tj} />

@@ -88,7 +88,9 @@ function DegFormatChamp({ Rd, f, upd }) {
   const F = degFormatsOptions(Rd, f.sourceLotId); if (F.length < 2) return null;
   return <CF k="format" label="Format des flacons" help="Le lot a été tiré en plusieurs formats : chaque format se dégorge (ou se déclare cassé) à part."><SI value={f.format || ''} onChange={(v) => upd({ format: v })} placeholder="Format…" data-deg-format="" options={F.map((x) => ({ value: x.format, label: `${x.label} · ${fmt(x.nb)} sur lattes` }))} /></CF>;
 }
-function OpForm(props) {
+// 0.206.0-alpha.1 (audit L6a-02) : droits de l'opération pour tous ses formulaires, d'où qu'ils soient ouverts (40h)
+const OpForm = (props) => <ModuleDroits lectOp={{ type: props.type, id: props.editId || '', preset: props.preset }}><OpFormChoix {...props} /></ModuleDroits>;
+function OpFormChoix(props) {
   const { db, R, niveau, secu, uid } = useApp(); const via = opViaPressoir(db, props);
   { const v0 = props.editId ? db.ops.find((o) => o.id === props.editId) : null; if (v0 ? estVenteRaisins(v0) : props.type === VENTE_RAISINS) return <VenteRaisinsForm editId={v0 ? v0.id : null} preset={props.preset} onClose={props.onClose} />; } // 0.200.0-alpha.1
   if (via === 'pesee') return <PeseeOpForm id={props.editId || null} onClose={props.onClose} />;

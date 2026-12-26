@@ -356,14 +356,16 @@ function ongletReglage(db, moment) {
 function ongletOuverture(db, mods, moment, derniere) {
   return ongletOuvertureNav(db, mods, moment, derniere).tab;
 }
-function ongletOuvertureNav(db, mods, moment, derniere) {
+// uid (0.206.0-alpha.1, audit L6a-04) : sans onglet choisi par l'exploitation, un profil sans saisie en cuverie arrive sur son module (34i)
+function ongletOuvertureNav(db, mods, moment, derniere, uid) {
   const L = Array.isArray(mods) ? mods : modulesVisibles(db); let pref = ongletReglage(db, moment);
   if (pref === 'derniere') {
     if (derniere && derniere.tab && L.includes(derniere.tab)) return { tab: derniere.tab, sub: derniere.sub || null, derniere: true };
     pref = moment && moment !== 'demarrage' && ongletReglage(db, 'demarrage') !== 'derniere' ? ongletReglage(db, 'demarrage') : 'premier';
   }
   const m = pref && pref !== 'premier' ? ongletMembres(pref, L).filter((x) => L.includes(x)) : [];
-  return { tab: m[0] || L[0] || MODULE_FIXE, sub: null };
+  const propre = !m.length && uid ? ouvertureProfil(db, uid, L) : '';
+  return { tab: m[0] || propre || L[0] || MODULE_FIXE, sub: null };
 }
 function ongletDefautSet(db, id, moment) {
   const v = String(id || ''); const m = moment || 'demarrage';

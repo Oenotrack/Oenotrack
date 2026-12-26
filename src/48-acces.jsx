@@ -479,6 +479,7 @@ function JournalAcces() {
 }
 // bandeau des modules en lecture seule
 function LectureSeuleBandeau({ mod }) {
-  const { db, uid, secu } = useApp(); if (!secu || !uid || niveauModule(db, uid, mod) !== 'lecture') return null;
-  return <div className="mb-4"><Notice tone="info" title="Consultation">Votre profil « {profilNom(db, uid)} » permet de consulter ce module, pas d’y saisir ni d’y modifier.</Notice></div>;
+  const { db, uid, secu } = useApp(); const a = secu ? consultAvis(db, uid, mod) : null; if (!a) return null;
+  // 0.206.0-alpha.1 (audit L6a-09) : ce qui reste permis dans ce module est nommé, l'avis ne dit plus le contraire
+  return <div className="mb-4" data-consultation={mod}><Notice tone="info" title="Consultation"><span>{consultPhrase(profilNom(db, uid), a.sauf)}</span>{a.sauf.length ? <>{' '}<span>Vous pouvez seulement y saisir :</span>{' '}{a.sauf.map((x, i) => <span key={x}>{i ? ', ' : ''}<span>{x}</span></span>)}.</> : null}</Notice></div>;
 }

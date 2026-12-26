@@ -22,7 +22,7 @@ function InventaireSheet({ siteId, contIds, onClose, onFait }) {
   const sections = () => [{ head: ['Contenant', 'Lot(s)', 'Volume attendu (hL)', 'Volume mesuré (hL)', 'Hauteur ou creux (cm)', 'Observations'],
     rows: L.map((l) => [l.nom, l.portions.map((p) => p.code).join(', '), fmt(l.attenduL / 100, 2), '', '', '']), vide: 'Aucun contenant avec du vin à cette date.' }];
   return (
-    <FormSheet wide title="Inventaire de cave" sub={contIds ? `${L.length} contenant(s) sélectionné(s)` : siteNom ? `Site : ${siteNom}` : 'Tous les sites'} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.ecarts.length})`}
+    <FormSheet droit="ops" wide title="Inventaire de cave" sub={contIds ? `${L.length} contenant(s) sélectionné(s)` : siteNom ? `Site : ${siteNom}` : 'Tous les sites'} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.ecarts.length})`}
       extraFooter={<span className="mr-auto"><ImprimerListe nom="inventaire" titre="Feuille d’inventaire de cave" sub={`${siteNom || 'Cave'} · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></span>}>
       <div data-inventaire={L.length} className="grid gap-3">
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))' }}>

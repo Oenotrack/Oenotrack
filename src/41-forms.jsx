@@ -143,13 +143,14 @@ function PreviewBox({ pv, reunion }) {
 // Une fiche ouverte depuis un formulaire (nouveau cru, nouvel apporteur, nouvel opérateur…) est rendue hors du formulaire
 // parent (portail) : sinon les formulaires seraient imbriqués et « Entrée » rechargerait la page au lieu d'enregistrer.
 const FormDepth = createContext(0);
-function FormSheet({ avis, title, sub, onClose, onSave, saveLabel = 'Enregistrer', saveTitle, children, wide, extraFooter, secondary, disabled, readOnly }) {
+function FormSheet({ avis, title, sub, onClose, onSave, saveLabel = 'Enregistrer', saveTitle, children, wide, extraFooter, secondary, disabled, readOnly, droit, libre }) {
   const depth = useContext(FormDepth);
+  const D = useContext(DroitCtx); const lect = !libre && (droit ? !D.ecrit(droit) : D.lect); // 0.206.0-alpha.1 : module en lecture — « Entrée » n'enregistre rien
   // 0.48.0-alpha.1 : un enregistrement refusé (fail(msg, { champ }) renvoyé par onSave) s'affiche dans la fiche, sous le champ
   const enregistrer = (...a) => { const r = onSave(...a); if (r && typeof r === 'object' && r.ok === false) ficheErreur(r); return r; };
   const sheet = ( // readOnly : consultation (droits insuffisants) — pas d'enregistrement
-    <Sheet title={title} sub={sub} onClose={onClose} wide={wide} avis={readOnly ? null : avis} footer={readOnly ? <>{extraFooter}<Btn kind="primary" onClick={onClose}>Fermer</Btn></> : <>{extraFooter}<Btn onClick={onClose}>Annuler</Btn>{secondary}<Btn kind="primary" onClick={() => enregistrer()} disabled={disabled} title={saveTitle}>{saveLabel}</Btn></>}>
-      <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (!readOnly) enregistrer(); }} className="space-y-4">{children}<button type="submit" hidden /></form>
+    <Sheet title={title} sub={sub} onClose={onClose} wide={wide} droit={droit} libre={libre || !!readOnly} avis={readOnly ? null : avis} footer={readOnly ? <>{extraFooter}<Btn kind="primary" onClick={onClose}>Fermer</Btn></> : <>{extraFooter}<Btn onClick={onClose}>Annuler</Btn>{secondary}<Btn kind="primary" onClick={() => enregistrer()} disabled={disabled} title={saveTitle}>{saveLabel}</Btn></>}>
+      <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (!readOnly && !lect) enregistrer(); }} className="space-y-4">{children}<button type="submit" hidden /></form>
     </Sheet>
   );
   return <FormDepth.Provider value={depth + 1}>{depth && typeof ReactDOM !== 'undefined' && ReactDOM.createPortal ? ReactDOM.createPortal(sheet, document.body) : sheet}</FormDepth.Provider>;
