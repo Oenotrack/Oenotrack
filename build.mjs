@@ -89,7 +89,10 @@ const versionApp = (/const APP_VERSION = '([^']+)'/.exec(jsx) || [])[1] || '?';
 if (!head.includes('__CONSTRUCTION__')) { console.error('ERREUR : repère __CONSTRUCTION__ absent de head.html'); process.exit(1); }
 head = head.replace('__CONSTRUCTION__', () => `${versionApp} · ${crypto.createHash('sha256').update(out.code).update(head).digest('hex').slice(0, 12)}`);
 const headSite = head; // même en-tête pour le site, avant le programme
-head = head.replace('/*__APPJS__*/', () => safe(out.code)).replace('<!--__JSXSRC__-->', () => (avecSource ? `<script type="text/plain" id="jsx-source">\n${safe(jsx)}\n</script>` : ''));
+// 0.209.0-alpha.1 : index du code pour « Comment faire ? » (tools/aide-index.cjs) — fichier à part pour le site, compressé dans la page pour le fichier seul
+const indexAide = require('./tools/aide-index.cjs').extraire(files, (f) => fs.readFileSync(path.join(srcDir, f), 'utf8'));
+const aideSeul = `<script type="text/plain" id="aide-code">${zlib.deflateRawSync(Buffer.from(JSON.stringify(indexAide), 'utf8'), { level: 9 }).toString('base64')}</script>`;
+head = head.replace('/*__APPJS__*/', () => safe(out.code)).replace('<!--__JSXSRC__-->', () => aideSeul + (avecSource ? `<script type="text/plain" id="jsx-source">\n${safe(jsx)}\n</script>` : ''));
 // 0.58.0-alpha.2 (audit A6) : politique de sécurité du contenu du fichier seul (dist/cuverie.html) — scripts de la page (empreintes SHA-256 des
 // scripts en ligne), bibliothèques de jsDelivr /npm/ (vérifiées par leur empreinte), connexion Google, modules vérifiés importés depuis la mémoire
 // (blob:) ; connexions limitées aux services d'Œnotrack (comme tools/paquet-web.py, qui remplace cette balise par la politique du site).
@@ -119,8 +122,8 @@ if (publiee) {
   const SITE = require('./tools/site-fichiers.cjs'); const siteDir = path.join(distDir, 'site'); const lire = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8');
   const compacter = (t) => esbuild.transformSync(t, { loader: 'jsx', jsx: 'transform', target: 'es2019', legalComments: 'none', charset: 'utf8', minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: true }).code;
   const lib = (nom) => [nom, `vendor/${BIB[nom].local}`, BIB[nom].sri, fs.statSync(bibFichier(BIB[nom])).size]; const ligne = (x) => [x.nom, `app/${x.fichier}`, x.sri, x.octets];
-  const version = /const APP_VERSION = '([^']+)'/.exec(lire('10-core.js'))[1]; const D = SITE.decouper(files, lire, compacter);
-  const F = { v: version, programme: [lib('react'), lib('reactDom'), ...D.donnees.map(ligne), ligne(D.moteur), ligne(D.interface)], langues: Object.fromEntries(Object.entries(D.langues).map(([k, L]) => [k, L.map(ligne)])) };
+  const version = /const APP_VERSION = '([^']+)'/.exec(lire('10-core.js'))[1]; const D = { ...SITE.decouper(files, lire, compacter), aide: SITE.nommer('aide', `OENOTRACK_DEMARRAGE.ranger("aide",${JSON.stringify(indexAide).replace(/\u2028|\u2029/g, ' ')});\n`) };
+  const F = { v: version, programme: [lib('react'), lib('reactDom'), ...D.donnees.map(ligne), ligne(D.moteur), ligne(D.interface)], langues: Object.fromEntries(Object.entries(D.langues).map(([k, L]) => [k, L.map(ligne)])), aide: ligne(D.aide) };
   const extrait = (t, a, b, quoi) => { const i = t.indexOf(a); const j = t.indexOf(b, i); if (i < 0 || j < 0) { console.error(`ERREUR : ${quoi} introuvable`); process.exit(1); } return t.slice(t.indexOf('\n', t.indexOf('*/', i)) + 1, j); };
   const cles = [...lire('10-core.js').matchAll(/^const (?:STORAGE_KEY|OLD_STORAGE_KEYS) = (.+?);/gm)].flatMap((m) => [].concat(new Function(`return ${m[1]};`)())); if (cles.length < 2) { console.error('ERREUR : clés de la base introuvables (10-core.js)'); process.exit(1); }
   const demarrage = compacter(fs.readFileSync(path.join(dir, 'tools', 'demarrage-modele.js'), 'utf8').replace('__LANGUE__', () => extrait(lire('17b-langues.js'), '/*LANGUE-DEBUT', '/*LANGUE-FIN*/', 'langue au démarrage (17b-langues.js)')).replace('__CLES_BASE__', () => JSON.stringify(cles)).replace('__FICHIERS__', () => JSON.stringify(F)));
@@ -134,7 +137,7 @@ if (publiee) {
   fs.rmSync(siteDir, { recursive: true, force: true }); fs.mkdirSync(path.join(siteDir, 'app'), { recursive: true });
   T.forEach((x) => fs.writeFileSync(path.join(siteDir, 'app', x.fichier), x.code)); fs.writeFileSync(path.join(siteDir, 'page.html'), page);
   // le paquet vérifie qu'il assemble bien ce que cette construction a écrit
-  fs.writeFileSync(path.join(siteDir, 'fichiers.json'), JSON.stringify({ version, seul: crypto.createHash('sha256').update(head, 'utf8').digest('hex'), page: crypto.createHash('sha256').update(page, 'utf8').digest('hex'), fichiers: T.map((x) => ({ nom: x.nom, fichier: `app/${x.fichier}`, sri: x.sri, octets: x.octets })) }, null, 1));
+  fs.writeFileSync(path.join(siteDir, 'fichiers.json'), JSON.stringify({ version, seul: crypto.createHash('sha256').update(head, 'utf8').digest('hex'), page: crypto.createHash('sha256').update(page, 'utf8').digest('hex'), fichiers: T.map((x) => ({ nom: x.nom, fichier: `app/${x.fichier}`, sri: x.sri, octets: x.octets, ...(x === D.aide ? { apres: true } : {}) })) }, null, 1));
   site = { n: T.length, poids };
 }
 if (!silencieux) {

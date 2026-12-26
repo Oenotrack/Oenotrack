@@ -63,5 +63,6 @@ function decouper(files, lire, compacter) {
   const reste = files.filter((f) => !pris.has(f) && !estTable(f)); const partie = (nom, F) => nommer(nom, `OENOTRACK_DEMARRAGE.exige(${JSON.stringify(nom)});\n${compacter(joindre(F)).trimEnd()}\nOENOTRACK_DEMARRAGE.recu(${JSON.stringify(nom)});\n`);
   return { donnees, langues: fichiersLangues(files, lire), moteur: partie('moteur', reste.filter((f) => f[0] < '4')), interface: partie('interface', reste.filter((f) => f[0] >= '4')) };
 }
-const tous = (D) => [...D.donnees, D.moteur, D.interface, ...Object.values(D.langues).flat()];
+// D.aide (0.209.0-alpha.1) : index du code pour « Comment faire ? », chargé à la première question seulement (tools/aide-index.cjs)
+const tous = (D) => [...D.donnees, D.moteur, D.interface, ...Object.values(D.langues).flat(), ...(D.aide ? [D.aide] : [])];
 module.exports = { DONNEES, LANGUES, TRANCHE_TABLES, estTable, trancheDe, tranches, fichiersLangues, decouper, nommer, tous };
