@@ -28,7 +28,7 @@ function RegLigneSheet({ lien, manques, onClose }) {
       {cible ? <Group label="Documents"><DocsPanel cible={cible} kind={cible.type} locked={isLocked(db, (op || arr).date) || camp.figee} /></Group> : null}
     </div>
   </Sheet>
-  {sous === 'mise' && op ? <MiseForm id={op.id} onClose={() => setSous(null)} /> : null}{sous === 'arrivage' && arr ? <ArrivageForm id={arr.id} onClose={() => setSous(null)} /> : null}{sous === 'fournisseur' && four ? <FournisseurForm id={four} onClose={() => setSous(null)} /> : null}{sous === 'hab' && hab ? <HabillageForm type={hab.type} editId={hab.id} onClose={() => setSous(null)} /> : null}</>);
+  {sous === 'mise' && op ? <ModuleDroits lectOp={{ type: 'mise_bouteille', id: op.id }}><MiseForm id={op.id} onClose={() => setSous(null)} /></ModuleDroits> : null}{sous === 'arrivage' && arr ? <ArrivageForm id={arr.id} onClose={() => setSous(null)} /> : null}{sous === 'fournisseur' && four ? <FournisseurForm id={four} onClose={() => setSous(null)} /> : null}{sous === 'hab' && hab ? <HabillageForm type={hab.type} editId={hab.id} onClose={() => setSous(null)} /> : null}</>);
 }
 
 // lignes incomplètes d'un registre, réunies par ce qui manque ; un clic montre la première

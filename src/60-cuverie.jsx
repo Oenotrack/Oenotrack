@@ -381,7 +381,7 @@ function TabCuverie() {
       </div>
       {siteZObj && vueCont && !cuverieVide ? <ZonesFiltre site={siteZObj} sel={zSel} onChange={setZSel} onNouvelle={lectCuverie || edit ? null : () => nouvelleZone(siteZObj.id)} /> : null}
       <SubNav module="cuverie" value={sub} onChange={(v) => { setSub(v); cuverieVueGarder(v); if (v !== 'plan') setEdit(false); }} items={[{ id: 'plan', label: 'Plan de cave' }, { id: 'cartes', label: 'Cartes' }, { id: 'lots', label: 'Lots' }, { id: 'liste', label: 'Contenants (liste)' }, { id: 'fermentations', label: '🌡 Fermentations', badge: fermSurv || undefined, tone: 'warn', badgeTitre: fermSurv ? `${fermSurv} cuve(s) en fermentation à surveiller` : undefined }, ...(voirBaremes ? [{ id: 'jaugeage', label: '📏 Barèmes de jaugeage' }] : [])]} />
-      {sub === 'jaugeage' ? <div data-cuverie-baremes=""><ParamsLecture /><BaremesView /></div> : null}
+      {sub === 'jaugeage' ? <div data-cuverie-baremes=""><ParamsLecture /><ModuleDroits droit="technique"><BaremesView /></ModuleDroits></div> : null}
       {cuverieVide && sub !== 'jaugeage' && sub !== 'fermentations' && (sub !== 'lots' || !Object.keys(R.lots).length) ? <CuverieVide onNouveau={() => setForm('new')} onPlusieurs={() => setLotForm(true)} onImporter={() => setImpDlg(true)} onBaremes={voirBaremes ? () => setSub('jaugeage') : null} onQuestionnaire={openQuestionnaire && !lectParams ? () => openQuestionnaire({ premiere: false }) : null} /> : null}
       {vueCont && !cuverieVide ? (
         tel && !edit ? (

@@ -19,7 +19,7 @@ TABS_REG.mise = TabMise;
 const miseFormatsTexte = (op) => tirageFormatsDe(op).map((f) => `${fmt(f.nb)} × ${(tirageFormat(f.format) || { label: f.format }).label}`).join(' · ');
 const miseLabel = (L, id) => ((L.find((x) => x.id === id) || {}).label || '');
 function MiseMettre() {
-  const { db, R, act, confirm, camp } = useApp(); const lect = useLectureSeule('mise'); const [form, setForm] = useState(null); const [chf, setChf] = useState(null); const [ouv, setOuv] = useState(null);
+  const { db, R, uid, act, confirm, camp } = useApp(); const lect = useLectureSeule('mise'); const [form, setForm] = useState(null); const [chf, setChf] = useState(null); const [ouv, setOuv] = useState(null);
   const M = useMemo(() => misesListe(db), [db]); const C = useMemo(() => [...chantiersMise(db)].sort((a, b) => String(b.dateDebut).localeCompare(String(a.dateDebut))), [db]);
   const B = useMemo(() => miseBilan(db, R, M), [db, R, M]); const finis = (db.lotsFinis || []).filter((f) => f && f.mise);
   const suppr = (op) => opSupprimerDemander({ db, confirm, act }, op, { titre: 'Supprimer cette mise en flacons ?', corps: 'Le vin revient dans ses cuves et le lot fini est retiré (refusé s’il est déjà habillé).', msg: 'Mise supprimée.' }); // 0.58.0-alpha.2
@@ -44,11 +44,11 @@ function MiseMettre() {
         { h: 'Vin', r: (o) => <span className="text-sm" translate="no">{uniq((o.sources || []).map((s) => (R.lots[s.lotId] || lotById(db, s.lotId) || {}).code)).join(', ')}</span> },
         { h: 'Cols', r: (o) => <span className="num text-sm">{miseFormatsTexte(o)}</span> }, { h: 'Bouchage', r: (o) => <span className="text-sm">{miseLabel(MISE_BOUCHAGES, ((o.mise || {}).bouchage || {}).type)}{((o.mise || {}).bouchage || {}).capsule === 'crd' ? <Chip>CRD</Chip> : null}</span> },
         { h: 'DDM', r: (o) => <span className="num">{(o.mise || {}).ddm ? fmtDate(o.mise.ddm) : ''}</span> }, { h: 'Chantier', r: (o) => <span translate="no">{(chantierMise(db, o.chantierId) || {}).numero || ''}</span> },
-        { h: '', r: (o) => (lect || isLocked(db, o.date) ? null : <Btn size="sm" kind="danger" onClick={(e) => { e.stopPropagation(); suppr(o); }} data-mise-supprimer={o.id}>Supprimer</Btn>) }]} />
+        { h: '', r: (o) => (lect || isLocked(db, o.date) || !opSupprimerPermis(db, uid, o) ? null : <Btn size="sm" kind="danger" onClick={(e) => { e.stopPropagation(); suppr(o); }} data-mise-supprimer={o.id}>Supprimer</Btn>) }]} />
     </Sec>
     {chf ? <ChantierMiseForm id={chf.id} onClose={(id) => { setChf(null); if (id) setOuv(id); }} /> : null}
     {ouv ? <ChantierMiseSheet id={ouv} onClose={() => setOuv(null)} onMise={(p) => setForm({ preset: p })} onModifier={() => { setChf({ id: ouv }); }} /> : null}
-    {form ? <MiseForm key={form.cle || form.id || 'mise'} id={form.id} preset={form.preset} onClose={() => setForm(null)} onSuivant={(p) => setForm({ preset: p, cle: `s${Date.now()}` })} /> : null}
+    {form ? <ModuleDroits lectOp={{ type: 'mise_bouteille', id: form.id }}><MiseForm key={form.cle || form.id || 'mise'} id={form.id} preset={form.preset} onClose={() => setForm(null)} onSuivant={(p) => setForm({ preset: p, cle: `s${Date.now()}` })} /></ModuleDroits> : null}
   </div>);
 }
 

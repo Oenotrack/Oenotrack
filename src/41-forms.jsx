@@ -147,7 +147,7 @@ const FormDepth = createContext(0);
 function FormSheet({ site, ...p }) { return site && !p.readOnly ? <FormSheetSite site={site} {...p} /> : <FormSheetCorps {...p} />; }
 function FormSheetSite({ site, ...p }) {
   const sit = useSites(); const m = sit.raison(site.kind, site.x);
-  return <FormSheetCorps {...p} disabled={p.disabled || !!m} avis={m ? [`${m} ${sit.noms.length ? `Choisissez-en un de vos sites (${sit.noms.join(', ')}) ou demandez à un administrateur.` : 'Demandez à un administrateur.'}`] : p.avis} />;
+  return <FormSheetCorps {...p} disabled={p.disabled || !!m} avis={m ? [<><span>{m}</span> <span>{sit.noms.length ? `Choisissez un élément de vos sites (${sit.noms.join(', ')}) ou demandez à un administrateur.` : 'Demandez à un administrateur.'}</span></>] : p.avis} />;
 }
 function FormSheetCorps({ avis, title, sub, onClose, onSave, saveLabel = 'Enregistrer', saveTitle, children, wide, extraFooter, secondary, disabled, readOnly, droit, libre }) {
   const depth = useContext(FormDepth);

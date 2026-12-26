@@ -33,7 +33,8 @@ function SiteHabituelChamp({ value, onChange }) {
 }
 
 // Choix des opérateurs d'une opération : un bouton par personne (un appui = choisi / retiré), plusieurs possibles
-function OperateursPicker({ value, onChange, label = 'Opérateur(s)', help, allowAdd = true }) {
+function OperateursPicker({ value, onChange, label = 'Opérateur(s)', help, allowAdd: ajout = true }) {
+  const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db, moi } = useApp(); const [add, setAdd] = useState(false);
   const sel = Array.isArray(value) ? value.filter((id) => operateurDe(db, id)) : [];
   const actifs = operateursTries(db, false);
