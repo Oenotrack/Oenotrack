@@ -103,7 +103,7 @@ ok('restauration par un non-administrateur : données restaurées ; comptes, chi
 await deconnexion(); await login('admin');
 await page.evaluate(() => { /* changement en attente fictif, comme reçu d'un autre poste */ });
 await page.locator('footer [data-langue]').selectOption('en'); await page.waitForTimeout(400);
-const fx = await page.evaluate((c) => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const R = JSON.parse(JSON.stringify(x)); R.utilisateurs.find((u) => u.id === c).actif = false; const nd = JSON.parse(JSON.stringify(R)); syncQuarantaine(x, x, nd, R, { le: new Date().toISOString(), source: 'Poste fictif' }); return nd.meta.syncQuarantaine; }, ids.c);
+const fx = await page.evaluate((c) => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const R = JSON.parse(JSON.stringify(x)); R.utilisateurs.find((u) => u.id === c).profilId = 'pf_admin'; /* 0.205.0-alpha.1 : un compte désactivé s'applique tout de suite ; seul ce qui donne un accès attend */ const nd = JSON.parse(JSON.stringify(R)); syncQuarantaine(x, x, nd, R, { le: new Date().toISOString(), source: 'Poste fictif' }); return nd.meta.syncQuarantaine; }, ids.c);
 await page.evaluate((q) => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); x.meta.syncQuarantaine = q; localStorage.setItem('oenotrack-db-v2', JSON.stringify(x)); }, fx);
 await page.reload(); await page.waitForTimeout(1800); if (await page.locator('[data-connexion]').count()) await login('admin');
 await params('sauvegarde'); const tEn = await txt(page.locator('[data-sync-quarantaine]')).catch(() => '');
