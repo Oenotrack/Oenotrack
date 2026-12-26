@@ -15,7 +15,7 @@ function OperateurForm({ id, preset, onClose, onSaved }) {
   const auto = operateurInitiales({ prenom: f.prenom, nom: f.nom });
   return (
     <FormSheet title={o ? `Modifier ${operateurPlein(o)}` : 'Nouvel opérateur'} sub="Personne qui réalise des opérations : salarié, saisonnier, apprenti, prestataire, conseiller…" onClose={onClose} onSave={save}>
-      <div className="grid2"><Field label="Prénom"><TI value={f.prenom} onChange={(v) => set('prenom', v)} autoFocus={!o} autoComplete="off" /></Field><Field label="Nom" help={dup ? '⚠ Cet opérateur existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoComplete="off" /></Field></div>
+      <div className="grid2"><Field label="Prénom" champ="prenom"><TI value={f.prenom} onChange={(v) => set('prenom', v)} autoFocus={!o} autoComplete="off" /></Field><Field label="Nom" champ="nom" help={dup ? '⚠ Cet opérateur existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoComplete="off" /></Field></div>
       <div className="grid2"><Field label="Fonction" help="Choisissez dans la liste ou écrivez librement."><ComboLibre value={f.fonction} onChange={(v) => set('fonction', v)} options={OPERATEUR_FONCTIONS} placeholder="ex. Caviste" aria-label="Fonction" /></Field>
         <Field label="Initiales" help={`Pastilles et fiches (automatique : ${auto || '—'}).`}><TI value={f.initiales} onChange={(v) => set('initiales', v.toUpperCase().slice(0, 4))} placeholder={auto} autoComplete="off" /></Field></div>
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />

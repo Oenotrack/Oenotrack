@@ -50,14 +50,14 @@ function OpCatForm({ id, onClose }) {
   return (
     <FormSheet title={cur ? `Opération — ${cur.label}` : 'Nouvelle opération'} sub={cur ? `${cur.custom ? 'Opération personnalisée' : 'Opération d’origine'} · comportement : ${opComportement(base)}${usage ? ` · utilisée ${usage} fois` : ''}` : 'Elle apparaîtra dans « Nouvelle opération », avec sa fiche d’enregistrement imprimable.'} onClose={onClose} onSave={save} saveLabel={cur ? 'Enregistrer' : 'Créer l’opération'}>
       <div className="grid2">
-        <Field label="Nom de l’opération"><TI value={f.label} onChange={(v) => upd({ label: v })} placeholder="ex. Tanisage, Mise sous gaz, Contrôle sucres…" aria-label="Nom de l’opération" autoFocus={!cur} /></Field>
+        <Field label="Nom de l’opération" champ="label"><TI value={f.label} onChange={(v) => upd({ label: v })} placeholder="ex. Tanisage, Mise sous gaz, Contrôle sucres…" aria-label="Nom de l’opération" autoFocus={!cur} /></Field>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'minmax(0,1fr) 84px' }}>
           <Field label="Groupe"><SI plain value={f.groupe} onChange={(v) => upd({ groupe: v, groupeManuel: true })} options={groupes.map((g) => ({ value: g, label: g }))} aria-label="Groupe" /></Field>
           <Field label="Icône"><TI value={f.icone} onChange={(v) => upd({ icone: v })} maxLength={3} placeholder={opIcone(db, base)} aria-label="Icône" /></Field>
         </div>
       </div>
       {cur ? null : (
-        <Group label="Comportement (ce que l’opération fait sur les stocks)">
+        <Group champ="base" label="Comportement (ce que l’opération fait sur les stocks)">
           <div className="grid gap-2" role="radiogroup" aria-label="Comportement" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,250px),1fr))' }}>
             {opComportementsTous().map(([b, l, d]) => (
               <label key={b} className={cx('flex cursor-pointer gap-2 rounded-md border p-2 text-sm', f.base === b ? 'border-accent' : 'border-line')} style={f.base === b ? { background: 'var(--accentSoft, transparent)' } : undefined}>

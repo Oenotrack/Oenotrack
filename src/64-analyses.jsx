@@ -36,7 +36,7 @@ function ParamForm({ id, onClose }) {
   const [f, set] = useDraft({ nom: p ? p.nom : '', unite: p ? p.unite : '', dec: p ? String(p.dec) : '1' });
   const save = () => { const r = act((d) => paramSave(d, f, id), id ? 'Paramètre modifié.' : 'Paramètre créé.'); if (r.ok) onClose(); };
   return (<FormSheet droit="technique" title={id ? 'Modifier le paramètre' : 'Nouveau paramètre d’analyse'} onClose={onClose} onSave={save}>
-    <Field label="Nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Acide malique" autoFocus /></Field>
+    <Field label="Nom" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Acide malique" autoFocus /></Field>
     <G><Field label="Unité" help="Acidités : 1 g/L H₂SO₄ = 1,531 g/L d’acide tartrique (France : H₂SO₄ ; OIV et UE : acide tartrique ou méq/L)."><TI value={f.unite} onChange={(v) => set('unite', v)} placeholder="g/L, mg/L, % vol., …" /></Field><Field label="Décimales affichées"><NI value={f.dec} onChange={(v) => set('dec', v)} /></Field></G></FormSheet>);
 }
 function ModeleForm({ id, onClose }) {
@@ -44,7 +44,7 @@ function ModeleForm({ id, onClose }) {
   const [f, set] = useDraft({ nom: m ? m.nom : '', etape: m ? m.etape : '', paramIds: m ? m.paramIds : [] });
   const save = () => { const r = act((d) => modeleSave(d, f, id), id ? 'Modèle modifié.' : 'Modèle créé.'); if (r.ok) onClose(); };
   return (<FormSheet droit="technique" title={id ? 'Modifier le modèle de fiche' : 'Nouveau modèle de fiche d’analyse'} onClose={onClose} onSave={save}>
-    <G><Field label="Nom du modèle"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Contrôle malo" autoFocus /></Field><Field label="Étape associée" help="Libre : débourbage, vinification, tirage…"><TI value={f.etape} onChange={(v) => set('etape', v)} /></Field></G>
+    <G><Field label="Nom du modèle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Contrôle malo" autoFocus /></Field><Field label="Étape associée" help="Libre : débourbage, vinification, tirage…"><TI value={f.etape} onChange={(v) => set('etape', v)} /></Field></G>
     <Group label="Paramètres de la fiche"><div className="grid gap-x-4 gap-y-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))' }}>{db.analysesParams.map((p) => <Check key={p.id} checked={f.paramIds.includes(p.id)} label={`${p.nom}${p.unite ? ' (' + p.unite + ')' : ''}`} onChange={(c) => set('paramIds', c ? [...f.paramIds, p.id] : f.paramIds.filter((x) => x !== p.id))} />)}</div></Group></FormSheet>);
 }
 
