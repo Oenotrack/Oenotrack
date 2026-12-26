@@ -354,7 +354,9 @@ function App() {
     // 0.92.0-alpha.1 (audit S-m7) : menus, « ⋯ », visite guidée et aide refermés au verrouillage (les fiches ouvertes gardent leur saisie)
     setMenu(null); setMenuBas(false); setAFaireOuv(false); setHdrPlus(false); setVisite(false); setAide(false);
     // (audit S-M2) coffre à mot de passe réglé pour se refermer : page rechargée une fois les écritures finies
-    if (typeof coffreAFermerAuVerrou === 'function' && coffreAFermerAuVerrou()) { Promise.resolve(coffreAttendre()).catch(() => null).then(() => { try { window.location.reload(); } catch (e) { /* ignoré */ } }); }
+    // 0.206.0-alpha.1 (audit L8-09) : saisies en attente envoyées au dossier partagé avant de verrouiller (dix secondes au plus avant un rechargement)
+    const envoi = CLOUD_HOTE.vider(ENVOI_VERROU_MS);
+    if (typeof coffreAFermerAuVerrou === 'function' && coffreAFermerAuVerrou()) { envoi.catch(() => null).then(() => coffreAttendre()).catch(() => null).then(() => { envoiFermetureLibre(); try { window.location.reload(); } catch (e) { /* ignoré */ } }); }
   }, [act, session, setSession]);
   useControleSuivi({ db, act, toast, etat: ctrlEtat, uid, secu, verrouiller }); // 0.205.0-alpha.1 : contrôle sur place terminé sans le code (69e)
   const deconnecter = useCallback((raison) => { const id = sessionRef.current || (session && session.uid); if (id && utilisateurDe(dbRef.current, id)) act((d) => auditAjouter(d, { uid: id, action: 'deconnexion', resume: typeof raison === 'string' ? raison : 'Déconnexion', appareil: appareilNom() }), null, { systeme: true }); setSession(null); setStack([]); setOpDlg(null); setSaisieDlg(null); setMisc(null); setMenu(null); setContEdit(null); setZoneRanger(null); setDocsDlg(null); setToastMsg(null); }, [act, session, setSession]);

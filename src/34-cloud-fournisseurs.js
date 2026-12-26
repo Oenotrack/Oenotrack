@@ -126,6 +126,7 @@ const cloudDropboxDossierApp = () => { const a = (CLOUD_CONFIG_FICHIER && CLOUD_
 async function cloudRedirigerPkce(f, url, params) {
   const v = pkceVerifier(); const ch = await pkceChallenge(v); const st = `${f}.${oauthEtatAlea()}`; // 0.58.0-alpha.2 (audit A16) : « state » tiré par crypto.getRandomValues
   const att = JSON.stringify({ f, v, st, le: Date.now() }); try { window.sessionStorage.setItem(CLOUD_PKCE_KEY, att); window.localStorage.setItem(CLOUD_PKCE_KEY, att); } catch (e) { /* ignoré */ }
+  envoiFermetureLibre(); // 0.206.0-alpha.1 : page quittée exprès pour la connexion
   window.location.assign(`${url}?${qs({ ...params, state: st, code_challenge: ch, code_challenge_method: 'S256', redirect_uri: cloudRetourUrl(), response_type: 'code' })}`);
 }
 async function jetonForm(url, body) {
