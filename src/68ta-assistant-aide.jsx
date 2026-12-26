@@ -12,9 +12,9 @@ function aideModulesPermis(db, niveau) {
   return Object.keys(MODULE_DEFS).filter((id) => id !== 'declass' && (id === 'params' || moduleActif(db, id)) && niveau(id) !== 'aucun');
 }
 function aideDocumentation(db, permis, niveau) {
-  const voir = (m) => niveau(m) !== 'aucun';
+  const voir = (m) => niveau(m) !== 'aucun'; const page = (m, s) => !(m === 'pressoir' && s === 'contrats') || niveau('contrats') !== 'aucun'; // 0.205.0-alpha.1 : droit « Contrats d'achat »
   const groupe = (id) => (PARAMS_GROUPES.find((g) => g.items.includes(id)) || {}).label || '';
-  return iaAideDoc({ modules: permis.map((id) => ({ id, label: MODULE_DEFS[id].label, desc: MODULE_DEFS[id].desc })), chapitres: visiteChapitres(db, voir, (m, s) => dfinPageLisible(db, uid, m, s)), guides: guidesListe(db, voir, (m, s) => dfinPageLisible(db, uid, m, s)),
+  return iaAideDoc({ modules: permis.map((id) => ({ id, label: MODULE_DEFS[id].label, desc: MODULE_DEFS[id].desc })), chapitres: visiteChapitres(db, voir, page), guides: guidesListe(db, voir, page),
     rubriques: permis.includes('params') ? PARAMS_ITEMS.filter((x) => !x.module).map((x) => ({ id: x.id, label: x.label, groupe: groupe(x.id) })) : [], notes: CHANGELOG.slice(0, 3) });
 }
 /* 0.56.0-alpha.1 : « Comment faire ? » = bibliothèque de guides (GUIDES, 16za-guides.js), lisible sans IA : recherche, thèmes, guide
