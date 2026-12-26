@@ -91,7 +91,7 @@ const COMPOSANTS_TIERS = [
   { nom: 'Aires parcellaires des AOC viticoles', role: 'appellations proposées (indicatives)', auteur: 'INAO, diffusion IGN (Géoplateforme)', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },
   { nom: 'Plan IGN et photographies aériennes', role: 'fond de carte (si activé)', auteur: 'IGN', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },
   { nom: 'Tesseract.js 5.1 et Tesseract OCR', role: 'lecture des scans et photos', auteur: 'Projet Naptha ; Google et contributeurs', licence: 'Apache 2.0', web: 'https://tesseract.projectnaptha.com' },
-  { nom: 'Polices Barlow, Lato, Inter, Lora, Manrope, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Space Grotesk…', role: 'typographie', auteur: 'leurs auteurs (Google Fonts ; copies Fontsource embarquées dans Œnotrack en ligne)', licence: 'SIL Open Font License 1.1', web: 'https://fonts.google.com' },
+  { nom: 'Polices Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…', role: 'typographie', auteur: 'leurs auteurs (Google Fonts ; copies Fontsource embarquées dans Œnotrack en ligne)', licence: 'SIL Open Font License 1.1', web: 'https://fonts.google.com' },
 ];
 // services tiers sollicités au chargement de la page (adresse IP et navigateur transmis) — à citer dans la politique de confidentialité
 const SERVICES_CHARGEMENT = [

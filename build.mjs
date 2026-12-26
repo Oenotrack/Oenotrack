@@ -56,7 +56,7 @@ const TW_CONFIG = {
   theme: { extend: {
     colors: { bg: 'var(--bg)', surface: 'var(--surface)', surface2: 'var(--surface2)', ink: 'var(--ink)', ink2: 'var(--ink2)', line: 'var(--line)', accent: 'var(--accent)', accentSoft: 'var(--accentSoft)', accentInk: 'var(--accentInk)', gold: 'var(--gold)', goldSoft: 'var(--goldSoft)', ok: 'var(--ok)', okSoft: 'var(--okSoft)', warn: 'var(--warn)', warnSoft: 'var(--warnSoft)', bad: 'var(--bad)', badSoft: 'var(--badSoft)', qconv: 'var(--qconv)', qbio: 'var(--qbio)', qdem: 'var(--qdem)' },
     borderColor: { DEFAULT: 'var(--line)' },
-    fontFamily: { display: ['"Barlow Condensed"', 'Arial Narrow', 'sans-serif'], sans: ['Barlow', 'system-ui', 'sans-serif'], mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'], serif: ['"Cormorant Garamond"', 'Georgia', 'serif'] },
+    fontFamily: { display: ['"Barlow Condensed"', 'Arial Narrow', 'sans-serif'], sans: ['Barlow', 'system-ui', 'sans-serif'], mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'], serif: ['Georgia', 'serif'] },
   } },
 };
 const twReq = createRequire(fs.realpathSync(path.join(NM, 'tailwindcss', 'package.json')));
@@ -64,6 +64,10 @@ const twCss = (await twReq('postcss')([twReq('tailwindcss')(TW_CONFIG)]).process
 const twMin = esbuild.transformSync(twCss, { loader: 'css', minify: true, legalComments: 'none' }).code;
 let head = fs.readFileSync(path.join(srcDir, 'head.html'), 'utf8');
 head = head.replace('/*__TAILWIND__*/', () => twMin.replace(/<\/style/gi, '<\\/style'));
+// 0.207.0-alpha.1 (thèmes) : taille du texte réglable — toute taille de texte fixe (px, rem) de la feuille de style est multipliée par --txt
+// (1 par défaut ; 1 dans un rapport, une fiche et à l'impression, dont la taille est celle du papier) ; les tailles relatives (em) suivent seules
+const texteEchelle = (css) => css.replace(/(font-size:|font:(?:[^;{}()]*?\s)?)(\d*\.?\d+(?:px|rem))/g, (m, a, t) => `${a}calc(${t}*var(--txt,1))`).replace(/(font-size:calc\([^;{}]*?var\(--txt,1\)\);line-height:)(\d*\.?\d+(?:px|rem))/g, (m, a, t) => `${a}calc(${t}*var(--txt,1))`);
+head = head.replace(/<style[^>]*>[\s\S]*?<\/style>/g, texteEchelle);
 for (const [nom, b] of Object.entries(BIB)) head = head.split(`__SRI_${nom}__`).join(b.sri);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 head = head.replace('/*__APPJS__*/', () => safe(out.code)).replace('<!--__JSXSRC__-->', () => (avecSource ? `<script type="text/plain" id="jsx-source">\n${safe(jsx)}\n</script>` : ''));

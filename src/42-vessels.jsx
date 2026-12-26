@@ -16,7 +16,7 @@ const hashStr = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 
 /* ---------- couleurs d'intérieur : par cépage, ou par assemblage de cépages (règle personnalisée, sinon mélange) ---------- */
 function cepageColor(db, id) {
   const c = db.apparence.cepageColors[id]; const dflt = DEFAULT_APPARENCE().cepageColors[id];
-  const th = typeof charteDef === 'function' ? charteDef(db.settings && db.settings.charte).cepages : null;
+  const th = charteDef(themeEquipe(db).id).cepages;
   if (c && (c !== dflt || !th || !th[id])) return c; if (th && th[id]) return th[id]; if (c) return c;
   const l = norm(lbl(db, 'cepages', id));
   return l.includes('chard') ? '#E6D58A' : l.includes('pinot') ? '#8E3A4B' : l.includes('meunier') ? '#C27D7A' : CEPAGE_FALLBACK[hashStr(String(id)) % CEPAGE_FALLBACK.length];
