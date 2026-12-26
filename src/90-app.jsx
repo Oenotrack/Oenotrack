@@ -356,6 +356,7 @@ function App() {
     // (audit S-M2) coffre à mot de passe réglé pour se refermer : page rechargée une fois les écritures finies
     if (typeof coffreAFermerAuVerrou === 'function' && coffreAFermerAuVerrou()) { Promise.resolve(coffreAttendre()).catch(() => null).then(() => { try { window.location.reload(); } catch (e) { /* ignoré */ } }); }
   }, [act, session, setSession]);
+  useControleSuivi({ db, act, toast, etat: ctrlEtat, uid, secu, verrouiller }); // 0.205.0-alpha.1 : contrôle sur place terminé sans le code (69e)
   const deconnecter = useCallback((raison) => { const id = sessionRef.current || (session && session.uid); if (id && utilisateurDe(dbRef.current, id)) act((d) => auditAjouter(d, { uid: id, action: 'deconnexion', resume: typeof raison === 'string' ? raison : 'Déconnexion', appareil: appareilNom() }), null, { systeme: true }); setSession(null); setStack([]); setOpDlg(null); setSaisieDlg(null); setMisc(null); setMenu(null); setContEdit(null); setZoneRanger(null); setDocsDlg(null); setToastMsg(null); }, [act, session, setSession]);
   useAccesRetire({ session, compte: uSession, deconnecter, toast }); // 0.205.0-alpha.1 (audit L3a-01) : compte retiré pendant la session
   const changerUtilisateur = useCallback(() => { setConnexionAutre(true); deconnecter(); }, [deconnecter]);

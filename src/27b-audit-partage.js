@@ -149,7 +149,7 @@ function auditPartageOuvrir(db, auditId, s, uid) {
   if (fournisseur !== 'paquet' && !(s.dossier && s.dossier.id)) return fail('Dossier en ligne manquant.');
   a.partage = { fournisseur, ...(s.dossier ? { dossier: { id: String(s.dossier.id), nom: String(s.dossier.nom || '').slice(0, 200), ...(s.dossier.driveId ? { driveId: s.dossier.driveId } : {}), ...(s.dossier.lien ? { lien: String(s.dossier.lien) } : {}) } } : {}),
     emails, permissions: (s.permissions || []).filter((x) => x && x.id).map((x) => ({ email: String(x.email || '').toLowerCase(), id: String(x.id) })),
-    code: { sel: c.sel, iter: Math.round(num(c.iter)), cleId: c.cleId, temoin: c.temoin, temoinIv: c.temoinIv }, ...(s.expireLe ? { expireLe: s.expireLe } : {}), ouvertLe: s.le || auditNow(), ouvertPar: uid || '' };
+    code: { sel: c.sel, iter: Math.round(num(c.iter)), cleId: c.cleId, temoin: c.temoin, temoinIv: c.temoinIv, ...(num(c.groupes) === AUDIT_CODE_GROUPES_LONG ? { groupes: AUDIT_CODE_GROUPES_LONG } : {}) }, ...(s.expireLe ? { expireLe: s.expireLe } : {}), ouvertLe: s.le || auditNow(), ouvertPar: uid || '' };
   return okr();
 }
 // auditeur ajouté (adresse + permission), date d'expiration changée
@@ -172,7 +172,12 @@ function auditAccesAExpirer(db, today) {
   return (db.audits || []).filter((a) => a && (auditPartageEtat(a, today) === 'expire' || (a.compte && !a.compte.retireLe && a.compte.expireLe && a.compte.expireLe < today))).map((a) => a.id);
 }
 /* ---------- code d'accès et pages chiffrées ---------- */
-const auditCodeNouveau = () => codeSecoursNouveau(); // 16 caractères (80 bits) en 4 groupes : à dicter ou envoyer par SMS
+// 16 caractères (80 bits) en 4 groupes : à dicter ou envoyer par SMS. 0.205.0-alpha.1 (audit L3b-12) : code long au choix, 28 caractères
+// (140 bits) en 7 groupes, pour une pièce à garder secrète plus de dix ans — la page reste chez le tiers pour toujours ; au-delà de 128 bits,
+// essayer tous les codes reste hors de portée, ordinateurs quantiques compris (leur gain, une racine carrée, laisse 2^70 essais de 600 000 tours)
+const AUDIT_CODE_GROUPES = 4; const AUDIT_CODE_GROUPES_LONG = 7;
+const auditCodeNouveau = (long) => { const n = (long ? AUDIT_CODE_GROUPES_LONG : AUDIT_CODE_GROUPES) * 4; return Array.from(alea(n), (x) => SECOURS_ALPHABET[x % SECOURS_ALPHABET.length]).join('').match(/.{4}/g).join('-'); };
+const auditCodeModele = (groupes) => Array(num(groupes) === AUDIT_CODE_GROUPES_LONG ? AUDIT_CODE_GROUPES_LONG : AUDIT_CODE_GROUPES).fill('XXXX').join('-');
 const auditCodeNorm = (c) => codeSecoursNorm(c);
 const auditSubtle = () => { const c = (typeof crypto !== 'undefined' && crypto) || (typeof window !== 'undefined' && window.crypto) || null; if (!c || !c.subtle) throw new Error('Chiffrement indisponible dans ce navigateur.'); return c.subtle; };
 const auditB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -182,11 +187,11 @@ async function auditCleDeriver(code, sel, iter) { return pbkdf2(auditCodeNorm(co
 async function auditChiffrer(brut, octets, iv) { const k = await auditCleImporter(brut); return new Uint8Array(await auditSubtle().encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(AUDIT_AAD) }, k, octets)); }
 async function auditDechiffrer(brut, octets, iv) { const k = await auditCleImporter(brut); return new Uint8Array(await auditSubtle().decrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(AUDIT_AAD) }, k, octets)); }
 // nouveau code : { code (à montrer une fois), info (dans la base : sel, itérations, témoin), brut (clé, coffre de l'appareil) }
-async function auditCodePreparer(code0, iter) {
-  const code = code0 || auditCodeNouveau(); const sel = alea(16); const it = iter || AUDIT_CODE_ITER; const brut = await auditCleDeriver(code, sel, it);
+async function auditCodePreparer(code0, iter, long) {
+  const code = code0 || auditCodeNouveau(long); const sel = alea(16); const it = iter || AUDIT_CODE_ITER; const brut = await auditCleDeriver(code, sel, it);
   const iv = alea(12); const temoin = await auditChiffrer(brut, new TextEncoder().encode(AUDIT_TEMOIN), iv);
   const cleId = auditB64(sha256(brut)).slice(0, 16);
-  return { code, brut, info: { sel: auditB64(sel), iter: it, cleId, temoin: auditB64(temoin), temoinIv: auditB64(iv) } };
+  return { code, brut, info: { sel: auditB64(sel), iter: it, cleId, temoin: auditB64(temoin), temoinIv: auditB64(iv), ...(auditCodeNorm(code).length === AUDIT_CODE_GROUPES_LONG * 4 ? { groupes: AUDIT_CODE_GROUPES_LONG } : {}) } };
 }
 // code saisi sur un autre appareil : clé si c'est le bon, sinon null
 async function auditCodeVerifier(code, info) {
@@ -230,7 +235,7 @@ async function auditPageChiffree(o) {
   return `<!doctype html><html lang="${lg}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${auditEchap(T.titre)}</title>`
     + '<style>body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#F9F8F6;color:#1E242B}main{max-width:1100px;margin:0 auto;padding:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:17px}.s{color:#5b6470;font-size:13px}form{margin:20px 0}input{font-size:18px;padding:8px 10px;letter-spacing:2px;width:16em;max-width:100%}button,.b{display:inline-block;font-size:15px;padding:8px 14px;margin:6px 8px 6px 0;border-radius:8px;border:1px solid #1E242B;background:#1E242B;color:#fff;text-decoration:none;cursor:pointer}.b+.b{background:#fff;color:#1E242B}#m{min-height:1.4em;color:#8a2b2b}iframe{width:100%;height:78vh;border:1px solid #ccc;border-radius:6px}img{max-width:100%}</style></head>'
     + `<body><main><h1>${auditEchap(T.titre)}</h1><p>${auditEchap(T.aide)}</p>`
-    + `<form id="f"><label for="c">${auditEchap(T.code)}</label><br><input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"> <button type="submit">${auditEchap(T.ouvrir)}</button></form><div id="m" role="alert"></div><div id="z"></div></main>`
+    + `<form id="f"><label for="c">${auditEchap(T.code)}</label><br><input id="c" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${auditCodeModele(o.info.groupes)}"${o.info.groupes ? ' style="width:30em"' : ''}> <button type="submit">${auditEchap(T.ouvrir)}</button></form><div id="m" role="alert"></div><div id="z"></div></main>`
     + `<script type="application/json" id="oe-t">${auditJsonScript(T)}</script><script type="application/json" id="oe-d">${auditJsonScript(D)}</script><script>${AUDIT_PAGE_SCRIPT}</script></body></html>`;
 }
 // lecture d'une page avec le code (tests, contrôle avant envoi) : { nom, mime, titre, octets } ou null

@@ -32,6 +32,7 @@ function CoffrePorte({ children }) {
         </>}
         {confirmer ? <div className="space-y-2" data-coffre-repartir=""><Notice tone="warn" title="Repartir sur cet appareil ?">Œnotrack s’ouvrira sur une base vide ; la copie chiffrée est mise de côté. Reprenez ensuite vos données depuis le Drive ou une sauvegarde.</Notice><div className="flex flex-wrap gap-2"><Btn onClick={() => setConfirmer(false)}>Annuler</Btn><Btn kind="danger" disabled={busy} onClick={repartir}>Repartir</Btn></div></div> : null}
         <p className="login-pied">🔐 Chiffrement AES-256 sur l’appareil : le mot de passe n’est enregistré nulle part.</p>
+        {etat === 'verrouille' ? <VsRappel /> : null}
       </form>
     </div>
   );

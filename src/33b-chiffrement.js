@@ -84,20 +84,26 @@ async function dechiffrerTexte(k, texte) {
   return new TextDecoder().decode(d);
 }
 // documents joints (binaire) : « OENCH1 » + longueur de l'en-tête (2 octets) + en-tête JSON { cleId } + IV (12) + données chiffrées
-async function chiffrerOctets(k, octets) {
-  const iv = chAleatoire(12); const e = new TextEncoder().encode(JSON.stringify({ cleId: k.cleId }));
+// 0.205.0-alpha.1 (audit L3b-11) : l'en-tête porte aussi l'identifiant du document (doc). Il était déjà lié au contenu par le chiffrement (données
+// authentifiées) : la copie d'un autre document, mise à la place de celle-ci, est refusée. Même format « OENCH1 » : une version antérieure lit
+// ce fichier (elle ignore doc), et un fichier d'avant, sans doc, reste lisible ici.
+async function chiffrerOctets(k, octets, docId) {
+  const iv = chAleatoire(12); const e = new TextEncoder().encode(JSON.stringify({ cleId: k.cleId, ...(docId ? { doc: String(docId) } : {}) }));
   const d = await chAes(k.cle, iv, octets instanceof Uint8Array ? octets : new Uint8Array(octets), 'chiffrer', e);
   const out = new Uint8Array(CHIFFRE_MAGIC.length + 2 + e.length + 12 + d.length); let p = 0;
   out.set(CHIFFRE_MAGIC, p); p += CHIFFRE_MAGIC.length; out[p] = e.length >> 8; out[p + 1] = e.length & 0xff; p += 2; out.set(e, p); p += e.length; out.set(iv, p); p += 12; out.set(d, p);
   return out;
 }
 const octetsChiffres = (u8) => !!u8 && u8.length > CHIFFRE_MAGIC.length + 14 && CHIFFRE_MAGIC.every((b, i) => u8[i] === b);
-async function dechiffrerOctets(k, u8) {
+async function dechiffrerOctets(k, u8, docId) {
   if (!octetsChiffres(u8)) return u8; // document envoyé avant l'activation : en clair
   let p = CHIFFRE_MAGIC.length; const n = (u8[p] << 8) | u8[p + 1]; p += 2; const e = u8.slice(p, p + n); p += n; let h = {}; try { h = JSON.parse(new TextDecoder().decode(e)); } catch (er) { h = {}; }
   if (!k) throw { chiffre: true, sansCle: true, message: 'Document chiffré : mot de passe de chiffrement nécessaire.' };
   if (h.cleId && h.cleId !== k.cleId) throw { chiffre: true, autreCle: true, message: 'Document chiffré avec un autre mot de passe.' };
-  return chAes(k.cle, u8.slice(p, p + 12), u8.slice(p + 12), 'dechiffrer', e);
+  const clair = await chAes(k.cle, u8.slice(p, p + 12), u8.slice(p + 12), 'dechiffrer', e);
+  // contrôlé après le déchiffrement : à cet endroit l'en-tête est prouvé
+  if (docId && h.doc && h.doc !== String(docId)) throw { chiffre: true, autreDoc: true, message: 'Ce fichier chiffré est celui d’un autre document : il a été déplacé ou remplacé dans le dossier.' };
+  return clair;
 }
 // clé de cet appareil : jamais dans la base. 0.38.0-alpha.1 : rangée dans le coffre de l'appareil (secret « chiffrementCle »,
 // chiffré, 33d-coffre.js) ; l'ancienne copie en clair (« oenotrack-chiffrement-cle ») y est reprise puis effacée
