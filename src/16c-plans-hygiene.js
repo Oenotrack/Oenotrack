@@ -117,9 +117,10 @@ function hygEvenements(db) {
 // usages du matériel : pressoir des marcs, équipements nommés dans les opérations ; revendication de ce qui y est passé
 function hygUsagesMateriel(db, R) {
   const U = {}; const add = (eid, op, qs) => { if (!eid) return; (U[eid] = U[eid] || []).push({ date: op.date, opId: op.id, type: op.type, cat: hygOpCat(op), qualifs: uniq(qs.filter(Boolean)) }); };
+  const parId = hygOpsParId(db); const lots = hygLotsParOp(R); // 0.206.0-alpha.1 (audit L8-03) : rangés une fois (16cd)
   [...(db.ops || [])].sort(byDate).forEach((op) => {
-    if (op.type === 'pressurage') add(op.equipementId, op, [(op.parentSpec || {}).qualifId || minQualif((op.charges || []).map((c) => ((db.ops || []).find((a) => a.id === c.apportId) || {}).qualifId).filter(Boolean))]);
-    opEquipIds(op).filter((eid) => !(op.type === 'pressurage' && eid === op.equipementId)).forEach((eid) => add(eid, op, (R.opsByLot ? Object.keys(R.opsByLot).filter((l) => R.opsByLot[l].includes(op.id)).map((l) => (R.lots[l] || {}).qualif) : [])));
+    if (op.type === 'pressurage') add(op.equipementId, op, [(op.parentSpec || {}).qualifId || minQualif((op.charges || []).map((c) => (parId.get(c.apportId) || {}).qualifId).filter(Boolean))]);
+    opEquipIds(op).filter((eid) => !(op.type === 'pressurage' && eid === op.equipementId)).forEach((eid) => add(eid, op, (lots.get(op.id) || []).map((l) => (R.lots[l] || {}).qualif)));
   });
   return U;
 }

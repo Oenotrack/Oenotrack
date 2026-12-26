@@ -286,9 +286,10 @@ function hygQualiteChange(av, ap) {
 }
 // lots en contenant d'un état rejoué (événements des contenants, 20-engine)
 // cépages des pesées d'un pressurage (couleur seulement : la taille suit la cuvée dans chaque marc)
-function hygQualitePressurage(db, op) {
+// parId (0.206.0-alpha.1) : opérations par identifiant déjà rangées (toute une campagne de pressurages)
+function hygQualitePressurage(db, op, parId) {
   let noir = false; let blanc = false;
-  (op.charges || []).forEach((c) => { const a = (db.ops || []).find((x) => x.id === c.apportId) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
+  (op.charges || []).forEach((c) => { const a = (parId ? parId.get(c.apportId) : (db.ops || []).find((x) => x.id === c.apportId)) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
   return { couleur: noir ? 1 : blanc ? 2 : 0, frac: 0 };
 }
 
@@ -437,11 +438,16 @@ function hygFreqMoment(f) {
   }
 }
 // équipements : qualité de ce qui y est passé (cépages des pesées d'un pressurage ; lots des opérations qui le nomment)
+// 0.206.0-alpha.1 (audit L8-03) : opérations par identifiant et lots de chaque opération rangés une fois (avant : tout le journal et tous les
+// lots relus pour chaque utilisation du matériel — deux secondes à 10 000 opérations)
+function hygLotsParOp(R) { const M = new Map(); Object.keys((R && R.opsByLot) || {}).forEach((l) => { new Set(R.opsByLot[l]).forEach((id) => { const L = M.get(id); if (L) L.push(l); else M.set(id, [l]); }); }); return M; }
+const hygOpsParId = (db) => { const M = new Map(); (db.ops || []).forEach((o) => { if (o && !M.has(o.id)) M.set(o.id, o); }); return M; };
 function hygUsagesQualite(db, R, U) {
+  const ops = hygOpsParId(db); const lots = hygLotsParOp(R);
   Object.keys(U).forEach((eid) => (U[eid] || []).forEach((u) => {
-    const op = (db.ops || []).find((o) => o.id === u.opId); if (!op) return;
-    if (op.type === 'pressurage') u.qualite = hygQualitePressurage(db, op);
-    else { const L = R.opsByLot ? Object.keys(R.opsByLot).filter((l) => R.opsByLot[l].includes(op.id)) : []; u.qualite = hygQualiteLots(db, R, L); }
+    const op = ops.get(u.opId); if (!op) return;
+    if (op.type === 'pressurage') u.qualite = hygQualitePressurage(db, op, ops);
+    else u.qualite = hygQualiteLots(db, R, lots.get(op.id) || []);
   }));
   return U;
 }
