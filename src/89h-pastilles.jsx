@@ -36,15 +36,16 @@ function useEnsuite() {
 const PASTILLES_VIDES = { hygiene: { n: 0, nc: 0 }, equipements: null, journee: null };
 const pastillesResume = (p) => JSON.stringify([p.hygiene, p.equipements, p.journee && [p.journee.jour, p.journee.n, p.journee.tone]]);
 // tâches d'hygiène, échéances de maintenance, « Ma journée »
-function pastillesCalculer(db, R, uid, visibles) {
+function pastillesCalculer(db, uid, journee) {
   const t = todayISO(); const essai = (f, vide) => { try { return f(); } catch (e) { console.error(e); return vide; } }; const dansEquip = essai(() => maintDansEquipements(db, uid), false);
   return {
     // 0.178.0-alpha.1 : sans les « vu » ; 0.201.0-alpha.1 : sans les sites masqués de la personne
     hygiene: essai(() => { if (!moduleActif(db, 'hygiene')) return { n: 0, nc: 0 }; const T = tachesNonVues(db, planTachesMemo(db, t)).filter((x) => !(x.origine === 'maintenance' && dansEquip) && siteElementVisible(db, uid, 'tache', x)); return { n: T.length, nc: T.filter((x) => x.etat === 'nonconforme').length }; }, { n: 0, nc: 0 }),
     equipements: essai(() => { if (!dansEquip) return null; const T = tachesNonVues(db, equipTaches(db, t, { memo: true })); return T.length ? { n: T.length, tone: T.some((x) => x.etat === 'retard' || x.interventionId) ? 'bad' : 'warn' } : null; }, null),
-    journee: essai(() => journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid), null),
+    journee: essai(journee, null),
   };
 }
-function usePastilles({ db, R, uid, visibles, ouverte }) {
-  return useApresAffichage(() => pastillesCalculer(db, R, uid, visibles), [db, R, uid, visibles.join(' ')], { immediat: ouverte, reset: uid || '', vide: PASTILLES_VIDES, egal: (a, b) => a !== PASTILLES_VIDES && pastillesResume(a) === pastillesResume(b) });
+// journee : fonction qui calcule « Ma journée » (donnée par App : modules affichés, sites de la personne)
+function usePastilles({ db, R, uid, visibles, ouverte, journee }) {
+  return useApresAffichage(() => pastillesCalculer(db, uid, journee), [db, R, uid, visibles.join(' ')], { immediat: ouverte, reset: uid || '', vide: PASTILLES_VIDES, egal: (a, b) => a !== PASTILLES_VIDES && pastillesResume(a) === pastillesResume(b) });
 }
