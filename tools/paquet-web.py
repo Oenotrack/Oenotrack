@@ -42,7 +42,7 @@ except Exception as e:
 # 0.38.0-alpha.1 : chaîne d'approvisionnement — bibliothèques et polices copiées à côté de la page (vendor/, même origine), vérifiées
 # (empreintes de src/16r-bibliotheques.js) ; plus aucun CDN contacté par le site ; politique de sécurité du contenu (CSP) stricte
 import hashlib, base64, shutil
-NM = os.environ.get('OENOTRACK_NODE_MODULES', '/opt/npm-tools/node_modules')
+NM = os.environ.get('OENOTRACK_NODE_MODULES') or os.environ.get('OENOTRACK_OUTILS') or '/opt/npm-tools/node_modules'
 bibt = open(os.path.join(racine, 'src', '16r-bibliotheques.js'), encoding='utf8').read()
 d0 = bibt.index('/*BIB-DEBUT*/'); f0 = bibt.index('/*BIB-FIN*/')
 BIB = json.loads(bibt[bibt.index('{', d0):bibt.rindex('}', d0, f0) + 1])

@@ -11,7 +11,7 @@
 // Aucun projet natif dans le dépôt : iOS, Android, macOS, Windows et Linux sont rangés dans branding/icones/<plateforme>/ pour plus tard ;
 // web/ sert au site (tools/paquet-web.py les copie dans le paquet). Usage : node tools/generer-icones.mjs
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
-const require = createRequire(import.meta.url); const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const require = createRequire(import.meta.url); const { chromium } = require(`${process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'}/playwright`);
 const RACINE = path.dirname(path.dirname(new URL(import.meta.url).pathname));
 const SRC = path.join(RACINE, 'branding', 'logo', 'svg'); const OUT = path.join(RACINE, 'branding', 'icones');
 const lire = (n) => fs.readFileSync(path.join(SRC, n), 'utf8');

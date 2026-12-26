@@ -659,7 +659,16 @@ function App() {
 const ErreurAffichageTest = ({ ou }) => { if (window.__oenotrackTests && window.__erreurAffichage === ou) throw new Error(`Erreur d’affichage de test (${ou})`); return null; };
 // erreur d'affichage notée dans l'enregistreur de stabilité de l'appareil (jamais une donnée de l'exploitation : message et composant seulement)
 function erreurAffichageNoter(e, info, ou) {
-  try { const pile = String((info && info.componentStack) || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || ''; stabEcrire(stabErreur(stabLire(), `Erreur d’affichage${ou ? ` (${ou})` : ''} : ${String((e && e.message) || e || 'erreur')}${pile ? ` — ${pile.slice(0, 80)}` : ''}`)); } catch (x) { /* ignoré */ }
+  try { const pile = String((info && info.componentStack) || '').split('\n').map((x) => x.trim()).filter(Boolean)[0] || ''; stabEcrire(stabErreur(stabLire(), `Erreur d’affichage${ou ? ` (${ou})` : ''} : ${String((e && e.message) || e || 'erreur')}${pile ? ` — ${pile.slice(0, 80)}` : ''}`, null, stabPile(e && e.stack))); } catch (x) { /* ignoré */ }
+  ERREUR_DERNIERE.e = e; ERREUR_DERNIERE.composants = (info && info.componentStack) || ''; ERREUR_DERNIERE.quand = new Date().toISOString();
+}
+// 0.206.0-alpha.1 (audit L8-16) : détail à copier depuis l'écran d'erreur (message, version et construction, endroit exact ; aucune saisie)
+const ERREUR_DERNIERE = { e: null, composants: '', quand: '' };
+function ErreurCopier({ e }) {
+  const [msg, setMsg] = useState(''); const D = ERREUR_DERNIERE;
+  const texte = () => stabErreurTexte({ message: String((e && e.message) || e || ''), pile: e && e.stack, composants: D.e === e ? D.composants : '', version: APP_VERSION, construction: (window.__construction || '').split(' · ')[1] || '', ua: navigator.userAgent, quand: D.quand || new Date().toISOString() });
+  const copier = async () => { const t = texte(); try { await navigator.clipboard.writeText(t); setMsg('Détail copié : collez-le dans votre message à la personne qui vous aide.'); } catch (x) { setMsg(t); } };
+  return (<><button type="button" className="btn" onClick={copier} data-erreur-copier-detail="">⧉ Copier le détail de l’erreur</button>{msg ? <p className="w-full whitespace-pre-wrap text-xs" role="status" data-erreur-detail="">{msg}</p> : null}</>);
 }
 // base de l'appareil telle qu'enregistrée (texte JSON), ou null
 function erreurBaseTexte() { try { const t = coffreLire(STORAGE_KEY); return typeof t === 'string' && t ? t : null; } catch (e) { return null; } }
@@ -694,6 +703,7 @@ class Boundary extends React.Component {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={() => window.location.reload()} data-erreur-recharger="">↻ Recharger la page</button>
             {copie ? <button type="button" className="btn" disabled={occupe} onClick={() => this.copier()} data-erreur-copie="">⬇ Enregistrer une copie de la base</button> : null}
+            <ErreurCopier e={e} />
             {!confirmer ? <button type="button" className="btn" disabled={occupe} onClick={() => this.setState({ confirmer: true, msg: '' })} data-erreur-effacer="">Effacer les données locales…</button> : null}
           </div>
           {!copie && db ? <p className="mt-2 text-xs" data-erreur-copie-connexion="">Identifiants activés : connectez-vous après le rechargement pour enregistrer une sauvegarde (Paramètres › Sauvegarde & Drive).</p> : null}
@@ -729,6 +739,7 @@ class ModuleBoundary extends React.Component {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={() => this.setState({ e: null })} data-erreur-reessayer="">↻ Réessayer</button>
             <button type="button" className="btn" onClick={() => window.location.reload()} data-erreur-recharger="">Recharger la page</button>
+            <ErreurCopier e={e} />
           </div>
         </Notice>
       </div>

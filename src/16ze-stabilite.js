@@ -42,7 +42,7 @@ function stabArret(session, releves) {
   return STAB_MOBILE_RE.test(String((session && session.ua) || '')) ? 'telephone' : '';
 }
 // démarrage : la session précédente non fermée devient une fermeture inattendue ; nouvelle session
-function stabDemarrer(o0, { now, version, ua, id } = {}) {
+function stabDemarrer(o0, { now, version, construction, ua, id } = {}) {
   const o = stabNorm(o0); const t = now || new Date().toISOString(); let incident = null;
   // fermetures déjà gardées par une version antérieure et jamais vues : relues avec la même règle
   o.incidents = o.incidents.filter((x) => x.vu || stabArret(x.session, x.releves) !== 'arriereplan').map((x) => (!x.vu && stabArret(x.session, x.releves) === 'telephone' ? { ...x, arret: 'telephone', vu: true } : x));
@@ -51,7 +51,7 @@ function stabDemarrer(o0, { now, version, ua, id } = {}) {
     incident = { session: o.session, releves: o.releves.slice(-STAB_RELEVES_INCIDENT), erreurs: o.erreurs.slice(-STAB_ERREURS_MAX), detecteLe: t, ...(arret ? { arret, vu: true } : {}) };
     o.incidents = [...o.incidents, incident].slice(-STAB_INCIDENTS_MAX);
   }
-  o.session = { id: id || `s${Date.parse(t) || 0}`, debut: t, version: String(version || ''), ua: String(ua || '').slice(0, 300) };
+  o.session = { id: id || `s${Date.parse(t) || 0}`, debut: t, version: String(version || ''), ...(construction ? { construction: String(construction).slice(0, 40) } : {}), ua: String(ua || '').slice(0, 300) };
   o.releves = []; o.erreurs = [];
   return { o, incident };
 }
@@ -76,10 +76,25 @@ function stabMessageFiltre(msg) {
     .replace(/[A-Za-z0-9_\-+/=.]{24,}/g, '[…]');
   return m.replace(/\u0001(\d+)\u0001/g, (x, k) => urls[Number(k)] || '').trim();
 }
-function stabErreur(o0, msg, now) {
+// 0.206.0-alpha.1 (audit L8-16) : endroit exact d'une erreur, d'après la pile du navigateur — noms de fonctions et position dans la page
+// construite (l'empreinte de la construction dit laquelle) ; jamais une valeur ni une adresse
+function stabPile(pile, max) {
+  const L = [];
+  String(pile || '').split('\n').forEach((x) => {
+    const m = /^\s*at (?:async )?(?:new )?([\w$.]+)[^(]*\(.*?:(\d+):(\d+)\)?\s*$/.exec(x) || /^\s*([\w$.]*)(?:\/<)?@.*?:(\d+):(\d+)\s*$/.exec(x); const n = m ? null : /^\s*at .*?:(\d+):(\d+)\s*$/.exec(x);
+    if (m) L.push(`${(m[1] || '?').slice(0, 60)} ${m[2]}:${m[3]}`); else if (n) L.push(`? ${n[1]}:${n[2]}`);
+  });
+  return L.slice(0, max || 6).join(' ← ');
+}
+// détail d'une erreur à copier depuis un écran d'erreur : o = { message, pile, composants, version, construction, ua, quand }
+function stabErreurTexte(o) {
+  const x = o || {}; const p = stabPile(x.pile, 10); const c = String(x.composants || '').split('\n').map((l) => (/^\s*(?:at|in)\s+([\w$.]+)/.exec(l) || /^\s*([\w$.]+)@/.exec(l) || [])[1]).filter(Boolean).slice(0, 8).join(' ← ');
+  return ['Œnotrack — détail d’une erreur', `Version : ${x.version || '?'}${x.construction ? ` · construction ${x.construction}` : ''}`, `Navigateur : ${x.ua || '?'}`, `Date : ${x.quand ? stabJour(x.quand) : '?'}`, '', stabMessageFiltre(x.message) || 'erreur sans message', ...(p ? [`Endroit : ${p}`] : []), ...(c ? [`Écran : ${c}`] : [])].join('\n');
+}
+function stabErreur(o0, msg, now, ou) {
   const o = stabNorm(o0); const m = stabMessageFiltre(msg).slice(0, 300); if (!m) return o;
   const der = o.erreurs[o.erreurs.length - 1]; if (der && der.msg === m) { o.erreurs = [...o.erreurs.slice(0, -1), { ...der, n: (der.n || 1) + 1, t: now || new Date().toISOString() }]; return o; }
-  o.erreurs = [...o.erreurs, { t: now || new Date().toISOString(), msg: m }].slice(-STAB_ERREURS_MAX); return o;
+  o.erreurs = [...o.erreurs, { t: now || new Date().toISOString(), msg: m, ...(ou ? { ou: String(ou).slice(0, 500) } : {}) }].slice(-STAB_ERREURS_MAX); return o;
 }
 const stabIncidentsNonVus = (o) => stabNorm(o).incidents.filter((x) => !x.vu);
 function stabIncidentsVus(o0) { const o = stabNorm(o0); o.incidents = o.incidents.map((x) => ({ ...x, vu: true })); return o; }
@@ -99,10 +114,10 @@ const stabJour = (iso) => { const d = new Date(iso); if (isNaN(d)) return String
 // relevé en texte (à copier et transmettre) : aucune donnée de l'exploitation, seulement des nombres et des noms d'écran
 function stabRapportTexte(session, releves, erreurs) {
   const s = session || {}; const T = stabTendance(releves);
-  const L = [`Œnotrack — relevé de stabilité`, `Version : ${s.version || '?'}`, `Navigateur : ${s.ua || '?'}`, `Session ouverte le ${stabJour(s.debut)}${s.fin ? `, fermée le ${stabJour(s.fin)}` : ', non fermée normalement'}`];
+  const L = [`Œnotrack — relevé de stabilité`, `Version : ${s.version || '?'}${s.construction ? ` · construction ${s.construction}` : ''}`, `Navigateur : ${s.ua || '?'}`, `Session ouverte le ${stabJour(s.debut)}${s.fin ? `, fermée le ${stabJour(s.fin)}` : ', non fermée normalement'}`];
   if (T) L.push(`Mémoire JavaScript : ${T.debut} → ${T.fin} Mo (max ${T.max} Mo${T.lim ? ` sur ${T.lim} Mo` : ''}) en ${T.duree} min, ${T.parHeure} Mo/h`);
   L.push('', 'heure · mémoire (Mo) · éléments · écran · synchro (état, n, durée ms, en cours) · visible · opérations · documents · base (Ko)');
   (releves || []).forEach((r) => L.push([stabHeure(r.t), `${r.heap ?? '?'}/${r.lim ?? '?'}`, r.noeuds ?? '', [r.onglet, r.sous].filter(Boolean).join('/'), `${r.synchro || '-'} ${r.synchros ?? ''} ${r.syncMs ?? ''} ${r.syncEnCours ? 'oui' : ''}`.trim(), r.visible === false ? 'cachée' : 'visible', r.ops ?? '', r.docs ?? '', r.baseKo ?? ''].join(' · ')));
-  if ((erreurs || []).length) { L.push('', 'Erreurs :'); erreurs.forEach((e) => L.push(`${stabHeure(e.t)} ${e.n > 1 ? `(×${e.n}) ` : ''}${e.msg}`)); }
+  if ((erreurs || []).length) { L.push('', 'Erreurs :'); erreurs.forEach((e) => L.push(`${stabHeure(e.t)} ${e.n > 1 ? `(×${e.n}) ` : ''}${e.msg}${e.ou ? ` · endroit : ${e.ou}` : ''}`)); }
   return L.join('\n');
 }

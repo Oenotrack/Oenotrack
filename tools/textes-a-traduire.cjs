@@ -3,7 +3,7 @@
 // Usage : node tools/textes-a-traduire.cjs [fichiers…]   (sans argument : tous les fichiers de src/)
 // Nécessite le paquet « typescript » (npm install --no-save typescript, dans le dossier du projet), utilisé seulement pour lire le JSX.
 const fs = require('fs'); const path = require('path');
-let ts; for (const p of ['typescript', '/opt/npm-tools/node_modules/typescript']) { try { const t = require(p); if (t && typeof t.createSourceFile === 'function' && t.ScriptTarget) { ts = t; break; } } catch (e) { /* suivant */ } }
+let ts; for (const p of ['typescript', `${process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'}/typescript`]) { try { const t = require(p); if (t && typeof t.createSourceFile === 'function' && t.ScriptTarget) { ts = t; break; } } catch (e) { /* suivant */ } }
 if (!ts) { console.error('Installez d’abord TypeScript 6 dans le dossier du projet (npm ci ; la version 7 ne convient pas)'); process.exit(1); }
 const SRC = path.join(__dirname, '..', 'src');
 const tables = fs.readdirSync(SRC).filter((f) => /^17[b-z][a-z]*-|^17z\d{4}-trad-/.test(f)).sort(); // 17za…, 17zza… compris (0.49.0-alpha.1), 17z0001… aussi (0.203.0-alpha.1)

@@ -16,8 +16,10 @@ function loadXlsx() {
 
 /* 0.199.0-alpha.1 (audit n° 2, S-13) — lecture d'un classeur dans un programme à part (worker) : la bibliothèque des tableurs a un défaut connu
    qui peut figer la page sur un fichier piégé. Au-delà du délai, le programme est arrêté et le fichier refusé ; ce qu'il modifierait reste chez
-   lui. Sans worker possible (navigateur ancien, bibliothèque non relue) : lecture surveillée dans la page, comme avant.
+   lui. 0.206.0-alpha.1 (audit L3a-12) : si la lecture à part est impossible ou s'arrête en route, le fichier est refusé — plus jamais relu dans la
+   page, où rien ne pourrait arrêter la lecture d'un fichier piégé.
    type : 'array' (octets) ou 'string' (texte d'un CSV) → { SheetNames, Sheets } */
+const XLSX_REFUS_A_PART = 'lecture du tableur impossible pour l’instant sur cet appareil : fichier non lu, rien n’est changé. Vérifiez la connexion, rechargez la page, puis réessayez';
 const XLSX_DELAI_MS = 45000; let _xlsxWorkerSrc = null;
 async function xlsxWorkerUrl() {
   if (!_xlsxWorkerSrc) {
@@ -28,13 +30,13 @@ async function xlsxWorkerUrl() {
 }
 async function xlsxClasseur(donnees, type) {
   await loadXlsx(); let w = null; let url = '';
-  try { url = await xlsxWorkerUrl(); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); return gardeSurveiller(() => window.XLSX.read(donnees, { type })); }
+  try { url = await xlsxWorkerUrl(); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); throw new Error(XLSX_REFUS_A_PART); }
   try {
     const r = await new Promise((oui, non) => {
       const h = setTimeout(() => non(Object.assign(new Error('fichier trop long à lire : lecture arrêtée, fichier refusé'), { garde: true })), window.__xlsxDelaiMs || XLSX_DELAI_MS);
       w.onmessage = (e) => { clearTimeout(h); oui(e.data); }; w.onerror = () => { clearTimeout(h); oui(null); }; w.postMessage({ d: donnees, t: type });
     });
-    if (!r) return gardeSurveiller(() => window.XLSX.read(donnees, { type }));
+    if (!r) throw new Error(XLSX_REFUS_A_PART);
     if (!r.ok) throw new Error(r.m || 'classeur illisible'); return r.w;
   } finally { w.terminate(); URL.revokeObjectURL(url); }
 }
