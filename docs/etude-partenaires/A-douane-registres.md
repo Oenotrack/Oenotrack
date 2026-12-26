@@ -7,7 +7,7 @@ Recherche réglementaire pour Œnotrack, faite le 18/12/2026. Elle couvre le sto
 - **Lu (doctrine)** : une circulaire ou une fiche de la douane a été lue. Son maintien en vigueur n'est pas garanti. Elles datent pour la plupart de 2001 à 2020 et citent des articles du CGI abrogés depuis.
 - **À vérifier** : déduction, interprétation, ou point non trouvé dans un texte.
 
-Les sources téléchargées sont dans `/tmp/claude-0/s/827905476345/scratchpad/etude-partenaires/src/`.
+Les sources téléchargées sont gardées hors du dépôt.
 
 ---
 
