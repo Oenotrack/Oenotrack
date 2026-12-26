@@ -221,7 +221,7 @@ function SheetPiedTel({ footer, onClose }) {
     {prim}
   </>);
 }
-const TOUCHE_VALIDER = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘ + ↵' : 'Ctrl + ↵';
+const TOUCHE_VALIDER = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘ + Entrée' : 'Ctrl + Entrée';
 function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture, raccourci }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
   const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation

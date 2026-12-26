@@ -99,9 +99,12 @@ await ligne.locator('button:text-is("Modifier")').click(); await page.waitForTim
 const tc = await s.innerText();
 ok('opération validée ouverte en consultation (« Fermer » seulement), saisie par Thomas', tc.includes('Consultation') && tc.includes('Saisie par Thomas Girard') && (await s.locator('button:text-is("Enregistrer")').count()) === 0 && (await s.locator('button:text-is("Fermer")').count()) >= 1);
 await s.locator('.sheet-f button:text-is("Fermer")').click(); await page.waitForTimeout(200);
-await ligne.locator('[data-op-menu]').click(); await page.waitForTimeout(150); await ligne.locator('button[aria-label="Supprimer l’opération"]').first().click(); // 0.48.0-alpha.1 : « Supprimer » dans « ⋯ » await page.waitForTimeout(250);
-if (await page.locator('[role=alertdialog]').count()) { await page.locator('[role=alertdialog] button:text-is("Supprimer")').click(); await page.waitForTimeout(400); }
-ok('suppression refusée (droits insuffisants)', /Droits insuffisants/.test(await toast()) && /supprimer/.test(await toast()), await toast());
+// 0.206.0-alpha.1 : « Supprimer » n'est proposé que s'il est permis ; l'enregistrement refuse toujours la suppression de la saisie d'un autre
+const permis = await page.evaluate((id) => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const u = x.utilisateurs.find((y) => y.identifiant === 'thomas').id; const vieille = x.ops.find((o) => o.id !== id && o.saisiPar !== u); const y = JSON.parse(JSON.stringify(x)); y.ops = y.ops.filter((o) => o.id !== vieille.id); return { menu: !!opSupprimerPermis(x, u, x.ops.find((o) => o.id === id)), garde: gardeDroits(x, y, u) }; }, opT.id);
+await ligne.locator('[data-op-menu]').click(); await page.waitForTimeout(150);
+ok('« Supprimer » proposé seulement s’il est permis', ((await ligne.locator('button[aria-label="Supprimer l’opération"]').count()) > 0) === permis.menu, permis);
+await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+ok('suppression refusée (droits insuffisants)', !permis.garde.ok && /Droits insuffisants/.test(permis.garde.msg) && /supprimer/.test(permis.garde.msg), permis.garde);
 ok('… l’opération est toujours là', (await dbLS()).ops.some((o) => o.id === opT.id));
 // verrouillage manuel : rien n'est perdu
 await page.locator('main button:text-is("Soutirage")').click(); await page.waitForTimeout(400);
