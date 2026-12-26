@@ -103,13 +103,13 @@ const comptes = async (page) => { await page.click('#tab-params'); await page.wa
   const bm = fc.locator('[data-cont-modifier]'); const bo = fc.locator('[data-cont-operations]');
   ok('3 : « Modifier » et « Opérations » grisés, la raison au survol', await bm.isDisabled() && await bo.isDisabled() && /hors de vos sites/.test(await bm.getAttribute('title')));
   await page.screenshot({ path: `${SC}/shots/t292-fiche-lecture.png` });
-  // saisie quand même tentée (hygiène depuis la fiche) : refusée avec le nom du site
+  // saisie quand même tentée (hygiène depuis la fiche)
   const avant = (await base(page)).hygiene.length;
   await fc.locator('section, div').filter({ hasText: /^Hygiène/ }).locator('button', { hasText: /Ajouter/ }).first().click().catch(() => null); await page.waitForTimeout(500);
   const fh = ov(page); const estHyg = /entrée d’hygiène/i.test(await txt(fh));
-  if (estHyg) { await fh.locator('button.btn-primary').last().click(); await page.waitForTimeout(600); }
-  const refus = await txt(page.locator('body'));
-  ok('3 : entrée d’hygiène sur cette cuve — refusée avec le nom du site, rien d’enregistré', estHyg && /vise le site « Chai de Vertus », hors de vos sites/.test(refus) && (await base(page)).hygiene.length === avant, refus.slice(-400));
+  // 0.206.0-alpha.1 : dit dans la fiche avant d'enregistrer, bouton inactif (avant : refus après le clic)
+  const inactif = estHyg && await fh.locator('button.btn-primary').last().isDisabled(); const refus = await txt(fh);
+  ok('3 : entrée d’hygiène sur cette cuve — dite hors de ses sites avec le nom du site, rien à enregistrer', inactif && /site « Chai de Vertus », hors de vos sites/.test(refus) && (await base(page)).hygiene.length === avant, refus.slice(-400));
   for (let k = 0; k < 3 && (await page.locator('.overlay').count()); k += 1) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
   await page.locator('main [role=tablist] [role=tab]').filter({ hasText: /Plan de cave/ }).first().click(); await page.waitForTimeout(500);
   await page.evaluate((id) => { const b = document.querySelector(`[data-plan-menu="${id}"]`) || document.querySelector(`[data-carte-menu="${id}"]`); if (b) b.click(); }, cid); await page.waitForTimeout(400);
