@@ -212,7 +212,7 @@ function JourneeEcarterSheet({ lignes, jour, visibles, onClose, onFait }) {
 
 // Paramètres › Calculs œnologiques : seuils du suivi de la cuverie et de « Ma journée » (réglage commun, droit des paramètres)
 function SuiviSeuilsCard() {
-  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('params'); const S = suiviSeuils(db);
+  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('technique'); const S = suiviSeuils(db);
   const [f, setF] = useState(null);
   const RP = suiviRappels(db); // 0.128.0-alpha.1 : rappels de « Ma journée » désactivables
   const ouvrir = () => setF({ ...Object.fromEntries(Object.keys(SUIVI_SEUILS_DEFAUT).map((k) => [k, String(S[k])])), rappels: { ...RP } });

@@ -222,7 +222,7 @@ function CompteSheet({ onClose }) {
     <Sheet title={u.nom || u.identifiant} sub={`Identifiant « ${u.identifiant} » · profil ${p ? `« ${profilNomAffiche(p)} »` : 'aucun'}`} onClose={onClose}
       footer={<><Btn className="mr-auto" kind="danger" onClick={() => { onClose(); deconnecter(); }}>Se déconnecter</Btn><Btn onClick={() => { onClose(); verrouiller(); }}>🔒 Verrouiller</Btn><Btn kind="primary" onClick={onClose}>Fermer</Btn></>}>
       <div className="space-y-4">
-        <dl className="kv"><dt>Profil</dt><dd>{p ? profilNomAffiche(p) : '—'}{p && p.description ? <div className="text-xs text-ink2">{p.description}</div> : null}</dd>
+        <dl className="kv"><dt>Profil</dt><dd>{p ? profilNomAffiche(p) : '—'}{p && p.description ? <div className="text-xs text-ink2">{profilDescAffiche(p)}</div> : null}</dd>
           <dt>Opérateur</dt><dd>{u.operateurId ? operateurNom(db, u.operateurId) : <span className="text-ink2">non relié (les opérations proposent l’opérateur de l’appareil)</span>}</dd>
           <dt>Dernière connexion</dt><dd>{fmtDateHeure(derniereConnexion(db, uid)) || '—'}</dd>
           <dt>Verrouillage</dt><dd>{securiteReglages(db).verrouMin ? `après ${securiteReglages(db).verrouMin} min sans activité` : 'jamais automatique'}</dd></dl>
@@ -342,7 +342,7 @@ function UtilisateurForm({ id, onClose }) {
     <FormSheet title={u ? `Modifier ${u.identifiant}` : 'Nouvel utilisateur'} sub="Identifiant de connexion, profil de droits et opérateur correspondant." onClose={onClose} onSave={save} disabled={busy}>
       <G><Field label="Identifiant" help="Sans espace : prénom, prénom.nom, initiales…"><input className="inp" value={f.identifiant} onChange={(e) => set('identifiant', e.target.value)} autoCapitalize="off" spellCheck={false} aria-label="Identifiant" autoFocus={!u} /></Field>
         <Field label="Nom affiché"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Thomas Girard" /></Field></G>
-      <G><Field label="Profil de droits" help={p ? p.description : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
+      <G><Field label="Profil de droits" help={p ? profilDescAffiche(p) : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
         <Field label="Opérateur correspondant" help="Proposé d’office comme opérateur des opérations qu’il saisit."><ListeSelect className="inp" value={f.operateurId} onChange={(e) => { const v = e.target.value; set('operateurId', v); if (v && !f.nom) set('nom', operateurNom(db, v)); }} aria-label="Opérateur correspondant"><option value="">—</option>{operateursTries(db, false).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}</option>)}</ListeSelect></Field></G>
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
       <SitesPersonneChamps value={f.sites} onChange={(v) => set('sites', v)} profilId={f.profilId} />{/* 0.201.0-alpha.1 : droits limités à un site */}
@@ -371,12 +371,13 @@ function ProfilsListe() {
   const nb = (id) => (db.utilisateurs || []).filter((u) => u.profilId === id && u.actif !== false).length;
   return (
     <Sec title="Profils de droits" right={<Btn size="sm" onClick={() => setForm({ id: null })}>＋ Nouveau profil</Btn>}>
+      <DroitsFinsAvis />
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))' }}>
         {(db.profils || []).map((p) => (
           <div key={p.id} className="card flex flex-col gap-2 p-3" data-profil={p.id}>
             <div className="flex items-start justify-between gap-2"><b>{profilNomAffiche(p)}</b><Chip>{nb(p.id)} utilisateur(s)</Chip></div>
-            <div className="text-sm text-ink2">{p.description}</div>
-            <div className="text-xs text-ink2">{profilResume(p)}</div>
+            <div className="text-sm text-ink2">{profilDescAffiche(p)}</div>
+            <div className="text-xs text-ink2">{profilResume(p)}</div><DroitsFinsLigne p={p} />
             <div className="mt-auto flex flex-wrap gap-1"><Btn size="sm" onClick={() => setForm({ id: p.id })}>{p.fixe ? 'Voir' : 'Modifier'}</Btn><Btn size="sm" onClick={() => setForm({ id: null, base: p.id })}>Dupliquer</Btn>
               {!p.fixe ? <Btn size="sm" kind="danger" onClick={async () => { if (await confirm({ title: `Supprimer le profil « ${profilNomAffiche(p)} » ?`, ok: 'Supprimer', danger: true })) act((d) => profilDelete(d, p.id), 'Profil supprimé.'); }} aria-label={`Supprimer le profil ${profilNomAffiche(p)}`}>✕</Btn> : null}</div>
           </div>))}
@@ -387,7 +388,7 @@ function ProfilsListe() {
 }
 function ProfilForm({ id, base, onClose }) {
   const { db, act } = useApp(); const p0 = profilDe(db, id || base); const fixe = !!(id && p0 && p0.fixe);
-  const [f, setF] = useState(() => ({ nom: id ? profilNomAffiche(p0) : p0 ? `${profilNomAffiche(p0)} (copie)` : '', description: p0 ? p0.description || '' : '', modules: { ...((p0 && p0.modules) || {}), ...Object.fromEntries(MODULES_DEFAUT.map((m) => [m, profilNiveau(p0, m)])) }, speciaux: { ...((p0 && p0.speciaux) || {}) }, degustation: profilDgDroits(p0 || { modules: {} }) }));
+  const [f, setF] = useState(() => ({ nom: id ? profilNomAffiche(p0) : p0 ? `${profilNomAffiche(p0)} (copie)` : '', description: p0 ? p0.description || '' : '', modules: { ...((p0 && p0.modules) || {}), ...Object.fromEntries(MODULES_DEFAUT.map((m) => [m, profilNiveau(p0, m)])) }, speciaux: { ...((p0 && p0.speciaux) || {}) }, degustation: profilDgDroits(p0 || { modules: {} }), droitsFins: dfinFormInit(p0, id) }));
   const setM = (m, v) => setF((x) => ({ ...x, modules: { ...x.modules, [m]: v } })); const setS = (k, v) => setF((x) => ({ ...x, speciaux: { ...x.speciaux, [k]: v } }));
   const save = () => { if (fixe) { onClose(); return; } const r = act((d) => profilSave(d, f, id), id ? 'Profil modifié.' : 'Profil créé.'); if (r && r.ok) onClose(); };
   const tous = (v) => setF((x) => ({ ...x, modules: Object.fromEntries(MODULES_DEFAUT.map((m) => [m, v])) }));
@@ -406,7 +407,8 @@ function ProfilForm({ id, base, onClose }) {
             </div>))}
         </div>
       </Group>
-      <Group label="Droits particuliers">
+      <DroitsFinsGroupe f={f} setF={setF} p0={p0} fixe={fixe} />
+      <Group label="Droits particuliers" className="mt-3">
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>
           {DROITS_SPECIAUX.map(([k, l, aide]) => <label key={k} className="droits-sp"><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={fixe || !!f.speciaux[k]} disabled={fixe} onChange={(e) => setS(k, e.target.checked)} aria-label={l} /><span><b className="text-sm">{l}</b><span className="block text-xs text-ink2">{aide}</span></span></label>)}
         </div>

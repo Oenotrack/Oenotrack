@@ -122,7 +122,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
 
 /* ---------- avenants ---------- */
 function CaAvenantsSheet({ cid, annee, onClose }) {
-  const { db, uid, defaultDate } = useApp(); const act = useActFiche(); const lect = useLectureSeule('pressoir'); const c = caContratDe(db, cid); const suppr = useSupprimer();
+  const { db, uid, defaultDate } = useApp(); const act = useActFiche(); const lect = useLectureSeule('contrats'); const c = caContratDe(db, cid); const suppr = useSupprimer();
   const [f, set] = useDraft({ date: defaultDate, campagne: String(annee || ''), quantite: '', motif: '', numeroInterpro: '' });
   if (!c) return null;
   const ajouter = () => act((d) => caAvenantSave(d, cid, f, null, uid), 'Avenant enregistré.');
@@ -145,7 +145,7 @@ function CaAvenantsSheet({ cid, annee, onClose }) {
 
 /* ---------- échéances de paiement d'une campagne ---------- */
 function CaEcheancesSheet({ cid, annee, onClose }) {
-  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('pressoir'); const c = caContratDe(db, cid);
+  const { db } = useApp(); const act = useActFiche(); const lect = useLectureSeule('contrats'); const c = caContratDe(db, cid);
   const S = useMemo(() => caSuivi(db, annee).lignes.find((l) => l.contrat.id === cid) || null, [db, annee, cid]);
   const S_ = (v) => (v == null ? '' : String(v).replace('.', ','));
   const init = () => caPaiements(c, annee).map((e) => ({ ...e, pct: S_(e.pct), montant: S_(e.montant) }));
@@ -175,7 +175,7 @@ function CaEcheancesSheet({ cid, annee, onClose }) {
 
 /* ---------- détail d'un contrat pour une campagne ---------- */
 function CaContratSheet({ l, onClose }) {
-  const { db } = useApp(); const c = l.contrat; const u = l.unite; const alertes = caContratAlertes(db, c); const lect = useLectureSeule('pressoir'); const [rat, setRat] = useState(null); const avecPrix = financesAffichees() && caPrixCalculable(c);
+  const { db } = useApp(); const c = l.contrat; const u = l.unite; const alertes = caContratAlertes(db, c); const lect = useLectureSeule('contrats'); const [rat, setRat] = useState(null); const avecPrix = financesAffichees() && caPrixCalculable(c);
   return (<Sheet wide title={`Contrat ${c.numero} — ${apporteurName(db, c.partenaireId)}`} sub={`Vendanges ${l.campagne}`} onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}>
     <div className="space-y-3" data-ca-contrat={c.id}>
       <div className="flex flex-wrap items-center gap-2"><CaStatutChip statut={c.statut} /><CaEtatChip etat={l.etat} /><span className="text-sm"><CaObjet c={c} /></span></div>
@@ -254,7 +254,7 @@ function CaSuiviSheet({ annee, onClose }) {
 
 /* ---------- Pressoir › Contrats & apports ---------- */
 function ContratsAchatView({ annee }) {
-  const { db, act, defaultDate } = useApp(); const lect = useLectureSeule('pressoir'); const lectP = useLectureSeule('params'); const suppr = useSupprimer();
+  const { db, act, defaultDate } = useApp(); const lect = useLectureSeule('contrats'); const lectP = useLectureSeule('params'); const suppr = useSupprimer();
   const S = useMemo(() => caSuivi(db, annee), [db, annee]); const fin = financesAffichees(); const E = useMemo(() => (fin ? caEcheancesEtat(db, annee) : []), [db, annee, fin]);
   const coop = caCoopActif(db); const A = useMemo(() => (coop ? caAssocies(db) : []), [db, coop]);
   const [form, setForm] = useState(null); const [av, setAv] = useState(null); const [ech, setEch] = useState(null); const [det, setDet] = useState(null); const [imp, setImp] = useState(false);
@@ -367,7 +367,7 @@ function CaAssocieChamps({ f, set }) {
   </Group>);
 }
 function CaContratsResume({ pid }) {
-  const { db, setTab } = useApp(); const C = caContratsDe(db, pid); if (!C.length) return null;
+  const { db, uid, setTab } = useApp(); const C = caContratsDe(db, pid); if (!C.length || !dfinPageLisible(db, uid, 'pressoir', 'contrats')) return null;
   return (<div className="rounded-md border border-line p-2 text-sm" data-ca-resume={C.length}><div className="lbl">Contrats d’achat</div>
     <ul className="space-y-0.5">{C.map((c) => <li key={c.id} className="flex flex-wrap justify-between gap-2"><span><b translate="no">{c.numero}</b> · <CaObjet c={c} /></span><span className="flex items-center gap-1"><span className="num">{`${c.campagneDebut}${c.campagneFin != null ? ` – ${c.campagneFin}` : ' –'}`}</span><CaStatutChip statut={c.statut} /></span></li>)}</ul>
     <button type="button" className="linkish mt-1" onClick={() => setTab('pressoir', 'contrats')} data-ca-voir="">Voir le suivi des contrats ›</button></div>);

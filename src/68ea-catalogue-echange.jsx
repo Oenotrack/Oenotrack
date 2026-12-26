@@ -4,7 +4,7 @@
 const CAT_ECH_ACTIONS = { ajout: ['ajoutée', 'ok'], remplacement: ['remplacée', 'warn'], identique: ['identique', undefined], refus: ['refusée', 'bad'], masque: ['à masquer', 'warn'] };
 const CAT_ECH_ACTIFS = ['ajout', 'remplacement', 'masque'];
 function CatalogueEchangeBoutons() {
-  const { db, act, toast } = useApp(); const lect = useLectureSeule('params'); const verifier = useGarde(); const ref = useRef(null); const [revue, setRevue] = useState(null);
+  const { db, act, toast } = useApp(); const lect = useLectureSeule('technique'); const verifier = useGarde(); const ref = useRef(null); const [revue, setRevue] = useState(null);
   const exporter = async () => { const nom = `catalogue-operations-${todayISO()}.json`; const r = await saveFile(nom, new Blob([JSON.stringify(catalogueExporter(db), null, 2)], { type: 'application/json' }), 'application/json'); if (r && r.ok) toast(`Catalogue exporté : ${nom}.`); };
   const onFile = async (e) => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; if (!f0) return; const [f] = await verifier([f0], 'codification'); if (!f) return;
     let t = ''; try { t = await lectureFichier(f); } catch (er) { toast('Ce fichier n’est pas un catalogue d’opérations d’Œnotrack.', 'bad'); return; }

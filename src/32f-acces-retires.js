@@ -30,6 +30,8 @@ function accesPertes(a, b) {
   const out = []; if (!a) return out; const nomM = (m) => (typeof moduleNom === 'function' ? moduleNom(m) : m);
   accesModules(a, b).forEach((m) => { const x = accesNiv(accesNiveauProfil(a, m)); const y = accesNiv(accesNiveauProfil(b, m)); if (y < x) out.push(y ? `« ${nomM(m)} » en lecture seulement` : `« ${nomM(m)} » : plus d’accès`); });
   accesSpeciaux(a, b).forEach((k) => { if (accesDroitProfil(a, k) && !accesDroitProfil(b, k)) out.push(`droit retiré : ${(DROITS_SPECIAUX.find((d) => d[0] === k) || [k, k])[1]}`); });
+  // droits à part (34h) : contrats d'achat, réglages techniques, seuils de conformité
+  const fa = profilDroitsFins(a); const fb = profilDroitsFins(b); DFIN_IDS.forEach((k) => { const x = accesNiv(fa[k]); const y = accesNiv(fb[k]); if (y < x) out.push(y ? `« ${DFIN_NOMS[k]} » en lecture seulement` : `« ${DFIN_NOMS[k]} » : plus d’accès`); });
   const ga = accesDg(a) || {}; const gb = accesDg(b) || {}; if (Object.keys(ga).some((k) => ga[k] && !gb[k])) out.push('droits de dégustation réduits');
   return out;
 }
@@ -40,6 +42,9 @@ function accesProfilMin(a, b) {
   const ga = accesDg(a); const gb = accesDg(b);
   p.speciaux = sp; p.modules = { ...(a.modules || {}) }; M.forEach(([m, v]) => { if (v !== accesNiveauProfil(a, m)) p.modules[m] = v; }); M.forEach(([m, v]) => { if (accesNiveauProfil(p, m) !== v) p.modules[m] = v; });
   if (ga && gb) { const g = {}; Object.keys(ga).forEach((k) => { g[k] = !!(ga[k] && gb[k]); }); const gp = accesDg(p); if (Object.keys(g).some((k) => !!gp[k] !== g[k])) p.degustation = g; }
+  // droits à part (34h) : un profil prêt dont un module change n'est plus d'origine et retrouverait les droits d'avant → la limite est écrite avec lui
+  const fa = profilDroitsFins(a); const fb = profilDroitsFins(b); const fp = profilDroitsFins(p); const mn = (k) => Math.min(accesNiv(fa[k]), accesNiv(fb[k]));
+  if (DFIN_IDS.some((k) => accesNiv(fp[k]) > mn(k))) p.droitsFins = { ...(p.droitsFins || {}), contrats: ACCES_NIV[mn('contrats')], technique: mn('technique') === 2 && mn('conformite') === 2 };
   return p;
 }
 const _accesMin = new WeakMap(); // profil réduit par un plafond : gardé par couple de profils (lu à chaque contrôle de droit)

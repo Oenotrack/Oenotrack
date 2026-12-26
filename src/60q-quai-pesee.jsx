@@ -92,7 +92,7 @@ function PartenaireFiche({ id, onClose }) {
   const an = yearOf(camp.debut); const L = useMemo(() => peseesDe(db, an).filter((o) => o.apporteurId === id && o.pesee), [db, an, id]); const idsL = useMemo(() => L.map((o) => o.id), [L]);
   if (!a) return null; const P = (db.parcelles || []).filter((p) => p && p.apporteurId === id && !p.masque); const recu = L.filter((o) => !peseeRefusee(o));
   const peser = droits.ecrit && moduleActif(db, 'pressoir') && !camp.figee && moduleAutorise(db, uid, 'pressoir');
-  const lignes = [['N°', partenaireNumsTexte(a)], ['Identifiant officiel', a.ident], ['Commune', a.commune], ['Contact', a.contact], ['Rôles', apporteurRoles(a).join(' · ')], ['Parcelles', P.map((p) => p.nom).join(', ')]].filter((x) => x[1]);
+  const lignes = [['N°', partenaireNumsTexte(a)], ['Identifiant officiel', a.ident], ['Commune', a.commune], ['Contact', a.contact], ['Rôles', unLisible(db, uid, ['params', 'registres']) ? apporteurRoles(a).join(' · ') : ''], ['Parcelles', P.map((p) => p.nom).join(', ')]].filter((x) => x[1]);
   return (<>
     <Sheet title={a.nom} sub={`Vendanges ${an}`} onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn>
       {niveau('params') === 'ecriture' ? <Btn onClick={() => setVue('modifier')} data-partenaire-modifier="">Modifier</Btn> : null}

@@ -5,7 +5,7 @@
 const plafondEtatChip = (p) => (p.aVerifier ? <Chip tone="warn">{p.exemple ? 'exemple à vérifier' : 'à vérifier'}</Chip> : <Chip tone="good">vérifié</Chip>);
 // 0.43.0-alpha.1 : partie 'so2' | 'substances' (sous-onglet « Labels & cahiers des charges ») ; liens avec les produits des catalogues
 function PlafondsView({ partie }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); const ask = useRetirer();
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); const ask = useRetirer();
   const [form, setForm] = useState(null); const [cahier, setCahier] = useState(false); const [lien, setLien] = useState(null);
   const nCat = useMemo(() => Object.fromEntries(plafondsDe(db).map((p) => [p.id, plafondProduitsCatalogue(db, p).filter((y) => y.lie).length])), [db]);
   const colCat = { h: 'Produits des catalogues', r: (p) => <Btn size="sm" onClick={() => setLien(p.id)} data-plafond-catalogue={p.id}>{`${fmt(nCat[p.id] || 0)} lié(s)`}</Btn> };

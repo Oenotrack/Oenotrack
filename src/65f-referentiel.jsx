@@ -38,7 +38,7 @@ function RefExceptionForm({ cle, onClose }) {
 }
 // 0.43.0-alpha.1 : partie 'revendications' | 'matrice' | 'so2' | 'textes' (sous-onglet « Labels & cahiers des charges ») ; composés des produits des catalogues
 function ReferentielView({ partie }) {
-  const { db, act } = useApp(); const lect = useLectureSeule('intrants'); const [ex, setEx] = useState(null); const [q, setQ] = useState(''); const [cc, setCc] = useState(null);
+  const { db, act } = useApp(); const lect = useLectureSeule('conformite'); const [ex, setEx] = useState(null); const [q, setQ] = useState(''); const [cc, setCc] = useState(null);
   const voir = (x) => !partie || partie === x; const nCc = useMemo(() => { const o = {}; catalogueEntrees(db, {}).forEach((e) => refComposesCatalogue(db, e).forEach((c) => { o[c.id] = (o[c.id] || 0) + 1; })); return o; }, [db]);
   const rg = refReglage(db); const M = useMemo(() => refMatrice(db), [db]); const qs = qualifList(db); const ap = refAppellation(db);
   const rows = M.filter((x) => !q || norm(x.compose.label).includes(norm(q)));
@@ -151,7 +151,7 @@ function RefAvisChip({ avis }) {
 }
 // synthèse par revendication : la même donnée que l'onglet « Produits & règles », vue depuis « Revendications & plafonds »
 function RevendicationSyntheseSec() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); const qs = qualifList(db);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); const qs = qualifList(db);
   const [q, setQ] = useState((qs.find((x) => x.id === 'bio') || qs[0] || {}).id || 'conv'); const [ecarts, setEcarts] = useState(false);
   const S = useMemo(() => revendicationSynthese(db, q), [db, q]); const rows = S.filter((x) => !ecarts || x.conflit || x.ecartRef);
   const nE = S.filter((x) => x.conflit || x.ecartRef).length;

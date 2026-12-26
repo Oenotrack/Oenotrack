@@ -72,7 +72,7 @@ function rechercheReperes(db, uid, voir, q) {
   // sans accès aux Paramètres : la page cachée s'ouvre telle quelle (montrée tant qu'elle est ouverte), un module désactivé n'est pas cité
   const utiles = moduleAutorise(db, uid, 'params') ? pages : pages.filter((p) => moduleActif(db, p.tab)).map((p) => ({ ...p, cache: '' }));
   const L = pagesChercher([...fins, ...rub, ...utiles], q, t).slice(0, 7);
-  const G = guidesListe(db, voir, (m, s) => structurePageVisible(db, uid, m, s)); const g1 = guidesChercher(G, q, t, 1); const guides = (g1.length ? g1 : L.length ? [] : guidesChercher(G, q, t)).slice(0, 4);
+  const G = guidesListe(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)); const g1 = guidesChercher(G, q, t, 1); const guides = (g1.length ? g1 : L.length ? [] : guidesChercher(G, q, t)).slice(0, 4);
   return [...L.map((x) => ({ ...x, titre: x.l, ...(x.cache ? { sous: 'Page cachée : à réafficher dans Paramètres › Structure & affichage' } : {}) })), ...guides.map((g) => ({ type: 'guide', id: g.id, titre: g.titre, sous: g.resume }))];
 }
 // la page ou la rubrique s'ouvre, puis l'endroit du réglage est amené à l'écran (cible « A || B » comme dans la visite)
@@ -93,7 +93,7 @@ function RechercheGlobale() {
   const res0 = useMemo(() => {
     const t = norm(q).trim(); if (t.length < 2) return [];
     const conts = (db.contenants || []).filter((c) => c && !c.archive && norm(c.nom || '').includes(t) && siteRechercheVisible(db, uid, { type: 'cont', id: c.id }, R)).slice(0, 5).map((c) => ({ type: 'cont', id: c.id, titre: c.nom, sous: (contParts(R, c.id) || []).map((p) => lotCode(db, R, p.lotId)).filter(Boolean).join(', ') }));
-    let tr = []; try { tr = traceChercher(db, R, q).filter((x) => siteRechercheVisible(db, uid, x, R)); /* 0.201.0-alpha.1 : sans les sites masqués de la personne */ } catch (e) { console.error(e); }
+    let tr = []; try { tr = traceChercher(db, R, q).filter((x) => siteRechercheVisible(db, uid, x, R)).filter((x) => rechercheLisible(db, uid, x)); /* 0.201.0-alpha.1 : sans les sites masqués de la personne */ } catch (e) { console.error(e); }
     let lp = []; try { lp = lotsProduitsChercher(db, q).slice(0, 5).map((x) => ({ type: 'lotp', id: x.cle, titre: x.numLot, sous: x.nom, x })); } catch (e) { console.error(e); }
     const docs = docsChercher(db, q, { voir: (m) => moduleActif(db, m) && moduleAutorise(db, uid, m) });
     // 0.178.0-alpha.1 : échantillons (code, n° de commande du laboratoire, n° au laboratoire)
@@ -101,8 +101,8 @@ function RechercheGlobale() {
     // 0.187.0-alpha.1 (T09) : un n° tapé en entier (lot, carton, bon…) passe devant : Entrée ouvre ce qu'on a tapé
     const exact = (x) => norm(String(x.titre || '')) === t; const devant = (X) => [...X.filter(exact), ...X.filter((x) => !exact(x))];
     // 0.200.0-alpha.1 : partenaire par son nom, son n° interne ou son n° d'associé — un n° tapé en entier passe devant tout (jamais un nombre de un ou deux chiffres : « 12 » reste la cuve 12)
-    const part = niveau('pressoir') !== 'aucun' || niveau('params') !== 'aucun' ? partenairesChercher(db, q, 5).map((x) => ({ type: 'part', id: x.a.id, titre: x.a.nom, sous: [partenaireNumsTexte(x.a), x.a.commune].filter(Boolean).join(' · '), exact: x.exact && (/[a-z]/i.test(q) || q.trim().length > 2) })) : [];
-    const L = [...part.filter((x) => x.exact), ...conts, ...ech, ...devant(tr).slice(0, 12).map((x) => (x.type === 'lot' && codeEtapeCote(db, x.id) ? { ...x, sous: [codeEtapeCote(db, x.id), x.sous].filter(Boolean).join(' · ') } : x)), ...part.filter((x) => !x.exact), ...lp, ...docs].filter((x) => siteRechercheVisible(db, uid, x, R)); /* 0.201.0-alpha.1 : rien d'un site masqué (cuve, lot, opération, échantillon, document) */ return part.some((x) => x.exact) ? L : devant(L);
+    const part = niveau('pressoir') !== 'aucun' || niveau('params') !== 'aucun' ? partenairesChercher(db, q, uid && securiteActive(db) ? 20 : 5).filter((x) => partenaireLisible(db, uid, x.a)).slice(0, 5).map((x) => ({ type: 'part', id: x.a.id, titre: x.a.nom, sous: [partenaireNumsTexte(x.a), x.a.commune].filter(Boolean).join(' · '), exact: x.exact && (/[a-z]/i.test(q) || q.trim().length > 2) })) : [];
+    const L = [...part.filter((x) => x.exact), ...conts, ...ech, ...devant(tr).slice(0, 12).map((x) => (x.type === 'lot' && codeEtapeCote(db, x.id) ? { ...x, sous: [codeEtapeCote(db, x.id), x.sous].filter(Boolean).join(' · ') } : x)), ...part.filter((x) => !x.exact), ...lp, ...docs].filter((x) => siteRechercheVisible(db, uid, x, R)).filter((x) => rechercheLisible(db, uid, x)); /* 0.205.0-alpha.1 : selon les droits de lecture (34h) ; 0.201.0-alpha.1 : rien d'un site masqué (cuve, lot, opération, échantillon, document) */ return part.some((x) => x.exact) ? L : devant(L);
   }, [q, db, R, uid]);
   const parTexte = useDocsTexteRecherche(ouvert ? q : '', res0.filter((x) => x.type === 'doc').map((x) => x.id), 5); // 0.183.0-alpha.1 : documents trouvés par leur texte (déjà lu sur cet appareil)
   // 0.198.0-alpha.1 (audit E-M11) : après les données, les pages, les réglages des Paramètres et les guides (modules affichés et permis)
@@ -123,10 +123,10 @@ function RechercheGlobale() {
   const clavier = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(res.length, s + 1)); setOuvert(true); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
-    else if (e.key === 'Enter') { e.preventDefault(); if (sel < res.length) ouvrir(res[sel]); else toutVoir(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (sel < res.length) ouvrir(res[sel]); else if (trace) toutVoir(); }
     else if (e.key === 'Escape') { setOuvert(false); }
   };
-  const trace = moduleActif(db, 'trace'); let etroit = false; try { etroit = window.innerWidth < 760; } catch (e) { /* ignoré */ }
+  const trace = voirTrace; let etroit = false; try { etroit = window.innerWidth < 760; } catch (e) { /* ignoré */ }
   return (
     <div className="recherche-g" ref={ref} data-recherche-globale="">
       {etroit && ICONES_DESSINEES && !q ? <span className="recherche-g-ic" aria-hidden="true"><Icone c="🔎" texte={false} /></span> : null /* 0.85.0-alpha.1 : loupe dessinée */}

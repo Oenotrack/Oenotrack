@@ -1,7 +1,7 @@
 /* ============ PLANS DES BÂTIMENTS : LIEUX ET ÉLÉMENTS SÉPARÉS (0.166.0-alpha.1) — moteur : 16cu-plan-couches.js ============
    Lieux colorés selon leur type de zone ; éléments à nettoyer par-dessus, repère numéroté ou contour en tirets ; deux listes, légende, lien
    proposé entre un élément et le lieu où il est posé, zones de nettoyage déjà dessinées transformées en lieux après relecture. */
-const planPeutRelier = (db, uid) => peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'params', 'ecriture');
+const planPeutRelier = (db, uid) => peutModule(db, uid, 'hygiene', 'ecriture') || peutModule(db, uid, 'technique', 'ecriture');
 // un élément : n = numéro, G = contour en points, on = choisi ; attr = attributs du dessin (choix, clavier, déplacement)
 // 0.197.0-alpha.1 : icône d'un élément dessinée dans son rond, son numéro à côté
 function PlanIconeSvg({ cp, x, y, t }) { const D = ICONES_CHEMINS[cp]; if (!D) return null; return <g transform={`translate(${x - t / 2},${y - t / 2}) scale(${t / 24})`} className="plan-icone" pointerEvents="none">{D[2] ? <path d={D[2]} className="d" /> : null}{D[0] ? <path d={D[0]} className="t" /> : null}{D[1] ? <path d={D[1]} className="a" /> : null}</g>; }

@@ -146,7 +146,7 @@ function DoseInput({ value, onCommit, label, disabled }) {
 }
 // 0.30.0-alpha.1 : règle d'exemple « à vérifier » (catalogue), règles de substance du cahier des charges qui la restreignent
 function RuleCell({ pid, qid, unit }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); /* 0.198.0-alpha.1 (audit S-01) */ const r = ruleFor(db, pid, qid) || { autorise: false, doseMax: null }; const du = doseUnit(unit);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); /* 0.198.0-alpha.1 (audit S-01) */ const r = ruleFor(db, pid, qid) || { autorise: false, doseMax: null }; const du = doseUnit(unit);
   const vu = { aVerifier: false, verifiePar: uid || '', verifieLe: todayISO() }; const pr = prodOf(db, pid); const eff = regleEffective(db, pr, qid);
   const subs = eff && eff.sources ? eff.sources : [];
   return (
@@ -160,7 +160,7 @@ function RuleCell({ pid, qid, unit }) {
 
 // avis du référentiel réglementaire dans la cellule (0.40.0-alpha.1) : chip, et « Aligner » si la règle du produit s'en écarte
 function RefAvisCellule({ pr, qid, r }) {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('intrants'); const ref = useMemo(() => refRegleProduit(db, pr, qid), [db, pr, qid]);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('conformite'); const ref = useMemo(() => refRegleProduit(db, pr, qid), [db, pr, qid]);
   if (!ref) return null; const ecart = !!r.autorise === ref.interdit || (!ref.interdit && ref.doseMax != null && (!hasNum(r.doseMax) || num(r.doseMax) > ref.doseMax + 1e-9));
   return <span className="flex flex-wrap items-center gap-1"><RefAvisChip avis={{ ...ref, du: doseUnit(pr.unite) }} />{ecart && !lect ? <Btn size="sm" onClick={() => act((d) => regleDepuisReferentiel(d, pr.id, qid, uid), 'Règle alignée sur le référentiel (à vérifier).')} data-ref-aligner={`${pr.id}|${qid}`}>Aligner</Btn> : null}</span>;
 }

@@ -218,7 +218,7 @@ function TiragePreparer({ onForm }) {
 
 // Paramètres › Calculs œnologiques › profil de tirage (valeurs « à vérifier », enregistrées d'un bloc)
 function TirageProfilCard() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const p0 = tirageProfil(db);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const p0 = tirageProfil(db);
   const [p, setP] = useState(() => clone(p0)); const set = (k, v) => setP({ ...p, [k]: v }); const setE = (k, v) => setP({ ...p, etapes: { ...p.etapes, [k]: v } }); const setPr = (k, v) => setP({ ...p, propagation: { ...p.propagation, [k]: v } });
   const F = (label, v, on, help) => <Field label={label} help={help}><NI value={v ?? ''} onChange={on} aria-label={label} /></Field>;
   const adj = p.adjuvants || []; const setA = (i, patch) => set('adjuvants', adj.map((a, k) => (k === i ? { ...a, ...patch } : a)));

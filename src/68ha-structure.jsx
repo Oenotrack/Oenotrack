@@ -95,7 +95,7 @@ function StPourMoi() {
   return (<><StChoix valeur={moi} options={[['', 'Comme l’équipe'], ['essentiel', 'Essentiel'], ['complet', 'Complet']]} onChange={(v) => act((d) => structureChoixSet(d, uid, v), 'Votre niveau d’affichage est enregistré.')} nom="Mon niveau d’affichage" data="structure-pour-moi" /><p className="help mt-2">Ce choix ne vaut que pour vous, sur tous vos appareils. Les droits de votre profil ne changent pas.</p></>);
 }
 function StructureView() {
-  const { db, act, uid, secu, nav } = useApp(); const lect = useLectureSeule('params'); const S = structureReglage(db); const moi = structureChoixDe(db, uid);
+  const { db, act, uid, secu, nav } = useApp(); const lect = useLectureSeule('technique'); const S = structureReglage(db); const moi = structureChoixDe(db, uid);
   const vise = nav && nav.tab === 'params' && nav.sub === 'structure' && nav.sub2 && structureElement(nav.sub2) ? nav.sub2 : '';
   const regler = (o, msg) => act((d) => structureSet(d, o, uid), msg); const bascule = (id, v) => regler({ types: v ? [...S.types, id] : S.types.filter((x) => x !== id) }, 'Activité enregistrée.');
   const nCaches = (n) => structureCaches(db, S.types, n).length; const options = structureOptionsPour(S.types);
