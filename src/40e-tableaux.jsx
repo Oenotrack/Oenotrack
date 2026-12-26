@@ -195,14 +195,14 @@ function TabBarre({ T, dates, n, total, onColonnes, tel, children }) {
 // parentDe(ligne) → identifiant du parent : chaque enfant reste sous son parent (tri, filtres) — 0.145.0-alpha.1
 // periodeLocale = { tout: libellé de « toutes », du, au } : période propre à l'écran, jamais gardée (0.145.0-alpha.1, Pressoir)
 // page = lignes affichées d'abord (« Afficher plus », « Tout afficher ») après la période, les filtres et le tri ; plus = repère data-<plus>-plus
-const TAB_AMORCE = 30; // 0.184.0-alpha.1
-function TblPerso({ cols, rows, onRow, onCtx, empty = 'Aucune donnée.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, ...rest }) {
+const TAB_AMORCE = 30; // 0.184.0-alpha.1 ; amorce = autre nombre de premières lignes (0.206.0-alpha.1)
+function TblPerso({ cols, rows, onRow, onCtx, empty = 'Aucune donnée.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, ...rest }) {
   const app = useApp(); const cles = cols.map((c, i) => tabColCle(c, i)); const tid = tabIdDe(cols, id);
   const T = useTableau(tid, cles, { dates: !!dates, periodeDefaut, periodeLocale: !!periodeLocale, periodeTout: periodeLocale && periodeLocale.tout, bornes: periodeLocale }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
   const [nMax, setNMax] = useState(page || 0); const cleRaz = JSON.stringify([T.filtres, T.tri, T.reglage.periode || null, T.P && T.P.du, T.P && T.P.au, rows.length]);
   useEffect(() => { setNMax(page || 0); }, [cleRaz]);
   // 0.184.0-alpha.1 : longue liste — les premières lignes d'abord (écran ouvert aussitôt), le reste de la page juste après le premier affichage
-  const [amorcee, setAmorcee] = useState(!(page > TAB_AMORCE && rows.length > TAB_AMORCE));
+  const [amorcee, setAmorcee] = useState(!(page > amorce && rows.length > amorce));
   useEffect(() => { if (amorcee) return undefined; const h = setTimeout(() => setAmorcee(true), 60); return () => clearTimeout(h); }, []);
   const cellules = new Map(); const cellule = (r, i) => { let a = cellules.get(r); if (!a) { a = []; cellules.set(r, a); } if (!(i in a)) a[i] = cols[i].r(r); return a[i]; };
   const texte = (r, k) => { const i = cles.indexOf(k); return i < 0 ? '' : tabTexteNet(tabTexteEl(cellule(r, i), app)); };
@@ -214,7 +214,7 @@ function TblPerso({ cols, rows, onRow, onCtx, empty = 'Aucune donnée.', foot, r
   const dansPeriode = avecDates ? (parentDe ? tabTraiterArbre(rows, parentDe, { P: T.P, dateDe, actif }) : tabTraiter(rows, { P: T.P, dateDe, actif })) : rows;
   const L = perso ? (parentDe ? tabTraiterArbre(dansPeriode, parentDe, { texte, filtres: T.filtres, tri: T.tri, traduire: tabTraduire }) : tabTraiter(dansPeriode, { texte, filtres: T.filtres, tri: T.tri, traduire: tabTraduire })) : dansPeriode; // 0.145.0-alpha.1 : parentDe = liste en arbre (compartiments sous leur contenant)
   if (onListe) onListe(L, { P: T.P, dansPeriode }); // le parent peut reprendre les lignes affichées (impression, export)
-  const V = !amorcee && L.length > TAB_AMORCE ? L.slice(0, TAB_AMORCE) : page && L.length > nMax ? L.slice(0, nMax) : L;
+  const V = !amorcee && L.length > amorce ? L.slice(0, amorce) : page && L.length > nMax ? L.slice(0, nMax) : L;
   const actions = cles.filter((k, i) => tabColActions(cols[i]));
   const vis = (perso ? T.C.visibles : cles).map((k) => cles.indexOf(k)).filter((i) => i >= 0);
   actions.forEach((k) => { const i = cles.indexOf(k); if (!vis.includes(i)) vis.push(i); });

@@ -47,7 +47,7 @@ function reunionCandidats(db, op) {
   if (!cuveAutoTypeOk(op) || op.cuveAuto) return [];
   const actif = cuveAutoActif(db); const anciens = cuveAutoDe(db, op.id);
   let voulus = []; let tous = [];
-  try { voulus = cuveAutoPlans(db, op, { filtre: (p) => reunionVoulue(db, op, p, actif, anciens) }); tous = cuveAutoPlans(db, op, { sousLots: true }); } catch (e) { return []; }
+  try { const etats = cuveAutoDests(db, op).length ? cuveAutoEtats(db, op) : null; voulus = cuveAutoPlans(db, op, { etats, filtre: (p) => reunionVoulue(db, op, p, actif, anciens) }); tous = cuveAutoPlans(db, op, { etats, sousLots: true }); } catch (e) { return []; }
   const lotCode = (id) => ((db.lots || []).find((l) => l && l.id === id) || {}).code || '';
   return tous.map((p0) => { const v = voulus.find((x) => x.cid === p0.cid); const p = v || p0;
     if (p.mode === 'cuve' && !v && !actif) return null; // lot de cuve aussitôt d'un pressurage : seulement avec le réglage

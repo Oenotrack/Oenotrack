@@ -1,0 +1,62 @@
+// 0.206.0-alpha.1 (lot A) : rapidité de la saisie — « Valider » rend l'écran avant de calculer les tâches d'hygiène, pastilles et « Ma journée »
+// justes ensuite, encadré « À faire ensuite », aperçu d'un transfert avec réunion, longues pages complètes (journal, Paramètres › Listes,
+// réceptions par pages de 50), anglais au téléphone. Données fictives.
+import { open } from './ui.mjs'; import fs from 'fs';
+const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
+let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 900) : ''); };
+const txt = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ') : ''); const w = (p, ms = 500) => p.waitForTimeout(ms); const base = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
+const ov = (p) => p.locator('.overlay').last();
+// ce que les pastilles doivent dire, recalculé dans la page depuis la base enregistrée
+const attendu = (page) => page.evaluate(() => { const d = normalizeDb(JSON.parse(localStorage.getItem('oenotrack-db-v2'))); const t = todayISO(); const T = tachesNonVues(d, planTaches(d, t)).filter((x) => !(x.origine === 'maintenance' && maintDansEquipements(d, null))); return { hyg: T.length, jour: maJournee(d, getR(d), {}).n }; });
+const pastille = async (page, id) => { const l = page.locator(`#tab-${id} [data-pastille]`); return (await l.count()) ? +(await l.first().getAttribute('data-pastille')) : 0; };
+const nouvelle = async (page, catId) => { await page.click('#tab-ops'); await w(page, 700); const b = page.locator('main [data-nouvelle-op][aria-expanded="false"]'); if (await b.count()) { await b.first().click(); await w(page, 400); } await page.locator(`[data-nouvelle-op-panneau] [data-op-choix="${catId}"]`).first().click(); await w(page, 700); return ov(page); };
+const choisir = async (page, champ, q) => { await champ.click(); await champ.fill(q); await w(page, 500); await page.locator('[role=option]:visible', { hasText: q }).first().click(); await w(page, 500); };
+{
+  const { browser, page, errors } = await open({ jeu: 'complet', viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(12000); await w(page, 1500);
+  // 1. pastilles après l'affichage
+  let a = await attendu(page); ok('1. à l’ouverture : la pastille de l’Hygiène arrive après l’affichage, avec le bon nombre', a.hyg > 0 && (await pastille(page, 'hygiene')) === a.hyg, [a, await pastille(page, 'hygiene')]);
+  await page.locator('[data-ma-journee-ouvrir]').first().click(); await w(page, 300); const nj = +(await page.locator('[data-ma-journee]').getAttribute('data-ma-journee')); const pj = await page.locator('[data-ma-journee-ouvrir] [data-pastille]').first().getAttribute('data-pastille').catch(() => '');
+  ok('1. « Ma journée » : ouverte aussitôt, complète, comme sa pastille', nj > 0 && +pj >= nj, [nj, pj, a]); await page.keyboard.press('Escape'); await w(page, 300);
+  // 2. « Valider » : l'écran d'abord, les tâches ensuite
+  const X = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const R = replay(JSON.parse(JSON.stringify(d))); const P = Object.values(R.portions).filter((p) => p.vol > 200); const cont = (id) => d.contenants.find((c) => c.id === id); const seul = P.filter((p) => cont(p.contenantId) && !cont(p.contenantId).compDe && P.filter((q) => q.contenantId === p.contenantId).length === 1);
+    const libre = (c) => (cont(c).volMax || 0) - P.filter((q) => q.contenantId === c).reduce((s, q) => s + q.vol, 0); const b = seul.find((p) => libre(p.contenantId) > 60 && lotTypeVin(d, p.lotId) !== undefined); const s = seul.find((p) => p.lotId !== b.lotId && (R.lots[p.lotId] || {}).qualif === (R.lots[b.lotId] || {}).qualif); return { cuve: cont(seul[0].contenantId).nom, source: cont(s.contenantId).nom, dest: cont(b.contenantId).nom, nOps: d.ops.length }; });
+  await page.evaluate(() => { window.__suivi = []; const f = window.planTachesMemo; window.planTachesMemo = (...x) => { window.__suivi.push(['taches', performance.now(), !!document.querySelector('.overlay .sheet-f')]); return f(...x); }; });
+  let F = await nouvelle(page, 'batonnage'); await choisir(page, F.locator('input[placeholder^="Choisir la cuve"]').first(), X.cuve); await w(page, 900);
+  const D = await page.evaluate(() => new Promise((res) => { window.__suivi.length = 0; const t0 = performance.now(); [...document.querySelectorAll('.overlay .sheet-f .btn-primary')].pop().click(); const g = () => { if (!document.querySelector('.overlay .sheet-f') || performance.now() - t0 > 10000) res({ ferme: performance.now(), ms: performance.now() - t0, avant: window.__suivi.length }); else requestAnimationFrame(g); }; requestAnimationFrame(g); }));
+  await w(page, 1600); const S = await page.evaluate(() => window.__suivi); let d = await base(page);
+  ok('2. « Valider » : opération enregistrée, fiche fermée avant que les tâches d’hygiène soient relues', d.ops.length === X.nOps + 1 && D.avant === 0 && D.ms < 10000, [d.ops.length, X.nOps, D, S.slice(0, 3)]);
+  ok('2. … puis les tâches sont relues sans qu’on touche à rien', S.length > 0 && S.every((x) => x[1] >= D.ferme), S.slice(0, 3)); a = await attendu(page); ok('2. … et la pastille dit toujours le bon nombre', (await pastille(page, 'hygiene')) === a.hyg, [a, await pastille(page, 'hygiene')]);
+  // 3. transfert vers une cuve occupée : aperçu et réunion ; tâches qui en découlent
+  F = await nouvelle(page, 'transfert'); await choisir(page, F.locator('input[placeholder^="Choisir la cuve"]').first(), X.source); const dest = F.locator('[data-champ="destId"] input').first(); await choisir(page, dest, X.dest); const vol = F.locator('[data-champ="volL"] input').first(); await vol.fill('0,5'); await w(page, 1200);
+  ok('3. transfert vers une cuve occupée : aperçu avec la réunion proposée et son n°', (await F.locator('[data-reunion-cuve]').count()) === 1 && (await F.locator('[data-reunion-cand]').count()) === 1 && !(await F.locator('[data-apercu-refus]').count()), (await txt(F)).slice(0, 600));
+  await page.screenshot({ path: `${SC}/shots/t311-transfert.png` }); const n1 = d.ops.length; await F.locator('.sheet-f .btn-primary').last().click(); await w(page, 1600); if (await page.locator('[data-cfm-ok]').count()) { await page.locator('[data-cfm-ok]').click(); await w(page, 1200); } d = await base(page);
+  ok('3. … enregistré avec la réunion ; volumes conservés', d.ops.length === n1 + 2 && d.ops.some((o) => o.cuveAuto && o.sousType === 'lot_cuve'), [n1, d.ops.length, (await txt(ov(page))).slice(0, 300)]); a = await attendu(page); ok('3. pastille de l’Hygiène à jour', (await pastille(page, 'hygiene')) === a.hyg, [a, await pastille(page, 'hygiene')]);
+  // 4. cuve vidée : la suite d'hygiène est proposée
+  F = await nouvelle(page, 'soutirage'); await choisir(page, F.locator('input[placeholder^="Choisir la cuve"]').first(), X.cuve); const vide = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const R = replay(JSON.parse(JSON.stringify(d))); const plein = new Set(Object.values(R.portions).filter((p) => p.vol > 0.01).map((p) => p.contenantId)); const c = d.contenants.filter((x) => !plein.has(x.id) && !x.archive && !d.contenants.some((y) => y.compDe === x.id) && !x.compDe).sort((x, y) => (y.volMax || 0) - (x.volMax || 0))[0]; return c.nom; });
+  await choisir(page, F.locator('[data-champ="destId"] input').first(), vide); await w(page, 900); const n2 = d.ops.length; await F.locator('.sheet-f .btn-primary').last().click(); await w(page, 2200); if (await page.locator('[data-cfm-ok]').count()) { await page.locator('[data-cfm-ok]').click(); await w(page, 1500); } d = await base(page); a = await attendu(page);
+  ok('4. cuve soutirée et vidée : « À faire ensuite » apparaît après l’enregistrement, pastille à jour', d.ops.length > n2 && /À faire ensuite/.test(await txt(page.locator('[data-suite-hygiene]'))) && (await pastille(page, 'hygiene')) === a.hyg, [d.ops.length, n2, a, await pastille(page, 'hygiene'), (await txt(ov(page))).slice(0, 300)]);
+  if (await page.locator('[data-ensuite-fermer]').count()) await page.locator('[data-ensuite-fermer]').first().click(); if (await page.locator('[data-suite-hygiene] .linkish').count()) await page.locator('[data-suite-hygiene] .linkish').first().click();
+  // 5. longues pages : complètes juste après l'affichage
+  await page.click('#tab-hygiene'); await w(page, 400); await page.click('#tab-ops'); await w(page, 1200); const lig = page.locator('main table tbody tr:not(.journal-membre)'); ok('5. journal des opérations : la page de 50 lignes est complète', (await lig.count()) === 50 && (await page.locator('[data-journal-plus]').count()) === 1, await lig.count());
+  await page.click('#tab-params'); await w(page); await page.locator('[data-params-item="listes"]').click(); await w(page, 1200); const t = await txt(page.locator('main'));
+  ok('5. Paramètres › Listes : toutes les listes sont là, de la première à la dernière', /Revendications/i.test(t) && /Stades/i.test(t) && /Fractions/i.test(t) && /Types de documents/i.test(t) && /Cépages/i.test(t), t.slice(0, 400));
+  ok('5. … avec le nombre d’utilisations de chaque élément', await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); return d.lists.qualifs.filter((q) => !q.masque).every((q) => JSON.stringify(qualifUsage(d, q.id)) === JSON.stringify(usageMemo(d, 'qualifs', q.id))); }));
+  ok('aucune erreur', !errors.length, errors); await browser.close();
+}
+{ // 6. réceptions d'intrants : pages de 50, recherche et filtre sur toutes les lignes
+  const { browser, page, errors } = await open({ jeu: 'complet', viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(12000);
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const a0 = d.arrivages[0]; for (let i = 0; i < 70; i += 1) d.arrivages.push({ ...a0, id: `arz${i}`, numLot: `FICTIF-${String(i).padStart(3, '0')}`, date: `2026-1${i % 2}-${String(1 + (i % 28)).padStart(2, '0')}` }); localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); });
+  await page.reload(); await w(page, 1600); await page.click('#tab-intrants'); await w(page, 1200); const lig = page.locator('main [data-tab="arrivages"] tbody tr'); const n = await page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')).arrivages.length);
+  const sel = page.locator('main select[data-tab-periode-choix]').first(); await sel.selectOption('tout'); await w(page, 700);
+  ok('6. réceptions : 50 lignes, puis « Afficher plus »', (await lig.count()) === 50 && (await page.locator('[data-arrivages-plus]').count()) === 1 && new RegExp(`50 lignes affichées sur ${n}`).test(await txt(page.locator('[data-arrivages-plus]'))), [await lig.count(), n, await txt(page.locator('[data-arrivages-plus]'))]);
+  await page.locator('[data-arrivages-plus] button').last().click(); await w(page, 700); ok('6. … tout afficher : aucune ligne perdue', (await lig.count()) === n, [await lig.count(), n]);
+  ok('6. aucune erreur', !errors.length, errors); await browser.close();
+}
+{ // 7. anglais au téléphone
+  const { browser, page, errors } = await open({ jeu: 'complet', viewport: { width: 390, height: 844 } }); page.setDefaultTimeout(12000); await page.evaluate(() => localStorage.setItem('oenotrack-langue', 'en')); await page.reload(); await w(page, 2000);
+  const pas = page.locator('[data-barre-basse-item="afaire"]'); ok('7. téléphone : pastille de « My day » présente', /\d/.test(await txt(pas)), await txt(pas));
+  await page.locator('[data-barre-basse-item="afaire"]').click(); await w(page, 500); ok('7. … ouverte, en anglais', (await page.locator('[data-ma-journee]').count()) === 1 && /My day/.test(await txt(ov(page)))); await page.keyboard.press('Escape'); await w(page, 300);
+  await page.click('#tab-ops'); await w(page, 1200); ok('7. journal en cartes, page complète, rien ne dépasse', (await page.locator('[data-journal-plus]').count()) === 1 && /lines|rows|operations/i.test(await txt(page.locator('[data-journal-plus]'))) && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await txt(page.locator('[data-journal-plus]')));
+  ok('7. aucune erreur', !errors.length, errors); await browser.close();
+}
+console.log(ko ? `${ko} ÉCHEC(S)` : 'tout passe'); process.exit(ko ? 1 : 0);

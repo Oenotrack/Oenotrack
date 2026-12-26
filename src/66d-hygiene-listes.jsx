@@ -5,7 +5,7 @@
    0.84.0-alpha.1 : un élément d'origine jamais utilisé se supprime aussi (confirmation), « Rétablir » en pied de liste. */
 function HygListeCarte({ def }) {
   // 0.84.0-alpha.1 : éléments d'origine non utilisés supprimables (confirmation), plus affichés ; « Rétablir » en pied de liste
-  const { db, act, confirm } = useApp(); const items = hygListeItems(db, def.key).filter((x) => !hygListeSupprime(x) || hygListeUsage(db, def.key, x.id)); const nSup = hygListeSupprimes(db, def.key).length;
+  const { db, act, confirm } = useApp(); const items = hygListeItems(db, def.key).filter((x) => !hygListeSupprime(x) || usageMemo(db, def.key, x.id, true)); const nSup = hygListeSupprimes(db, def.key).length;
   const supprimer = async (it) => {
     if (it.origine && !(await confirm({ title: `Supprimer « ${it.label} » ?`, body: 'Élément proposé d’origine par Œnotrack, jamais utilisé : il ne sera plus proposé ni affiché dans cette liste. Vous pourrez le rétablir en bas de la liste.', ok: 'Supprimer', danger: true }))) return;
     act((d) => hygListeSupprimer(d, def.key, it.id), 'Élément supprimé.');
@@ -17,7 +17,7 @@ function HygListeCarte({ def }) {
     <div className="card p-3" data-hyg-liste={def.key}>
       <h4 className="text-lg font-semibold">{def.titre}</h4>{def.aide ? <p className="help mb-2">{def.aide}</p> : null}
       {!items.length ? <p className="help">Aucun élément pour l’instant.</p> : null}
-      <ul className="space-y-1.5">{items.map((it, i) => { const n = hygListeUsage(db, def.key, it.id); return (
+      <ul className="space-y-1.5">{items.map((it, i) => { const n = usageMemo(db, def.key, it.id, true); return (
         <li key={it.id} className={cx('rounded-md border border-line px-2.5 py-1.5', it.masque && 'estompe')} data-hyg-item={it.id}>
           {ed && ed.id === it.id ? <div className="flex flex-wrap items-center gap-1.5">
             <TI value={ed.label} onChange={(v) => setEd({ ...ed, label: v })} autoFocus aria-label="Libellé" onKeyDown={(e) => { if (e.key === 'Enter') enregistrer(); if (e.key === 'Escape') setEd(null); }} style={{ minWidth: 140, flex: 1 }} />

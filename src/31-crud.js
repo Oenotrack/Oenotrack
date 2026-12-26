@@ -648,11 +648,22 @@ function richListCont(db, key, op, id, patch) {
 }
 /* ---------- revendications (0.18.0-alpha.1) : ajout (rang choisi, règles d'intrants copiées), nom, abréviation, couleur, ordre, masquage ---------- */
 // usages d'une revendication : lots (et leur composition), opérations, lots finis, opérations à réaliser, formulaires, déclassements
-function qualifUsage(db, id) {
+// textes (0.206.0-alpha.1) : textes des collections déjà écrits pour cette base (Paramètres › Listes : une fois, plus une fois par revendication)
+function qualifUsage(db, id, textes) {
   const e = String(id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const reV = new RegExp(`"(?:qualif|qualifId|prepQualif|defaut)":"${e}"`, 'g'); const reK = new RegExp(`"qualifs":\\{[^{}]*"${e}":`, 'g');
-  const n = (arr) => { const s = JSON.stringify(arr || []); return (s.match(reV) || []).length + (s.match(reK) || []).length; };
+  const n = (arr) => { let s = textes ? textes.get(arr) : undefined; if (s === undefined) { s = JSON.stringify(arr || []); if (textes) textes.set(arr, s); } return (s.match(reV) || []).length + (s.match(reK) || []).length; };
   return n(db.lots) + n(db.ops) + n(db.lotsFinis) + n(db.previsions) + n(db.formulaires) + n(db.apporteurs) + n(db.parcelles) + (db.alertes || []).filter((a) => a.from === id || a.to === id).length;
+}
+// 0.206.0-alpha.1 (audit L8-08, budget d'écran) : utilisations gardées pour une base affichée — chaque modification passe par une nouvelle base
+// (act) ; pour l'interface seulement : le moteur, qui modifie sa base en place, garde listUsage et hygListeUsage
+const _usagesC = new WeakMap();
+function usageMemo(db, key, id, hyg) {
+  let C = _usagesC.get(db); if (!C) { C = new Map(); _usagesC.set(db, C); }
+  const cle = (i) => `${hyg ? 'h' : 'l'}|${key}|${i}`; if (C.has(cle(id))) return C.get(cle(id));
+  // revendications : toutes comptées ensemble, les textes de la base ne sont pas gardés
+  if (!hyg && key === 'qualifs') { const T = new Map(); uniq([id, ...qualifList(db).map((x) => x.id)]).forEach((i) => C.set(cle(i), qualifUsage(db, i, T))); return C.get(cle(id)); }
+  C.set(cle(id), hyg ? hygListeUsage(db, key, id) : listUsage(db, key, id)); return C.get(cle(id));
 }
 function qualifListCont(db, op, id, patch) {
   patch = patch || {};
