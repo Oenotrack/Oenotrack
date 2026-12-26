@@ -6,6 +6,8 @@
 //                      il n'est plus joint : le code source est publié à part (code-source.zip du paquet web, dépôt GitHub)
 //   --sortie=chemin    fichier produit (défaut : dist/cuverie.html)
 //   --silencieux       n'affiche que les erreurs
+// 0.208.0-alpha.1 : construit aussi, sauf avec --dev, --source ou --sortie, la page du site et ses fichiers à part dans dist/site/ (page.html,
+// app/, fichiers.json), repris par tools/paquet-web.py ; le fichier seul reste complet, en une page
 import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
@@ -66,6 +68,7 @@ let head = fs.readFileSync(path.join(srcDir, 'head.html'), 'utf8');
 head = head.replace('/*__TAILWIND__*/', () => twMin.replace(/<\/style/gi, '<\\/style'));
 for (const [nom, b] of Object.entries(BIB)) head = head.split(`__SRI_${nom}__`).join(b.sri);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
+const headSite = head; // même en-tête pour le site, avant le programme
 head = head.replace('/*__APPJS__*/', () => safe(out.code)).replace('<!--__JSXSRC__-->', () => (avecSource ? `<script type="text/plain" id="jsx-source">\n${safe(jsx)}\n</script>` : ''));
 // 0.58.0-alpha.2 (audit A6) : politique de sécurité du contenu du fichier seul (dist/cuverie.html) — scripts de la page (empreintes SHA-256 des
 // scripts en ligne), bibliothèques de jsDelivr /npm/ (vérifiées par leur empreinte), connexion Google, modules vérifiés importés depuis la mémoire
@@ -85,14 +88,37 @@ const cspFichier = ["default-src 'self'", `script-src 'self' ${cspHashes.join(' 
   `connect-src ${CSP_CONNECT.join(' ')}`, "frame-src 'self' blob: https://accounts.google.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
 head = head.replace('<title>Œnotrack</title>', () => `<title>Œnotrack</title>\n<meta http-equiv="Content-Security-Policy" content="${cspFichier}">`);
 if (!head.includes('http-equiv="Content-Security-Policy"')) { console.error('ERREUR : balise de la politique de sécurité (CSP) non insérée (titre de head.html changé ?)'); process.exit(1); }
-// 0.203.0-alpha.1 (audit L8-02) : l'hébergeur du site refuse un fichier de plus de 25 Mio — prévenir à 22, s'arrêter à 24,5 (tools/taille-page.json,
-// aussi lu par paquet-web.py) ; code lisible ou source jointe : jamais publiés, non concernés
-const TAILLE = JSON.parse(fs.readFileSync(path.join(dir, 'tools', 'taille-page.json'), 'utf8')); const MIO = 1048576; const mio = (n) => (n / MIO).toFixed(1).replace('.', ',');
-const pesee = Buffer.byteLength(head, 'utf8'); const publiee = !dev && !avecSource;
-if (publiee && pesee > TAILLE.arretMio * MIO) { console.error(`ERREUR : la page pèse ${mio(pesee)} Mio — l’hébergeur du site refuse un fichier de plus de ${TAILLE.limiteMio} Mio (arrêt à ${String(TAILLE.arretMio).replace('.', ',')} Mio). Il faut alléger la page (tables de traduction, données de référence) avant de publier.`); process.exit(1); }
-if (publiee && pesee > TAILLE.alerteMio * MIO) console.error(`ATTENTION : la page pèse ${mio(pesee)} Mio, la limite de l’hébergeur est de ${TAILLE.limiteMio} Mio : à alléger bientôt.`);
 fs.writeFileSync(sortie, head);
+// 0.208.0-alpha.1 (audit L8-02, L8-04, L8-05) : le site — une petite page et des fichiers à part nommés par leur empreinte (tools/site-fichiers.cjs),
+// lancés par tools/demarrage-modele.js. Le code est compacté fichier par fichier avec les mêmes réglages que le fichier seul.
+// 0.203.0-alpha.1 : l'hébergeur refuse un fichier de plus de 25 Mio — s'arrêter à 24,5 ; budget par fichier (tools/taille-page.json, aussi lu par
+// paquet-web.py) : dépassé, c'est dit. Le fichier seul n'est pas hébergé : sa taille est seulement donnée.
+const TAILLE = JSON.parse(fs.readFileSync(path.join(dir, 'tools', 'taille-page.json'), 'utf8')); const MIO = 1048576; const mio = (n) => (n / MIO).toFixed(1).replace('.', ',');
+const publiee = !dev && !avecSource && !val('sortie'); let site = null;
+if (publiee) {
+  const SITE = require('./tools/site-fichiers.cjs'); const siteDir = path.join(distDir, 'site'); const lire = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8');
+  const compacter = (t) => esbuild.transformSync(t, { loader: 'jsx', jsx: 'transform', target: 'es2019', legalComments: 'none', charset: 'utf8', minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: true }).code;
+  const lib = (nom) => [nom, `vendor/${BIB[nom].local}`, BIB[nom].sri, fs.statSync(bibFichier(BIB[nom])).size]; const ligne = (x) => [x.nom, `app/${x.fichier}`, x.sri, x.octets];
+  const version = /const APP_VERSION = '([^']+)'/.exec(lire('10-core.js'))[1]; const D = SITE.decouper(files, lire, compacter);
+  const F = { v: version, programme: [lib('react'), lib('reactDom'), ...D.donnees.map(ligne), ligne(D.moteur), ligne(D.interface)], langues: Object.fromEntries(Object.entries(D.langues).map(([k, L]) => [k, L.map(ligne)])) };
+  const extrait = (t, a, b, quoi) => { const i = t.indexOf(a); const j = t.indexOf(b, i); if (i < 0 || j < 0) { console.error(`ERREUR : ${quoi} introuvable`); process.exit(1); } return t.slice(t.indexOf('\n', t.indexOf('*/', i)) + 1, j); };
+  const cles = [...lire('10-core.js').matchAll(/^const (?:STORAGE_KEY|OLD_STORAGE_KEYS) = (.+?);/gm)].flatMap((m) => [].concat(new Function(`return ${m[1]};`)())); if (cles.length < 2) { console.error('ERREUR : clés de la base introuvables (10-core.js)'); process.exit(1); }
+  const demarrage = compacter(fs.readFileSync(path.join(dir, 'tools', 'demarrage-modele.js'), 'utf8').replace('__LANGUE__', () => extrait(lire('17b-langues.js'), '/*LANGUE-DEBUT', '/*LANGUE-FIN*/', 'langue au démarrage (17b-langues.js)')).replace('__CLES_BASE__', () => JSON.stringify(cles)).replace('__FICHIERS__', () => JSON.stringify(F)));
+  let page = headSite.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/react(?:-dom)?@[^>]+><\/script>\n/g, '').replace('/*__APPJS__*/', () => safe(demarrage)).replace('<!--__JSXSRC__-->', '');
+  if (/<script src=/.test(page) || /__[A-Z]+__/.test(demarrage)) { console.error('ERREUR : page du site incomplète (head.html ou tools/demarrage-modele.js changé ?)'); process.exit(1); }
+  const T = SITE.tous(D); const poids = [['page', Buffer.byteLength(page, 'utf8')], ...T.map((x) => [x.nom, x.octets])];
+  for (const [nom, pesee] of poids) {
+    if (pesee > TAILLE.arretMio * MIO) { console.error(`ERREUR : « ${nom} » pèse ${mio(pesee)} Mio — l’hébergeur du site refuse un fichier de plus de ${TAILLE.limiteMio} Mio (arrêt à ${String(TAILLE.arretMio).replace('.', ',')} Mio).`); process.exit(1); }
+    const budget = TAILLE.budgetsMio[nom.replace(/-.*$/, '')] || TAILLE.budgetsMio.donnees; if (pesee > budget * MIO) console.error(`ATTENTION : « ${nom} » pèse ${mio(pesee)} Mio, plus que son budget de ${String(budget).replace('.', ',')} Mio : l’ouverture du site s’alourdit, à découper ou alléger (tools/site-fichiers.cjs).`);
+  }
+  fs.rmSync(siteDir, { recursive: true, force: true }); fs.mkdirSync(path.join(siteDir, 'app'), { recursive: true });
+  T.forEach((x) => fs.writeFileSync(path.join(siteDir, 'app', x.fichier), x.code)); fs.writeFileSync(path.join(siteDir, 'page.html'), page);
+  // le paquet vérifie qu'il assemble bien ce que cette construction a écrit
+  fs.writeFileSync(path.join(siteDir, 'fichiers.json'), JSON.stringify({ version, seul: crypto.createHash('sha256').update(head, 'utf8').digest('hex'), page: crypto.createHash('sha256').update(page, 'utf8').digest('hex'), fichiers: T.map((x) => ({ nom: x.nom, fichier: `app/${x.fichier}`, sri: x.sri, octets: x.octets })) }, null, 1));
+  site = { n: T.length, poids };
+}
 if (!silencieux) {
   const ko = (n) => `${(n / 1024).toFixed(0)} Ko`; const gz = zlib.gzipSync(Buffer.from(head, 'utf8'), { level: 9 }).length;
-  console.log('OK', files.length, 'fichiers;', ko(Buffer.byteLength(head, 'utf8')), `(${ko(gz)} compressé pour le réseau)`, dev ? '· lisible (--dev)' : '· compacté', avecSource ? '· source jointe' : '', publiee ? `· marge ${mio(TAILLE.limiteMio * MIO - pesee)} Mio avant la limite de l’hébergeur` : '', '→', path.relative(process.cwd(), sortie) || sortie);
+  console.log('OK', files.length, 'fichiers;', ko(Buffer.byteLength(head, 'utf8')), `(${ko(gz)} compressé pour le réseau)`, dev ? '· lisible (--dev)' : '· compacté', avecSource ? '· source jointe' : '', '→', path.relative(process.cwd(), sortie) || sortie);
+  if (site) { const [nom, max] = site.poids.reduce((a, b) => (b[1] > a[1] ? b : a)); console.log('OK site : page de', ko(site.poids[0][1]), 'et', site.n, 'fichiers à part ; le plus gros,', `« ${nom} », ${mio(max)} Mio : marge ${mio(TAILLE.limiteMio * MIO - max)} Mio avant la limite de l’hébergeur → dist/site`); }
 }

@@ -198,7 +198,7 @@
 .appfoot-presentation{background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .appfoot-presentation:hover{opacity:1;color:var(--accent)}
 /* langue de l'interface (0.24.0-alpha.1) */
-.langue-choix{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
+.langue-choix{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
 .langue-choix select.inp,.langue-choix .liste-champ.inp{width:auto;min-width:0;padding-right:28px}
 .langue-compacte{font-size:12px}.langue-compacte select.inp,.langue-compacte .liste-champ.inp{height:auto;min-height:0;padding:2px 24px 2px 6px;font-size:12px;border-radius:6px}
 .accueil-langue{margin-left:auto;align-self:flex-start}
@@ -1953,7 +1953,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 <script>
 /* 0.85.0-alpha.1 (audit de stabilité) : messages de secours bornés (une erreur qui se répète ne fait plus grossir la page sans fin) */
 window.__fatalAjouter=function(t){var f=document.getElementById('fatal');if(!f)return;var v=f.textContent;if(v.indexOf(t)>=0)return;if(v.length>4000)return;f.style.display='block';f.textContent=v+t+'\n';};
-window.addEventListener('error',function(e){window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+e.lineno):''));});
+/* 0.208.0-alpha.1 : sur le site, le programme est dans des fichiers à part (app/) — lequel, ligne et colonne */
+window.addEventListener('error',function(e){var f=/\/app\/([a-z]+)-/.exec(e.filename||'');window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+(f?f[1]+':':'')+e.lineno+(f?':'+e.colno:'')):''));});
 window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('promesse rejetée: '+(e.reason&&e.reason.message||e.reason));});
 </script>
 <script>
