@@ -49,6 +49,24 @@ const CTRL_PIECES = [
 const CTRL_DOUANIERES = ['entrees_sorties', 'apports', 'enrichissement', 'mises', 'sorties', 'stocks', 'bilan', 'c_recipients', 'c_declarations', 'c_stock_ouverture', 'c_stock_cloture'];
 const ctrlPieceNom = (id) => (CTRL_PIECES.find((p) => p[0] === id) || [])[1] || '';
 const ctrlPropre = (id) => /^c_/.test(String(id || '')) && !!ctrlPieceNom(id);
+// 0.205.0-alpha.1 (audit L3a-06) : la recherche ouverte à un organisme ne montre ni clients ni vendeurs. Base réduite pour cette recherche :
+// noms des partenaires, destinataires, acheteurs et transporteurs vidés ; n° de bon, de DAE, dates et volumes gardés. Les pièces du dossier
+// (registres, sorties) gardent les noms que la réglementation demande.
+const CTRL_TIERS = ['destinataire', 'acheteur', 'client', 'transporteur', 'livraison', 'immat'];
+function ctrlDbSansTiers(db) {
+  const vider = (x) => { if (Array.isArray(x)) return x.map(vider); if (!x || typeof x !== 'object') return x; const o = {}; Object.keys(x).forEach((k) => { const v = x[k]; o[k] = CTRL_TIERS.includes(k) && (typeof v === 'string' || (v && typeof v === 'object' && !Array.isArray(v))) ? (typeof v === 'string' ? '' : {}) : vider(v); }); return o; };
+  const sans = ctrlSansNoms(db);
+  const out = { ...db, apporteurs: (db.apporteurs || []).filter(Boolean).map((a) => ({ id: a.id, nom: '' })) };
+  ['ops', 'habillages', 'titresMouvement'].forEach((k) => { if (Array.isArray(db[k])) out[k] = db[k].map(vider).map(sans); }); ['lots', 'lotsFinis'].forEach((k) => { if (Array.isArray(db[k])) out[k] = db[k].map(sans); }); return out;
+}
+// désignation d'un lot écrite d'après son vendeur (« Moût cuvée Chardonnay – Nom ») : le nom en est retiré
+function ctrlSansNoms(db) {
+  const N = uniq((db.apporteurs || []).map((a) => String((a && a.nom) || '').trim()).filter((x) => x.length > 2)).sort((a, b) => b.length - a.length);
+  const net = (s) => { let r = s; N.forEach((n) => { if (r.includes(n)) r = r.split(n).join(''); }); return r === s ? s : r.replace(/\s{2,}/g, ' ').replace(/^[\s–—,;:-]+|[\s–—,;:-]+$/g, ''); };
+  return (x) => { if (!x || typeof x !== 'object') return x; let o = x; ['designation', 'notes'].forEach((k) => { if (typeof x[k] === 'string' && x[k]) { const v = net(x[k]); if (v !== x[k]) { if (o === x) o = { ...x }; o[k] = v; } } }); ['lotSpec', 'parentSpec', 'lotFiniSpec'].forEach((k) => { if (x[k] && typeof x[k] === 'object') { const v = ctrlSansNomsDe(net, x[k]); if (v !== x[k]) { if (o === x) o = { ...x }; o[k] = v; } } }); return o; };
+}
+const ctrlSansNomsDe = (net, x) => (typeof x.designation === 'string' && net(x.designation) !== x.designation ? { ...x, designation: net(x.designation) } : x);
+const ctrlRSansTiers = (db, R) => { const sans = ctrlSansNoms(db); return R && R.lots ? { ...R, lots: Object.fromEntries(Object.keys(R.lots).map((k) => [k, sans(R.lots[k])])) } : R; };
 const ctrlPublic = (id) => CTRL_PUBLICS.find((p) => p.id === id) || null;
 // document douanier : expérimental tant que le code ne porte pas son approbation (celui des registres douaniers quand il existe, sinon la DRM)
 const ctrlExpId = () => (docExpDef('registresDouaniers') ? 'registresDouaniers' : 'drm');
