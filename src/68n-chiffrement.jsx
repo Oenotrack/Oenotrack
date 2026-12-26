@@ -55,7 +55,6 @@ function MdpChiffrementDialog({ d, onFin }) {
     <FormSheet title={d.mode === 'activer' ? 'Activer le chiffrement' : d.mode === 'changer' ? 'Changer le mot de passe de chiffrement' : 'Mot de passe de chiffrement'} onClose={() => onFin(null)} onSave={ok} saveLabel={busy ? 'Calcul de la clé…' : nouveau ? 'Enregistrer' : 'Déverrouiller'} disabled={busy}>
       {d.raison ? <p className="text-sm">{d.raison}</p> : null}
       <Field label={nouveau ? 'Nouveau mot de passe de l’équipe' : 'Mot de passe de l’équipe'} help={nouveau ? `Au moins ${CHIFFRE_MDP_MIN} caractères : une phrase facile à retenir convient.` : ''}><input className="inp" type={voir ? 'text' : 'password'} autoComplete={nouveau ? 'new-password' : 'current-password'} value={mdp} onChange={(e) => setMdp(e.target.value)} autoFocus />{nouveau ? <MdpForce mdp={mdp} noms={noms} min={CHIFFRE_MDP_MIN} /> : null}</Field>
-      {nouveau ? <p className="help">{MDP_CONSEIL}</p> : null}
       {nouveau ? <Field label="Confirmer le mot de passe"><input className="inp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} /></Field> : null}
       <Check checked={voir} onChange={setVoir} label="Afficher le mot de passe" />
       {err ? <Notice tone="bad" title="À corriger">{err}</Notice> : null}
