@@ -140,6 +140,15 @@ const SubNav = ({ value, onChange, items: tous, module: mod }) => {
 /* ---------- fiches (Sheet) : focus, clavier, page inerte, erreurs de validation, téléphone (0.48.0-alpha.1) ---------- */
 const SHEET_DEFIL = { avant: '' }; // défilement de la page avant la première fiche
 const SHEETS = []; // feuilles ouvertes (la dernière est au premier plan : seule elle réagit à Échap, retient le focus et affiche les erreurs)
+/* 0.206.0-alpha.1 : retour de fenêtre — en revenant d'une autre fenêtre (choix d'un fichier, fichier glissé, autre application), le navigateur
+   redonne le focus au champ qui l'avait : une liste ne s'ouvre pas pour autant (avant, joindre un document ouvrait la liste « Produit »).
+   Au moment où la fenêtre perd la main, le champ actif est retenu ; il est oublié juste après le retour. */
+const FENETRE_RETOUR = { el: null };
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('blur', () => { FENETRE_RETOUR.el = document.activeElement; });
+  window.addEventListener('focus', () => { setTimeout(() => { FENETRE_RETOUR.el = null; }, 0); });
+}
+const retourDeFenetre = (el) => !!el && FENETRE_RETOUR.el === el;
 const FOCUS_DOUX = { actif: false }; // focus posé par la fiche (ouverture, erreur) : une liste de choix (Combo) ne s'ouvre pas pour autant
 const SHEET_INERTES = []; // éléments rendus inertes par la fiche au premier plan (rendus actifs quand elle change ou se ferme)
 const TEL_MQ = '(max-width: 760px)'; // téléphone : même seuil que les styles

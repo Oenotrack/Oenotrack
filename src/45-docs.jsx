@@ -99,12 +99,22 @@ const newDocId = () => `doc${Date.now().toString(36)}${Math.random().toString(36
 const blobToBytes = async (b) => new Uint8Array(await b.arrayBuffer());
 
 // Ajout de fichiers : contenu → IndexedDB, puis métadonnées → base (sauvegardées avec le reste)
+// 0.206.0-alpha.1 : même fichier déjà joint au même endroit → document existant (contenu comparé octet par octet ; copie libérée ou absente : rien)
+async function docDejaJoint(L, file) {
+  const M = (L || []).filter((d) => d && !d.archive && d.taille === file.size); if (!M.length) return null; let u = null;
+  for (const d of M) {
+    try { const b = await docGetLocal(d.id); if (!b) continue; const v = await blobToBytes(b); u = u || await blobToBytes(file); if (v.length === u.length && v.every((x, i) => x === u[i])) return d; } catch (e) { /* copie illisible : le fichier est joint */ }
+  }
+  return null;
+}
+const docDejaTexte = (d) => `« ${docNom(d)} » est déjà joint ici : le fichier n’est pas ajouté une seconde fois.`;
 function useDocActions() {
-  const { act, toast, confirm } = useApp();
+  const { act, toast, confirm, db } = useApp(); const base = useRef(db); base.current = db;
   const add = async (files, cible, cat, extra, noms) => { // extra (0.34.0-alpha.1) : { partId } — partenaire d'une entrée de moûts ; noms (0.183.0-alpha.1) : nom choisi de chaque fichier
     let n = 0; const F = Array.from(files || []);
     for (const file of F) {
       if (file.size > DOC_MAX) { toast(`« ${file.name} » dépasse ${fmtSize(DOC_MAX)} : non joint.`, 'bad'); continue; }
+      const deja = cible ? await docDejaJoint(docsOf(base.current, cible.type, cible.id), file) : null; if (deja) { toast(docDejaTexte(deja), 'warn'); continue; } // 0.206.0-alpha.1
       const id = newDocId();
       try { await docPut(id, file); } catch (e) { toast(await docErreurTexte(e, file.name), 'bad'); return n; } // 0.100.0-alpha.1 : cause exacte
       const r = act((d) => docMetaAdd(d, { id, nom: gardeNomPropre(file.name), titre: noms ? noms[F.indexOf(file)] : '', mime: file.type, taille: file.size, cat: typeof cat === 'function' ? cat(file) : cat, cible, garde: gardeResume(GARDE_VERDICTS.get(file)), ...(extra || {}) }));
@@ -252,6 +262,7 @@ function DocsAttente({ items: tous, onChange, kind = 'op', filtre, extra, inputL
     if (!fs.length) return; setBusy(true); const plus = [];
     for (const file of fs) {
       if (file.size > DOC_MAX) { toast(`« ${file.name} » dépasse ${fmtSize(DOC_MAX)} : non joint.`, 'bad'); continue; }
+      const deja = await docDejaJoint([...tous, ...plus], file); if (deja) { toast(docDejaTexte(deja), 'warn'); continue; } // 0.206.0-alpha.1
       const id = newDocId();
       try { await docPut(id, file); } catch (er) { toast(await docErreurTexte(er, file.name), 'bad'); break; }
       plus.push({ id, nom: gardeNomPropre(file.name), ...(noms && docTitreNet(noms[fs.indexOf(file)]) ? { titre: noms[fs.indexOf(file)] } : {}), mime: file.type, taille: file.size, cat: catVue ? cat : docCatDevine(cats, file.name, cat), date: todayISO(), garde: gardeResume(GARDE_VERDICTS.get(file)), ...(extra || {}) });

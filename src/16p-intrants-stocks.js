@@ -145,8 +145,10 @@ const regulsDe = (db) => (Array.isArray(db && db.regulStocks) ? db.regulStocks.f
 // restant d'un lot fournisseur à une date, sans une régularisation donnée (modification) : base du calcul d'un inventaire
 function regulRestant(db, arrivageId, date, sauf) {
   const a = (db.arrivages || []).find((x) => x.id === arrivageId); if (!a) return null;
-  const d = sauf ? { ...db, regulStocks: regulsDe(db).filter((x) => x.id !== sauf) } : db; const R = replay(d, date || null); return arrivalRest(R, a);
+  const d = sauf ? { ...db, regulStocks: regulsDe(db).filter((x) => x.id !== sauf) } : db; const R = replay(d, date || null); return arrivalRestExact(R, a);
 }
+// 0.206.0-alpha.1 : la quantité d'un comptage n'est plus arrondie au centième (compter 0 laissait quelques grammes), et sortir tout le restant affiché vide le lot
+const regulPrecis = (x) => Math.round(x * 1e6) / 1e6;
 function regulSave(db, s, id, uid) {
   s = s || {}; const a = (db.arrivages || []).find((x) => x.id === s.arrivageId); if (!a) return fail('Choisissez le lot fournisseur (arrivage) à régulariser.');
   if (!isoOK(s.date)) return fail('Date de la régularisation invalide.');
@@ -155,9 +157,10 @@ function regulSave(db, s, id, uid) {
   const motif = REGUL_MOTIFS.some((m) => m[0] === s.motif) ? s.motif : 'autre';
   const old = id ? regulsDe(db).find((x) => x.id === id) : null; if (id && !old) return fail('Régularisation introuvable.'); if (old && isLocked(db, old.date)) return fail('Régularisation verrouillée (campagne figée).');
   const rest = regulRestant(db, a.id, s.date, id || null); let qty; let compte = null;
-  if (s.mode === 'compte') { if (!hasNum(s.compte) || num(s.compte) < 0) return fail('Quantité comptée : valeur positive ou nulle requise.'); compte = r2(num(s.compte)); qty = r2(compte - rest); if (Math.abs(qty) < 1e-6) return fail('Le stock compté est égal au restant : aucune régularisation à enregistrer.'); }
+  if (s.mode === 'compte') { if (!hasNum(s.compte) || num(s.compte) < 0) return fail('Quantité comptée : valeur positive ou nulle requise.'); compte = r2(num(s.compte)); qty = regulPrecis(compte - rest); if (Math.abs(qty) < 1e-6 || (compte > 0 && Math.abs(qty) < STOCK_RESTE_NUL)) return fail('Le stock compté est égal au restant : aucune régularisation à enregistrer.'); }
   else { if (!hasNum(s.qty) || Math.abs(num(s.qty)) < 1e-9) return fail('Quantité de la régularisation : valeur non nulle requise (− pour une sortie, + pour une entrée).'); qty = r2(num(s.qty)); }
   if (s.mode !== 'compte' && ['casse', 'perte', 'peremption', 'echantillon', 'retour'].includes(motif) && qty > 0) qty = -qty; // ces motifs retirent du stock (0.38.0-alpha.3 : un comptage donne le signe de lui-même)
+  if (s.mode !== 'compte' && qty < 0 && Math.abs(rest + qty) < STOCK_RESTE_NUL) qty = -regulPrecis(rest);
   if (rest + qty < -1e-6) return fail(`Régularisation supérieure au restant du lot (${fmt(rest, 2)}).`);
   const motifTxt = String(s.notes || '').trim().slice(0, 300); if (motif === 'autre' && !motifTxt) return fail('Motif « Autre » : précisez la raison dans les notes.');
   const x = { arrivageId: a.id, produitId: a.produitId, date: s.date, qty, motif, notes: motifTxt, restantAvant: r2(rest), ...(compte != null ? { compte } : {}), par: uid || s.par || '', le: new Date().toISOString() };

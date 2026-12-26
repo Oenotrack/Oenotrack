@@ -526,7 +526,11 @@ function replayAvant(db, o, exclure) {
 }
 
 /* ---------- arrivages / DDM ---------- */
-const arrivalRest = (R, a) => num(a.qty) + ((R.arrRegul || {})[a.id] || 0) - (R.arrUsed[a.id] || 0); // régularisations comprises (0.36.0-alpha.1)
+// restant d'un lot fournisseur, régularisations comprises (0.36.0-alpha.1) ; 0.206.0-alpha.1 : un reste qui s'afficherait « 0,00 » (quelques grammes
+// d'arrondi) est un lot épuisé — partout (listes, choix, DDM, registres) ; un lot jamais entamé garde sa quantité, si petite soit-elle
+const STOCK_RESTE_NUL = 0.005;
+const arrivalRestExact = (R, a) => num(a.qty) + ((R.arrRegul || {})[a.id] || 0) - (R.arrUsed[a.id] || 0);
+const arrivalRest = (R, a) => { const r = arrivalRestExact(R, a); return Math.abs(r) < STOCK_RESTE_NUL - 1e-9 && (R.arrUsed[a.id] || (R.arrRegul || {})[a.id]) ? 0 : r; };
 function dluoState(dluo, ref) {
   if (!dluo) return { k: 'none', label: 'Sans DDM', cls: '' };
   const d = daysBetween(ref || todayISO(), dluo);
