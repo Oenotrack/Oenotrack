@@ -55,7 +55,7 @@ const fermerRecherche = async (page) => { await page.locator('[data-recherche-gl
   await page.locator('[data-params-item="entreprise"]').click(); await w(page, 600); ok('5. … la société reste modifiable', (await page.locator('[data-params-technique-lecture]').count()) === 0 && (await page.locator('main input:not([disabled])').count()) > 3);
   // 6. chef de cave : rien de changé
   await connecter(page, 'chef'); await params(page, 'calculs'); const cs = page.locator('main').getByLabel('Sucre : g/L par point de densité').first(); await cs.fill('2,7'); await cs.press('Enter'); await w(page, 800); d = await base(page);
-  ok('6. chef de cave : le coefficient se change, le journal note 2,5 → 2,7', d.settings.coefSucre === 2.7 && d.audit.some((a) => /coefSucre.*2,5 → 2,7/.test(a.resume || '')), d.audit.slice(-1));
+  ok('6. chef de cave : le coefficient se change, le journal note 2,5 → 2,7', d.settings.coefSucre === 2.7 && d.audit.some((a) => /^Sucre par point de densité : 2,5 → 2,7/.test(a.resume || '')), d.audit.slice(-1));
   ok('aucune erreur', !errors.length, errors); await browser.close();
 }
 { // 7. contrôle sur place d'un organisme : ni clients ni vendeurs

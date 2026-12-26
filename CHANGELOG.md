@@ -2,6 +2,23 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.205.0-alpha.1 — 26/12/2026
+
+- Accès retirés : un compte désactivé, une clé d’accès retirée ou des droits réduits s’appliquent maintenant partout dès la synchronisation, même là où la personne est connectée ; sa session se ferme. Ce qui donne un accès attend toujours l’accord d’un administrateur. Une erreur ? « Rétablir… » dans Paramètres › Utilisateurs & droits.
+- Saisies d’un compte retiré : celles faites hors ligne après le retrait sont gardées et signalées à l’administrateur, qui les relit.
+- Mot de passe de l’équipe : une jauge dit s’il est solide, et un mot de passe trop facile à deviner est refusé. Un mot de passe déjà en place reste valable.
+- Journal des accès : chaque changement de réglage y est écrit en clair, avec la valeur d’avant et la nouvelle. Une saisie ne peut plus effacer une entrée du journal, une fiche imprimée ni une écriture numérotée.
+- Changements de sécurité reçus : une demande en attente n’est plus défaite dans le dossier partagé par l’appareil qui attend. Sans identifiants, l’assistant IA commun et les documents expérimentaux reçus attendent aussi votre accord. Les noms de personnes gardés sur l’appareil sont rangés dans son coffre.
+- Profils de droits : les contrats d’achat, les réglages techniques et les seuils de conformité ont leur propre droit. Dans les profils prêts que vous n’avez pas changés, les contrats vont au chef de cave et à l’administratif, les réglages techniques et les seuils au chef de cave. Vos profils créés ou modifiés gardent leurs droits ; Paramètres › Utilisateurs & droits liste les personnes concernées.
+- Plafond, dose maximale, référentiel ou coefficient changé : le journal des accès note l’ancienne et la nouvelle valeur. Un seuil assoupli sur un autre appareil n’est plus appliqué en silence : il attend l’accord d’un administrateur dans Sauvegarde & Drive. Un seuil resserré passe tout de suite.
+- Droits de lecture respectés partout : la fiche d’une cuve ou d’un lot, la recherche de l’en-tête et le lien d’une étiquette QR ne montrent plus les analyses, les intrants, l’hygiène, les contrats ou les clients à qui n’y a pas accès.
+- Contrôle sur place d’un organisme : la recherche ne montre plus les noms des clients ni des vendeurs. Droits limités à un site : le déclassement, l’analyse d’un lot sans cuve et la dégustation d’un vin d’un autre site sont refusés, comme les autres saisies.
+- Reconnaître le vrai Œnotrack : sous chaque demande de mot de passe et à l’installation, l’application rappelle l’adresse à lire et ce qu’on ne vous demandera jamais. Un guide explique les faux sites, les faux e-mails et les appels imités.
+- Contrôle sur place : après cinq codes faux, il faut patienter, même si la fenêtre est refermée ou la page rechargée. Un contrôle terminé sans le code est noté dans la liste des contrôles.
+- Pages remises à un auditeur ou à un partenaire : un code long au choix, pour les pièces à garder secrètes plus de dix ans.
+- Dossier partagé chiffré : un document mis à la place d’un autre est refusé, au lieu de s’ouvrir sous le mauvais nom. Les documents déjà envoyés restent lisibles.
+- Publication : à chaque version, un contrôle automatique vérifie que la page mise en ligne est bien celle que construit le code publié.
+
 ## 0.204.0-alpha.1 — 26/12/2026
 
 - Enrichissement : le volume du sucre ou du moût concentré rectifié s’ajoute désormais à la cuve, au stock, au bilan et à la DRM (ligne à vérifier auprès de la douane). Vos enrichissements déjà enregistrés ne changent pas : un bouton permet d’ajouter leur volume.

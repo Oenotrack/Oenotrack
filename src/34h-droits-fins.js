@@ -100,6 +100,7 @@ const fmtNombreJournal = (n) => String(Math.round(n * 1e6) / 1e6).replace('.', '
 const DFIN_COEFS = { coefSucre: 'sucre, g/L par point de densité', sucresTapCoef: 'glucose-fructose pour 1 % vol (g/L)', volBouteilleL: 'volume d’un flacon (L)', chaptalMax: 'enrichissement maximal (% vol)', chaptalTAV: 'TAV visé après enrichissement (% vol)' };
 // écarts feuille par feuille : ['chemin : avant → après'] ; les listes à identifiant sont comparées élément par élément
 const DFIN_TRACES = ['par', 'le', 'maj', 'majPar', 'modifLe', 'verifieLe', 'verifiePar', 'aVerifier', 'note', 'source'];
+const DFIN_CHAMPS = { label: 'libellé', aide: 'aide', masque: 'masqué', groupe: 'groupe', volMax: 'capacité', valeur: 'valeur', doseMax: 'dose maximale', autorise: 'autorisé', unite: 'unité', couleurs: 'couleurs', phases: 'phases', maceration: 'vendange en cuve avec ses peaux', types: 'types de vins', regions: 'vignobles', region: 'vignoble' };
 function dfinEcarts(a, b, chemin, out) {
   out = out || []; if (out.length > 40 || canon(a) === canon(b)) return out; const obj = (x) => !!x && typeof x === 'object'; const nom = (x, k) => String((x && (x.label || x.nom || x.libelle)) || k).slice(0, 60);
   if (Array.isArray(a) && Array.isArray(b) && [...a, ...b].every((x) => obj(x) && x.id)) {
@@ -107,7 +108,7 @@ function dfinEcarts(a, b, chemin, out) {
     B.forEach((x, id) => { if (!A.has(id)) out.push(`${p}${nom(x, id)} : ajouté`); else dfinEcarts(A.get(id), x, `${p}${nom(x, id)}`, out); }); A.forEach((x, id) => { if (!B.has(id)) out.push(`${p}${nom(x, id)} : retiré`); });
     if (!out.length && a.map((x) => x.id).join('\u0001') !== b.map((x) => x.id).join('\u0001')) out.push(`${chemin || 'liste'} : ordre modifié`); return out;
   }
-  if (obj(a) && obj(b) && !Array.isArray(a) && !Array.isArray(b)) { uniq([...Object.keys(a), ...Object.keys(b)]).filter((k) => !DFIN_TRACES.includes(k)).forEach((k) => dfinEcarts(a[k], b[k], chemin ? `${chemin} › ${k}` : k, out)); return out; }
+  if (obj(a) && obj(b) && !Array.isArray(a) && !Array.isArray(b)) { uniq([...Object.keys(a), ...Object.keys(b)]).filter((k) => !DFIN_TRACES.includes(k)).forEach((k) => dfinEcarts(a[k], b[k], chemin ? `${chemin} › ${DFIN_CHAMPS[k] || k}` : DFIN_CHAMPS[k] || k, out)); return out; }
   out.push(`${chemin || 'valeur'} : ${dfinVal(a)} → ${dfinVal(b)}`); return out;
 }
 // une phrase bornée (le journal garde 300 caractères) : les premiers écarts, puis combien il en reste
