@@ -36,7 +36,7 @@ await page.locator('main tr', { hasText: 'EARL Marchand' }).first().locator('td'
 let s = sheet();
 await pick(page, s.locator('input[aria-label="Cru (village)"]'), 'Bouz', 'Bouzy');
 await s.locator('label', { hasText: 'Proposer automatiquement' }).locator('input[type=checkbox]').check();
-await s.locator('label', { hasText: 'Vendeur de vins' }).locator('input[type=checkbox]').check();
+await s.locator('label', { hasText: 'Vendeur de vins en vrac' }).locator('input[type=checkbox]').check();
 await s.locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(300);
 const em = (await dbLS()).apporteurs.find((a) => a.nom === 'EARL Marchand');
 ok('partenaire modifié : vendeur de vins, cru par défaut Bouzy appliqué d’office', em.vendeur === true && em.apporteur === true && em.crusDefaut.length === 1 && em.cruAuto === true, JSON.stringify(em));

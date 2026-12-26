@@ -4378,7 +4378,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     const noms = ['normalizeDb', 'syncConfig', 'replay', 'getR', 'planTaches', 'hygEvenements', 'previewOp', 'opSave', 'opDelete', 'qualifUsage', 'listUsage', 'hygListeUsage', 'syncFusion', 'drmCalcul'];
     const O = new Function('React', `${lire(path.join(__dirname, 'anciennes', '0.205.0-alpha.1'))}\n;return { ${noms.join(', ')} };`)({});
     // texte complet d'un résultat : ordre des clés, Map, Set et valeurs absentes compris (les champs de travail « _… » du rejeu à part)
-    const S = (x) => JSON.stringify(x, (k, v) => (/^_/.test(k) ? undefined : v instanceof Map ? { M: [...v] } : v instanceof Set ? { S: [...v] } : v === undefined ? '§' : typeof v === 'number' && !Number.isFinite(v) ? String(v) : v));
+    const S = (x) => JSON.stringify(x, (k, v) => (/^_/.test(k) || k === 'av' /* marque de la version qui écrit */ ? undefined : v instanceof Map ? { M: [...v] } : v instanceof Set ? { S: [...v] } : v === undefined ? '§' : typeof v === 'number' && !Number.isFinite(v) ? String(v) : v));
     const essai = (f) => { try { return S(f()); } catch (e) { return `erreur : ${e.message}`; } };
     const ecarts = []; let nb = 0; const pareil = (nom, a, b) => { nb += 1; const x = essai(a); if (x !== essai(b)) ecarts.push(nom); return x; };
     const seed = (s) => () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };

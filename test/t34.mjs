@@ -97,7 +97,11 @@ await page.click('#tab-ops'); await page.waitForTimeout(400);
 const ligne = page.locator('main table tbody tr').filter({ hasText: 'Jaugeage' }).first();
 await ligne.locator('button:text-is("Modifier")').click(); await page.waitForTimeout(400); s = sheet();
 const tc = await s.innerText();
-ok('opération validée ouverte en consultation (« Fermer » seulement), saisie par Thomas', tc.includes('Consultation') && tc.includes('Saisie par Thomas Girard') && (await s.locator('button:text-is("Enregistrer")').count()) === 0 && (await s.locator('button:text-is("Fermer")').count()) >= 1);
+// 0.206.0-alpha.1 (choix validé « 10 s + saisies du jour ») : sa saisie du jour se corrige ; celle d'un autre s'ouvre en consultation
+ok('sa saisie du jour : corrigeable, avec un motif, « saisie par Thomas »', /Votre saisie du jour/.test(tc) && tc.includes('Saisie par Thomas Girard') && (await s.locator('.sheet-f button:text-is("Enregistrer")').count()) === 1);
+await s.locator('.sheet-f button:text-is("Annuler")').click(); await page.waitForTimeout(300);
+const autreL = page.locator('main table tbody tr').filter({ has: page.locator('button:text-is("Voir")') }).first(); await autreL.locator('button:text-is("Voir")').click(); await page.waitForTimeout(400); s = sheet(); const tv = await s.innerText();
+ok('saisie d’un autre : ouverte en consultation (« Fermer » seulement)', tv.includes('Consultation') && (await s.locator('.sheet-f button:text-is("Enregistrer")').count()) === 0 && (await s.locator('button:text-is("Fermer")').count()) >= 1, tv.slice(0, 200));
 await s.locator('.sheet-f button:text-is("Fermer")').click(); await page.waitForTimeout(200);
 // 0.206.0-alpha.1 : « Supprimer » n'est proposé que s'il est permis ; l'enregistrement refuse toujours la suppression de la saisie d'un autre
 const permis = await page.evaluate((id) => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const u = x.utilisateurs.find((y) => y.identifiant === 'thomas').id; const vieille = x.ops.find((o) => o.id !== id && o.saisiPar !== u); const y = JSON.parse(JSON.stringify(x)); y.ops = y.ops.filter((o) => o.id !== vieille.id); return { menu: !!opSupprimerPermis(x, u, x.ops.find((o) => o.id === id)), garde: gardeDroits(x, y, u) }; }, opT.id);
@@ -123,8 +127,9 @@ await login('compta', provCompta);
 await sheet().locator('input[aria-label="Nouveau mot de passe"]').fill(MDP_COMPTA); await sheet().locator('input[aria-label="Confirmer le nouveau mot de passe"]').fill(MDP_COMPTA); await sheet().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(800);
 await page.click('#tab-ops'); await page.waitForTimeout(300);
 ok('Opérations en consultation : bandeau', (await page.locator('main').innerText()).includes('permet de consulter ce module'));
-await page.locator('main button:text-is("Soutirage")').click(); await page.waitForTimeout(400);
-ok('nouvelle opération : « Droits insuffisants »', (await sheet().innerText()).includes('Droits insuffisants'));
+// 0.206.0-alpha.1 (audit L6a-02) : un profil qui ne fait que consulter ne voit plus de bouton de saisie ; l'enregistrement refuse toujours
+ok('consultation : aucune opération proposée à la saisie', (await page.locator('main button:text-is("Soutirage")').count()) === 0 && (await page.locator('[data-nouvelle-op]:visible, [data-nouvelle-op-global]:visible').count()) === 0);
+ok('… et une saisie est refusée à l’enregistrement', await page.evaluate(() => { const x = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const y = JSON.parse(JSON.stringify(x)); y.ops.push({ ...y.ops[y.ops.length - 1], id: 'op-essai' }); const g = gardeDroits(x, y, x.utilisateurs.find((u) => u.identifiant === 'compta').id); return !g.ok && /Droits insuffisants/.test(g.msg); }));
 await page.keyboard.press('Escape'); await page.waitForTimeout(200);
 await page.click('#tab-cuverie'); await page.waitForTimeout(300);
 await page.locator('main select[aria-label="Ce que montre le contour des contenants"]').selectOption('cepage'); await page.waitForTimeout(300);
