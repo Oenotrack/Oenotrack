@@ -586,7 +586,7 @@ function App() {
         {camp.figee ? <div className="mb-4"><Notice tone="warn" title={`Campagne ${camp.nom} figée`}>Les opérations du {fmtDate(camp.debut)} au {fmtDate(camp.fin)} sont verrouillées. Rouvrez la campagne pour les modifier.</Notice></div> : null}
         {secu && uid && !visibles.length ? <Notice tone="warn" title="Aucun module accessible">Votre profil « {profilNom(db, uid)} » ne donne accès à aucun module : adressez-vous à un administrateur.</Notice> : <>
           {nav.tab !== 'params' ? <LectureSeuleBandeau mod={nav.tab} /> : null}
-          {Cmp ? <ModuleBoundary key={nav.tab} id={nav.tab} nom={moduleNom(nav.tab)}><ErreurAffichageTest ou={nav.tab} /><ModuleDroits mod={nav.tab}><Cmp key={nav.tab} /></ModuleDroits></ModuleBoundary> : <Placeholder name={nav.tab} />}</>}
+          {Cmp ? <ModuleDroits mod={nav.tab}><ModuleBoundary key={nav.tab} id={nav.tab} nom={moduleNom(nav.tab)}><ErreurAffichageTest ou={nav.tab} /><Cmp key={nav.tab} /></ModuleBoundary></ModuleDroits> : <Placeholder name={nav.tab} />}</>}
       </main>
       </div></div>
       <footer className="appfoot"><div className="wrap"><span>Œnotrack — traçabilité de cuverie &amp; de chai{(db.entreprise || {}).nom ? ` · ${db.entreprise.nom}` : ''}</span><span>Données enregistrées dans ce navigateur</span><span className="appfoot-n">Campagne {camp.nom}</span><InstallerBouton /><LangueChoix compact /><button type="button" className="appfoot-presentation" onClick={revoirAccueil}>Présentation</button><LegalLiens onOuvrir={setLegal} /><button type="button" className="appfoot-v" onClick={() => setVersionOpen(true)} title="Nouveautés et compatibilité des données">Œnotrack {APP_VERSION}</button></div></footer>
