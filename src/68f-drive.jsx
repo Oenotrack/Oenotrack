@@ -146,7 +146,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       await appliquerAnalyse(r, choix, r.handle, r.lastModified);
       setRapport(null);
       const f = r.fusion; const msg = choix !== 'fusion' || !f ? `Base du Drive reprise sur cet appareil (« ${r.fichier} »).` : f.identique ? 'Déjà à jour : rien à recevoir ni à envoyer.' : `Synchronisé : ${syncResume(f.recus) || 'rien'} reçu${f.nRecus > 1 ? 's' : ''}${f.nEnvoyes ? ` · ${syncResume(f.envoyes)} à renvoyer` : ''}${f.conflits.length ? ` · ${f.conflits.length} conflit(s) au journal` : ''}.`;
-      toast(msg); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
+      toast(msg); accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
       const l = lienRef.current; if (l && l.perm === 'granted') setTimeout(() => { pousserRef.current(); }, 60); // après fermeture du rapport
     } catch (er) { toast(`Synchronisation impossible : ${er && er.message ? er.message : 'erreur'}.`, 'bad'); }
     setOccupe('');
@@ -162,6 +162,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       if (a.exempleFichier || !a.fusion || !a.base || a.fusion.supprRecues > 10 || a.fusion.supprEnvoyees > 10) { setRapport({ ...a, handle: l.handle, lastModified: f.lastModified, auto: true, texte: texte0 }); return; } // garde-fou : on demande
       if (a.fusion.identique) { await snapEcrire(a.idF, a.remote); setEtat({ syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), fichierModifie: f.lastModified, derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || e.appareilFichier, fichierEcritLe: (a.sync && a.sync.ecritLe) || e.fichierEcritLe, erreur: '' }); return; }
       await appliquerAnalyse(a, 'fusion', null, f.lastModified);
+      accesRetraitsToast(a.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast);
       if (a.quarantaine && a.quarantaine.n) toast(`🛡 ${pl(a.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
       if (a.fusion.nRecus) toast(`⇅ Drive : ${syncResume(a.fusion.recus)} reçu${a.fusion.nRecus > 1 ? 's' : ''}${a.sync && a.sync.appareilNom ? ` (${a.sync.appareilNom})` : ''}.`);
     } catch (er) {

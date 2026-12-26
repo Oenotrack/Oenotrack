@@ -241,6 +241,7 @@ function UtilisateursView() {
     <div className="space-y-6" data-utilisateurs="">
       {codeSheet}
       <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 120 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <AccesRetiresBandeau />
       <UtilisateursListe />
       <AppareilsAcceptes />
       <ProfilsListe />
@@ -304,7 +305,7 @@ function ActivationView({ onCode }) {
 function UtilisateursListe() {
   const { db, act, confirm, uid } = useApp(); const [form, setForm] = useState(null); const [reset, setReset] = useState(null);
   const L = [...(db.utilisateurs || [])].sort((a, b) => (a.actif === false) - (b.actif === false) || String(a.nom || a.identifiant).localeCompare(String(b.nom || b.identifiant), 'fr'));
-  const basculer = async (u) => { if (u.actif !== false && !(await confirm({ title: `Désactiver « ${u.identifiant} » ?`, body: 'Cette personne ne pourra plus se connecter. Son nom reste dans le journal et sur ses saisies. Vous pourrez la réactiver.', ok: 'Désactiver', danger: true }))) return; act((d) => utilisateurActif(d, u.id, u.actif === false), u.actif === false ? 'Utilisateur réactivé.' : 'Utilisateur désactivé.'); };
+  const basculer = async (u) => { if (u.actif !== false && !(await confirm({ title: `Désactiver « ${u.identifiant} » ?`, body: <DesactiverCorps />, ok: 'Désactiver', danger: true }))) return; act((d) => utilisateurActif(d, u.id, u.actif === false), u.actif === false ? 'Utilisateur réactivé.' : 'Utilisateur désactivé.'); };
   const suppr = async (u) => { if (await confirm({ title: `Supprimer « ${u.identifiant} » ?`, body: 'Possible seulement si cet identifiant n’a jamais servi.', ok: 'Supprimer', danger: true })) act((d) => utilisateurDelete(d, u.id), 'Utilisateur supprimé.'); };
   return (
     <Sec title={`Utilisateurs (${L.filter((u) => u.actif !== false).length} actifs)`} right={<Btn kind="primary" size="sm" onClick={() => setForm({ id: null })}>＋ Nouvel utilisateur</Btn>}>
@@ -461,7 +462,7 @@ function JournalAcces() {
       </div>
       <Tbl rows={L.slice(0, n)} empty="Aucune entrée." cols={[
         { h: 'Date', r: (a) => <span className="num whitespace-nowrap text-sm">{fmtDateHeure(a.date)}</span> }, { h: 'Utilisateur', r: (a) => (a.uid ? utilisateurNom(db, a.uid) : <span className="text-ink2">—</span>) },
-        { h: 'Action', r: (a) => <Chip tone={tone(a.action)}>{AUDIT_ACTIONS[a.action] || a.action}</Chip> }, { h: 'Détail', r: (a) => <span className="text-sm">{a.resume}{a.appareil ? <span className="text-xs text-ink2"> · {a.appareil}</span> : null}</span> }]} />
+        { h: 'Action', r: (a) => <Chip tone={tone(a.action)}>{AUDIT_ACTIONS[a.action] || a.action}</Chip> }, { h: 'Détail', r: (a) => <span className="text-sm">{String(a.resume || '').split(AUDIT_SEP).map((x, i) => <span key={i}>{i ? <span>{' · '}</span> : null}<span>{x}</span></span>)}{a.appareil ? <span className="text-xs text-ink2"> · {a.appareil}</span> : null}</span> }]} />
       {L.length > n ? <div className="mt-2"><Btn size="sm" onClick={() => setN(n + 300)}>Afficher plus ({L.length - n} restantes)</Btn></div> : null}
       <ArchivesJournalListe />
       {archiver ? <ArchiverJournalSheet onClose={() => setArchiver(false)} /> : null}

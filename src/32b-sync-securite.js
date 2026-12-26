@@ -198,6 +198,9 @@ function syncQuarantaineResume(q) {
   if (q.cle === 'settings.chiffrement') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation du chiffrement de l’équipe' : !a && r ? 'activation du chiffrement de l’équipe' : 'mot de passe de l’équipe changé']; }
   if (q.cle === 'settings.securite') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation des identifiants' : 'réglages de sécurité modifiés']; }
   if (q.cle === 'settings.qr') return [`adresse d’avant : ${qrAdresseTexte(q.avant)}`, `adresse reçue : ${qrAdresseTexte(q.recu)}`]; // 0.203.0-alpha.1
+  // 0.205.0-alpha.1 (audit L3b-07) : ce qui change est dit
+  if (q.cle === 'settings.ia') { const a = q.avant || {}; const r = q.recu || {}; const nom = (x) => ((typeof IA_FOURNISSEURS !== 'undefined' && IA_FOURNISSEURS.find((y) => y.id === x.fournisseur)) || {}).nom || x.fournisseur || '—'; const out = [a.fournisseur !== r.fournisseur ? `service : ${nom(a)} → ${nom(r)}` : '', (a.url || '') !== (r.url || '') ? `adresse du service : ${r.url || '—'}` : '', a.cle !== r.cle ? (r.cle ? 'clé commune changée' : 'clé commune retirée') : ''].filter(Boolean); return out.length ? out : ['réglage modifié']; }
+  if (q.cle === 'settings.experimental') { const a = q.avant || {}; const r = q.recu || {}; const L = DOCS_EXPERIMENTAUX.filter((x) => !!a[x.id] !== !!r[x.id]); return L.length ? L.map((x) => `${r[x.id] ? 'activé' : 'désactivé'} : ${x.label.split(' (')[0]}`) : ['réglage modifié']; }
   return ['réglage modifié'];
 }
 /**

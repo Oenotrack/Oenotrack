@@ -192,6 +192,7 @@ function SauvegardeView() {
       </div>
 
       <SyncQuarantaineBandeau />
+      <AccesRetiresBandeau />
       {/* 0.82.0-alpha.1 : une seule section, deux modes — connexion directe d'abord, synchronisation par fichier en secours (repliée,
           ouverte d'office quand elle est déjà utilisée sur cet appareil ou quand la connexion directe est impossible : page dans claude.ai) */}
       <Sec title="⇅ Synchronisation entre appareils" data-sync-section="">

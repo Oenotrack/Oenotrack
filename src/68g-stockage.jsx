@@ -92,6 +92,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
         applyDb(d0); if ((r.docsRefuses || []).length) toast(`🛡 ${pl(r.docsRefuses.length, 'document reçu refusé', 'documents reçus refusés')} (en clair ou dangereux) — Paramètres › Sécurité des importations.`, 'bad');
       }
       if (r && r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
+      if (r && r.quarantaine) accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); // 0.205.0-alpha.1
       if (r && r.clairEcrase) toast('Fichier en clair du dossier remplacé par la version chiffrée de cet appareil.');
       // 0.124.0-alpha.1
       if (r && r.remplace) toast(r.copie ? `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil. L’ancien contenu est gardé dans le dossier : ${r.copie}.` : `Contenu du dossier « ${e.dossier.nom} » remplacé par les données de cet appareil.`);

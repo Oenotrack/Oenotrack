@@ -71,7 +71,7 @@ function accesCompteReduit(u, n, o) {
     // autre profil : pris s'il ne donne rien de plus, sinon plafond (les deux profils à la fois) jusqu'à l'accord d'un administrateur
     if (n.profilId !== u.profilId) {
       const p = o.profil(u.profilId); const q = o.recu(n.profilId); const actuel = u.profilPlafond ? profilDe(o.dbL, u) : p;
-      if (p && q) { const pertes = accesPertes(actuel, q); if (pertes.length) { o.besoin(n.profilId); note('profilId'); note('profilPlafond'); if (!accesPertes(q, actuel).length) { x.profilId = n.profilId; delete x.profilPlafond; } else x.profilPlafond = n.profilId; quoi.push(`profil « ${profilNomAffiche(q)} » : ${pertes.slice(0, 4).join(', ')}${pertes.length > 4 ? '…' : ''}`); } }
+      if (p && q) { const pertes = accesPertes(actuel, q); if (pertes.length) { o.besoin(n.profilId); note('profilId'); note('profilPlafond'); if (!accesPertes(q, actuel).length) { x.profilId = n.profilId; delete x.profilPlafond; } else x.profilPlafond = n.profilId; quoi.push(`autre profil : « ${profilNomAffiche(q)} »`, ...pertes.slice(0, 8)); } }
     }
   }
   return Object.keys(avant).length ? { u: x, quoi, avant } : null;
