@@ -387,7 +387,8 @@ const VISITE_CHAPITRES = [
     { cible: '[data-dg-reglages]', titre: 'Options de la fiche', texte: 'Décochez les étapes, les critères et les familles d’arômes dont vous ne vous servez pas ; choisissez la notation.', sub: 'reglages' },
   ] },
   { id: 'intrants', titre: 'Intrants & stocks', module: 'intrants', etapes: [
-    { cible: '[data-recap-ouvrir]', titre: 'Stocks et arrivages', texte: 'Chaque lot fournisseur, son restant et ses utilisations ; fiche récapitulative imprimable.', clic: 0 },
+    { cible: '[data-regul-ouvrir]', titre: 'Stocks et arrivages', texte: 'Chaque lot fournisseur, son restant, sa DDM et ses utilisations.', clic: 0 },
+    { cible: '[data-liste-produits]', titre: 'Liste des intrants', texte: '« 🖨 Imprimer ou télécharger la liste » : tableau, affiche murale, vignettes ou liste par rubrique, avec le stock, les lots, les revendications, la sécurité ou un QR code qui ouvre la fiche ; aussi en PDF, Excel ou CSV.', clic: 0 }, // 0.208.0-alpha.1
     { cible: '[data-regul-ouvrir]', titre: 'Régularisations', texte: 'Inventaire, casse, perte, péremption : tracées avec leur motif.' },
     { cible: '@onglets', titre: 'Produits, fiches et catalogues', texte: 'Règles par revendication, FT et FDS, catalogues des fournisseurs, labels et cahiers des charges, fournisseurs.' },
     { cible: '[data-labels] [role=tablist] || [data-labels]', titre: 'Labels & cahiers des charges', texte: 'Le référentiel réglementaire par label (UE, AOC Champagne, bio, Demeter…) : composés autorisés, doses, teneurs et SO₂ total, chacun avec son texte source ; vos corrections sont tracées et les alertes de conformité en découlent.', clic: 4 },
