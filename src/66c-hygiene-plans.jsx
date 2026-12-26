@@ -442,12 +442,13 @@ function HygControlesNotices({ spec, editId, pv }) {
 // après une opération : les nouvelles tâches d'hygiène qu'elle crée (cuve vide → rinçage…) sont proposées tout de suite
 function SuiteHygiene() {
   const { db, uid, openHyg } = useApp(); const prec = useRef(null);
-  // 0.206.0-alpha.1 (audit L8-03) : tâches lues après l'affichage (89h) — « Valider » ne les attend plus
-  const T0 = useApresAffichage(() => planTachesVues(db, uid), [db, uid], { reset: uid || '', vide: null, egal: (a, b) => !!a && JSON.stringify(a) === JSON.stringify(b) }); const T = T0 || []; const [L, setL] = useState([]); const [vu, setVu] = useState({});
+  // 0.206.0-alpha.1 (audit L8-03) : tâches lues après l'affichage (89h) — « Valider » ne les attend plus ; chaque liste garde les opérations dont
+  // elle est tirée (une entrée d'hygiène puis une opération enregistrées coup sur coup : la suite reste proposée)
+  const T0 = useApresAffichage(() => ({ T: planTachesVues(db, uid), ops: db.ops }), [db, uid], { reset: uid || '', vide: null, egal: (a, b) => { if (!a || JSON.stringify(a.T) !== JSON.stringify(b.T)) return false; a.ops = b.ops; return true; } }); const T = T0 ? T0.T : []; const [L, setL] = useState([]); const [vu, setVu] = useState({});
   useEffect(() => {
     if (!T0) { prec.current = null; return; }
-    const cles = new Set(T.map((x) => x.cle)); const p = prec.current; prec.current = { cles, ops: db.ops };
-    if (!p || p.ops === db.ops) return; // premier calcul, ou rien de changé dans les opérations
+    const cles = new Set(T.map((x) => x.cle)); const p = prec.current; prec.current = { cles, de: T0 };
+    if (!p || p.de.ops === T0.ops) return; // premier calcul, ou rien de changé dans les opérations
     const nouv = T.filter((x) => !p.cles.has(x.cle) && x.origine === 'nettoyage' && x.etat !== 'nonconforme' && x.opId && !vu[x.cle]);
     if (nouv.length) setL((l) => [...l.filter((y) => !nouv.some((z) => z.cle === y.cle)), ...nouv].slice(-5));
   }, [T0]);

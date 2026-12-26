@@ -14,7 +14,7 @@ function useApresAffichage(calc, deps, o) {
   useEffect(() => {
     if (etat.current.jeton === jeton) return undefined;
     const ric = window.requestIdleCallback; let h = null; let fini = false;
-    const faire = () => { if (fini) return; fini = true; const v = calc(); const change = !o.egal(etat.current.v, v); etat.current = { jeton, v, reset: o.reset }; if (change) redessiner((n) => n + 1); };
+    const faire = () => { if (fini) return; fini = true; const av = etat.current.v; const n = calc(); const change = !o.egal(av, n); etat.current = { jeton, v: change ? n : av, reset: o.reset }; if (change) redessiner((n) => n + 1); };
     // une image d'abord : l'écran est dessiné avant le calcul
     const r = window.requestAnimationFrame ? null : setTimeout(faire, 30);
     const a = r === null ? requestAnimationFrame(() => { h = ric ? ric(faire, { timeout: PASTILLES_ATTENTE_MS }) : setTimeout(faire, 30); }) : null;
