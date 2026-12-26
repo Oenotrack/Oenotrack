@@ -73,8 +73,9 @@ const S2 = await servirSite({ dossier: web, port: 8916 });
 {
   const X = await contexte(); await X.page.goto(S2.adresse); await X.app(); await X.installe(); const effacer = () => X.page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (/\/app\/communes-/.test(r.url)) await c.delete(r); } });
   await effacer(); await X.page.reload(); ok('5. un fichier effacé par le navigateur : repris du réseau et rangé de nouveau', await X.app() && await attendre(async () => (await X.gardes()).length === APP.length, 5000));
+  // le navigateur d'essai, rechargé sans réseau, n'annonce pas lui-même le retour du réseau : événement envoyé à la main
   await effacer(); await X.ctx.setOffline(true); S2.pannes = [{ re: /communes-/, quoi: '404' }]; await X.ctx.clearCookies(); const cdp = await X.ctx.newCDPSession(X.page); await cdp.send('Network.clearBrowserCache'); await X.page.reload();
-  ok('5. … sans réseau : l’écran le dit au lieu d’ouvrir sans ces données', await X.panne()); S2.pannes = []; await X.ctx.setOffline(false); ok('5. … au retour du réseau, l’application s’ouvre d’elle-même', await X.app()); await X.ctx.close();
+  ok('5. … sans réseau : l’écran le dit au lieu d’ouvrir sans ces données', await X.panne()); S2.pannes = []; await X.ctx.setOffline(false); await X.page.evaluate(() => window.dispatchEvent(new Event('online'))); ok('5. … au retour du réseau, l’application s’ouvre d’elle-même', await X.app()); await X.ctx.close();
 }
 /* ---------- 6. nouvelle version ---------- */
 {
@@ -82,8 +83,8 @@ const S2 = await servirSite({ dossier: web, port: 8916 });
   const maj = async () => { await X.page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()).catch(() => null)); return attendre(() => X.page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !r.installing; }), 40000); };
   // une version dont un fichier est mauvais n'est jamais installée
   S2.changer(v2); S2.pannes = [{ re: new RegExp(N[0]), quoi: 'coupe' }]; S2.vider(); await maj(); ok('6. nouvelle version dont un fichier arrive abîmé : refusée en entier, l’ancienne reste seule', JSON.stringify(await X.versions()) === JSON.stringify(avant) && JSON.stringify(await X.gardes()) === JSON.stringify(APP)); await X.page.reload(); ok('6. … et s’ouvre toujours', await X.app() && !(await X.page.evaluate(() => window.__suivante)));
-  S2.pannes = []; S2.vider(); await maj(); await attendre(async () => (await X.versions()).length === 2 || (await X.versions()).join().includes('suivante-1')); const pris = S2.demandes(/^\/app\//).filter((d) => d.startsWith('200')).map((d) => d.split('/app/')[1]).sort(); const Mo = S2.transmis() / 1e6;
-  ok(`6. nouvelle version : seuls les ${N.length} fichiers changés sont téléchargés (${Mo.toFixed(2)} Mo en tout)`, JSON.stringify(pris) === JSON.stringify([...N].sort()) && Mo < 2, [pris, Mo]);
+  S2.pannes = []; S2.vider(); await maj(); await attendre(async () => (await X.versions()).join().includes('suivante-1')); const pris = S2.demandes(/^\/app\//).filter((d) => d.startsWith('200')).map((d) => d.split('/app/')[1]).sort(); const Mo = S2.transmis() / 1e6;
+  ok(`6. nouvelle version : seuls les ${N.length} fichiers changés peuvent être téléchargés (celui déjà reçu à l’essai d’avant ne l’est plus) (${Mo.toFixed(2)} Mo en tout)`, pris.length > 0 && pris.every((f) => N.includes(f)) && Mo < 2, [pris, Mo]);
   await X.page.evaluate(() => sessionStorage.removeItem('oenotrack-sw-maj')).catch(() => null); await X.page.reload(); ok('6. … appliquée au démarrage suivant', await attendre(() => X.page.evaluate(() => window.__suivante === 1 && !!document.querySelector('#tab-params'))));
   ok('6. … une seule version gardée, avec ses fichiers à elle : jamais deux versions mêlées', await attendre(async () => (await X.versions()).join() === 'oenotrack-suivante-1' && JSON.stringify(await X.gardes()) === JSON.stringify(fs.readdirSync(path.join(v2, 'app')).sort())), [await X.versions(), (await X.gardes()).length]);
   await X.ctx.setOffline(true); await X.page.reload(); ok('6. … et s’ouvre sans réseau', await X.app() && await X.page.evaluate(() => window.__suivante === 1)); await X.ctx.close(); S2.changer(web);
