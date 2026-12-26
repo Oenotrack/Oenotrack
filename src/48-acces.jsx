@@ -160,6 +160,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
           </div>
         </>}
         <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte (PBKDF2) est conservée.</p>
+        <VsRappel />
       </form>
     </div>
   );

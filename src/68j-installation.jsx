@@ -105,6 +105,7 @@ function InstallerGuide({ titre = true }) {
         <p className="help">{`Navigateurs : ${E.navigateurs}.`}</p>
         {E.conseil ? <div className="mt-2"><Notice tone="warn" title="Autre navigateur conseillé">{E.conseil}</Notice></div> : null}
       </div> : null}
+      <p className="help" data-install-officiel=""><span>{`Installez Œnotrack seulement depuis ${vsAdresseOfficielle()} (ou l’adresse donnée par votre exploitation), jamais depuis un lien ou un fichier reçu. Il n’existe dans aucun magasin d’applications.`}</span></p>
     </div>
   );
 }

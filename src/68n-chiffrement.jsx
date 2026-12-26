@@ -60,6 +60,7 @@ function MdpChiffrementDialog({ d, onFin }) {
       {nouveau ? <Field label="Confirmer le mot de passe"><input className="inp" type={voir ? 'text' : 'password'} autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} /></Field> : null}
       <Check checked={voir} onChange={setVoir} label="Afficher le mot de passe" />
       {err ? <Notice tone="bad" title="À corriger">{err}</Notice> : null}
+      <VsRappel equipe />
       {nouveau ? <Notice tone="warn" title="Mot de passe perdu = fichiers illisibles">Personne ne peut le retrouver, pas même l’éditeur d’Œnotrack : notez-le dans un endroit sûr. Il n’est jamais enregistré dans la base, dans les sauvegardes ni sur le Drive ; chaque appareil garde seulement sa clé.</Notice> : null}
     </FormSheet>
   );
