@@ -83,9 +83,11 @@ const STRUCTURE_ELEMENTS_DEF = [
   ['option:contrats', 'Contrats d’achat', true, { types: _GROS, donnees: (db) => caActif(db) || structureN(db, 'contratsAchat') }],
   ['option:clients', 'Vins de vos clients', true, { types: _PRO, donnees: (db) => pcActif(db) || structureN(db, 'comptesMouvements') }],
 ];
+// 0.209.0-alpha.1 (audit L6c-15) : mise en réserve, mise sur lattes, contrôle de la prise de mousse et prélèvement d'échantillons (proposé après un
+// sulfitage) sont courants chez un vigneron : proposés aussi au niveau Essentiel
 // opérations gardées pour le niveau Complet (toujours trouvées par la recherche du choix d'opérations ; celles qui ont servi restent proposées)
-const STRUCTURE_OPS = { desacidification: false, flottation: _GROS, filtration_bourbes: _GROS, rechauffage: _GROS, inertage: _GROS, stab_electrodialyse: _GROS, centrifugation: _GROS, mise_reserve: _GROS, repli_revendication: _GROS, echantillon: _GROS, degustation: _GROS,
-  mise_lattes: false, poignettage: false, mise_pointes: _GROS, deplacement_bouteilles: _GROS, controle_mousse: _GROS, mise_pupitre: false, mise_caisse: _GROS, mise_gyropalette: _GROS, remise_cercle: false, transvasage: ['negoce', 'prestataire'] };
+const STRUCTURE_OPS = { desacidification: false, flottation: _GROS, filtration_bourbes: _GROS, rechauffage: _GROS, inertage: _GROS, stab_electrodialyse: _GROS, centrifugation: _GROS, mise_reserve: true, repli_revendication: _GROS, echantillon: true, degustation: _GROS,
+  mise_lattes: true, poignettage: false, mise_pointes: _GROS, deplacement_bouteilles: _GROS, controle_mousse: true, mise_pupitre: false, mise_caisse: _GROS, mise_gyropalette: _GROS, remise_cercle: false, transvasage: ['negoce', 'prestataire'] };
 // registres montrés même vides au niveau Essentiel ; les autres reviennent dès qu'ils ont une ligne
 const STRUCTURE_REGISTRES = { operations: true, entrees_sorties: true, intrants: true, analyses: true, hygiene: true, stocks: true, pesees: true, carnet: true, bilan: true, enrichissement: true, apports: _GROS, sorties: _PRO, arrivages: _GROS, comptes: _PRO, contenants: _GROS };
 const STRUCTURE_REG_NOMS = { habillages: 'Habillages et mises en carton', parcelles: 'Parcellaire', sorties: 'Sorties de cave', mises: 'Mises en flacons', consommables: 'Consommables des flacons', degustations: 'Dégustations', arrivages: 'Arrivages d’intrants', analyses: 'Analyses', hygiene: 'Journal d’hygiène', declassements: 'Déclassements', operateurs: 'Activité des opérateurs', operateurs_liste: 'Opérateurs', contenants: 'Contenants', carnet: 'Carnet de pressoir', bilanbio: 'Bilan par revendication', comptes: 'Vins de vos clients', ecritures: 'Écritures et corrections' };
@@ -283,10 +285,15 @@ function structureAuto(db, cle) {
    ligne = élément de structureEtats + { carte, main (réglé à la main), verrou ('module' : page ou opération d'un module caché),
    conditionnel (registre gardé pour Complet : il se montre dès qu'il a une ligne — la page de réglage ne compte pas les lignes),
    montre (position de l'interrupteur : affiché, ou affiché dès qu'il a une ligne, et pas verrouillé) } */
+// 0.209.0-alpha.1 (audit L6b-21) : module caché par une réponse du questionnaire (settings.personnalisation.modules), pas à la main
+function structureGuide(db, e) {
+  if (!e || e.raison !== 'force' || e.force !== 'masque' || !String(e.cle).startsWith('module:')) return false; const L = (((db || {}).settings || {}).personnalisation || {}).modules;
+  return Array.isArray(L) && L.includes(String(e.cle).slice(7)) && !structureReglage(db).forces[e.cle];
+}
 function structureArbre(db) {
   const E = structureEtats(db); const M = new Map(); const carte = (id) => { if (!M.has(id)) M.set(id, { id, genre: id === 'params' || id === 'options' ? id : 'module', cle: '', fixe: true, etat: null, visible: true, parGroupe: {} }); return M.get(id); };
   E.forEach((e) => {
-    const id = structureModuleDe(db, e.cle) || 'registres'; const c = carte(id); const l = { ...e, carte: id, main: e.raison === 'force', verrou: '', conditionnel: structureConditionnel(e), montre: true };
+    const id = structureModuleDe(db, e.cle) || 'registres'; const c = carte(id); const l = { ...e, carte: id, guide: structureGuide(db, e), main: e.raison === 'force' && !structureGuide(db, e), verrou: '', conditionnel: structureConditionnel(e), montre: true };
     if (e.groupe === 'modules') { c.cle = e.cle; c.fixe = false; c.etat = l; c.visible = !!e.visible; } else (c.parGroupe[e.groupe] = c.parGroupe[e.groupe] || []).push(l);
   });
   const ordre = [...modulesConnus(db), ...MODULES_DEFAUT].filter((id) => id !== 'params' && M.has(id)); const ids = uniq([...ordre, ...[...M.keys()].filter((id) => id !== 'params' && id !== 'options'), 'params', 'options']).filter((id) => M.has(id));
@@ -304,10 +311,11 @@ function structureArbre(db) {
 const structureArbreLignes = (A) => ((A && A.cartes) || []).flatMap((c) => [...(c.etat ? [c.etat] : []), ...c.groupes.flatMap((g) => g.lignes)]);
 // pourquoi une ligne est cachée (ou affichée malgré le niveau) — '' quand il n'y a rien à dire
 const STRUCTURE_RAISONS_CLAIRES = { masque: 'caché par vous', affiche: 'affiché par vous', vignoble: 'caché : vos vins ne le demandent pas (réglage du Vignoble)', activite: 'caché : votre activité n’en a pas besoin',
-  niveau: 'caché par le niveau Essentiel', lignes: 'affiché dès qu’il contient des lignes', donnees: 'affiché : contient déjà des données', module: 'caché avec son module' };
+  niveau: 'caché par le niveau Essentiel', lignes: 'affiché dès qu’il contient des lignes', donnees: 'affiché : contient déjà des données', module: 'caché avec son module', guide: 'caché par vos réponses au questionnaire' };
 function structureRaisonClaire(x) {
   const R = STRUCTURE_RAISONS_CLAIRES; if (!x) return ''; const cle = String(x.cle || '');
   if (x.verrou) return R.module;
+  if (x.guide) return R.guide;
   if (x.raison === 'force') return R[x.force] || '';
   if (x.raison === 'niveau') return structureConditionnel(x) ? R.lignes : R.niveau;
   return R[x.raison] || '';
@@ -325,6 +333,6 @@ function structureBasculer(db, cle, visible, uid, maintenant) {
 }
 // « ↺ Tout remettre en automatique » : chaque réglage fait à la main est retiré
 function structureToutAuto(db, uid, maintenant) {
-  let n = 0; for (const e of structureEtats(db)) { if (e.raison !== 'force') continue; const r = structureForcer(db, e.cle, '', uid, maintenant); if (!r.ok) return r; n += 1; }
+  let n = 0; for (const e of structureEtats(db)) { if (e.raison !== 'force' || structureGuide(db, e)) continue; const r = structureForcer(db, e.cle, '', uid, maintenant); if (!r.ok) return r; n += 1; }
   return okr({ n });
 }
