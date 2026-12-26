@@ -36,6 +36,7 @@ const SYNC_NOMS = {
   journeeEcartes: ['ligne écartée de « Ma journée »', 'lignes écartées de « Ma journée »'], // 0.128.0-alpha.1
   tableauxReglages: ['réglage d’un tableau', 'réglages des tableaux'], // 0.145.0-alpha.1
   ticketsImprimes: ['tickets de pesée imprimés', 'tickets de pesée imprimés'], // 0.200.0-alpha.1
+  themesChoix: ['thème d’une personne', 'thèmes des personnes'], // 0.207.0-alpha.1
   structureChoix: ['niveau d’affichage d’une personne', 'niveaux d’affichage des personnes'], // 0.200.0-alpha.1
   listesProduits: ['modèle de liste de produits', 'modèles de liste de produits'], // 0.167.0-alpha.1
   registresQuestions: ['question aux registres', 'questions aux registres'], // 0.197.0-alpha.1

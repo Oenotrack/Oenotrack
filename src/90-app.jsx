@@ -161,9 +161,11 @@ function App() {
   const [sysDark, setSysDark] = useState(() => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } });
   useEffect(() => { let mq = null; const f = (e) => setSysDark(!!e.matches); try { mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', f); else mq.addListener(f); } catch (e) { /* ignoré */ } return () => { try { if (mq) { if (mq.removeEventListener) mq.removeEventListener('change', f); else mq.removeListener(f); } } catch (e) { /* ignoré */ } }; }, []);
   syncConfig(db); // échelle des crus personnalisée → variables globales
-  const charte = charteDef(db.settings.charte);
-  const mode = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme; // toutes les chartes existent en clair et en sombre
-  useEffect(() => { const el = document.documentElement; el.setAttribute('data-charte', charte.id); el.setAttribute('data-mode', mode); el.setAttribute('data-band', (charte.bands || {})[mode] || 'dark'); el.style.colorScheme = mode; }, [charte.id, mode]);
+  // 0.207.0-alpha.1 : thème de cet appareil, sinon de la personne, sinon de l'équipe
+  const [themeApp, setThemeApp0] = useState(themeAppareilLire); const setThemeApp = (t) => { themeAppareilEcrire(t); setThemeApp0(t); };
+  const mode = theme === 'auto' ? (sysDark ? 'dark' : 'light') : theme; // tous les thèmes existent en clair et en sombre
+  const themeAct = useMemo(() => themeActif(db, uid, themeApp), [db.settings, db.themesChoix, uid, themeApp]);
+  useEffect(() => { themePoser(themeAct, mode); }, [themeAct, mode]);
   const [apparence, setApparence] = useState(false); const [versionOpen, setVersionOpen] = useState(false);
   // informations légales (0.21.0-alpha.1) : ouvertes depuis le pied de page, l'écran de connexion ou une adresse …/#mentions-legales
   const [legal, setLegal] = useState(() => legalOngletDeHash(window.location.hash) || null);
@@ -463,7 +465,7 @@ function App() {
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
     await appareilApresImport(nd); if (msg) toast(msg); return true;
   };
-  ctx.resetEmpty = resetEmpty; ctx.loadSample = loadSample; ctx.theme = theme; ctx.setTheme = setTheme; ctx.mode = mode;
+  ctx.resetEmpty = resetEmpty; ctx.loadSample = loadSample; ctx.theme = theme; ctx.setTheme = setTheme; ctx.mode = mode; ctx.themeAct = themeAct; ctx.setThemeApp = setThemeApp;
 
   const toggleFreeze = async () => {
     if (camp.figee) {
@@ -549,6 +551,7 @@ function App() {
       <header className="topbar">
         <div className="wrap hdr-ligne flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
           <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire />
+          {themeLogoVoulu(db) && (db.entreprise || {}).logo ? <span className="hdr-logo" data-hdr-logo=""><CompanyLogo maxH={30} maxW={110} /></span> : null}
           <div className="hdr-camp ml-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2"><span className="lbl mb-0">Campagne</span>
               <ListeSelect className="inp" style={{ width: 'auto', minWidth: 130 }} value={camp.id} onChange={(e) => act((d) => { d.settings.campagneActive = e.target.value; return okr(); })} aria-label="Campagne">{db.campagnes.map((c) => <option key={c.id} value={c.id}>{c.nom}{c.figee ? ' 🔒' : ''}</option>)}</ListeSelect></label>
@@ -573,7 +576,7 @@ function App() {
             {storeOK ? <StockageLocalChip /> : <Chip tone="bad" title="Le navigateur refuse le stockage local.">⚠ Stockage local indisponible</Chip>}
             <button type="button" className="btn btn-sm" onClick={() => { setHdrPlus(false); setVisite(true); }} title="Visite guidée de l’écran" data-visite-bouton="">❓ Visite guidée</button>
             <PleinEcranBouton onFait={() => setHdrPlus(false)} />
-            <button type="button" className="btn btn-sm" onClick={() => setApparence(true)} title="Choisir la charte graphique et le mode clair / sombre">🎨 Thème : {charte.nom} · {theme === 'auto' ? 'auto' : theme === 'light' ? 'clair' : 'sombre'}</button>
+            <button type="button" className="btn btn-sm" onClick={() => setApparence(true)} title="Choisir le thème et le mode clair ou sombre">🎨 Thème : {themeNom(themeAct.theme)} · {theme === 'auto' ? 'auto' : theme === 'light' ? 'clair' : 'sombre'}</button>
           </span>
         </div>
         {!storeOK && loadDbIllisible() ? <div className="wrap pb-3"><Notice tone="bad" title="Base de cet appareil illisible : rien n’est enregistré par-dessus">La base enregistrée sur cet appareil n’a pas pu être lue. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Restaurez une sauvegarde (Paramètres › Sauvegarde & Drive).</Notice></div> : null}

@@ -170,7 +170,7 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-1 no-print">
         <span className="text-xs text-ink2">Zoom</span>
-        <Btn size="sm" onClick={() => setZoom(clamp(+(z - 0.1).toFixed(2), 0.3, 1.6))} aria-label="Zoom arrière">−</Btn><span className="num w-12 text-center text-xs">{Math.round(z * 100)} %</span><Btn size="sm" onClick={() => setZoom(clamp(+(z + 0.1).toFixed(2), 0.3, 1.6))} aria-label="Zoom avant">+</Btn><Btn size="sm" onClick={() => setZoom(null)}>Ajuster</Btn>
+        <Btn size="sm" onClick={() => setZoom(clamp(+(z - 0.1).toFixed(2), 0.3, 1.6))} aria-label="Zoom arrière">−</Btn><span className="num text-center text-xs" style={{ minWidth: 48, whiteSpace: 'nowrap' }}>{Math.round(z * 100)} %</span><Btn size="sm" onClick={() => setZoom(clamp(+(z + 0.1).toFixed(2), 0.3, 1.6))} aria-label="Zoom avant">+</Btn><Btn size="sm" onClick={() => setZoom(null)}>Ajuster</Btn>
       </div>
       <div className="planwrap" ref={wrapRef} aria-label={`Plan de cave — ${site.nom}`}>
         <div style={{ width: planW * z, height: planH * z, position: 'relative' }}>

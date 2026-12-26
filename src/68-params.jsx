@@ -147,7 +147,7 @@ function IconesReglage() {
   return (
     <div className="space-y-2" data-icones-reglage="">
       <div className="flex flex-wrap gap-2">{[['dessinees', 'Icônes d’Œnotrack'], ['systeme', 'Emoji de l’appareil']].map(([k, l]) => <Btn key={k} kind={v === k ? 'primary' : undefined} aria-pressed={v === k} onClick={() => choisir(k)} data-icones-choix={k}>{l}</Btn>)}</div>
-      <div className="help">Réglage de cet appareil. Les icônes d’Œnotrack sont dessinées pour l’application, en deux couleurs qui suivent la charte ; « Emoji de l’appareil » reprend les symboles du système, comme avant.</div>
+      <div className="help">Réglage de cet appareil. Les icônes d’Œnotrack sont dessinées pour l’application, en deux couleurs qui suivent le thème ; « Emoji de l’appareil » reprend les symboles du système, comme avant.</div>
     </div>
   );
 }
@@ -161,7 +161,7 @@ function BaseView() {
         <Btn size="sm" onClick={() => setTab('params', 'sauvegarde')}>💾 Sauvegarde & Drive…</Btn></div></Sec>
       <Sec title="Langue de l’interface"><div className="card p-4" data-langue-params=""><LangueChoix /><p className="help mt-2">Réglage de cet appareil (chaque personne choisit la sienne). Français, English, Español, Italiano, Deutsch, Português : la traduction se fait par étapes ; ce qui n’est pas encore traduit reste en français. Les données saisies et les registres exportés ne sont pas traduits.</p><p className="help mt-2" data-langue-nombres="">Les nombres suivent la langue : virgule décimale en français, espagnol, italien, allemand et portugais, point décimal en anglais. Hors du français, un nombre qui peut se lire de deux façons (milliers ou décimales) est refusé sous le champ : écrivez-le sans séparateur de milliers.</p></div></Sec>
       <InstallerCard />
-      <Sec title="Charte graphique" data-charte-choix=""><ChartePicker /></Sec>
+      <Sec title="Thème" data-charte-choix=""><ChartePicker /></Sec>
       <Sec title="Mode d’affichage" data-mode-choix=""><ModePicker /></Sec>
       <Sec title="Animations"><AnimationsReglage /></Sec>
       <Sec title="Icônes"><IconesReglage /></Sec>

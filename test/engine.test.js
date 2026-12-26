@@ -2727,7 +2727,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       const k = j >= 0 ? j : head.split('\n').findIndex((l) => l.split('{')[0].split(',').includes(sel));
       if (k < 0) return null; const txt = head.split('\n').slice(k, k + 3).join(' ');
       const o = {}; (txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';')).forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const V = {}; ids.forEach((id) => { V[id] = { light: bloc(id, 'light'), dark: bloc(id, 'dark') }; });
     const hex = (h) => [1, 3, 5].map((x) => parseInt(h.slice(x, x + 2), 16));
     const lum = (h) => { const c = hex(h).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -2739,8 +2739,8 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     t('133. chaque charte : accent et accent doux = ses deux couleurs (accent et or), échangées seulement quand l’accent se confond avec le texte', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       const paire = [v.accent, v.gold]; return paire.includes(v['oei-accent']) && v['oei-doux'].startsWith(`rgba(${rgb(paire.find((x) => x !== v['oei-accent']) || v['oei-accent'])},`); })), ids.map((id) => [id, V[id].light['oei-accent'], V[id].light.accent]));
     t('133. plus aucune charte autre que la base n’a l’or du kit du logo (#B98F45 / #C9A24E) dans ses icônes', ids.filter((id) => id !== 'oenotrack').every((id) => ['light', 'dark'].every((m) => !['#B98F45', '#C9A24E'].includes(V[id][m]['oei-accent']))));
-    t('133. Bordeaux, Biodynamie, Millésime en clair : accent confondu avec le texte → or de la charte en accent (l’icône reste bicolore)', V.bordeaux.light['oei-accent'] === V.bordeaux.light.gold && V.bio.light['oei-accent'] === V.bio.light.gold && V.millesime.light['oei-accent'] === V.millesime.light.gold
-      && V.terroirs.light['oei-accent'] === V.terroirs.light.accent && V.cyber.dark['oei-accent'] === '#00F2FE');
+    t('133. Domaine et Quai en clair : accent confondu avec le texte → or du thème en accent (l’icône reste bicolore)', ['millesime', 'quai'].every((id) => V[id].light['oei-accent'] === V[id].light.gold)
+      && V.terroirs.light['oei-accent'] === V.terroirs.light.accent && V.quai.dark['oei-accent'] === '#FFC400');
     t('133. contraste de l’accent ≥ 2,5:1 sur la surface (page) et ≥ 3:1 sur le bandeau sombre de l’en-tête', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       return cr(v['oei-accent'], v.surface) >= 2.5 && (v['oei-accent-bande'] === v['oei-accent'] || cr(v['oei-accent-bande'], v.band1) >= 3); })),
       ids.flatMap((id) => ['light', 'dark'].map((m) => [id, m, cr(V[id][m]['oei-accent'], V[id][m].surface).toFixed(1)])));
@@ -2767,7 +2767,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     const head = rd('src/head.html'); const lignes = head.split('\n');
     const vars = (sel) => { const k = lignes.findIndex((l) => l.split('{')[0].split(',').includes(sel)); if (k < 0) return null; const txt = lignes.slice(k, k + 3).join(' ');
       const o = {}; txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';').forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const V = {}; ids.forEach((id) => { V[id] = { light: vars(`:root[data-charte="${id}"]`), dark: vars(`:root[data-charte="${id}"][data-mode="dark"]`) }; });
     t('134. couleurs « papier » pour les 9 chartes, les mêmes en clair et en sombre = couleurs d’icônes du mode clair', ids.every((id) => V[id].light && V[id].dark
       && V[id].light['oei-papier-accent'] === V[id].light['oei-accent'] && V[id].dark['oei-papier-accent'] === V[id].light['oei-accent'] && V[id].dark['oei-papier-doux'] === V[id].light['oei-papier-doux']
@@ -2812,7 +2812,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     // contrastes calculés sur les couleurs des chartes (mode sombre)
     const vars = (sel) => { const k = lignes.findIndex((l) => l.split('{')[0].split(',').includes(sel)); if (k < 0) return null; const txt = lignes.slice(k, k + 3).join(' ');
       const o = {}; txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';').forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const col = (s0) => { if (/^#/.test(s0)) return [1, 3, 5].map((x) => parseInt(s0.slice(x, x + 2), 16)).concat(1); const m = (s0.match(/[\d.]+/g) || []).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
     const sur = (a, b) => [0, 1, 2].map((k) => a[k] * a[3] + b[k] * (1 - a[3])).concat(1);
     const lum = (c) => { const v = c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -21377,7 +21377,7 @@ t('79. … une pesée de trie corrigée par la 0.53.0-alpha.2 garde son n° de t
     t('89. … le clin d’œil du logo n’est annoncé nulle part dans les notes (ni bulle, ni billard, dans aucune langue)', cv.notes.every((n) => [n, ...L.LANGUES_TRAD.map((lg) => L.traduire(n, lg))].every((x) => !/bulle|billard|bubble|burbuj|bollic|bläsch|bolha/i.test(x))));
     // ---- couleurs du logo de chaque charte (head.html, généré par tools/chartes.py) : trait ≥ 3:1 sur le fond, la carte et le bandeau
     const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'head.html'), 'utf8');
-    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '48-chartes-data.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
+    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '10d-chartes-donnees.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
     const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const contr = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const pal = {}; for (const m of head.matchAll(/:root\[data-charte="(\w+)"\](\[data-mode="dark"\])?[^{]*\{\n {2}([^}]*)\}/g)) pal[`${m[1]}-${m[2] ? 'dark' : 'light'}`] = Object.fromEntries([...m[3].matchAll(/--([\w-]+):(#[0-9A-Fa-f]{6})/g)].map((x) => [x[1], x[2].toUpperCase()]));
@@ -21745,7 +21745,7 @@ t('79. … une pesée de trie corrigée par la 0.53.0-alpha.2 garde son n° de t
     t('95. … réglage et messages d’attente traduits', ['Animations', 'Selon l’appareil', 'Réduire les animations', 'L’IA lit le bulletin…', 'L’assistant cherche dans la documentation…', 'L’assistant IA prépare le plan…'].every((x) => L.LANGUES_TRAD.filter((lg) => !(x === 'Animations' && lg === 'en')).every((lg) => L.traduire(x, lg) !== x))); // « Animations » s'écrit pareil en anglais
     // ---- couleurs du logo par charte (head.html, tools/chartes.py) : t doré en plus du trait et des bulles
     const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'head.html'), 'utf8');
-    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '48-chartes-data.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
+    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '10d-chartes-donnees.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
     const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const contr = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const dore = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return r > g && g > b && r - b > 60; };
