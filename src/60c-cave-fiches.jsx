@@ -10,7 +10,7 @@ function useFicheDispo(kind) {
   const commun = (((db.settings || {}).fichesRubriques) || {})[kind] || null;
   const u = secu && uid ? utilisateurDe(db, uid) : null;
   const perso = u ? (((u.fichesRubriques || {})[kind]) || null) : (fichePersoLocal()[kind] || null);
-  return { dispo: ficheDispo(kind, commun, perso), commun, perso };
+  return { dispo: ficheDispo(kind, commun, perso).filter((r) => ficheRubriqueLisible(db, uid, kind, r.id)), commun, perso }; // 0.205.0-alpha.1 (audit L3a-05, L1-07) : selon les droits de lecture (34h)
 }
 // rubriques dans l'ordre choisi ; deux rubriques « jumelles » qui se suivent (hygiène et analyses) partagent une rangée
 function RubriquesRendu({ dispo, blocs, paires }) {
@@ -24,7 +24,7 @@ function RubriquesRendu({ dispo, blocs, paires }) {
 }
 function FicheRubriquesSheet({ kind, onClose }) {
   const { db, act, uid, secu, niveau, toast } = useApp(); const { commun, perso } = useFicheDispo(kind);
-  const peutCommun = !secu || niveau('params') === 'ecriture';
+  const peutCommun = !secu || niveau('technique') === 'ecriture';
   const [portee, setPortee] = useState('moi');
   const depart = (p) => (p === 'equipe' ? ficheDispo(kind, commun) : ficheDispo(kind, commun, perso));
   const [items, setItems] = useState(() => depart('moi'));

@@ -48,7 +48,7 @@ function VignobleEchellesLien() {
   return (<p className="card mb-4 p-3 text-sm" data-app-echelles-lien=""><span>Appellations, échelle des crus et hiérarchie de chaque appellation : </span><button type="button" className="linkish" onClick={() => setTab('params', 'profil', 'appellations')}>Paramètres › Vignoble › Appellations</button></p>);
 }
 function AppEchellesSec() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const A = db.lists.appellations || [];
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const A = db.lists.appellations || [];
   if (!A.length) return null;
   return (<div className="mt-3 border-t border-line pt-3" data-app-echelles="">
     <div className="lbl">Hiérarchie de chaque appellation</div>
@@ -120,10 +120,10 @@ function ListesView() {
 }
 
 function Setting({ label, help, k, step, defaut, zero }) {
-  const { db, act } = useApp(); const cur = db.settings[k] != null ? db.settings[k] : defaut; const txt = cur != null ? String(cur).replace('.', ',') : '';
+  const { db, act } = useApp(); const lect = useLectureSeule('technique'); const cur = db.settings[k] != null ? db.settings[k] : defaut; const txt = cur != null ? String(cur).replace('.', ',') : '';
   const [v, setV] = useState(txt); useEffect(() => setV(txt), [cur]);
   const commit = () => { const n = num(v); if ((n > 0 || (zero && hasNum(v) && n === 0)) && n !== cur) act((d) => { d.settings[k] = n; return okr(); }, 'Paramètre enregistré.'); else setV(txt); };
-  return <Field label={label} help={help}><NI value={v} onChange={(saisi) => setV(saisi)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></Field>;
+  return <Field label={label} help={help}><NI value={v} disabled={lect} onChange={(saisi) => setV(saisi)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></Field>;
 }
 // 0.65.0-alpha.1 : « Réduire les animations » — réglage de cet appareil (choix validé) : coupe le logo animé et les transitions de l'application
 function AnimationsReglage() {
@@ -218,7 +218,7 @@ const PARAMS_DEPLACES = { operations: { tab: 'ops', sub: 'catalogue', ou: 'Vinif
 const paramsDeplaceOk = (db, uid, id) => { const v = PARAMS_DEPLACES[id]; return !!v && moduleActif(db, v.tab) && moduleAutorise(db, uid, v.tab); };
 // consultation seulement (droits des paramètres en lecture) : rappel en tête des réglages déplacés dans un autre onglet
 function ParamsLecture() {
-  const { db, uid, secu } = useApp(); if (!secu || niveauModule(db, uid, 'params') !== 'lecture') return null;
+  const { db, uid, secu } = useApp(); if (!secu || niveauModule(db, uid, 'technique') === 'ecriture' || niveauModule(db, uid, 'params') === 'aucun') return null; // 0.205.0-alpha.1 : droit « Réglages techniques »
   return <div className="mb-4"><Notice tone="info" title="Consultation des paramètres">Votre profil « {profilNom(db, uid)} » permet de consulter ces réglages, pas de les modifier.</Notice></div>;
 }
 const PARAMS_VUES = { structure: StructureView, carte: CarteReglagesView, experimental: DocsExperimentauxView, codification: CodificationView, utilisateurs: UtilisateursView, modules: ModulesView, profil: ProfilViticoleView, sauvegarde: SauvegardeView, garde: GardeView, campagnes: CampagnesView, listes: ListesView, operations: OperationsView, schemas: PlanVinifVue, crus: ProfilViticoleView, /* 0.50.0-alpha.1 : crus et parcelles réunis dans « Vignoble » */ apporteurs: ApporteursView, sites: LieuxView /* 0.162.0-alpha.1 : sites, zones, emplacements, locaux, plans */, contenants: StudioView, jaugeage: BaremesView, base: BaseView, calculs: CalculsView, ia: IaView, entreprise: EntrepriseView };
@@ -228,6 +228,7 @@ function paramsItemsPermis(db, uid) {
   const secu = securiteActive(db); const niv = secu ? niveauModule(db, uid, 'params') : 'ecriture';
   return PARAMS_ITEMS.filter((i) => (i.module ? paramsDeplaceOk(db, uid, i.id) : (!secu || i.id === 'structure' /* 0.200.0-alpha.1 : niveau choisi par chacun */ || i.id === 'utilisateurs' || i.id === 'ia' || i.id === 'garde' || (i.id === 'sauvegarde' ? peut(db, uid, 'sauvegarde') : niv !== 'aucun'))));
 }
+const PARAMS_TECHNIQUES = ['profil', 'crus', 'listes', 'codification', 'contenants', 'calculs', 'modules', 'sites', 'operations', 'schemas', 'jaugeage', 'base'];
 function TabParams() {
   const { db, uid, secu, setTab, nav } = useApp();
   const niv = secu ? niveauModule(db, uid, 'params') : 'ecriture';
@@ -236,6 +237,8 @@ function TabParams() {
   // téléphone : la liste des rubriques d'abord (nouvel accès à Paramètres), puis la rubrique choisie ; un lien vers une rubrique l'ouvre directement
   const [liste, setListe] = useState(!(nav && nav.sub)); useEffect(() => { setListe(!(nav && nav.sub)); }, [nav]);
   const lectureP = secu && niv === 'lecture' && !['structure', 'utilisateurs', 'sauvegarde', 'ia', 'garde'].includes(sub);
+  // 0.205.0-alpha.1 (audit L3a-03) : Paramètres en saisie sans le droit « Réglages techniques » (profil Administratif)
+  const techLecture = secu && niv === 'ecriture' && niveauModule(db, uid, 'technique') !== 'ecriture' && PARAMS_TECHNIQUES.includes(sub);
   const choisir = (id) => { if (paramsDeplaceOk(db, uid, id)) setTab(PARAMS_DEPLACES[id].tab, PARAMS_DEPLACES[id].sub); else { setSub(id); setListe(false); } };
   const groupes = PARAMS_GROUPES.map((g) => ({ ...g, L: g.items.map((id) => items.find((x) => x.id === id)).filter(Boolean).filter((x) => x.id === sub || structureVisible(db, uid, `params:${x.id}`)) /* 0.200.0-alpha.1 */ })).filter((g) => g.L.length);
   const V = PARAMS_VUES[sub] || EntrepriseView; const dep = PARAMS_DEPLACES[sub]; const cour = items.find((i) => i.id === sub);
@@ -257,6 +260,7 @@ function TabParams() {
       <div className="params-contenu min-w-0 flex-1" data-params-rubrique={sub}>
         <div className="params-retour no-print mb-3 flex items-center gap-2 md:hidden"><Btn size="sm" onClick={() => { setListe(true); window.scrollTo({ top: 0 }); }} data-params-retour="">‹ Rubriques</Btn><b className="min-w-0 truncate">{cour ? cour.label : ''}</b></div>
         {lectureP ? <div className="mb-4"><Notice tone="info" title="Consultation des paramètres">Votre profil « {profilNom(db, uid)} » permet de consulter les paramètres, pas de les modifier.</Notice></div> : null}
+        {techLecture ? <div className="mb-4" data-params-technique-lecture=""><Notice tone="info" title="Réglages techniques en consultation">{sub === 'profil' || sub === 'crus' ? 'Votre profil permet de saisir les communes et les parcelles, pas de changer les régions, les appellations ni les adaptations.' : 'Votre profil permet de consulter ces réglages, pas de les modifier. Le chef de cave et l’administrateur le peuvent.'}</Notice></div> : null}
         {dep ? <div className="mb-4"><Notice tone="info" title={`Réglage rangé dans ${dep.ou}`}>Il s’affiche ici parce que ce module est désactivé ou non accessible avec votre profil.</Notice></div> : null}
         <V />
       </div>

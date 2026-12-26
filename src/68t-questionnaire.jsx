@@ -177,8 +177,8 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
   useRetourCouche(true, onClose); // 0.152.0-alpha.1
   useEffect(() => () => { visiteRefermer(ouvertRef); visiteReplier(replRef); }, []);
   const voir = (m) => niveau(m) !== 'aucun';
-  const chapitres = useMemo(() => visiteChapitres(db, voir, (m, s) => structurePageVisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
-  const essentiel = useMemo(() => visiteEssentiel(db, voir, (m, s) => structurePageVisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chapitres = useMemo(() => visiteChapitres(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
+  const essentiel = useMemo(() => visiteEssentiel(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
   const [file, setFile] = useState(parcours || null); const [pos, setPos] = useState({ c: 0, e: 0, dir: 1 }); const [r, setR] = useState(null); const [pret, setPret] = useState(false); const [fin, setFin] = useState(false);
   const [hB, setHB] = useState(0); const bulleRef = useRef(null);
   const navRef = useRef(nav); navRef.current = nav; const elRef = useRef(null);
@@ -245,7 +245,7 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
 }
 // Paramètres : relancer la configuration guidée ou la visite
 function ConfigurationGuideeCard() {
-  const { db, openQuestionnaire, openVisite, openAide } = useApp(); const lect = useLectureSeule('params'); const p = (db.settings || {}).personnalisation;
+  const { db, openQuestionnaire, openVisite, openAide } = useApp(); const lect = useLectureSeule('technique'); const p = (db.settings || {}).personnalisation;
   return (<div className="card mb-4 p-4" data-config-guidee="">
     <div className="mb-1 font-semibold">🧭 Configuration guidée</div>
     <p className="text-sm text-ink2">{p ? `Dernière configuration : ${fmtDate(String(p.le).slice(0, 10))} (mode ${(PERSO_MODES.find((m) => m.id === p.mode) || { label: p.mode }).label}). Vos réponses sont reprises si vous la relancez.` : 'Quelques questions pour régler l’application d’avance (basique ou avancé).'}</p>

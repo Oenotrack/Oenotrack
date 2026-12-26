@@ -211,3 +211,12 @@ function rechercheLisible(db, uid, x) {
 }
 // page du module réservée par un droit à part (menu, recherche, visite, guides)
 const dfinPageLisible = (db, uid, tab, sub) => !(tab === 'pressoir' && sub === 'contrats') || !securiteActive(db) || niveauModule(db, uid, 'contrats') !== 'aucun';
+// personnes dont le profil prêt suit la nouvelle règle et qui ont moins qu'avant → [{ id, nom, profil, perd: ['contrats' | 'technique' | 'conformite'] }]
+function dfinConcernes(db) {
+  return (db.utilisateurs || []).filter((u) => u && u.actif !== false).map((u) => { const p = profilDe(db, u.profilId); if (!p || !profilOrigine(p) || dfinRegle(p)) return null;
+    const x = profilDroitsFins(p); const rang = { aucun: 0, lecture: 1, ecriture: 2 }; const av = { contrats: profilNiveau(p, 'pressoir'), technique: profilNiveau(p, 'params'), conformite: profilNiveau(p, 'intrants') };
+    const perd = DFIN_IDS.filter((k) => rang[x[k]] < rang[av[k]]); return perd.length ? { id: u.id, nom: u.nom || u.identifiant || u.id, profil: p.id, perd } : null; }).filter(Boolean);
+}
+// dépôt d'une FT ou d'une FDS : informations qui deviennent des règles par revendication (intrant déjà en stock)
+const confCleFiche = (cible, k) => !!cible && cible.type === 'produit' && (/^rev:/.test(String(k)) || k === 'doseMax' || k === 'bio');
+const confRegleAVerifier = (db, pid) => (db.regles || []).some((r) => r && r.produitId === pid && r.ia && r.aVerifier);

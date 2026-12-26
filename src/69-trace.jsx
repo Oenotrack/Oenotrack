@@ -135,7 +135,7 @@ const docImprimableVu = (db, x) => (x.id === 'drm' ? docExpActif(db, 'drm') : x.
 const docModuleVu = (db, uid, x) => !x.tab || moduleAutorise(db, uid, x.maintenance ? (maintDansEquipements(db, uid) ? 'equipements' : 'hygiene') : x.tab);
 function documentsImprimables(db, q, T, uid) {
   const mots = norm(String(q || '')).trim().split(/\s+/).filter(Boolean); const tr = T || ((x) => x);
-  return DOCS_IMPRIMABLES.flatMap(([g, L]) => L.filter((x) => docImprimableVu(db, x) && docModuleVu(db, uid, x)).map((x) => ({ ...x, groupe: g }))).filter((x) => { if (!mots.length) return true; const s = norm([x.titre, x.txt, x.groupe].flatMap((y) => [y, tr(y)]).join(' ')); return mots.every((m) => s.includes(m)); });
+  return DOCS_IMPRIMABLES.flatMap(([g, L]) => L.filter((x) => docImprimableVu(db, x) && docModuleVu(db, uid, x) && dfinPageLisible(db, uid, x.tab, x.sub)).map((x) => ({ ...x, groupe: g }))).filter((x) => { if (!mots.length) return true; const s = norm([x.titre, x.txt, x.groupe].flatMap((y) => [y, tr(y)]).join(' ')); return mots.every((m) => s.includes(m)); });
 }
 // q vide : aucun (les listes complètes appellent documentsImprimables)
 function useDocumentsImprimables(q) { const { db, uid } = useApp(); return useMemo(() => (String(q || '').trim() ? documentsImprimables(db, q, (x) => traduire(x), uid) : []), [db, uid, q, LANGUE]); }

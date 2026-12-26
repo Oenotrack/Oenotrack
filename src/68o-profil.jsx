@@ -72,7 +72,7 @@ function CarteVignobles({ value, onChoisir, disabled }) {
 /* 0.57.0-alpha.1 : plusieurs vignobles, tous égaux (settings.profilViticole.regions) — la carte et les cases ajoutent ou retirent un
    vignoble ; la liste « Un seul vignoble » remplace le tout. Profil encore indéfini : le premier choix remplace la région par défaut. */
 function VignobleRegion({ onSuite }) {
-  const { db, act, uid, confirm, toast } = useApp(); const lect = useLectureSeule('params'); const pv = profilViticole(db); const RR = vignoblesAffiches(pv); // 0.58.0-alpha.2 : région de la base montrée tant que le profil n'est pas défini
+  const { db, act, uid, confirm, toast } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db); const RR = vignoblesAffiches(pv); // 0.58.0-alpha.2 : région de la base montrée tant que le profil n'est pas défini
   const enregistrer = (L, msg) => { const r = act((d) => profilEnregistrer(d, { regions: L, ...(profilViticole(d).defini ? {} : { types: uniq(L.flatMap((g) => profilRegionDef(g).types)) }) }, uid), msg);
     if (r && r.ok && r.retirees && r.retirees.length) toast(`${r.retirees.length} appellation(s) du vignoble quitté retirée(s) de votre liste (inutilisées).`); return r; };
   const remplacer = async (id) => {
@@ -126,7 +126,7 @@ function VignobleRefLigne({ a, sous, deja, lect, onAjouter }) {
 }
 /* ---------- 2. Appellations produites ---------- */
 function VignobleAppellationsEtape() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const pv = profilViticole(db);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
   const [q, setQ] = useState(''); const [tout, setTout] = useState(false); const [cdcOuv, setCdcOuv] = useState(null);
   const mes = useMemo(() => vignobleAppellations(db), [db]); const pris = new Set(mes.filter((a) => a.ref).map((a) => a.ref.id)); const prisNom = new Set(mes.map((a) => norm(a.label)));
   const aRelier = useMemo(() => vignobleAReliers(db), [db]);
@@ -189,7 +189,7 @@ function VignobleEchelleCrus() {
 }
 /* ---------- 3. Types de vins ---------- */
 function VignobleTypes() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const pv = profilViticole(db);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
   const AT = useMemo(() => appTypesRegion(pv.regions), [pv.regions.join()]); const D = useMemo(() => profilTypesDeduits(db), [db]);
   const basculer = (t) => { const T = pv.types.includes(t) ? pv.types.filter((x) => x !== t) : [...pv.types, t]; act((d) => profilEnregistrer(d, { types: T, typesAuto: false }, uid), 'Types de vins enregistrés.'); };
   const auto = (on) => act((d) => profilEnregistrer(d, { typesAuto: on, types: pv.types }, uid), on ? 'Types déduits des appellations.' : 'Types cochés à la main.');
@@ -211,7 +211,7 @@ function VignobleTypes() {
 /* ---------- 6. Adaptations : automatiques ou forcées ---------- */
 const ADAPT_ETATS = { onglets: ['affiché', 'masqué'], operations: ['proposée', 'masquée'], fractions: ['au pressurage', 'hors pressurage'], champagne: ['activées', 'désactivées'] };
 function VignobleAdaptations() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const C = useMemo(() => profilCibles(db), [db]);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const C = useMemo(() => profilCibles(db), [db]);
   const forcer = (cle, v) => act((d) => profilForcer(d, cle, v, uid), v ? 'Exception enregistrée.' : 'Retour à l’automatique.');
   return (
     <div className="space-y-3" data-vignoble-adaptations="">

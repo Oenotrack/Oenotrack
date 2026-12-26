@@ -29,7 +29,7 @@ const statutChip = (x, objet) => (x && x.valide ? <Chip tone="ok">validé{objet 
 function usePressoirDroits() {
   const { db, uid } = useApp(); const secu = securiteActive(db);
   const ecrit = !secu || niveauModule(db, uid, 'pressoir') === 'ecriture' || niveauModule(db, uid, 'ops') === 'ecriture';
-  return { secu, ecrit, corriger: ecrit && (!secu || peut(db, uid, 'modifier')), annuler: ecrit && (!secu || peut(db, uid, 'supprimer')), params: !secu || niveauModule(db, uid, 'params') === 'ecriture' };
+  return { secu, ecrit, corriger: ecrit && (!secu || peut(db, uid, 'modifier')), annuler: ecrit && (!secu || peut(db, uid, 'supprimer')), params: !secu || niveauModule(db, uid, 'technique') === 'ecriture' };
 }
 
 /* ---------- motif (correction, annulation) ---------- */
@@ -740,7 +740,7 @@ function CampagneNouvelleSheet({ onClose }) {
   </Sheet>);
 }
 function TabPressoir() {
-  const { db, camp, act } = useApp(); const P = pressoirParams(db); const lectP = useLectureSeule('params');
+  const { db, camp, act } = useApp(); const P = pressoirParams(db); const lectP = useLectureSeule('technique');
   const annees = anneesPressoir(db); const a0 = yearOf(camp.debut);
   const camps = useMemo(() => db.campagnes.slice().sort((a, b) => (a.debut < b.debut ? 1 : -1)), [db.campagnes]);
   const horsCamp = annees.filter((y) => !camps.some((c) => yearOf(c.debut) === y));
@@ -751,9 +751,10 @@ function TabPressoir() {
   const valeur = anneeHors ? String(anneeHors) : (optsC.find((o) => o.c.id === camp.id) || { value: String(a0) }).value;
   const choisir = (v) => { const o = optsC.find((x) => x.value === v); if (!o) { setAnneeHors(num(v)); return; } setAnneeHors(null); if (o.c.id !== camp.id) act((d) => { d.settings.campagneActive = o.c.id; return okr(); }); };
   const b = useMemo(() => bilanPressoir(db, annee), [db, annee]);
-  const caB = useMemo(() => caBadge(db, annee), [db, annee]); // 0.135.0-alpha.1 : contrats d'achat
+  const { uid } = useApp(); const contratsVus = dfinPageLisible(db, uid, 'pressoir', 'contrats'); // 0.205.0-alpha.1 : droit « Contrats d'achat »
+  const caB = useMemo(() => (contratsVus ? caBadge(db, annee) : { n: 0 }), [db, annee, contratsVus]); // 0.135.0-alpha.1 : contrats d'achat
   const nP = P.registre ? b.nonValides.pesees : 0; const nB = b.alertes.filter((a) => a.niveau === 'bloquant').length;
-  const items = [{ id: 'pesees', label: 'Pesées', badge: nP || null, badgeTitre: `${nP} pesée(s) non validée(s)` }, { id: 'marcs', label: 'Pressurages', badge: b.nonValides.marcs || null, badgeTitre: `${b.nonValides.marcs} marc(s) non validé(s)` }, ...(profilVeutRouge(db) ? [{ id: 'rouges', label: '🍷 Encuvage & écoulage' }] : []), ...(profilVeutTries(db) ? [{ id: 'tries', label: '🍯 Tries' }] : []), ...(caActif(db) ? [{ id: 'contrats', label: '🤝 Contrats & apports', badge: caB.n || null, tone: caB.tone, badgeTitre: financesAffichees() ? `${caB.retard} échéance(s) en retard · ${caB.hors} livraison(s) hors contrat` : `${caB.hors} livraison(s) hors contrat` }] : []), { id: 'releves', label: 'Relevés par apporteur' }, { id: 'bilan', label: 'Bilan', badge: nB || null, tone: 'bad', badgeTitre: `${nB} alerte(s) bloquante(s)` }, { id: 'journal', label: 'Journal' }, { id: 'reglages', label: '⚙ Réglages' }];
+  const items = [{ id: 'pesees', label: 'Pesées', badge: nP || null, badgeTitre: `${nP} pesée(s) non validée(s)` }, { id: 'marcs', label: 'Pressurages', badge: b.nonValides.marcs || null, badgeTitre: `${b.nonValides.marcs} marc(s) non validé(s)` }, ...(profilVeutRouge(db) ? [{ id: 'rouges', label: '🍷 Encuvage & écoulage' }] : []), ...(profilVeutTries(db) ? [{ id: 'tries', label: '🍯 Tries' }] : []), ...(caActif(db) && contratsVus ? [{ id: 'contrats', label: '🤝 Contrats & apports', badge: caB.n || null, tone: caB.tone, badgeTitre: financesAffichees() ? `${caB.retard} échéance(s) en retard · ${caB.hors} livraison(s) hors contrat` : `${caB.hors} livraison(s) hors contrat` }] : []), { id: 'releves', label: 'Relevés par apporteur' }, { id: 'bilan', label: 'Bilan', badge: nB || null, tone: 'bad', badgeTitre: `${nB} alerte(s) bloquante(s)` }, { id: 'journal', label: 'Journal' }, { id: 'reglages', label: '⚙ Réglages' }];
   const [sub, setSub] = useSousOnglet(items, 'pesees');
   const V = { pesees: PeseesView, marcs: MarcsView, rouges: VinifRougeView, tries: TriesView, contrats: ContratsAchatView, releves: RelevesView, bilan: BilanPressoirView, journal: JournalPressoirView, reglages: ReglagesPressoirView }[sub] || PeseesView;
   return (

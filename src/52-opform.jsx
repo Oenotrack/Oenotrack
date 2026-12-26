@@ -756,7 +756,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       <FormCfgCtx.Provider value={cfgv}>
       {nMasques || !lecture ? <div className="cf-barre">
         {nMasques ? <button type="button" className="linkish" onClick={() => setTout(!tout)} aria-pressed={tout}>{tout ? 'Cacher les champs masqués' : `Afficher tous les champs (${nMasques} masqué${nMasques > 1 ? 's' : ''})`}</button> : null}
-        {!lecture && (!secu || niveauModule(db, uid, 'params') === 'ecriture') ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres champs">⚙ Personnaliser ce formulaire</button> : null}
+        {!lecture && (!secu || niveauModule(db, uid, 'technique') === 'ecriture') ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres champs">⚙ Personnaliser ce formulaire</button> : null}
       </div> : null}
       <ChampsPerso defs={persoD} tous={persoOp} f={f} upd={upd} type={type} planifier={planifOK} />
       {OPS_AVEC_HEURE.includes(type) && !estMulti ? <CFLibre k="heure" rempli={!!f.heure}><OpHeureChamp f={f} upd={upd} lecture={lecture} /></CFLibre> : null}{/* 0.196.0-alpha.1 : heure d'une opération saisie seule */}

@@ -541,7 +541,7 @@ function CodifImportExport({ lect }) {
 
 
 function CodificationView() {
-  const { db } = useApp(); const lect = useLectureSeule('params'); const [vue, setVue] = useState('ensemble'); const [stade, setStade] = useState('marc');
+  const { db } = useApp(); const lect = useLectureSeule('technique'); const [vue, setVue] = useState('ensemble'); const [stade, setStade] = useState('marc');
   const tel = useTel(); const lg = useLangue(); const trG = (t) => (lg !== 'fr' ? traduire(t, lg) : t); // 0.58.0-alpha.2 : stades en liste déroulante au téléphone
   const perso = (db.codifRegles || []).filter((r) => r && String(r.id).startsWith('op:')).map((r) => r.id);
   const opsPerso = opList(db).filter((o) => o && o.id !== o.base && ['pressurage', 'entree_mout', 'assemblage', 'tirage', 'degorgement', 'reprise', 'preparation', 'etape'].includes(o.base) && !perso.includes(`op:${o.id}`));

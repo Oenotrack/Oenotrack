@@ -4,9 +4,9 @@
    Moteur : 16p-intrants-stocks.js, 16q-produits-maintenance.js. */
 
 // choix explicite Oui / Non (value : 'oui' | 'non' | '' ; ou booléen avec bool)
-function OuiNon({ value, onChange, label, bool, vide }) {
+function OuiNon({ value, onChange, label, bool, vide, disabled }) {
   const v = bool ? (value ? 'oui' : 'non') : value || '';
-  const b = (x, t) => <button type="button" className={cx('btn btn-sm', v === x && (x === 'oui' ? 'btn-primary' : 'btn-danger'))} aria-pressed={v === x} onClick={() => onChange(bool ? x === 'oui' : v === x && vide ? '' : x)} data-oui-non={x}>{t}</button>;
+  const b = (x, t) => <button type="button" className={cx('btn btn-sm', v === x && (x === 'oui' ? 'btn-primary' : 'btn-danger'))} aria-pressed={v === x} disabled={disabled} onClick={() => onChange(bool ? x === 'oui' : v === x && vide ? '' : x)} data-oui-non={x}>{t}</button>;
   return <span className="inline-flex items-center gap-1" role="group" aria-label={label}>{b('oui', 'Oui')}{b('non', 'Non')}</span>;
 }
 // allergènes à cocher, « aucun allergène », suggestions lues dans la fiche (nom, famille, composition)
@@ -23,14 +23,15 @@ function AllergenesChoix({ liste, aucun, onChange, suggestions }) {
 }
 // revendications (bio, Demeter, personnalisées) : Oui / Non = règle du produit (onglet « Produits & règles par revendication »)
 function RevendicationsChoix({ p, value, onChange }) {
-  const { db } = useApp(); const Q = revendicationsFiche(db, p);
+  const { db } = useApp(); const Q = revendicationsFiche(db, p); const lC = useLectureSeule('conformite'); const fige = !!p && !!p.id && lC; // 0.205.0-alpha.1 : règles d'un produit déjà en stock
   if (!Q.length) return <p className="help">Aucune revendication autre que « Conventionnel » : ajoutez-en dans Paramètres › Revendications, stades & listes.</p>;
   return (
     <div className="space-y-1" data-revendications-choix="">
       {Q.map((q) => { const r = p ? ruleFor(db, p.id, q.id) : null; const v = value[q.id] !== undefined ? value[q.id] : revChoix(db, p, q.id); return (
         <div key={q.id} className="flex flex-wrap items-center gap-2 text-sm" data-rev={q.id}><span className="min-w-0" style={{ minWidth: 190 }}><span>Utilisable en</span> <QChip id={q.id} /></span>
-          <OuiNon bool value={v} onChange={(x) => onChange({ ...value, [q.id]: x })} label={`Utilisable en ${q.label}`} />
+          <OuiNon bool value={v} onChange={(x) => onChange({ ...value, [q.id]: x })} label={`Utilisable en ${q.label}`} disabled={fige} />
           {r && r.aVerifier && value[q.id] === undefined ? <Chip tone="warn" title={r.source || ''}>{/lu dans/.test(r.source || '') ? 'lu dans un document : à vérifier' : 'exemple à vérifier'}</Chip> : null}</div>); })}
+      {fige ? <p className="help" data-revendications-figees="">Votre profil ne permet pas de changer ces règles : demandez au chef de cave ou à un administrateur.</p> : null}
     </div>
   );
 }

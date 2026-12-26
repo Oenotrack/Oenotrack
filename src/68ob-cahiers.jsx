@@ -7,7 +7,7 @@ const CDC_LIGNES = [['cp', 'Cépages principaux'], ['ca', 'Cépages accessoires'
 const CDC_CONTROLES = { a_jour: 'texte contrôlé : dernière version en vigueur', remplace: 'texte remplacé par sa version en vigueur', incertain: 'dernière version non établie' };
 const cdcValeur = (k, v) => (Array.isArray(v) ? v.join(', ') : typeof v === 'number' ? fmt(v, k === 'rk' || k === 'su' ? 0 : 1) : String(v));
 function CdcSheet({ refId, appId, onClose }) {
-  const { db, act } = useApp(); const lect = useLectureSeule('params'); const cdc = cdcDe(refId);
+  const { db, act } = useApp(); const lect = useLectureSeule('technique'); const cdc = cdcDe(refId);
   if (!cdc) return <Sheet title="Cahier des charges" onClose={onClose}><Empty>Aucun cahier des charges relevé pour cette appellation.</Empty></Sheet>;
   const T = cdc.fiche.t || []; const P = cdc.fiche.p || {}; const manq = appId ? cdcCepagesManquants(db, appId) : [];
   return (<Sheet wide title={<span>📜 <span translate="no">{cdc.denomination || cdc.nom}</span></span>} sub={cdc.denomination ? `Cahier des charges de l’appellation ${cdc.nom}` : 'Cahier des charges en vigueur'} onClose={onClose}>

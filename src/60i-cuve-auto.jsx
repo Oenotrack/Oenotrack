@@ -3,7 +3,7 @@
    message après un marc du carnet de pressoir, pastille de la fiche du lot. Moteur : 16uf-cuve-auto.js. */
 
 function CuveAutoReglage() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const r = cuveAutoReglage(db);
+  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const r = cuveAutoReglage(db);
   const [seuil, setSeuil] = useState(String(r.seuil)); useEffect(() => { setSeuil(String(cuveAutoReglage(db).seuil)); }, [db]);
   const regler = (patch, msg) => act((d) => cuveAutoSet(d, patch, uid), msg);
   return (<div className="card grid gap-2 p-3" data-cuve-auto-reglage="">
