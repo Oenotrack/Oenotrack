@@ -1,0 +1,20 @@
+/* ============ GUIDES ET VISITE : ACHETEURS, CAF INDIVIDUELLE (0.216.0-alpha.1) ============ */
+{
+  GUIDES.push({ id: 'acheteurs', theme: 'intrants', modules: ['params', 'trace', 'registres'], titre: 'Suivre les acheteurs de moûts, de vins clairs et de flacons', resume: 'Rôles sur la fiche, destinataire proposé, lots reçus par chacun, acheteurs à prévenir en cas de rappel.', mots: 'acheteur client moût vin clair vrac flacon bouteille destinataire rappel prévenir livraison carton qui a acheté',
+    etapes: [
+      { titre: 'Noter un acheteur', texte: 'Sur la fiche du partenaire, cochez ce qu’il achète : moûts, vins clairs, flacons. Un partenaire peut avoir plusieurs rôles. Notez aussi son téléphone ou son courriel dans « Contact » : ils servent en cas de rappel.', module: 'params', sub: 'apporteurs' },
+      { titre: 'Choisir le destinataire', texte: 'Dans une expédition, une vente de flacons, une mise en carton ou un titre de mouvement, les acheteurs qui conviennent viennent en tête. Tout autre partenaire reste possible.' },
+      { titre: 'Voir ce qu’un acheteur a reçu', texte: 'Traçabilité › Chercher › « Acheteur » : lots, volumes, flacons, cartons et dates, sans prix. La liste s’imprime et s’exporte en tableur.', module: 'trace', sub: 'acheteur', cible: '[data-trace-filtre="acheteur"]' },
+      { titre: 'Relier les noms écrits à la main', texte: 'Un nom identique à celui d’une fiche est reconnu. Pour les autres, « Relier… » ajoute le nom écrit à la fiche du partenaire. Les saisies ne sont pas modifiées.', module: 'trace', sub: 'acheteur', cible: '[data-trace-filtre="acheteur"]' },
+      { titre: 'Prévenir les acheteurs d’un lot', texte: 'Sur la fiche d’un lot ou d’un lot fini, « 📣 Acheteurs à prévenir » donne la liste avec les coordonnées, les lots qui en viennent et les cartons compris. Imprimez-la, ou gardez le rappel dans Traçabilité › Contrôles.' },
+    ] });
+  GUIDES.push({ id: 'caf-individuelle', theme: 'intrants', modules: ['params', 'registres'], si: (db) => profilAChampagne(db), titre: 'Partenaires en CAF individuelle (CAFI)', resume: 'Le vigneron livre ses raisins, vous les vinifiez à part pour lui : la colonne de l’eDR est proposée d’après ses livraisons.', mots: 'cafi caf individuelle edr comité champagne prestation façon vinification à part livreur',
+    etapes: [
+      { titre: 'Cocher la CAF individuelle', texte: 'Sur la fiche du partenaire, cochez « Livre ses raisins en CAF individuelle » et indiquez depuis quelles vendanges. Les vendanges d’avant ne changent pas.', module: 'params', sub: 'apporteurs' },
+      { titre: 'Vérifier ses livraisons', texte: '« Ses livraisons et ses lots… » liste ses pesées et ses moûts. Une livraison vendue à la maison se règle là, sur sa ligne. Un lot mélangé avec d’autres raisins est signalé.' },
+      { titre: 'Contrôler la colonne de l’eDR', texte: 'Registres › Déclarations › Récolte : les kilos conservés pour lui sont proposés dans « CAF individuelle ». Une valeur tapée à la main l’emporte toujours. La CAF collective reste à saisir.' },
+      { titre: 'Tenir son compte', texte: 'Ses vins restent à lui. La fiche propose de tenir son compte de propriété ; rien n’est activé sans vous. À vérifier avec le Comité Champagne avant tout dépôt.' },
+    ] });
+  const visite = (id, e) => { const c = VISITE_CHAPITRES.find((x) => x.id === id); if (c) c.etapes.push(e); };
+  visite('trace', { cible: '[data-trace-filtre="acheteur"]', titre: 'Lots reçus par un acheteur', texte: 'Moûts, vins clairs, flacons et cartons reçus par chaque acheteur, avec leurs dates. Depuis la fiche d’un lot, « 📣 Acheteurs à prévenir » donne la liste des personnes à appeler.', sub: 'acheteur' });
+}
