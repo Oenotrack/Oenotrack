@@ -381,7 +381,7 @@ function FichePage({ tpl: tpl0, ctx }) {
     <div className={cx('fiche', tpl.orientation === 'portrait' ? 'portrait' : 'paysage', `fs-${tpl.taille || 'm'}`, `lh-${tpl.ligne || 'n'}`)} style={vars}>
       <div className="fh2">
         {logo ? <div className="fh2-logo"><img src={e.logo} alt={nomE || 'Logo'} /></div> : nomE ? <div className="fh2-nom">{nomE}</div> : null}
-        <div className="fh2-t"><div className="fh-titre" data-fiche-titre="">{tr(tpl.titre)}</div>{tpl.sous ? <div className="fh2-sous">{tr(tpl.sous)}</div> : null}{db.meta && db.meta.exemple ? <RapportExemple /> : null}</div>
+        <div className="fh2-t"><div className="fh-titre" data-fiche-titre="">{tr(tpl.titre)}</div>{db.meta && db.meta.exemple ? <div className="fh2-sous"><RapportExemple enLigne />{tpl.sous ? <span>{tr(tpl.sous)}</span> : null}</div> : tpl.sous ? <div className="fh2-sous">{tr(tpl.sous)}</div> : null}</div>
         <div className="fh-ver"><div className="fh2-no"><span>N° de fiche</span><b className={cx(!ctx.ordre && 'vide')}>{ctx.ordre || ' '}</b></div>{cart.map((x, i) => <div key={i} className="fh2-cart">{x.label ? `${x.label} : ` : ''}{cartoucheVal(tpl, x)}</div>)}</div>
       </div>
       {(tpl.champs || []).length ? <div className="fh-champs">{(tpl.champs || []).map((ch, i) => { const { label, k } = champParse(ch); const v = champs[label] != null && champs[label] !== '' ? champs[label] : champs[ch] != null && champs[ch] !== '' ? champs[ch] : ficheChamp(db, ch, ctx); const si = k && ctx.conds ? ctx.conds[k] : ''; return <span key={i} className="fh-ch"><b>{`${tr(label)} :`}</b>{si ? <i className="ft-si" data-fiche-si={k}>{si}</i> : null} <span className={cx('fh-val', v && 'rempli')}>{v || ' '}</span></span>; })}</div> : null}
