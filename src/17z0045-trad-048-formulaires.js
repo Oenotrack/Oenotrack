@@ -13,6 +13,6 @@ TRAD_MOTIFS.push(...[
   ['Préparation {a}', 'Preparation {a}', 'Preparación {a}', 'Preparazione {a}', 'Zubereitung {a}', 'Preparação {a}'],
   ['Volume (hL), préparation {a}', 'Volume (hL), preparation {a}', 'Volumen (hL), preparación {a}', 'Volume (hL), preparazione {a}', 'Volumen (hL), Zubereitung {a}', 'Volume (hL), preparação {a}'],
   ['Retirer la préparation {a}', 'Remove preparation {a}', 'Quitar la preparación {a}', 'Rimuovi la preparazione {a}', 'Zubereitung {a} entfernen', 'Retirar a preparação {a}'],
-  ['Quantité, intrant {a}', 'Quantity, additive {a}', 'Cantidad, insumo {a}', 'Quantità, prodotto {a}', 'Menge, Mittel {a}', 'Quantidade, produto {a}'],
-  ['Lot fournisseur, intrant {a}', 'Supplier lot, additive {a}', 'Lote del proveedor, insumo {a}', 'Lotto del fornitore, prodotto {a}', 'Lieferantencharge, Mittel {a}', 'Lote do fornecedor, produto {a}'],
+  ['Quantité, intrant {a}', 'Quantity, input {a}', 'Cantidad, insumo {a}', 'Quantità, prodotto {a}', 'Menge, Mittel {a}', 'Quantidade, produto {a}'],
+  ['Lot fournisseur, intrant {a}', 'Supplier lot, input {a}', 'Lote del proveedor, insumo {a}', 'Lotto del fornitore, prodotto {a}', 'Lieferantencharge, Mittel {a}', 'Lote do fornecedor, produto {a}'],
 ]);

@@ -83,6 +83,28 @@ const NOTIONS = [
   { id: 'taille (fraction)', fr: 'cuvées?[^.;]{0,20}(?:et|ou|\\+|,) tailles?',
     mots: { en: 'taille', es: 'taille', it: 'taille', de: 'Taille', pt: 'taille' },
     non: { en: 'second press(?:ings?)?|sizes?', es: 'tamaños?|cortes?', it: 'tagli[ao]?|dimension[ei]', de: 'Größen?', pt: 'tamanhos?|cortes?' } },
+  // 0.214.0-alpha.1 : notions restées ouvertes en 0.210
+  { id: 'intrant', fr: 'intrants?', sauf: 'additifs?',
+    mots: { en: 'input', es: 'insumo', it: 'prodotto enologico', de: 'Behandlungsmittel', pt: 'produto enológico' },
+    non: { en: 'additives?|consumables?', es: 'aditivos?|consumibles?', it: 'input|additiv[oi]', de: 'Betriebsmittel\\p{L}*|Zusatzstoff\\p{L}*', pt: 'insumos?|consumíve(?:l|is)|fator(?:es)? (?:de produção|enológicos?)' } },
+  { id: 'levain', fr: 'levains?',
+    mots: { en: 'yeast starter', es: 'pie de levadura', it: 'pied de cuve', de: 'Hefeansatz', pt: 'pé de levedura' },
+    non: { en: 'levains?|leaven|sourdough', es: 'levains?|levadura madre|fermentos?|(?<!pies? de )levadura de tiraje', it: 'lievit[oi] madre|lievit[oi] di tirage|levains?', de: 'Levains?|Gärstarter\\p{L}*|Gäransatz\\p{L}*|Sauerteig', pt: 'levains?|fermentos?' } },
+  { id: 'chantier (de tirage, de mise)', fr: 'chantiers?',
+    mots: { en: 'run', es: 'jornada', it: 'cantiere', de: 'Einsatz', pt: 'jornada' },
+    non: { en: 'sessions?|building sites?|worksites?|jobs?', es: 'obras?|campañas? de (?:tiraje|embotellado)', it: 'session[ei]', de: 'Baustellen?|(?:Abfüll)?[Tt]ermin(?:e|en|s)?|Tirage-Kampagnen?|(?:Abf|F)üllauftr\\p{L}*', pt: 'obras?|estaleiros?|campanhas? de (?:tiragem|engarrafamento)' } },
+  { id: 'pressoir', fr: 'pressoirs?', sauf: 'jus de presse|vins? de presse',
+    mots: { en: 'press', es: 'prensa', it: 'torchio', de: 'Kelter', pt: 'prensa' },
+    non: { en: 'pressoirs?|winepress(?:es)?', es: 'lagar(?:es)?|pressoirs?', it: 'press[ae]|pressoirs?', de: 'Presse|Pressenbuch|Pressenprotokoll|Pressbuch\\p{L}*|Pressoirs?', pt: 'lagar(?:es)?|pressoirs?' } },
+  { id: 'chai', fr: 'chais?', sauf: 'caves?|cuveries?|ma[iî]tres? de chai|ouvriers?|opérateurs?|chai à|chai de vertus|chai nocturne|cyber-chai|équipe|site chai',
+    mots: { en: 'winery', es: 'bodega', it: 'cantina', de: 'Keller', pt: 'adega' },
+    non: { en: 'cellars?|chais?', es: 'cavas?|naves?|chais?', it: 'chais?', de: 'Chai', pt: 'caves?|chais?' } },
+  { id: 'cave (page Cave, flacons et emplacements)', fr: 'Cave ›|flacons? en cave|bouteilles? en cave|emplacements? de cave|étapes? de cave', sauf: 'chais?|sorties? de cave|plans? de cave',
+    mots: { en: 'cellar', es: 'cava', it: 'cantina', de: 'Keller', pt: 'adega' },
+    non: { en: 'wineries|winery|caves?', es: 'bodegas?', it: 'cav[ae]|grott[ae]', de: 'Höhlen?|Weingut', pt: 'caves?' } },
+  { id: 'cave (l’exploitation : plan, sorties, inventaire, chef de cave)', fr: 'sorties? de cave|plans? de cave|inventaires? de cave|chefs? de cave', sauf: 'chais?|caves? et|Cave ›|emplacements? de cave',
+    mots: { en: 'cellar', es: 'bodega', it: 'cantina', de: 'Keller', pt: 'adega' },
+    non: { en: 'wineries|winery|caves?', es: 'cavas?', it: 'cav[ae]|grott[ae]', de: 'Höhlen?|Weingut', pt: 'caves?' } },
 ];
 // Cas justes : [début du français, langue, notion, raison]
 const EXCEPTIONS = [

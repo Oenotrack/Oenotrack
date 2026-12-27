@@ -165,7 +165,7 @@ TRAD_TABLE.push(...[
   ['Partenaire(s) du compartiment', 'Compartment partner(s)', 'Colaborador(es) del compartimento', 'Partner dello scomparto', 'Partner des Abteils', 'Parceiro(s) do compartimento'],
   ['Fractions obtenues', 'Fractions obtained', 'Fracciones obtenidas', 'Frazioni ottenute', 'Erhaltene Fraktionen', 'Frações obtidas'],
   ['N° de DAE / DSA', 'e-AD / SAD no.', 'N.º de DAE / DSA', 'N. DAE / DAS', 'e-VD- / VBD-Nr.', 'N.º de DAE / DSA'],
-  ['Auxiliaires et intrants', 'Processing aids and inputs', 'Coadyuvantes e insumos', 'Coadiuvanti e prodotti', 'Hilfsstoffe und Betriebsmittel', 'Auxiliares e insumos'],
+  ['Auxiliaires et intrants', 'Processing aids and inputs', 'Coadyuvantes e insumos', 'Coadiuvanti e prodotti', 'Hilfsstoffe und Behandlungsmittel', 'Auxiliares e produtos enológicos'],
   ['Hauteur mesurée (barème de jaugeage)', 'Measured height (calibration table)', 'Altura medida (tabla de aforo)', 'Altezza misurata (tabella di taratura)', 'Gemessene Höhe (Eichtabelle)', 'Altura medida (tabela de aferição)'],
   ['Pertes à l’assemblage', 'Blending losses', 'Pérdidas en el ensamblaje', 'Perdite all’assemblaggio', 'Verschnittverluste', 'Perdas no lote'],
   ['Nature du stock', 'Type of stock', 'Naturaleza de las existencias', 'Natura delle scorte', 'Art des Bestands', 'Natureza do stock'],

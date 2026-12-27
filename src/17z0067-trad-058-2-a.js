@@ -66,8 +66,8 @@ TRAD_TABLE.push(...[
   ['Fichier illisible : GeoJSON attendu.', 'Unreadable file: GeoJSON expected.', 'Archivo ilegible: se esperaba GeoJSON.', 'File illeggibile: atteso GeoJSON.', 'Unlesbare Datei: GeoJSON erwartet.', 'Ficheiro ilegível: GeoJSON esperado.'],
   ['type non accepté', 'type not accepted', 'tipo no aceptado', 'tipo non accettato', 'Typ nicht akzeptiert', 'tipo não aceite'],
   // collections synchronisées nommées (audit A25)
-  ['entrée du journal du pressoir', 'press log entry', 'entrada del registro de prensa', 'voce del registro della pressa', 'Eintrag im Pressenprotokoll', 'entrada do registo da prensa'],
-  ['entrées du journal du pressoir', 'press log entries', 'entradas del registro de prensa', 'voci del registro della pressa', 'Einträge im Pressenprotokoll', 'entradas do registo da prensa'],
+  ['entrée du journal du pressoir', 'press log entry', 'entrada del registro de prensa', 'voce del registro del torchio', 'Eintrag im Kelterprotokoll', 'entrada do registo da prensa'],
+  ['entrées du journal du pressoir', 'press log entries', 'entradas del registro de prensa', 'voci del registro del torchio', 'Einträge im Kelterprotokoll', 'entradas do registo da prensa'],
   ['ligne du plan de nettoyage', 'cleaning plan line', 'línea del plan de limpieza', 'riga del piano di pulizia', 'Zeile des Reinigungsplans', 'linha do plano de limpeza'],
   ['lignes du plan de nettoyage', 'cleaning plan lines', 'líneas del plan de limpieza', 'righe del piano di pulizia', 'Zeilen des Reinigungsplans', 'linhas do plano de limpeza'],
   ['ligne du plan de maintenance', 'maintenance plan line', 'línea del plan de mantenimiento', 'riga del piano di manutenzione', 'Zeile des Wartungsplans', 'linha do plano de manutenção'],

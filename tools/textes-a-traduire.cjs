@@ -110,29 +110,35 @@ const contientJsx = (n) => { let r = false; const v = (x) => { if (r) return; if
 const sansPar = (e) => { while (ts.isParenthesizedExpression(e)) e = e.expression; return e; };
 const litteral = (e) => { e = sansPar(e); return ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isTemplateExpression(e); };
 const alternative = (e) => { e = sansPar(e); return ts.isConditionalExpression(e) && [e.whenTrue, e.whenFalse].every((x) => litteral(x) || alternative(x)) ? e : null; };
+// pl(n, 'mot', 'mots') (68d-sauvegarde) : « {a} mot » ou « {a} mots »
+const pluriel = (e) => { e = sansPar(e); return ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === 'pl' && e.arguments.length > 1 && e.arguments.slice(1).every((x) => ts.isStringLiteral(x)) ? e : null; };
 function formes(morceaux, lus) { // morceaux : textes et expressions → les formes de la phrase ; lus : morceaux de texte déjà lus avec elle
-  const conds = []; const relever = (e) => { e = sansPar(e); if (ts.isTemplateExpression(e)) { e.templateSpans.forEach((sp) => relever(sp.expression)); return; } const c = alternative(e); if (c) { const k = c.condition.getText(); if (!conds.includes(k)) conds.push(k); relever(c.whenTrue); relever(c.whenFalse); } };
+  const conds = []; const relever = (e) => { e = sansPar(e); if (ts.isTemplateExpression(e)) { e.templateSpans.forEach((sp) => relever(sp.expression)); return; } const q = pluriel(e); if (q) { const k = `pl ${q.arguments[0].getText()}`; if (!conds.includes(k)) conds.push(k); return; } const c = alternative(e); if (c) { const k = c.condition.getText(); if (!conds.includes(k)) conds.push(k); relever(c.whenTrue); relever(c.whenFalse); } };
   morceaux.forEach((m) => { if (typeof m !== 'string') relever(m); });
   const n = conds.length; const choix = n > 4 ? [() => true, () => false] : Array.from({ length: 2 ** n }, (_, i) => (k) => !(i & (1 << conds.indexOf(k))));
   const res = new Map();
   for (const vrai of choix) {
-    let k = 0; const ecrire = (e) => { e = sansPar(e); if (lus) lus.add(e); if (ts.isTemplateExpression(e)) return e.head.text + e.templateSpans.map((sp) => ecrire(sp.expression) + sp.literal.text).join(''); if (litteral(e)) return e.text; const c = alternative(e); return c ? ecrire(vrai(c.condition.getText()) ? c.whenTrue : c.whenFalse) : PH(k++); };
+    let k = 0; const ecrire = (e) => { e = sansPar(e); if (lus) lus.add(e); if (ts.isTemplateExpression(e)) return e.head.text + e.templateSpans.map((sp) => ecrire(sp.expression) + sp.literal.text).join(''); if (litteral(e)) return e.text; const q = pluriel(e); if (q) { if (lus) q.arguments.slice(1).forEach((x) => lus.add(x)); const [un, des] = q.arguments.slice(1).map((x) => x.text); return `${PH(k++)} ${vrai(`pl ${q.arguments[0].getText()}`) ? des || `${un}s` : un}`; } const c = alternative(e); return c ? ecrire(vrai(c.condition.getText()) ? c.whenTrue : c.whenFalse) : PH(k++); };
     const s = morceaux.map((m) => (typeof m === 'string' ? m : ecrire(m))).join(''); if (!res.has(s)) res.set(s, k);
   }
   return [...res]; // [texte, nombre de valeurs]
 }
 const gabarits = (n, lus) => formes([n], lus).map(([s]) => s);
+// phrase non traduite d'un bloc : la page traduit alors chaque nœud seul (40c-langue) ; c'est juste quand un nœud qui suit commence par un
+// séparateur ou une parenthèse (« {a} » puis « · corrigée », « (archivé) »), jamais au milieu d'une phrase
+const parNoeuds = (N) => !!N && N.length > 1 && N.every((p, i) => { const x = p.trim(); const av = N.slice(0, i).join('').trim(); return (!i || /^([·(—]|\{[a-j]\}$)/.test(x) || !x || /[·(—:]$/.test(av)) && (!texteUI(x) || traduit(x)); });
 function extraire(fichier) {
   const code = fs.readFileSync(fichier, 'utf8');
   const sf = ts.createSourceFile(fichier, code, ts.ScriptTarget.Latest, true, fichier.endsWith('.jsx') ? ts.ScriptKind.JSX : ts.ScriptKind.JS);
   const res = []; const vu = new Map(); const dansPhrase = new Set(); // textes JSX traduits avec leur phrase
-  const ajouter = (t, n, genre) => { t = t.replace(/ /g, ' ').trim(); if (!t || !texteUI(t)) return; const fam = famille(path.basename(fichier), n, t); const deja = vu.get(t); if (deja) { if (fam === 'texte' && deja.fam !== 'texte') { deja.fam = fam; deja.ligne = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1; deja.genre = genre; } return; } const x = { t, fam, ligne: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, genre }; vu.set(t, x); res.push(x); };
+  const ajouter = (t, n, genre, noeuds) => { t = t.replace(/ /g, ' ').trim(); if (!t || !texteUI(t)) return; const fam = famille(path.basename(fichier), n, t); const deja = vu.get(t); if (deja) { if (fam === 'texte' && deja.fam !== 'texte') { deja.fam = fam; deja.ligne = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1; deja.genre = genre; } return; } const x = { t, fam, ligne: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, genre, noeuds }; vu.set(t, x); res.push(x); };
   const visite = (n) => {
     if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
       let run = []; const vider = () => {
         if (run.length) {
-          const F = formes(run.map((p) => (p.texte !== undefined ? p.texte : p.e)), dansPhrase); // phrase JSX avec des valeurs : traduite d'un bloc
-          if (run.length > 1 && F.some(([s]) => /[A-Za-zÀ-ÿ]{2}/.test(s.replace(/\{[a-j]\}/g, ' ')))) { F.forEach(([s]) => ajouter(s, run[0].n, 'phrase')); run.forEach((p) => { if (p.texte !== undefined) dansPhrase.add(p.n); }); }
+          const F = formes(run.flatMap((p, i) => [i ? '\u0001' : '', p.texte !== undefined ? p.texte : p.e]), dansPhrase); // \u0001 : limite entre deux nœuds de la page
+          // phrase JSX avec des valeurs : traduite d'un bloc
+          if (run.length > 1 && F.some(([s]) => /[A-Za-zÀ-ÿ]{2}/.test(s.replace(/\{[a-j]\}/g, ' ')))) { F.forEach(([s]) => ajouter(s.replace(/\u0001/g, ''), run[0].n, 'phrase', s.split('\u0001'))); run.forEach((p) => { if (p.texte !== undefined) dansPhrase.add(p.n); }); }
         }
         run = [];
       };
@@ -143,7 +149,7 @@ function extraire(fichier) {
     }
     if (dansPhrase.has(n)) { ts.forEachChild(n, visite); return; }
     if (ts.isJsxText(n)) { if (!dansPhrase.has(n)) ajouter(jsxTexte(n.text), n, 'jsx'); }
-    else if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { if (!ts.isImportDeclaration(n.parent) && !(ts.isPropertyAssignment(n.parent) && n.parent.name === n) && !ts.isElementAccessExpression(n.parent)) ajouter(n.text, n, 'chaîne'); } else if (ts.isTemplateExpression(n)) gabarits(n, dansPhrase).forEach((s) => ajouter(s, n, 'gabarit'));
+    else if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) { if (!ts.isImportDeclaration(n.parent) && !(ts.isPropertyAssignment(n.parent) && n.parent.name === n) && !ts.isElementAccessExpression(n.parent)) ajouter(n.text, n, 'chaîne'); } else if (ts.isTemplateExpression(n) || pluriel(n)) gabarits(n, dansPhrase).forEach((s) => ajouter(s, n, 'gabarit'));
     ts.forEachChild(n, visite);
   };
   visite(sf);
@@ -158,7 +164,7 @@ const fichiers = choisis.length ? choisis : fs.readdirSync(SRC).filter((f) => /\
 const nb = {};
 for (const f of fichiers) {
   const p = fs.existsSync(f) ? f : path.join(SRC, f);
-  const manque = extraire(p).filter((x) => !traduit(x.t, x.genre === 'phrase')); manque.forEach((x) => { nb[x.fam] = (nb[x.fam] || 0) + 1; });
+  const manque = extraire(p).filter((x) => !traduit(x.t, x.genre === 'phrase') && !parNoeuds(x.noeuds)); manque.forEach((x) => { nb[x.fam] = (nb[x.fam] || 0) + 1; });
   const montres = RESUME ? [] : TOUT ? manque : manque.filter((x) => x.fam === 'texte');
   if (!montres.length) continue;
   console.log(`==== ${path.basename(p)} (${montres.length})`);

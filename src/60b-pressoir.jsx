@@ -624,7 +624,7 @@ function BilanPressoirView({ annee }) {
       </div>
       <Sec title="À surveiller">
         {b.alertes.length ? <div className="space-y-2" data-alertes-pressoir="">{b.alertes.map((a, i) => <Notice key={i} tone={a.niveau === 'bloquant' ? 'bad' : 'warn'}>{a.msg}</Notice>)}</div> : <Notice tone="ok">Rien à signaler pour les vendanges {annee}.</Notice>}
-        {b.nonValides.pesees || b.nonValides.marcs ? <p className="help mt-2">{b.nonValides.pesees ? `${b.nonValides.pesees} pesée(s) ` : ''}{b.nonValides.pesees && b.nonValides.marcs ? 'et ' : ''}{b.nonValides.marcs ? `${b.nonValides.marcs} marc(s) ` : ''}à valider.</p> : null}
+        {b.nonValides.pesees || b.nonValides.marcs ? <p className="help mt-2">{b.nonValides.pesees && b.nonValides.marcs ? `${b.nonValides.pesees} pesée(s) et ${b.nonValides.marcs} marc(s) à valider.` : b.nonValides.pesees ? `${b.nonValides.pesees} pesée(s) à valider.` : `${b.nonValides.marcs} marc(s) à valider.`}</p> : null}
       </Sec>
       <Sec title="Cadence des pressoirs">
         <Tbl rows={b.pressoirs} empty="Aucun marc." cols={[{ h: 'Pressoir', r: (x) => <b>{x.nom}</b> }, { h: 'Agrément', r: (x) => (x.h24 ? '24 h/24' : x.agrement || '—') }, { h: 'Marcs', cls: 'r', r: (x) => x.nb },
