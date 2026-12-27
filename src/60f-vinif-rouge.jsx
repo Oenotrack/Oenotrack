@@ -6,7 +6,7 @@ const rougeOptsCuves = (db) => (db.contenants || []).filter((c) => !c.archive).m
 function VinifRougeView() {
   const { db, R, uid, act, camp, showLot, confirm } = useApp(); const lect = useLectureSeule('pressoir');
   const [form, setForm] = useState(null);
-  const V = useMemo(() => vendangesEnCuve(db, R), [db, R]);
+  const sit = useSites(); /* 0.211.0-alpha.1 */ const V = useMemo(() => vendangesEnCuve(db, R).filter((x) => sit.vu('contenant', x.portion.contenantId)), [db, R, sit]);
   const E = useMemo(() => (db.ops || []).filter((o) => estEncuvage(o) && sit.vu('op', o) && o.date >= camp.debut && o.date <= camp.fin).sort((a, b) => (a.date < b.date ? 1 : -1)).map((o) => rougeBilan(db, R, o.id)).filter(Boolean), [db, R, camp, sit]);
   const suppr = (o) => opSupprimerDemander({ db, confirm, act }, o, { titre: 'Supprimer cet encuvage ?', corps: 'Les kilos reviennent aux pesées et le lot de vendange est retiré (refusé si un écoulage le suit).', msg: 'Encuvage supprimé.' }); // 0.58.0-alpha.2
   return (
