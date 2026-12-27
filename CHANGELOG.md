@@ -12,6 +12,7 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - Revenir à un point de restauration ne rend plus un accès retiré : les données reviennent, les comptes, les droits et les mots de passe restent ceux d’aujourd’hui. Importer une sauvegarde ne réactive plus un compte désactivé ici.
 - Dossier partagé chiffré : un document déplacé ou remplacé par erreur dans le dossier est remis tout seul à sa place par un appareil de l’équipe qui a la bonne copie.
 - Carte du cadastre : l’outil de dessin de la carte est passé à une version corrigée d’une faille de sécurité.
+- Google Drive, OneDrive et Dropbox : une connexion permanente ne réclame plus une reconnexion à chaque ouverture de l’application. La première synchronisation partait avant que l’application ait lu l’adresse du relais de connexion.
 
 ## 0.210.0-alpha.1 — 27/12/2026
 

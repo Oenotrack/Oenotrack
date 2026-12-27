@@ -4,13 +4,16 @@
 // relais sans secret : connexion d'une heure proposée à l'ancienne (« Rester connecté en permanence » absent) ; anglais.
 import { open } from './ui.mjs';
 import { services } from './mocks-cloud.mjs';
-const init = () => { localStorage.setItem('oenotrack-config', JSON.stringify({ google: { clientId: 'g-id.apps.googleusercontent.com', relais: 'api/google-jeton' } })); };
+// 0.211.0-alpha.1 : réglages du site lus dans config.json, comme en ligne, et plus lentement que l'ouverture (avant : posés d'avance sur l'appareil,
+// ce qui cachait que la première synchronisation partait sans eux)
+const CONFIG = JSON.stringify({ google: { clientId: 'g-id.apps.googleusercontent.com', relais: 'api/google-jeton' } }); let lenteur = 300;
 let ko = 0; const ok = (name, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗', name, x !== undefined ? `→ ${String(x).replace(/\s+/g, ' ').slice(0, 220)}` : ''); };
 
 async function essai(pret) {
   const S = services(); const R = { etat: 0, code: [], refresh: 0, gis: 0, auth: null };
   const routes = async (route, u) => {
     const req = route.request();
+    if (/^https:\/\/app\.test\/config\.json/.test(u)) { await new Promise((r) => setTimeout(r, lenteur)); await route.fulfill({ status: 200, contentType: 'application/json', body: CONFIG }); return true; }
     if (u.startsWith('https://app.test/api/google-jeton')) {
       const c = JSON.parse(req.postData() || '{}'); const rep = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
       if (c.grant_type === 'etat') { R.etat += 1; return rep({ pret }), true; }
@@ -25,7 +28,7 @@ async function essai(pret) {
     if (u.startsWith('https://accounts.google.com/gsi/client')) R.gis += 1;
     return S.routes(route, u);
   };
-  const o = await open({ reel: true, https: true, routes, init }); const { page } = o; const top = () => page.locator('.overlay').last();
+  const o = await open({ reel: true, https: true, routes }); const { page } = o; const top = () => page.locator('.overlay').last();
   const sauvegarde = async () => { await page.click('#tab-params'); await page.waitForTimeout(300); await page.click('main button:has-text("Sauvegarde")'); await page.waitForTimeout(500); };
   await sauvegarde();
   ok(`relais ${pret ? 'prêt' : 'sans secret'} : demandé au chargement (POST « etat »)`, R.etat >= 1, R.etat);
@@ -55,6 +58,10 @@ async function essai(pret) {
   ok('… aucun bandeau « connexion à renouveler », modification de l’autre appareil reçue', (await page.locator('[data-cloud-bandeau]').count()) === 0 && (await page.locator('body').innerText()).includes('Cuve 05 (sans reconnexion)'));
   await page.waitForTimeout(31000);
   ok('… toujours aucun bandeau après la vérification des 30 s', (await page.locator('[data-cloud-bandeau]').count()) === 0);
+  // application rouverte le lendemain : jeton expiré, réglages du site encore en route → ni fenêtre, ni bandeau, renouvelé seul
+  const r0 = R.refresh; lenteur = 2500; await page.evaluate(() => { const g = jetonsLire('google'); g.exp = 0; jetonsEcrire('google', g); sessionStorage.clear(); }); await page.waitForTimeout(600); await page.reload();
+  let vus = 0; for (let i = 0; i < 24; i += 1) { await page.waitForTimeout(250); vus += (await page.locator('[data-cloud-ouverture], [data-cloud-bandeau]').count()); }
+  ok('ouverture avec un jeton expiré : jamais « Récupérer les dernières données… ? » ni bandeau, renouvelé seul par le relais', vus === 0 && R.refresh > r0 && await page.evaluate(() => (jetonsLire('google') || {}).exp > Date.now()), `${vus} ${R.refresh - r0}`); lenteur = 300;
   // anglais
   await page.evaluate(() => { localStorage.setItem('oenotrack-langue', 'en'); }); await page.reload(); await page.waitForTimeout(1500);
   await sauvegarde().catch(() => null); await page.click('main button:has-text("Backup")').catch(() => null); await page.waitForTimeout(600);
