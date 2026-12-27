@@ -1,5 +1,5 @@
 // 0.85.0-alpha.4 : textes lisibles en mode sombre — chaque texte visible (et chaque champ : valeur, indication) mesuré sur son fond
-// composé, dans trois chartes en sombre (Œnotrack, Nuit du Domaine, Cyber-Chai), sur les écrans où des textes étaient estompés par
+// composé, dans trois thèmes en sombre (Œnotrack, Cave, Quai), sur les écrans où des textes étaient estompés par
 // transparence (catalogue des opérations masquées, tuiles des services de stockage, produits d'hygiène — pictogrammes non retenus —,
 // cuverie, journal) ; message d'erreur ; pastille dorée. Seuils : 4,5:1 (3:1 pour un grand texte, 3:1 pour une indication grisée).
 // Données fictives (jeu d'exemple).
@@ -61,7 +61,7 @@ const ecrans = [
     await page.click('#tab-cuverie'); await page.waitForTimeout(300); await page.evaluate(() => { const b = [...document.querySelectorAll('[role=tab]')].find((x) => /Cartes/.test(x.textContent)); b && b.click(); }); await page.waitForTimeout(400); }],
   ['journal des opérations', async () => { await page.click('#tab-ops'); await page.waitForTimeout(300); await page.evaluate(() => { const b = [...document.querySelectorAll('[role=tab]')].find((x) => /^Journal/.test(x.textContent.trim())); b && b.click(); }); await page.waitForTimeout(400); }],
 ];
-for (const ch of ['oenotrack', 'nuit', 'cyber']) {
+for (const ch of ['oenotrack', 'nocturne', 'quai']) {
   await page.evaluate((ch) => document.documentElement.setAttribute('data-charte', ch), ch);
   for (const [nom, aller] of ecrans) {
     await aller();

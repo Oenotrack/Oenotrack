@@ -376,7 +376,7 @@ function PlanImpHistorique({ m }) {
 /* ---------- fiches de nettoyage (PND, 0.77.0-alpha.1) : mise en forme des PND de l'exploitation, couleurs de la charte choisie ---------- */
 const pndHex = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); const v = m ? parseInt(m[1], 16) : 0x8C6E2F; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 const pndMele = (h, k) => { const [r, g, b] = pndHex(h); const f = (x) => Math.round(x * k + 255 * (1 - k)); return `rgb(${f(r)}, ${f(g)}, ${f(b)})`; };
-function pndCouleurs(db) { const c = (charteDef(db.settings && db.settings.charte).apercu || {}).accent || '#8C6E2F'; return { '--pnd': c, '--pnd-doux': pndMele(c, 0.07), '--pnd-ligne': pndMele(c, 0.35) }; }
+function pndCouleurs(db) { const c = themePalette(themeEquipe(db), 'light').accent; return { '--pnd': c, '--pnd-doux': pndMele(c, 0.07), '--pnd-ligne': pndMele(c, 0.35) }; }
 // texte d'une action : « • Action : texte » quand la fiche en a plusieurs ; lignes du texte gardées
 // 0.184.0-alpha.1 : fréquences réunies par « ; » → chacune dans son propre texte (la suite entière n'était pas traduite)
 const TexteJoint = ({ t }) => (<>{String(t || '').split(' ; ').map((x, i) => <React.Fragment key={i}>{i ? ' ; ' : ''}<span>{x}</span></React.Fragment>)}</>);

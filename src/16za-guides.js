@@ -658,7 +658,7 @@ const GUIDES = [
       { titre: 'Imprimer une affiche', texte: 'Affiche de 2, 4, 6 ou 9 feuilles, en A4 ou en A3 : Œnotrack choisit la disposition qui donne le plus grand texte. Imprimez à 100 %, sans « ajuster à la page » ; coupez sur les traits, puis collez les feuilles en les faisant se recouvrir de 10 mm jusqu’aux tirets. Chaque feuille porte son repère (ligne et colonne).' },
       { titre: 'Marges, en-tête et pied de page', texte: '« Marges » : de 5 à 25 mm. « En-tête et pied sur chaque feuille » répète le titre, l’exploitation, la date et le n° de page en haut et en bas de chaque feuille.' }, // 0.183.0-alpha.1
       { titre: 'Listes, schémas et rapport de traçabilité', texte: 'La même « Mise en page » se trouve sous l’aperçu d’une liste (« 🖨 Imprimer »), des schémas d’un lot et du rapport de traçabilité. Sans réglage, l’impression reste celle d’origine ; « ↺ Impression d’origine » y revient. Un réglage de l’équipe par sorte d’impression.' }, // 0.183.0-alpha.1
-      { titre: 'Choisir les couleurs', texte: 'Couleurs de la charte, noir et blanc ou contrasté ; la couleur d’accent remplace celle des titres et des bandeaux.' },
+      { titre: 'Choisir les couleurs', texte: 'Couleurs du thème, noir et blanc ou contrasté ; la couleur d’accent remplace celle des titres et des bandeaux.' },
       { titre: 'Enregistrer pour l’équipe', texte: '« 💾 Enregistrer pour l’équipe » garde le réglage de ce type de plan pour tous les appareils ; il faut le droit de modifier le plan. Sans ce droit, vos choix servent à cette impression seulement.' },
     ] },
   // 0.167.0-alpha.1 : listes de produits à imprimer ou à télécharger
@@ -672,6 +672,14 @@ const GUIDES = [
       { titre: 'Écrire le titre et les consignes', texte: '« Titre, consignes et pied » : titre, consignes en tête, numéros d’urgence en gros, référence et version du document.' },
       { titre: 'Imprimer, télécharger, garder le modèle', texte: '« 🖨 Imprimer », ou « ⬇ PDF », « ⬇ Exporter (Excel) », « ⬇ Exporter (CSV) », « ⬇ HTML ». « 💾 Enregistrer comme modèle… » garde vos choix pour toute l’équipe.' },
       { titre: 'Coller des étiquettes sur les bidons', texte: 'Forme « Vignettes » › « 🏷 Planche d’étiquettes autocollantes… » : choisissez le modèle de votre planche ou ses dimensions, le nombre d’étiquettes par produit, puis imprimez à 100 %. La même liste existe pour les intrants (Intrants › Produits & règles).' }, // 0.182.0-alpha.1
+    ] },
+  { id: 'themes', theme: 'donnees', modules: [], titre: 'Choisir et personnaliser un thème', resume: 'Un thème pour la maison, un autre pour vous ou pour un appareil ; couleurs, écriture, taille du texte et logo.', mots: 'thème charte couleur police écriture taille gros caractères lisible daltonisme soleil gants sombre clair logo bandeau personnaliser',
+    etapes: [
+      { titre: 'Choisir un thème', texte: 'Paramètres › Affichage & application › Thème : touchez une carte pour l’appliquer. Chaque carte dit pour qui le thème est fait.', module: 'params', sub: 'base', cible: '[data-charte-choix] || [data-params-item="base"] || [data-params-retour]' },
+      { titre: 'Pour qui ?', texte: '« Toute l’équipe » règle le thème de la maison, suivi aussi par les documents imprimés. « Moi » vous donne le vôtre sur tous vos appareils. « Cet appareil » convient à une tablette du quai, quel que soit celui qui s’en sert.', module: 'params', sub: 'base', cible: '[data-charte-choix] || [data-params-item="base"] || [data-params-retour]' },
+      { titre: 'Personnaliser', texte: '« ✎ Personnaliser » change la couleur principale, le bandeau, son filet et le fond, l’écriture et la taille du texte. Les couleurs de votre logo sont proposées. Une couleur trop pâle est corrigée pour que les textes restent lisibles.', module: 'params', sub: 'base', cible: '[data-charte-choix] || [data-params-item="base"] || [data-params-retour]' },
+      { titre: 'Votre logo dans le bandeau', texte: 'Dans le thème de l’équipe, cochez « Montrer le logo de l’exploitation dans le bandeau ». Le logo se dépose dans Paramètres › Société & opérateurs.' },
+      { titre: 'Revenir en arrière', texte: '« ↺ Thème d’origine » retire les réglages ; « Reprendre le thème de l’équipe » retire votre choix ou celui de l’appareil.' },
     ] },
   { id: 'espace-documents', theme: 'donnees', modules: [], titre: 'Libérer de la place sur l’appareil (documents joints)', resume: 'Quand un document ne s’enregistre pas ou que la place manque : la vraie cause, et les documents gardés dans le dossier relié.', mots: 'espace place stockage plein document pdf fds drive libérer en ligne épingler garder ici télécharger',
     etapes: [

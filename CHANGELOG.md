@@ -2,6 +2,12 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.207.0-alpha.1 — 27/12/2026
+
+- Thèmes : neuf thèmes, un par type d’utilisateur. Œnotrack et Terroirs restent ; Domaine, Nature, Cave et Inox remplacent « Terroir & Millésime », « Vert Biodynamie », « Chai Nocturne » et « Inox & Précision » ; Négoce (bureau), Quai (plein soleil, gants) et Lisible (vue fatiguée, daltonisme) sont nouveaux. Bordeaux, Cyber-Chai Néon et Nuit du Domaine disparaissent : qui les utilisait voit Terroirs ou Cave.
+- Thème de l’équipe, de chacun ou d’un appareil : l’administrateur règle celui de la maison, chacun peut prendre le sien, et une tablette du quai peut garder le sien. Les documents imprimés suivent toujours le thème de la maison.
+- Personnaliser un thème : couleur principale, bandeau, filet et fond (les couleurs de votre logo sont proposées), écriture, taille du texte normale, grande ou très grande, et votre logo dans le bandeau. Une couleur trop pâle est corrigée pour que les textes restent lisibles.
+
 ## 0.206.0-alpha.1 — 26/12/2026
 
 - « Valider » répond plus vite : l’opération est enregistrée et l’écran revient aussitôt ; les tâches d’hygiène, « Ma journée » et les pastilles se mettent à jour juste après.

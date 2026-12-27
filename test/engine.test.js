@@ -2727,7 +2727,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       const k = j >= 0 ? j : head.split('\n').findIndex((l) => l.split('{')[0].split(',').includes(sel));
       if (k < 0) return null; const txt = head.split('\n').slice(k, k + 3).join(' ');
       const o = {}; (txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';')).forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const V = {}; ids.forEach((id) => { V[id] = { light: bloc(id, 'light'), dark: bloc(id, 'dark') }; });
     const hex = (h) => [1, 3, 5].map((x) => parseInt(h.slice(x, x + 2), 16));
     const lum = (h) => { const c = hex(h).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
@@ -2739,8 +2739,8 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     t('133. chaque charte : accent et accent doux = ses deux couleurs (accent et or), échangées seulement quand l’accent se confond avec le texte', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       const paire = [v.accent, v.gold]; return paire.includes(v['oei-accent']) && v['oei-doux'].startsWith(`rgba(${rgb(paire.find((x) => x !== v['oei-accent']) || v['oei-accent'])},`); })), ids.map((id) => [id, V[id].light['oei-accent'], V[id].light.accent]));
     t('133. plus aucune charte autre que la base n’a l’or du kit du logo (#B98F45 / #C9A24E) dans ses icônes', ids.filter((id) => id !== 'oenotrack').every((id) => ['light', 'dark'].every((m) => !['#B98F45', '#C9A24E'].includes(V[id][m]['oei-accent']))));
-    t('133. Bordeaux, Biodynamie, Millésime en clair : accent confondu avec le texte → or de la charte en accent (l’icône reste bicolore)', V.bordeaux.light['oei-accent'] === V.bordeaux.light.gold && V.bio.light['oei-accent'] === V.bio.light.gold && V.millesime.light['oei-accent'] === V.millesime.light.gold
-      && V.terroirs.light['oei-accent'] === V.terroirs.light.accent && V.cyber.dark['oei-accent'] === '#00F2FE');
+    t('133. Domaine en clair : accent confondu avec le texte → or du thème en accent (l’icône reste bicolore) ; Quai, accent assez distinct du noir, le garde', V.millesime.light['oei-accent'] === V.millesime.light.gold && V.quai.light['oei-accent'] === V.quai.light.accent
+      && V.terroirs.light['oei-accent'] === V.terroirs.light.accent && V.quai.dark['oei-accent'] === '#FFC400');
     t('133. contraste de l’accent ≥ 2,5:1 sur la surface (page) et ≥ 3:1 sur le bandeau sombre de l’en-tête', ids.every((id) => ['light', 'dark'].every((m) => { const v = V[id][m];
       return cr(v['oei-accent'], v.surface) >= 2.5 && (v['oei-accent-bande'] === v['oei-accent'] || cr(v['oei-accent-bande'], v.band1) >= 3); })),
       ids.flatMap((id) => ['light', 'dark'].map((m) => [id, m, cr(V[id][m]['oei-accent'], V[id][m].surface).toFixed(1)])));
@@ -2767,7 +2767,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     const head = rd('src/head.html'); const lignes = head.split('\n');
     const vars = (sel) => { const k = lignes.findIndex((l) => l.split('{')[0].split(',').includes(sel)); if (k < 0) return null; const txt = lignes.slice(k, k + 3).join(' ');
       const o = {}; txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';').forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const V = {}; ids.forEach((id) => { V[id] = { light: vars(`:root[data-charte="${id}"]`), dark: vars(`:root[data-charte="${id}"][data-mode="dark"]`) }; });
     t('134. couleurs « papier » pour les 9 chartes, les mêmes en clair et en sombre = couleurs d’icônes du mode clair', ids.every((id) => V[id].light && V[id].dark
       && V[id].light['oei-papier-accent'] === V[id].light['oei-accent'] && V[id].dark['oei-papier-accent'] === V[id].light['oei-accent'] && V[id].dark['oei-papier-doux'] === V[id].light['oei-papier-doux']
@@ -2812,7 +2812,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     // contrastes calculés sur les couleurs des chartes (mode sombre)
     const vars = (sel) => { const k = lignes.findIndex((l) => l.split('{')[0].split(',').includes(sel)); if (k < 0) return null; const txt = lignes.slice(k, k + 3).join(' ');
       const o = {}; txt.slice(txt.indexOf('{') + 1, txt.indexOf('}')).split(';').forEach((x) => { const m = x.trim().match(/^--([\w-]+):(.+)$/); if (m) o[m[1]] = m[2].trim(); }); return o; };
-    const ids = ['oenotrack', 'millesime', 'terroirs', 'nocturne', 'inox', 'bordeaux', 'bio', 'cyber', 'nuit'];
+    const ids = ['oenotrack', 'terroirs', 'millesime', 'bio', 'nocturne', 'inox', 'negoce', 'quai', 'lisible']; // 0.207.0-alpha.1 : neuf thèmes revus
     const col = (s0) => { if (/^#/.test(s0)) return [1, 3, 5].map((x) => parseInt(s0.slice(x, x + 2), 16)).concat(1); const m = (s0.match(/[\d.]+/g) || []).map(Number); return [m[0], m[1], m[2], m.length > 3 ? m[3] : 1]; };
     const sur = (a, b) => [0, 1, 2].map((k) => a[k] * a[3] + b[k] * (1 - a[3])).concat(1);
     const lum = (c) => { const v = c.slice(0, 3).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -4367,6 +4367,60 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       const b = base(); L.habExpedier(b, [CT1], { date: '2026-12-18', destinataire: 'Hôtel fictif', nb: 6 }, {}); const S = L.normalizeDb(L.syncFusion(d0, b, w, {}).db); t('230. … synchronisation : expédition saisie ici et désignation corrigée là-bas réunies', L.habExpeditions(L.habDe(S, CT1)).length === 2 && L.habDe(S, CT1).designation === 'Corrigé là-bas' && st(S, 'habillage', CT1) === 408, L.habDe(S, CT1));
       const x = base(); const y = base(); y.meta.seq += 50; L.habExpedier(x, [CT1], { date: '2026-12-18', destinataire: 'Client A', nb: 6 }, {}); L.habExpedier(y, [CT1], { date: '2026-12-18', destinataire: 'Client B', nb: 12 }, {}); const S2 = L.normalizeDb(L.syncFusion(d0, x, y, {}).db); t('230. … deux expéditions saisies sur deux appareils : gardées toutes les deux', L.habExpeditions(L.habDe(S2, CT1)).length === 3 && st(S2, 'habillage', CT1) === 396, L.habDe(S2, CT1)); L.syncConfig(d0);
     }
+  }
+  { /* 273. 0.207.0-alpha.1 : thèmes — neuf thèmes, thème de l'équipe, d'une personne, d'un appareil, personnalisation toujours lisible,
+       compatibilité avec la 0.206.0-alpha.1 gelée */
+    const J = (x) => JSON.parse(JSON.stringify(x)); const M = '2026-12-27T10:00:00.000Z'; const lireR = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); const head = lireR('src/head.html');
+    const trad = (x) => L.LANGUES_TRAD.every((lg) => L.traduire(x, lg) !== x); const V = L.CHANGELOG.find((c) => c.v === '0.207.0-alpha.1');
+    t('273. version 0.207.0-alpha.1 : notes traduites dans les cinq langues', !!V && V.notes.length >= 3 && V.notes.every(trad));
+    const ids = L.CHARTES.map((c) => c.id);
+    t('273. neuf thèmes, noms courts, chacun avec son usage et sa description traduits', ids.join() === 'oenotrack,terroirs,millesime,bio,nocturne,inox,negoce,quai,lisible' && L.CHARTES.map((c) => c.nom).join() === 'Œnotrack,Terroirs,Domaine,Nature,Cave,Inox,Négoce,Quai,Lisible' && L.CHARTES.every((c) => trad(c.sous) && trad(c.desc)), L.CHARTES.map((c) => c.nom));
+    // ---- couleurs : calcul du moteur = feuille de style générée ; contrastes
+    const css = {}; for (const m of head.matchAll(/:root\[data-charte="(\w+)"\](\[data-mode="dark"\])?[^{]*\{\n {2}([^}]*)\}/g)) css[`${m[1]}-${m[2] ? 'dark' : 'light'}`] = Object.fromEntries(m[3].split(/;\s*/).filter(Boolean).map((x) => { const i = x.indexOf(':'); return [x.slice(2, i), x.slice(i + 1).trim()]; }));
+    const ec = []; ids.forEach((id) => ['light', 'dark'].forEach((m) => { const v = L.themeVars({ id }, m, { id }); const c = css[`${id}-${m}`] || {}; Object.keys(v).forEach((k) => { if (!['bandMid', 'bandBtn'].includes(k) && !(k === 'txt' && v[k] === '1') && c[k] !== v[k]) ec.push(`${id}-${m} ${k}`); }); }));
+    t('273. les variables calculées par le moteur sont celles de la page (fond, texte, bandeau, logo, icônes, polices, taille)', ec.length === 0, ec.slice(0, 6));
+    const PAIRES = [['ink', 'bg', 7], ['ink', 'surface', 7], ['ink2', 'bg', 4.5], ['ink2', 'surface', 4.5], ['ink2', 'surface2', 4.5], ['accent', 'bg', 4.5], ['accent', 'surface', 4.5], ['accentInk', 'accent', 4.5], ['ok', 'okSoft', 4.5], ['warn', 'warnSoft', 4.5], ['bad', 'badSoft', 4.5], ['ok', 'bg', 4.5], ['warn', 'bg', 4.5], ['bad', 'bg', 4.5], ['bandInk', 'band1', 4.5], ['bandInk2', 'band1', 4.5], ['bandBtn', 'bandGold', 4.5]];
+    const faibles = (p, nom) => PAIRES.filter(([a, b, m]) => !(p.bande === 'light' && /^band/.test(a)) && L.themeContraste(p[a], p[b]) < m - 0.02).map(([a, b]) => `${nom} ${a}/${b} ${L.themeContraste(p[a], p[b]).toFixed(2)}`);
+    const f0 = ids.flatMap((id) => ['light', 'dark'].flatMap((m) => faibles(L.themePalette({ id }, m), `${id}-${m}`)));
+    t('273. neuf thèmes, clair et sombre : textes, alertes et boutons lisibles (4,5:1 ; texte principal 7:1)', f0.length === 0, f0);
+    { let g = 7; const alea = () => { g = (g * 48271) % 2147483647; return g; }; const h = () => `#${(alea() % 16777216).toString(16).padStart(6, '0')}`; const pb = [];
+      for (let i = 0; i < 700; i += 1) { const cs = {}; L.THEME_COULEURS.forEach(([k]) => { if (alea() % 10 < 7) cs[k] = h(); }); ['light', 'dark'].forEach((m) => pb.push(...faibles(L.themePalette({ id: ids[i % 9], couleurs: cs }, m), JSON.stringify(cs)))); }
+      t('273. 700 personnalisations tirées au hasard : tout reste lisible, quelle que soit la couleur choisie', pb.length === 0, pb.slice(0, 5)); }
+    { const p = L.themePalette({ id: 'oenotrack', couleurs: { principale: '#FFE14D', bandeau: '#F6E7C0', fond: '#335577' } }, 'light'); const c = L.themeCorrections({ id: 'oenotrack', couleurs: { principale: '#FFE14D', fond: '#335577' } });
+      t('273. couleur trop pâle assombrie, bandeau clair gardé clair, fond foncé éclairci ; corrections dites', p.accent !== '#FFE14D' && p.bande === 'light' && L.themeContraste(p.ink2, p.band1) >= 4.5 && L.themeLum(p.bg) > 0.6 && c.map((x) => x.cle).join() === 'principale,fond', [p.accent, p.bg, c]); }
+    { const n = 16 * 16; const px = new Uint8Array(n * 4); for (let i = 0; i < n; i += 1) { const [r, v, b, a] = i < 120 ? [122, 31, 61, 255] : i < 180 ? [29, 110, 90, 255] : i < 220 ? [255, 255, 255, 255] : [0, 0, 0, 0]; px.set([r, v, b, a], i * 4); }
+      t('273. couleurs du logo : les couleurs franches, sans le blanc ni le transparent', L.themeCouleursLogo(px).join() === '#7A1F3D,#1D6E5A' && L.themeCouleursLogo(null).length === 0, L.themeCouleursLogo(px)); }
+    // ---- équipe, personne, appareil
+    const d = L.normalizeDb(L.exempleDonnees()); delete d.meta.exemple; L.syncConfig(d); const r1 = L.themeEquipeSet(d, { id: 'quai', couleurs: { principale: '#123456', autre: 'x' }, police: 'inconnue', taille: 'grande', logo: true }, 'u1', M);
+    t('273. thème de l’équipe : gardé avec un identifiant connu des versions d’avant ; valeurs inconnues écartées ; taille d’origine non répétée', r1.ok && d.settings.charte === 'oenotrack' && JSON.stringify(L.themeEquipe(d)) === JSON.stringify({ id: 'quai', couleurs: { principale: '#123456' } }) && L.themeLogoVoulu(d) && d.settings.theme.repli === 'oenotrack' && L.themeTaille(L.themeEquipe(d)) === 1.12, d.settings.theme);
+    { const e = J(d); e.settings.charte = 'terroirs'; t('273. charte changée par une version antérieure : elle l’emporte, sans rien effacer', L.themeEquipe(e).id === 'terroirs' && L.themeEquipe(L.normalizeDb(e)).id === 'terroirs' && !!L.normalizeDb(e).settings.theme.couleurs && L.themeLogoVoulu(e)); }
+    t('273. thèmes retirés : montrés par le plus proche, valeur gardée dans la base', [['bordeaux', 'terroirs'], ['cyber', 'nocturne'], ['nuit', 'nocturne'], ['craie', 'oenotrack'], ['inconnue', 'oenotrack']].every(([a, b]) => { const e = J(d); delete e.settings.theme; e.settings.charte = a; const x = L.normalizeDb(e); return L.themeEquipe(x).id === b && (a === 'craie' || x.settings.charte === a); }));
+    t('273. refus : thème inconnu ; choix d’une personne sans identifiants', !L.themeEquipeSet(J(d), { id: 'zz' }).ok && !L.themeChoixSet(J(d), '', { id: 'quai' }).ok && ['Thème inconnu.', 'Un thème à soi sur tous ses appareils demande des identifiants : choisissez « Cet appareil ».'].every(trad));
+    const s = J(d); s.profils = L.PROFILS_DEFAUT(); s.settings.securite = { ...(s.settings.securite || {}), actif: true }; s.utilisateurs = [['u1', 'pf_admin'], ['u2', 'pf_quai']].map(([id, p]) => ({ id, identifiant: id, nom: id, profilId: p, actif: true }));
+    const g = (u, fn) => { const a = J(s); const b = J(s); const r = fn(b); return r && r.ok === false ? r : L.gardeDroits(a, b, u); };
+    { const b = J(s); L.themeChoixSet(b, 'u2', { id: 'lisible' }, M); const A = L.themeActif(b, 'u2', null); const B = L.themeActif(b, 'u2', { id: 'nocturne' }); const C = L.themeActif(b, 'u1', null);
+      t('273. priorité : appareil, puis personne, puis équipe', A.theme.id === 'lisible' && A.source === 'personne' && B.theme.id === 'nocturne' && B.source === 'appareil' && C.theme.id === 'quai' && C.source === 'equipe' && A.equipe.id === 'quai');
+      const css2 = L.themeCss(A.theme, A.equipe, 'dark'); t('273. rapports et fiches : couleurs du thème de la maison, en clair, quel que soit le thème affiché', /:is\(\.report,\.fiche\)\{[^}]*--accent:#123456[^}]*color-scheme:light/.test(css2) && css2.includes('--oei-papier-accent:') && L.themeCss({ id: 'inox' }, { id: 'inox' }, 'light') === ''); }
+    { const moi = g('u2', (b) => L.themeChoixSet(b, 'u2', { id: 'lisible' }, M)); const autre = g('u2', (b) => { b.themesChoix = [{ id: L.themeChoixId('u1'), personne: 'u1', theme: { id: 'inox' } }]; return { ok: true }; }); const eq = g('u2', (b) => L.themeEquipeSet(b, { id: 'inox' }, 'u2', M)); const ad = g('u1', (b) => L.themeEquipeSet(b, { id: 'inox' }, 'u1', M));
+      t('273. droits : chacun son thème (rien au journal), jamais celui d’un autre ; celui de l’équipe demande les réglages techniques', moi.ok && !(moi.audit || []).length && !autre.ok && /son propre thème/.test(autre.msg) && !eq.ok && ad.ok && ad.audit.some((a) => /Thème/.test(a.resume)), [moi, autre, eq, ad]); }
+    { const A = J(s); const B = J(s); L.themeChoixSet(A, 'u1', { id: 'inox' }, M); L.themeChoixSet(B, 'u2', { id: 'lisible' }, M); const F = L.syncFusion(s, A, B, { maintenant: '2026-12-28T00:00:00Z' }).db; t('273. synchronisation : les choix de deux personnes réunis', F.themesChoix.length === 2); }
+    // ---- interface, guide, visite
+    const ch = lireR('src/48-chartes.jsx'); const G = L.GUIDES.find((x) => x.id === 'themes'); const vis = L.VISITE_CHAPITRES.flatMap((c) => c.etapes).find((e) => e.cible === '[data-charte-choix]');
+    t('273. guide « Choisir et personnaliser un thème » et étape de la visite, traduits', G && G.etapes.length === 5 && trad(G.titre) && trad(G.resume) && G.etapes.every((e) => trad(e.texte)) && vis && trad(vis.texte));
+    t('273. taille du texte : appliquée à la construction (px et rem), neutre dans un rapport ; bibliothèques de polices à jour', /texteEchelle/.test(lireR('build.mjs')) && /:is\(\.report,\.fiche\)\{--txt:1\}/.test(head) && /Atkinson\+Hyperlegible/.test(head) && !/Manrope|Cormorant|Space\+Grotesk/.test(head) && /atkinson-hyperlegible/.test(lireR('package.json')) && /data-theme-cible/.test(ch));
+    // ---- compatibilité avec la 0.206.0-alpha.1 gelée
+    { const dir = path.join(__dirname, 'anciennes', '0.206.0-alpha.1'); const O = new Function('React', fs.readdirSync(dir).filter((x) => /^[123].*\.js$/.test(x)).sort().map((x) => fs.readFileSync(path.join(dir, x), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '') + '\n;return { normalizeDb, syncFusion, APP_NUM };')({});
+      const b = J(s); L.themeChoixSet(b, 'u2', { id: 'lisible', couleurs: { fond: '#FFF8E8' } }, M); const o = O.normalizeDb(J(b));
+      t('273. la 0.206.0-alpha.1 ouvre la base sans rien perdre (thème, choix des personnes) et montre un thème qu’elle connaît', JSON.stringify(o.settings.theme) === JSON.stringify(b.settings.theme) && JSON.stringify(o.themesChoix) === JSON.stringify(b.themesChoix) && o.settings.charte === 'oenotrack');
+      const o2 = J(o); o2.settings.coefSucre = 2.4; o2.meta.modifLe = '2026-12-28T00:00:00Z'; const l2 = J(b); L.themeEquipeSet(l2, { id: 'negoce' }, 'u1', '2026-12-28T01:00:00Z'); const F = L.syncFusion(b, l2, o2, { maintenant: '2026-12-29T00:00:00Z' }).db; const F2 = O.syncFusion(b, o2, l2, { maintenant: '2026-12-29T00:00:00Z' }).db;
+      t('273. synchronisation dans les deux sens : thème changé ici, réglage changé là-bas', [F, F2].every((x) => L.themeEquipe(x).id === 'negoce' && x.themesChoix.length === 1) && F.settings.coefSucre === 2.4, [F.settings.theme, F2.settings.theme, F.settings.charte]); }
+    { // 0.207.0-alpha.1 : notes, compatibilité avec la 0.206.0-alpha.1 gelée
+      const Jc = JSON.stringify; const E0 = L.CHANGELOG.find((c) => c.v === '0.207.0-alpha.1'); const tradN = (x) => ['en', 'es', 'it', 'de', 'pt'].every((l) => L.traduire(x, l) !== x);
+      t('273. version 0.207.0-alpha.1 annoncée, notes traduites', L.versionNum(L.APP_VERSION) >= L.versionNum('0.207.0-alpha.1') && !!E0 && E0.notes.length === 3 && E0.notes.every(tradN), E0 && E0.notes.filter((n) => !tradN(n)));
+      const Cc = (o) => JSON.parse(Jc(o)); const dc = L.normalizeDb(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'base-0.207.0-alpha.1-themes.json'), 'utf8'))); L.syncConfig(dc); const dirC = path.join(__dirname, 'anciennes', '0.206.0-alpha.1'); const srcC = fs.readdirSync(dirC).filter((f) => /^[123].*\.js$/.test(f)).sort().map((f) => fs.readFileSync(path.join(dirC, f), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '');
+      const Vc = new Function('React', srcC + '\n;return { normalizeDb, syncConfig, syncFusion, replay, APP_VERSION };')({}); const vc = Vc.normalizeDb(Cc(dc)); Vc.syncConfig(vc); const volsC = (R) => Object.values(R.portions).filter((p) => p.vol > 0.005).reduce((s, p) => s + p.vol, 0); const garde = (y) => ['themesChoix', 'settings.theme'].every((k) => Jc(k.split('.').reduce((o, x) => (o || {})[x], y)) === Jc(k.split('.').reduce((o, x) => (o || {})[x], dc)));
+      t('273. la 0.206.0-alpha.1 ouvre la base sans rien perdre et rejoue les mêmes volumes', Vc.APP_VERSION === '0.206.0-alpha.1' && garde(vc) && Math.abs(volsC(Vc.replay(Cc(vc))) - volsC(L.replay(Cc(dc)))) < 0.5 && (true), [['themesChoix', 'settings.theme'].filter((k) => Jc(vc[k]) !== Jc(dc[k]))]);
+      vc.settings.domaine = 'Domaine fictif 273'; const nc = Cc(dc); nc.contenants[0].notes = 'changé ici (fictif)'; const f1 = L.syncFusion(dc, nc, vc, {}).db; const f2 = Vc.syncFusion(dc, vc, nc, {}).db; t('273. … synchronisation dans les deux sens', [f1, f2].every((y) => garde(y) && y.settings.domaine === 'Domaine fictif 273' && y.contenants[0].notes === 'changé ici (fictif)')); L.syncConfig(dc); }
   }
   { /* 272. 0.206.0-alpha.1 */
   { /* 272a. 0.206.0-alpha.1 (lot A) : rapidité de la saisie — rejeu qui ne relit que les cuves touchées, tâches d'hygiène et usages rangés une
@@ -21377,7 +21431,7 @@ t('79. … une pesée de trie corrigée par la 0.53.0-alpha.2 garde son n° de t
     t('89. … le clin d’œil du logo n’est annoncé nulle part dans les notes (ni bulle, ni billard, dans aucune langue)', cv.notes.every((n) => [n, ...L.LANGUES_TRAD.map((lg) => L.traduire(n, lg))].every((x) => !/bulle|billard|bubble|burbuj|bollic|bläsch|bolha/i.test(x))));
     // ---- couleurs du logo de chaque charte (head.html, généré par tools/chartes.py) : trait ≥ 3:1 sur le fond, la carte et le bandeau
     const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'head.html'), 'utf8');
-    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '48-chartes-data.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
+    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '10d-chartes-donnees.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
     const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const contr = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const pal = {}; for (const m of head.matchAll(/:root\[data-charte="(\w+)"\](\[data-mode="dark"\])?[^{]*\{\n {2}([^}]*)\}/g)) pal[`${m[1]}-${m[2] ? 'dark' : 'light'}`] = Object.fromEntries([...m[3].matchAll(/--([\w-]+):(#[0-9A-Fa-f]{6})/g)].map((x) => [x[1], x[2].toUpperCase()]));
@@ -21745,7 +21799,7 @@ t('79. … une pesée de trie corrigée par la 0.53.0-alpha.2 garde son n° de t
     t('95. … réglage et messages d’attente traduits', ['Animations', 'Selon l’appareil', 'Réduire les animations', 'L’IA lit le bulletin…', 'L’assistant cherche dans la documentation…', 'L’assistant IA prépare le plan…'].every((x) => L.LANGUES_TRAD.filter((lg) => !(x === 'Animations' && lg === 'en')).every((lg) => L.traduire(x, lg) !== x))); // « Animations » s'écrit pareil en anglais
     // ---- couleurs du logo par charte (head.html, tools/chartes.py) : t doré en plus du trait et des bulles
     const head = fs.readFileSync(path.join(__dirname, '..', 'src', 'head.html'), 'utf8');
-    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '48-chartes-data.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
+    const CH = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', '10d-chartes-donnees.js'), 'utf8').match(/const CHARTES = (\[[\s\S]*?\]);\n/)[1]);
     const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const contr = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const dore = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return r > g && g > b && r - b > 60; };
