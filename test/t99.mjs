@@ -87,7 +87,8 @@ const contenu = (b) => (b ? `${b.system}\n${typeof b.messages[0].content === 'st
   for (let k = 0; k < 4 && !(await page.locator('[data-perso-question="nom"]').count()); k++) { await page.locator('[data-perso-suivant]').click(); await page.waitForTimeout(150); } // 0.200.0-alpha.1 : activité et niveau d'abord
   { const v = await page.locator('[data-perso-question="nom"] input').inputValue().catch((e) => String(e).slice(0, 80)); const np = await page.locator('[data-perso-propose="nom"]').count(); const ne = (await db()).entreprise.nom;
   ok('… question relue écran par écran : nom prérempli, marqué « 🤖 proposé par l’IA, à relire » ; base inchangée', v === 'Domaine Fictif des Essais' && np === 1 && ne === nom0, [v, np, ne, nom0]); }
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  // 0.209.0-alpha.1 : des réponses non appliquées — quitter demande confirmation
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300); ok('… quitter avec des réponses proposées demande confirmation', (await page.locator('[role="alertdialog"] [data-cfm-ok]').count()) === 1); await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(400);
   // ---- IA21 : plan de nettoyage proposé
   await page.click('#tab-hygiene'); await page.waitForTimeout(300); await page.locator('main [role=tab]', { hasText: 'Plan de nettoyage' }).first().click(); await page.waitForTimeout(300);
   const n0 = (await db()).planNettoyage.length;
