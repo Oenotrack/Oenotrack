@@ -160,7 +160,7 @@ function rappelContact(db, nom) {
 // 0.216.0-alpha.1 : quantité d'une livraison, cartons compris
 const rappelQte = (x) => (num(x.cartons) > 0 ? `${regLivQte(x)} · ${fmt(num(x.cartons))} carton(s)` : regLivQte(x));
 const RAPPEL_ENTETES = ['Destinataire', 'Coordonnées', 'Livraisons', 'Volume (hL)', 'Flacons', 'Documents', 'Prévenu le', 'Par'];
-const rappelListe = (E) => E.clients.map((c) => [c.tiers || 'Destinataire non renseigné', c.contact, c.livraisons.map((x) => `${fmtDate(x.date)} · ${x.lot}${x.designation ? ` ${x.designation}` : ''} · ${rappelQte(x)}${x.carton ? ` (${x.carton})` : ''}`).join(' ; '), c.volL ? r2(c.volL / 100) : '', c.nb || '', c.docs.join(' ; '), '', '']);
+const rappelListe = (E) => E.clients.map((c) => [c.tiers || 'Destinataire non renseigné', c.contact, c.livraisons.map((x) => `${fmtDate(x.date)} · ${x.lot}${x.designation ? ` ${x.designation}` : ''} · ${rappelQte(x)}`).join(' ; '), c.volL ? r2(c.volL / 100) : '', c.nb || '', c.docs.join(' ; '), '', '']);
 const RAPPEL_RESTES_ENTETES = ['Nature', 'Lot', 'Désignation', 'Où', 'Volume (hL)', 'Flacons', 'Quantité', 'État'];
 const rappelRestes = (E) => E.restes.map((r) => [r.etat, r.nom, r.designation, r.lieu, r.volL ? r2(r.volL / 100) : '', r.nb || '', r.qte ? `${fmt(r.qte, 2)} ${r.unite}` : '', r.blocage ? 'bloqué' : 'non bloqué']);
 // 0.209.0-alpha.1 (audit L5-25) : flacons encore sur lattes du même lot de tirage, qui n'ont pas reçu la liqueur d'expédition recherchée
