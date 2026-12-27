@@ -86,14 +86,14 @@ const btRangVersOp = (c) => (c && c.cond ? { deRang: c.cond, ...(c.cond === 'cai
 function confFournisseursBio(db, R, lotId) {
   const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || typeof fdBioEtat !== 'function' || typeof qualifList !== 'function') return []; // 0.174.0-alpha.1 : lot fini aussi
   const q = qualifList(db).find((x) => x && x.id === l.qualif); if (!q || !qualifEstBio(q)) return [];
-  if (!fdDocs(db, 'intrants').length) return []; // choix par défaut : actif dès le premier document d'un fournisseur d'intrants (sinon chaque intrant d'un lot bio serait en alerte)
+  const suivi = fdDocs(db, 'intrants').length > 0; if (!suivi && !fdListeTous(db, 'intrants').some((x) => cbAlerte(x))) return []; /* 0.215.0-alpha.1 : ou une suspension connue */ // choix par défaut : actif dès le premier document d'un fournisseur d'intrants (sinon chaque intrant d'un lot bio serait en alerte)
   const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...(typeof ancestors === 'function' ? ancestors(db, src) : [])]); const m = {};
   const voir = (a, prep) => { const arr = a.arrivageId ? (db.arrivages || []).find((x) => x && x.id === a.arrivageId) : null;
-    const e = fdBioEtat(db, a.produitId, a.date, arr && arr.fournisseurId); if (!e || e.ok) return;
+    const e = fdBioEtat(db, a.produitId, a.date, arr && arr.fournisseurId); if (!e || e.ok || (!suivi && !e.arret)) return;
     const x = (m[a.produitId] = m[a.produitId] || { n: 0, e, date: a.date, preps: new Set() }); x.n += 1; if (prep) x.preps.add(prep); if (String(a.date || '') > String(x.date || '')) { x.e = e; x.date = a.date; } };
   (R.apps || []).forEach((a) => { if (a && a.produitId && ((a.lotId && ids.has(a.lotId)) || (fini && a.finiId === lotId))) voir(a, ''); });
   // 0.174.0-alpha.1 : intrants des liqueurs et des levains versés dans le lot ou ses lots d'origine
   bioLotPreparations(db, R, lotId, ids).forEach(({ a, prepId }) => voir(a, ((R.preps || {})[prepId] || {}).code || prepId));
   return Object.keys(m).map((pid) => { const x = m[pid]; const p = (db.produits || []).find((y) => y && y.id === pid) || null;
-    return { type: 'fournisseurBio', produitId: pid, p, fournisseurId: x.e.fournisseur.id, fournisseur: x.e.fournisseur.nom, fin: x.e.doc ? x.e.doc.fin || '' : '', valeur: x.n, ...(x.preps.size ? { preps: [...x.preps].sort() } : {}), msg: x.e.msg, date: x.date }; });
+    return { type: 'fournisseurBio', produitId: pid, p, fournisseurId: x.e.fournisseur.id, fournisseur: x.e.fournisseur.nom, fin: x.e.doc ? x.e.doc.fin || '' : '', valeur: x.n, ...(x.e.arret ? { arret: x.e.arret } : {}), ...(x.preps.size ? { preps: [...x.preps].sort() } : {}), msg: x.e.msg, date: x.date }; });
 }

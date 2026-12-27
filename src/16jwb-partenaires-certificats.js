@@ -10,6 +10,7 @@ const VB_NATURES = { raisins: 'raisins', mouts: 'moûts', vins: 'vins' };
 // certificat bio d'un partenaire à une date : null quand rien n'est à demander (sans partenaire ou l'exploitation elle-même)
 function vendeurBioEtat(db, pid, date) {
   const p = pid ? (db.apporteurs || []).find((x) => x && x.id === pid) : null; if (!p || drEstPropre(db, pid)) return null; const t = date || todayISO();
+  const arret = cbAlerte(p, t); if (arret) return { ok: false, partenaire: p, doc: null, arret, msg: cbAlerteTexte(p.nom, arret) }; // 0.215.0-alpha.1 : suspendu ou arrêté d'après l'Agence Bio
   const B = fdDocs(db, 'partenaires', pid).filter((x) => fdTypeCertificatBio(x.type)); const bon = B.find((x) => fdValideLe(x, t)); if (bon) return { ok: true, partenaire: p, doc: bon };
   const vieux = B.filter((x) => isoOK(x.fin) && x.fin < t).sort((a, b) => b.fin.localeCompare(a.fin))[0] || null;
   return { ok: false, partenaire: p, doc: vieux, msg: vieux ? `Certificat bio de « ${p.nom} » expiré le ${fmtDate(vieux.fin)} : demandez le certificat en cours.` : `Aucun certificat bio en cours de validité pour « ${p.nom} » : rangez-le sur la fiche du partenaire.` };
@@ -33,20 +34,23 @@ function vendeurBioReceptions(db) {
 // une ligne par partenaire sans certificat valable le jour d'une réception (la plus récente fait foi pour le texte)
 function vbManques(db, L) {
   const m = {}; L.forEach((r) => { const e = vendeurBioEtat(db, r.pid, r.date); if (!e || e.ok) return; const x = (m[r.pid] = m[r.pid] || { type: 'vendeurBio', apporteurId: r.pid, partenaire: e.partenaire.nom, valeur: 0, natures: [], date: '', ops: [] });
-    if (x.ops.includes(r.opId)) return; x.ops.push(r.opId); x.valeur += 1; if (!x.natures.includes(r.nature)) x.natures.push(r.nature); if (r.date >= x.date) { x.date = r.date; x.fin = e.doc ? e.doc.fin : ''; x.msg = e.msg; } });
+    if (x.ops.includes(r.opId)) return; x.ops.push(r.opId); x.valeur += 1; if (!x.natures.includes(r.nature)) x.natures.push(r.nature); if (r.date >= x.date) { x.date = r.date; x.fin = e.doc ? e.doc.fin : ''; x.msg = e.msg; if (e.arret) x.arret = e.arret; else delete x.arret; } });
   return Object.values(m).sort((a, b) => a.partenaire.localeCompare(b.partenaire, 'fr'));
 }
 const vbSuivi = (db) => fdDocs(db, 'partenaires').length > 0;
+// 0.215.0-alpha.1 : sans aucun document rangé, seules une suspension ou un arrêt connus sont signalés (jamais l'absence de certificat)
+const vbSuivis = (db, L) => (vbSuivi(db) ? L : L.filter((a) => a.arret));
+const vbConcerne = (db) => vbSuivi(db) || (db.apporteurs || []).some((a) => cbAlerte(a));
 // conformité d'un lot bio : ses réceptions et celles de ses lots d'origine
 function confVendeursBio(db, R, lotId) {
-  if (!vbSuivi(db)) return []; const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
-  const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...ancestors(db, src)]); return vbManques(db, vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => ids.has(x))));
+  if (!vbConcerne(db)) return []; const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
+  const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...ancestors(db, src)]); return vbSuivis(db, vbManques(db, vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => ids.has(x)))));
 }
-const vbTexte = (a) => (a.fin ? `Certificat bio de « ${a.partenaire} » expiré le ${fmtDate(a.fin)}, réception du ${fmtDate(a.date)}` : `Aucun certificat bio valable pour « ${a.partenaire} » à la réception du ${fmtDate(a.date)}`);
+const vbTexte = (a) => (a.arret ? cbAlerteTexte(a.partenaire, a.arret) : a.fin ? `Certificat bio de « ${a.partenaire} » expiré le ${fmtDate(a.fin)}, réception du ${fmtDate(a.date)}` : `Aucun certificat bio valable pour « ${a.partenaire} » à la réception du ${fmtDate(a.date)}`);
 // bilan par revendication : vendeurs de la campagne sans certificat valable ; écartés gardés dans conformiteEcarts (lotId = « bilan:<campagne>:<revendication> »)
 const vbBilanId = (cid, qid) => `bilan:${cid}:${qid}`;
 function vbBilan(db, c, qid) {
-  if (!c || !vbSuivi(db) || !vbQualifBio(db, qid)) return []; const L = vbManques(db, vendeurBioReceptions(db).filter((r) => r.qualifId === qid && r.date >= c.debut && r.date <= c.fin));
+  if (!c || !vbConcerne(db) || !vbQualifBio(db, qid)) return []; const L = vbSuivis(db, vbManques(db, vendeurBioReceptions(db).filter((r) => r.qualifId === qid && r.date >= c.debut && r.date <= c.fin)));
   L.forEach((a) => { const e = confEcartee(db, vbBilanId(c.id, qid), a); if (e) a.ecarte = e; }); return L;
 }
 // une alerte écartée du bilan est relue ici (conformiteEcarter et la liste des alertes écartées)

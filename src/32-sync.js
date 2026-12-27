@@ -177,7 +177,7 @@ function syncParcelleRecaler(b, l, r, v) {
   try { parcelleCadastreEcrire(p, v.cadastreRefs.filter((x) => x && x.idu), { avant }); } catch (e) { return v; }
   return p;
 }
-const SYNC_RECALER = { parcelles: syncParcelleRecaler };
+const SYNC_RECALER = { parcelles: syncParcelleRecaler, fournisseurs: cbSyncRecaler, fournisseursHygiene: cbSyncRecaler, fournisseursMaintenance: cbSyncRecaler, apporteurs: cbSyncRecaler /* 0.215.0-alpha.1 : certification bio, la vérification la plus récente entière */ };
 // collections dont un élément doit rester entier quand un même champ a changé des deux côtés (une opération à moitié de chaque
 // appareil pourrait ne plus se rejouer) : fusion champ par champ seulement sans champ en conflit
 const SYNC_ENTIERS = ['ops'];
