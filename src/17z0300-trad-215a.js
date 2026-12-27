@@ -91,7 +91,7 @@ TRAD_TABLE.push(...[
   ["Noter « non trouvé »", "Record “not found”", "Anotar «no encontrado»", "Annotare «non trovato»", "„Nicht gefunden“ vermerken", "Registar «não encontrado»"],
   // tout vérifier
   ["Ces fiches n’existent plus.", "These records no longer exist.", "Estas fichas ya no existen.", "Queste schede non esistono più.", "Diese Datenblätter gibt es nicht mehr.", "Estas fichas já não existem."],
-  ["à choisir parmi plusieurs réponses", "to choose among several answers", "por elegir entre varias respuestas", "da scegliere tra più risposte", "aus mehreren Antworten zu wählen", "a escolher entre várias respostas"],
+  ["trouvé par le nom : à confirmer", "found by name: to be confirmed", "encontrado por el nombre: por confirmar", "trovato per nome: da confermare", "nach Name gefunden: zu bestätigen", "encontrado pelo nome: a confirmar"],
   ["n’est plus dans l’annuaire : état d’avant gardé", "no longer in the directory: previous status kept", "ya no está en el directorio: se conserva el estado anterior", "non è più nell’elenco: stato precedente conservato", "nicht mehr im Verzeichnis: bisheriger Status bleibt", "já não está no diretório: mantém-se o estado anterior"],
   ["Vérifier les certifications bio", "Check organic certifications", "Verificar las certificaciones ecológicas", "Verificare le certificazioni biologiche", "Bio-Zertifizierungen prüfen", "Verificar as certificações biológicas"],
   ["🌿 Vérifier les certifications bio", "🌿 Check organic certifications", "🌿 Verificar las certificaciones ecológicas", "🌿 Verificare le certificazioni biologiche", "🌿 Bio-Zertifizierungen prüfen", "🌿 Verificar as certificações biológicas"],
@@ -101,7 +101,7 @@ TRAD_TABLE.push(...[
   ["État changé depuis la dernière vérification", "Status changed since the last check", "Estado cambiado desde la última verificación", "Stato cambiato dall’ultima verifica", "Status seit der letzten Prüfung geändert", "Estado alterado desde a última verificação"],
   ["À regarder une par une", "To look at one by one", "Por revisar una por una", "Da guardare una per una", "Einzeln anzusehen", "A ver uma a uma"],
   ["par le nom", "by name", "por el nombre", "per nome", "nach Name", "pelo nome"], ["État connu", "Known status", "Estado conocido", "Stato noto", "Bekannter Status", "Estado conhecido"],
-  ["Regarder", "Look", "Mirar", "Guardare", "Ansehen", "Ver"], ["Avancement", "Progress", "Avance", "Avanzamento", "Fortschritt", "Progresso"],
+  ["Tout vérifier", "Check all", "Verificar todo", "Verificare tutto", "Alle prüfen", "Verificar tudo"], ["Regarder", "Look", "Mirar", "Guardare", "Ansehen", "Ver"], ["Avancement", "Progress", "Avance", "Avanzamento", "Fortschritt", "Progresso"],
   ["Aucune fiche à vérifier.", "No records to check.", "Ninguna ficha por verificar.", "Nessuna scheda da verificare.", "Keine Datenblätter zu prüfen.", "Nenhuma ficha a verificar."],
   // guide et visite
   ["Vérifier une certification bio", "Check an organic certification", "Verificar una certificación ecológica", "Verificare una certificazione biologica", "Eine Bio-Zertifizierung prüfen", "Verificar uma certificação biológica"],

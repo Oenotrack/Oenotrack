@@ -25,7 +25,7 @@ function CertifBioBloc({ domaine, id, siret, nom }) {
         {v.siret ? <><dt>SIRET</dt><dd className="num" translate="no">{siretTexte(v.siret)}</dd></> : null}
         {v.numeroBio ? <><dt>N° bio</dt><dd className="num" translate="no">{v.numeroBio}</dd></> : null}
         {v.engagementLe ? <><dt>Engagé depuis le</dt><dd className="num">{cbJour(v.engagementLe)}</dd></> : null}
-        <dt>Source</dt><dd data-cb-source={v.source}><span>{`Source : ${CB_SOURCES[v.source] || ''}, le ${cbJour(v.le)}`}</span>{v.par ? <span translate="no">{` · ${utilisateurNom(db, v.par) || operateurNom(db, v.par) || ''}`}</span> : null}</dd>
+        <dt>Vérification</dt><dd data-cb-source={v.source}><span>{`Source : ${CB_SOURCES[v.source] || ''}, le ${cbJour(v.le)}`}</span>{v.par ? <span translate="no">{` · ${utilisateurNom(db, v.par) || operateurNom(db, v.par) || ''}`}</span> : null}</dd>
         {lien ? <><dt>En ligne</dt><dd>{cbLienExterne(lien, 'Voir chez l’organisme ou dans TRACES', { 'data-cb-lien': '' })}</dd></> : null}
         {v.avant && v.avant.etat ? <><dt>Avant</dt><dd data-cb-avant={v.avant.etat}><span>{cbEtatNom(v.avant.etat)}</span>{v.avant.le ? <span>{` (vérifié le ${cbJour(v.avant.le)})`}</span> : null}</dd></> : null}
       </dl> : <p className="help">Rien n’a encore été demandé aux services officiels pour cette fiche.</p>}
@@ -122,7 +122,7 @@ function CbToutSheet({ domaines, seulement, onClose }) {
     }
     ecrireRef.current(); setMarche(null); setBilan(B); if (!B.erreur) toast(`${B.n} certification(s) bio vérifiée(s).`);
   };
-  const quoi = { choisir: 'à choisir parmi plusieurs réponses', disparu: 'n’est plus dans l’annuaire : état d’avant gardé', erreur: 'réponse illisible' };
+  const quoi = { choisir: 'trouvé par le nom : à confirmer', disparu: 'n’est plus dans l’annuaire : état d’avant gardé', erreur: 'réponse illisible' };
   return (<Sheet wide title="Vérifier les certifications bio" sub="Une demande à la fois, seulement pour les fiches cochées." onClose={onClose}
     footer={<><Btn onClick={onClose}>Fermer</Btn>{marche ? <Btn kind="primary" onClick={() => { arret.current = true; }} data-cb-tout-arreter="">Arrêter</Btn> : <Btn kind="primary" disabled={!sel.size} onClick={lancer} data-cb-tout-lancer="">{`Vérifier (${sel.size})`}</Btn>}</>}>
     <div className="space-y-3" data-cb-tout={L.length}>
