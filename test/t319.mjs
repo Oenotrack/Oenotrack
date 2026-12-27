@@ -44,7 +44,8 @@ async function bureau() {
   // fiche de sécurité, puis QR dans les quatre formes
   await page.locator('[data-lp-modele="securite"]').click(); await w(900); const l = R().locator('[data-lp-produit="pr42"]');
   ok('5. modèle « Fiche de sécurité des intrants » : le plus dangereux d’abord, pictogrammes, protections, secours', (await R().locator('[data-lp-produit]').first().getAttribute('data-lp-produit')) === 'pr42' && (await l.locator('[data-picto-officiel]').count()) === 2 && (await l.locator('[data-picto-iso7010]').count()) === 2 && /H302/.test(await txt(l)) && /Rincer à l’eau \(fictif\)/.test(await txt(l)), await txt(l));
-  const lus = {};
+  // 0.209.0-alpha.1 : la fiche lisible sans Œnotrack est écrite d'office (t324) ; ici, l'adresse courte, toujours au choix
+  await page.locator('[data-lp-sec="qr"]>summary').click(); await w(300); await page.locator('[data-qf-contenu="court"]').click(); await w(500); const lus = {};
   for (const f of ['rubriques', 'tableau', 'affiche', 'vignettes']) {
     await page.locator(`[data-forme="${f}"]`).click(); await w(900); const n = await R().locator('[data-lp-produit]').count(); const Q = await R().locator('[data-lp-produit] [data-qr]').evaluateAll((L) => L.map((e) => [e.closest('[data-lp-produit]').getAttribute('data-lp-produit'), e.getAttribute('data-qr'), e.querySelectorAll('svg').length, Math.round(e.getBoundingClientRect().width)]));
     lus[f] = Q; ok(`6. ${f} : un QR code dessiné par intrant, lien vers sa fiche`, n > 5 && Q.length === n && Q.every(([id, t, s, l0]) => t.endsWith(`#produit=i.${id}`) && s === 1 && l0 > 20), [n, Q.slice(0, 2)]);

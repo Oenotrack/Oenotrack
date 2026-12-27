@@ -18,15 +18,19 @@ function LpPlancheSheet({ T, r, set, fichier, onClose }) {
   const g = r.planche || { ...ETIQ_PERSO_DEFAUT, contour: false }; const P = etiqPersoMise(g); const [debut, setDebut] = useState(1); const [copies, setCopies] = useState('1'); const [trop, setTrop] = useState({}); const ref = useRef(null);
   const L = {}; T.groupes.forEach((x) => x.lignes.forEach((l) => { L[l.id] = L[l.id] || l; })); const pages = lpPlanchePages(Object.keys(L), g, debut, copies); const nT = Object.keys(L).filter((id) => trop[id]).length;
   const out = useReportOutput(ref, `${fichier}-etiquettes`, { format: 'etiq-a4', units: (root) => Array.from(root.querySelectorAll('.etq-page')).map((el) => ({ el, orientation: 'portrait', fit: 'page', format: 'A4', marge: 0, svgScale: 4 })) });
+  // 0.209.0-alpha.1 : le QR d'une fiche grandit jusqu'à la hauteur de l'étiquette ou 45 % de sa largeur ; au-delà, l'aperçu prévient
+  const Q0 = React.useContext(QfCtx); const maxMm = Math.floor(Math.min(P.hauteur - 2 * P.pad, P.largeur * 0.45) * 10) / 10; const Q = Q0 ? { ...Q0, maxMm } : null; const base = 17 * P.echelle; const cibles = qfCiblesListe(T);
+  const mmDe = (texte) => Math.max(base, Math.min(qfTaille(texte).conseille, maxMm));
   const page = { paddingTop: `${P.margeHaut}mm`, paddingLeft: `${P.margeGauche}mm`, gridTemplateColumns: `repeat(${P.cols}, ${P.largeur}mm)`, gridTemplateRows: `repeat(${P.lignes}, ${P.hauteur}mm)`, columnGap: `${P.espH}mm`, rowGap: `${P.espV}mm` };
-  return (<Sheet wide title="Planche d’étiquettes" sub="Étiquettes autocollantes : dimensions exactes de votre planche, à imprimer à 100 % (taille réelle)." onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} html={false} /></>}>
+  return (<QfCtx.Provider value={Q}><Sheet wide title="Planche d’étiquettes" sub="Étiquettes autocollantes : dimensions exactes de votre planche, à imprimer à 100 % (taille réelle)." onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} html={false} /></>}>
     <div className="no-print mb-4 space-y-3" data-lp-planche={P.parPage}><EtiqGabaritChamps perso={g} onChange={(v) => { set({ planche: { ...v, contour: !!g.contour } }); setDebut(1); }} contour={!!g.contour} onContour={(v) => set({ planche: { ...g, contour: v } })} />
       <div className="flex flex-wrap items-end gap-3"><Field label="Étiquettes par produit"><span style={{ display: 'inline-block', width: 90 }}><NI value={copies} onChange={setCopies} aria-label="Étiquettes par produit" /></span></Field>
         <Field label="Commencer à l’étiquette n°"><ListeSelect className="inp" style={{ width: 'auto' }} value={Math.min(debut, P.parPage)} onChange={(e) => setDebut(num(e.target.value))} aria-label="Première étiquette de la planche">{Array.from({ length: P.parPage }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</ListeSelect></Field></div>
-      {nT ? <span className="block" data-lp-planche-trop={nT}><Notice tone="warn" title={`${nT} étiquette(s) trop petite(s) pour tout contenir`}>Retirez des données de la liste, ou choisissez une étiquette plus grande.</Notice></span> : null}</div>
+      {nT ? <span className="block" data-lp-planche-trop={nT}><Notice tone="warn" title={`${nT} étiquette(s) trop petite(s) pour tout contenir`}>Retirez des données de la liste, ou choisissez une étiquette plus grande.</Notice></span> : null}
+      {Q && lpA(T, 'qr') && cibles.length ? <QfChoix Q={Q0} cibles={cibles} mm={mmDe} /> : null}</div>
     <div className="etq-scroll"><div ref={ref} className="report etiquettes lp" data-format="etiq-a4">{pages.map((pg, i) => <div key={i} className="etq-page etq-page-perso" style={page}>{pg.map((id, k) => (id && L[id] ? <LpEtiquette key={k} T={T} l={L[id]} P={P} contour={g.contour} onTrop={(x, v) => setTrop((t) => (!!t[x] === v ? t : { ...t, [x]: v }))} /> : <div key={k} className={cx('etq etq-vide', g.contour && 'etq-contour')} />))}</div>)}</div></div>
     {lpA(T, 'qr') ? <><QrAdresse className="mt-3" /><LpQrCodeSeul /></> : null}
-  </Sheet>);
+  </Sheet></QfCtx.Provider>);
 }
 /* ---------- couleurs des produits sur les listes à l'écran ---------- */
 const cpEcranLire = (dom) => { try { const x = JSON.parse(localStorage.getItem(LP_PREF_CLE) || '{}') || {}; return String((x.ecran || {})[dom] || ''); } catch (e) { return ''; } };

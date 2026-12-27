@@ -317,6 +317,14 @@ function App() {
     lienProd.current = null; try { const u = window.location; const h = String(u.hash || '').replace(/(^#|&)produit=[^&]*/, '').replace(/^#?&?/, ''); retourAdresse(u.pathname + u.search + (h ? `#${h}` : '')); } catch (e) { /* ignoré */ }
     showProduit(x.domaine, x.id);
   }, [lienPN, accueil, secu, uid, verrouille]);
+  // 0.209.0-alpha.1 : fiche d'un lot ou d'un lot fini, ouverte par son étiquette (…#lot=…, …#fini=…) ; repères de cet appareil pour la page des étiquettes
+  const lienLot = useRef(null); const [lienLoN, setLienLoN] = useState(0); useQfReperes(db);
+  useEffect(() => { const lire = () => { const x = lienLotLire(window.location.hash); if (x) { lienLot.current = x; setLienLoN((n) => n + 1); } }; lire(); window.addEventListener('hashchange', lire); return () => window.removeEventListener('hashchange', lire); }, []);
+  useEffect(() => {
+    const x = lienLot.current; if (!x || accueil || (secu && (!uid || verrouille))) return;
+    lienLot.current = null; try { const u = window.location; const h = String(u.hash || '').replace(/(^#|&)(lot|fini)=[^&]*/, '').replace(/^#?&?/, ''); retourAdresse(u.pathname + u.search + (h ? `#${h}` : '')); } catch (e) { /* ignoré */ }
+    if (!qfElement(dbRef.current, x)) toast('Cette étiquette ne correspond à aucun lot de cette base (autre exploitation, ou lot supprimé).', 'bad'); else if (x.type === 'fini') showFini(x.id); else showLot(x.id);
+  }, [lienLoN, accueil, secu, uid, verrouille]);
   // 0.181.0-alpha.1 : fiche d'un emplacement de cave, ouverte par son QR code (…#emplacement=identifiant)
   const showEmplacement = (id) => {
     if (!emplacementDe(dbRef.current, id)) { toast('Cette étiquette ne correspond à aucun emplacement de cette base (autre exploitation, ou emplacement supprimé).', 'bad'); return false; }

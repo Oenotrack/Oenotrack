@@ -1,7 +1,8 @@
 /* ============ QR CODE (norme ISO/IEC 18004) : encodeur autonome, mode octet (UTF-8), versions 1 à 40 (0.29.0-alpha.1) ============
    Sans bibliothèque : correction d'erreur Reed-Solomon (GF(256), polynôme 0x11D), entrelacement des blocs, motifs de repérage,
    d'alignement et de synchronisation, informations de format et de version, choix du masque (règles de pénalité de la norme).
-   Les étiquettes de cuve ne contiennent qu'une adresse et un identifiant opaque : aucune donnée de la cave. */
+   0.209.0-alpha.1 : une étiquette peut aussi porter une fiche lisible sans Œnotrack (10ba-qr-fiche.js, 16qr-fiches-etiquettes.js) ; en contenu
+   « Œnotrack seulement », elle ne contient qu'une adresse et un identifiant opaque : aucune donnée de la cave. */
 const QR_NIVEAUX = ['L', 'M', 'Q', 'H']; // ordre des tables ; bits de format : L=1, M=0, Q=3, H=2
 const QR_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
 const QR_ECC_PAR_BLOC = [
@@ -58,17 +59,20 @@ function qrPenalite(m) {
 }
 /**
  * Matrice d'un QR code : { taille, version, niveau, masque, modules: [[bool]] } (true = module sombre).
- * opts : { niveau: 'L'|'M'|'Q'|'H' (défaut M), versionMin, versionMax, masque (0-7, sinon le meilleur), relever (true : niveau relevé si la place le permet) }
+ * opts : { niveau: 'L'|'M'|'Q'|'H' (défaut M), versionMin, versionMax, masque (0-7, sinon le meilleur), relever (true : niveau relevé si la place le permet),
+ *   chiffres (0.209.0-alpha.1 : la longue suite de chiffres qui finit le texte est écrite en mode numérique, dix bits pour trois chiffres) }
  */
+const qrBitsCompteNum = (v) => (v <= 9 ? 10 : v <= 26 ? 12 : 14); // mode numérique (0.209.0-alpha.1)
 function qrMatrice(texte, opts) {
-  const o = opts || {}; const octets = qrUtf8(texte); let e = Math.max(0, QR_NIVEAUX.indexOf(o.niveau || 'M'));
+  const o = opts || {}; const suite = o.chiffres ? (/\d{12,}$/.exec(String(texte)) || [''])[0] : ''; const octets = qrUtf8(suite ? String(texte).slice(0, -suite.length) : texte); const bitsNum = suite ? 10 * Math.floor(suite.length / 3) + [0, 4, 7][suite.length % 3] : 0; let e = Math.max(0, QR_NIVEAUX.indexOf(o.niveau || 'M'));
   const vmin = Math.max(1, o.versionMin || 1); const vmax = Math.min(40, o.versionMax || 40);
   let v = vmin; let bitsUtiles = 0;
-  for (; ; v += 1) { bitsUtiles = 4 + qrBitsCompte(v) + octets.length * 8; if (bitsUtiles <= qrOctetsDonnees(v, e) * 8) break; if (v >= vmax) throw new Error('Texte trop long pour un QR code.'); }
+  for (; ; v += 1) { bitsUtiles = 4 + qrBitsCompte(v) + octets.length * 8 + (suite ? 4 + qrBitsCompteNum(v) + bitsNum : 0); if (bitsUtiles <= qrOctetsDonnees(v, e) * 8) break; if (v >= vmax) throw new Error('Texte trop long pour un QR code.'); }
   if (o.relever !== false) for (let k = e + 1; k < 4; k += 1) if (bitsUtiles <= qrOctetsDonnees(v, k) * 8) e = k;
   // flux de bits : mode octet (0100), nombre d'octets, données, terminaison, remplissage
   const bits = []; const ajout = (val, len) => { for (let i = len - 1; i >= 0; i -= 1) bits.push((val >>> i) & 1); };
   ajout(4, 4); ajout(octets.length, qrBitsCompte(v)); octets.forEach((b) => ajout(b, 8));
+  if (suite) { ajout(1, 4); ajout(suite.length, qrBitsCompteNum(v)); for (let i = 0; i < suite.length; i += 3) { const x = suite.slice(i, i + 3); ajout(Number(x), x.length * 3 + 1); } }
   const cap = qrOctetsDonnees(v, e) * 8;
   ajout(0, Math.min(4, cap - bits.length)); ajout(0, (8 - (bits.length % 8)) % 8);
   for (let pad = 0xec; bits.length < cap; pad ^= 0xec ^ 0x11) ajout(pad, 8);
@@ -115,9 +119,9 @@ function qrMatrice(texte, opts) {
   appliquer(masque); format(masque);
   return { taille: n, version: v, niveau: QR_NIVEAUX[e], masque, modules: M };
 }
-// dessin SVG (modules carrés, marge de 4 modules) ; opts : { marge, couleur, fond, titre }
+// dessin SVG (modules carrés, marge de 4 modules) ; opts : { marge, couleur, fond, titre, matrice (déjà calculée) }
 function qrSvg(texte, opts) {
-  const o = opts || {}; const q = qrMatrice(texte, o); const mg = o.marge != null ? o.marge : 4; const t = q.taille + mg * 2; let d = '';
+  const o = opts || {}; const q = o.matrice || qrMatrice(texte, o); const mg = o.marge != null ? o.marge : 4; const t = q.taille + mg * 2; let d = '';
   q.modules.forEach((r, y) => { let x = 0; while (x < q.taille) { if (!r[x]) { x += 1; continue; } let l = 1; while (x + l < q.taille && r[x + l]) l += 1; d += `M${x + mg} ${y + mg}h${l}v1h-${l}z`; x += l; } });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges"${o.titre ? ` role="img" aria-label="${esc(o.titre)}"` : ''}><rect width="${t}" height="${t}" fill="${o.fond || '#fff'}"/><path d="${d}" fill="${o.couleur || '#000'}"/></svg>`;

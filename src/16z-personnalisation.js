@@ -277,7 +277,7 @@ const VISITE_CHAPITRES = [
     { cible: '.sitebar', titre: 'Sites de cuverie', texte: 'Vos cuveries et chais, chacun avec son plan.', sub: 'plan' },
     { cible: '.planwrap || [data-cuverie-vide]', titre: 'Plan de cave', texte: 'Chaque contenant montre son lot et son volume ; un clic ouvre sa fiche (lot, composition, analyses, historique).' },
     { cible: '[data-legende="plan"]', titre: 'Légende', texte: 'Couleurs et motifs au choix : cépages, fractions, millésimes, revendications, crus, stade, couleur.' },
-    { cible: '[data-vg="cuverie-nouveau"]', titre: 'Contenants', texte: 'Ajoutez cuves, fûts et bacs ; le plan se modifie, le QR code d’une cuve s’imprime.' },
+    { cible: '[data-vg="cuverie-nouveau"]', titre: 'Contenants', texte: 'Ajoutez cuves, fûts et bacs ; le plan se modifie. L’étiquette QR d’une cuve s’imprime : un téléphone y lit la fiche de la cuve, même sans Œnotrack.' },
     { cible: '@onglets', titre: 'Autres vues', texte: 'Cartes, liste des lots, liste des contenants et barèmes de jaugeage (épalement).' },
     { cible: '[data-suivi-choix] || [data-cuverie-affichage] || .sitebar', titre: 'Pastilles de suivi', texte: '« Suivi » ajoute à chaque contenant du plan et des cartes une pastille de couleur : remplissage, jours depuis le dernier ouillage, fermentation, hygiène, dernière analyse ou volume réservé. Le choix reste sur cet appareil.', sub: 'plan' }, // 0.106.0-alpha.1
     { cible: '[data-ordre-ouvrir]', titre: 'Ordre d’affichage', texte: 'Changez l’ordre des sites, des contenants (vues Cartes et Liste, listes de choix) et des zones du plan.' }, // 0.62.0-alpha.1

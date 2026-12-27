@@ -1,0 +1,31 @@
+:root{color-scheme:light dark;--fond:#f9f8f6;--carte:#fff;--encre:#1e242b;--doux:#565d66;--trait:#dcd8d0;--or:#7a5f27;--rouge:#a3162a;--rouge-fond:#fdeef0;--avis:#fff6df}
+@media (prefers-color-scheme:dark){:root{--fond:#15181c;--carte:#1d2026;--encre:#f4f2ee;--doux:#b9bfc7;--trait:#3a4049;--or:#d2b26a;--rouge:#ffb3bd;--rouge-fond:#3a1a20;--avis:#33291a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.tete{display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--doux);font-size:14px}
+.tete b{color:var(--or);font-size:16px}
+select{font:inherit;min-height:44px;padding:4px 8px;border:1px solid var(--trait);border-radius:8px;background:var(--carte);color:var(--encre)}
+.genre{margin:18px 0 0;color:var(--doux)}
+h1{margin:2px 0 8px;font-size:30px;line-height:1.15;overflow-wrap:anywhere}
+h2{margin:0 0 8px;font-size:18px}
+.date{display:inline-block;margin:0 0 14px;padding:4px 12px;border:1px solid var(--or);border-radius:99px;font-weight:600}
+section,.avis{margin:0 0 12px;padding:14px;border:1px solid var(--trait);border-radius:12px;background:var(--carte)}
+.avis{background:var(--avis)}
+.avis p{margin:0 0 10px}.avis p:last-child{margin:0}
+.danger{border-color:var(--rouge);background:var(--rouge-fond)}
+.mention{font-size:22px;font-weight:800;color:var(--rouge)}
+.note{margin:-4px 0 8px;color:var(--doux);font-size:15px}
+dl{margin:0;display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:6px 14px}
+dt{color:var(--doux)}
+dd{margin:0;overflow-wrap:anywhere;white-space:pre-line;font-weight:500}
+.long{grid-column:1/-1}
+.pictos{display:flex;flex-wrap:wrap;gap:12px 8px}
+.pictos figure{margin:0;width:94px;text-align:center;font-size:12.5px;line-height:1.25;overflow-wrap:normal}
+.pictos svg{display:block;width:72px;height:72px;margin:0 auto 4px}
+.bouton{display:inline-block;padding:12px 18px;border:1px solid var(--encre);border-radius:10px;background:var(--encre);color:var(--fond);font-weight:700;text-decoration:none}
+.bouton.second{background:transparent;color:var(--encre);font-weight:600}
+a:focus-visible,select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.hote{display:block;margin-top:6px;color:var(--doux);font-size:14px;overflow-wrap:anywhere}
+footer{margin-top:18px;color:var(--doux);font-size:14px}
+@media print{.tete select,.avis{display:none}section{break-inside:avoid}}

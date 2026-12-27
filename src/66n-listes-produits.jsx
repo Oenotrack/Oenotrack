@@ -12,7 +12,11 @@ const LpTexte = ({ c, v }) => <span translate={c.nature === 'd' ? 'no' : undefin
 const LpPictos = ({ p, size }) => <span className="lp-pictos">{(p.pictos || []).map((k) => <PictoSGH key={k} code={k} size={size} />)}</span>;
 const LpEpi = ({ p, size }) => <span className="lp-pictos">{(p.epi || []).map((k) => <EpiIcone key={k} id={k} size={size} />)}</span>;
 const LpMention = ({ p }) => (p.mention ? <b className={cx('lp-mention', p.mention === 'danger' && 'danger')}>{hygLib(HYG_MENTIONS, p.mention)}</b> : null);
-function LpQr({ dom, p }) { const { db } = useApp(); return <QrImage texte={lpQrTexte(db, dom, p.id, qrBaseDefaut())} titre={`QR ${p.nom}`} className="lp-qr" />; }
+// 0.209.0-alpha.1 : fiche lisible sans Œnotrack (QfCtx = choix de la liste) ; le QR s'agrandit s'il le faut (qfMinMm), sinon adresse courte comme avant
+function LpQr({ dom, p }) {
+  const { db } = useApp(); const Q = React.useContext(QfCtx); const x = Q ? Q.texteDe({ type: 'produit', domaine: dom, id: p.id }) : null; const m = x && x.fiche ? Math.min(qfTaille(x.texte).conseille, Q.maxMm || 999) : 0;
+  return <QrImage texte={x ? x.texte : lpQrTexte(db, dom, p.id, qrBaseDefaut())} titre={`QR ${p.nom}`} className="lp-qr" style={m ? { minWidth: `${m}mm`, minHeight: `${m}mm` } : undefined} />;
+}
 // 0.208.0-alpha.1 : QR codes sans adresse (fichier ouvert hors du site, ou réglage « code seul ») : l'appareil photo du téléphone ne les ouvre pas
 function LpQrCodeSeul() { const { db } = useApp(); return qrAdresseEtat(qrReglages(db), qrBaseDefaut()).mode === 'lien' ? null : <p className="help no-print mt-3" data-lp-qr-code-seul="">Ces QR codes se lisent seulement avec le lecteur d’Œnotrack (« 📷 Scanner » dans la Cuverie). Pour qu’ils s’ouvrent aussi avec l’appareil photo du téléphone, réglez l’adresse d’Œnotrack en ligne dans « ⚙ Réglages des QR codes » (étiquettes des cuves).</p>; }
 // une donnée dans une case : pictogrammes, protections, mention, QR, sinon texte
@@ -123,8 +127,9 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
   const [vue, setVue] = useState(r); useEffect(() => { const t = setTimeout(() => setVue(r), 150); return () => clearTimeout(t); }, [r]); // aperçu suivi après une pause : la mesure de la page est lourde
   const choisir = (m) => { setMid(m.id); lpPrefEcrire(dom, m.id); setR0(m.reglage); setVue(m.reglage); };
   const T = useMemo(() => lpListe(db, dom, vue), [db, dom, vue]); const ref = useRef(null); const boite = useRef(null); const titre = lpTitre(dom, vue);
+  const Q = useQf('produit'); const cibles = useMemo(() => qfCiblesListe(T), [T]); /* 0.209.0-alpha.1 */
   const { miseEnPage, ...contenu } = vue; const large = vue.forme === 'tableau' && vue.champs.length > 6;
-  const mp = useMiseEnPage('liste', ref, boite, vue.forme, large ? 'paysage' : 'portrait', titre, { reg: r.miseEnPage, set: (fn) => setR0((x) => lpReglageNorm(dom, { ...x, miseEnPage: fn(x.miseEnPage) })), contenu: JSON.stringify(contenu) });
+  const mp = useMiseEnPage('liste', ref, boite, vue.forme, large ? 'paysage' : 'portrait', titre, { reg: r.miseEnPage, set: (fn) => setR0((x) => lpReglageNorm(dom, { ...x, miseEnPage: fn(x.miseEnPage) })), contenu: JSON.stringify([contenu, Q.contenu, Q.sans]) });
   const fichier = `${nomFichierPropre(titre).toLowerCase().replace(/\s+/g, '-')}-${todayISO()}`; const out = useReportOutput(ref, fichier, { orientation: large ? 'paysage' : 'portrait', ...mp.sortie });
   // textes de l'application traduits dans le fichier, données laissées telles quelles
   const table = () => { const X = lpTable(db, dom, r); return { ...X, headers: X.headers.map((h) => traduire(h)), rows: X.rows.map((l) => l.map((c, i) => (X.natures[i] === 'd' ? c : traduireAffiche(String(c), LANGUE)))) }; };
@@ -137,7 +142,7 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
   const maj = () => act((d) => lpModeleSave(d, dom, { nom: cour.nom, reglage: r }, cour.id, uid), 'Modèle mis à jour.');
   const suppr = async () => { if (!(await confirm({ title: `Supprimer le modèle « ${cour.nom} » ?`, body: 'Il est retiré pour toute l’équipe. Vos produits ne changent pas.', ok: 'Supprimer', danger: true }))) return; const x = act((d) => lpModeleDelete(d, cour.id), 'Modèle supprimé.'); if (x && x.ok) choisir(M[0]); };
   const nCh = r.champs.length; const G = LP_GROUPES[dom]; const nP = lpFiltres(db, dom, r).filter((p) => lpCoche(r, p.id)).length;
-  return (
+  return (<QfCtx.Provider value={Q}>
     <Sheet wide title={dom === 'intrants' ? 'Liste des intrants' : dom === 'maintenance' ? 'Liste des produits de maintenance' : 'Liste des produits d’hygiène'} sub="Choisissez un modèle, adaptez-le, puis imprimez ou téléchargez la liste." onClose={onClose}
       footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><Btn onClick={excel} disabled={!nP} data-lp-excel="">⬇ Exporter (Excel)</Btn><Btn onClick={csv} disabled={!nP} data-lp-csv="">⬇ Exporter (CSV)</Btn><BoutonsSortie out={out} /></>}>
       <div className="mb-3" data-lp={dom}><div className="lbl mb-1">Modèle de liste</div>
@@ -161,6 +166,7 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
           <Field label="Référence du document"><TI value={r.reference} onChange={(v) => set({ reference: v })} maxLength={LP_PIED_MAX} data-lp-reference="" /></Field>
           <Field label="Version"><TI value={r.version} onChange={(v) => set({ version: v })} maxLength={LP_PIED_MAX} data-lp-version="" /></Field>
           <Check checked={r.logo} onChange={(v) => set({ logo: v })} label="Logo en tête de la liste" /></div></LpSec>
+      {lpA(T, 'qr') && cibles.length ? <LpSec id="qr" titre="🏷 Contenu des QR codes" resume={Q.contenu === 'fiche' ? 'fiche lisible par tous' : 'Œnotrack seulement'}><QfChoix Q={Q} cibles={cibles} /></LpSec> : null}
       <MiseEnPagePanneau mp={mp} />
       <div className="fiche-scroll" ref={boite}><div className="imp-apercu" data-imp-apercu=""><div ref={ref} className={cx('report', 'lp', ...mp.classes)} style={mp.style} data-lp-rapport={vue.forme}><LpRapport T={T} noir={mp.noir} /></div><MiseEnPageReperes calc={mp.calc} /></div></div>
       {lpA(T, 'qr') ? <><QrAdresse className="mt-3" /><LpQrCodeSeul /></> : null}
@@ -168,7 +174,7 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
       {recap ? <RecapIntrantsSheet onClose={() => setRecap(false)} /> : null}
       {planche ? <LpPlancheSheet T={T} r={r} set={set} fichier={fichier} onClose={() => setPlanche(false)} /> : null}
       {nomme ? <LpModeleSheet dom={dom} courant={cour} reglage={r} onClose={() => setNomme(false)} onFait={(id) => { setMid(id); lpPrefEcrire(dom, id); }} /> : null}
-    </Sheet>
+    </Sheet></QfCtx.Provider>
   );
 }
 // bouton des deux catalogues

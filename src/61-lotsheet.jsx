@@ -177,7 +177,7 @@ function LotBilan({ lotId }) {
 
 function LotSheet({ id, onClose }) {
   const { db, R, camp } = useApp(); const lot = R.lots[id];
-  const [edit, setEdit] = useState(false); const [opForm, setOpForm] = useState(null); const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null);
+  const [edit, setEdit] = useState(false); const [opForm, setOpForm] = useState(null); const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null); const [etiq, setEtiq] = useState(false);
   const { dispo } = useFicheDispo('lot'); const lit = useLit(); /* 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture */ const sit = useSites(); // 0.201.0-alpha.1 : droits limités à un site
   if (!lot) return <Sheet title="Lot introuvable" onClose={onClose}><Empty>Ce lot n’existe plus.</Empty></Sheet>;
   const comp = composition(db, R, id); const ps = Object.values(R.portions).filter((p) => p.lotId === id && sit.vu('contenant', p.contenantId)); /* « masqué » : seulement les cuves de ses sites */ const vol = R.lotVol[id] || 0;
@@ -250,7 +250,7 @@ function LotSheet({ id, onClose }) {
   };
   return (
     <Sheet wide title={<span>{lot.code} <span className="font-normal text-ink2">— {lot.designation}</span></span>} sub={<><span>{stadeLabel(db, lot.stade)}</span> · <span>{couleurLabel(db, lot.couleur).toLowerCase()}</span> · <span>{LOT_TYPES[lot.type].toLowerCase()}</span> · <span>{millesimeAffiche(lot.millesime) === 'non millésimé' ? 'non millésimé' : `millésime ${millesimeAffiche(lot.millesime) || '—'}`}</span></>} onClose={onClose}
-      footer={<Btn onClick={() => setEdit(true)}>Modifier code / désignation</Btn>}>
+      footer={<><Btn onClick={() => setEtiq(true)} data-lot-etiquette="">🏷 Étiquette QR</Btn><Btn onClick={() => setEdit(true)}>Modifier code / désignation</Btn></>}>
       <LotBarre lotId={id} ps={ps} onOp={(type, preset) => setOpForm({ type, preset })} onCalc={() => setCalc('so2')} onPerso={() => setPerso(true)} />
       {lit('ops', 'trace') ? <LiesLotBloc lotId={id} /> : null}{/* 0.170.0-alpha.1 */}
       <LotCategorieLigne lotId={id} />{/* 0.204.0-alpha.1 */}
@@ -269,20 +269,22 @@ function LotSheet({ id, onClose }) {
       {perso ? <FicheRubriquesSheet kind="lot" onClose={() => setPerso(false)} /> : null}
       {calc ? <CalculsSheet lotId={id} onglet={calc} onClose={() => setCalc(null)} /> : null}
       {edit ? <LotEditForm id={id} onClose={() => setEdit(false)} /> : null}
+      {etiq ? <EtiquettesSheet lots={[{ type: 'lot', id }]} onClose={() => setEtiq(false)} /> : null}{/* 0.209.0-alpha.1 */}
       {opForm ? <OpForm type={opForm.type} preset={opForm.preset} onClose={() => setOpForm(null)} /> : null}
     </Sheet>
   );
 }
 
 function FiniSheet({ id, onClose }) {
-  const { db, R } = useApp(); const lit = useLit(); const f = (db.lotsFinis || []).find((x) => x.id === id); // lit (0.205.0-alpha.1) : droits de lecture
+  const { db, R } = useApp(); const lit = useLit(); const [etiq, setEtiq] = useState(false); const f = (db.lotsFinis || []).find((x) => x.id === id); // lit (0.205.0-alpha.1) : droits de lecture
   if (!f) return <Sheet title="Lot fini introuvable" onClose={onClose}><Empty>Ce lot fini n’existe plus.</Empty></Sheet>;
   const op = db.ops.find((o) => o.id === f.opId) || {}; const apports = finiApports(db, f.id); // 0.165.0-alpha.1 : transvasages versés dans ce lot fini
   const opsF = [f.opId, ...apports.map((o) => o.id)]; const apps = R.apps.filter((a) => opsF.includes(a.opId) && a.produitId);
   const preps = [op, ...apports].flatMap((o) => o.prepUses || []).map((u) => ({ ...prepOf(R, u.prepId), use: u.volL }));
   const mise = !!f.mise; const M = op.mise || {}; const bo = M.bouchage || {}; // 0.50.0-alpha.4 : lot fini d'une mise en bouteille (vin tranquille ou doux)
   return (
-    <Sheet wide title={<span>🍾 {f.code} <span className="font-normal text-ink2">— {f.designation}</span></span>} sub={mise ? `Lot fini · mis en flacons le ${fmtDate(f.date)}` : f.sansDegorgement ? `Lot fini · non dégorgé · du ${fmtDate(f.date)}` : `Lot fini · dégorgé le ${fmtDate(f.date)}`} onClose={onClose}>
+    <Sheet wide title={<span>🍾 {f.code} <span className="font-normal text-ink2">— {f.designation}</span></span>} sub={mise ? `Lot fini · mis en flacons le ${fmtDate(f.date)}` : f.sansDegorgement ? `Lot fini · non dégorgé · du ${fmtDate(f.date)}` : `Lot fini · dégorgé le ${fmtDate(f.date)}`} onClose={onClose} footer={<Btn onClick={() => setEtiq(true)} data-fini-etiquette="">🏷 Étiquette QR</Btn>}>
+      {etiq ? <EtiquettesSheet lots={[{ type: 'fini', id }]} onClose={() => setEtiq(false)} /> : null}{/* 0.209.0-alpha.1 */}
       <div className="mb-4 flex flex-wrap gap-2"><BlocageChip kind="fini" id={f.id} bouton /><StadeChip id={f.stade || (mise ? (R.lots[f.sourceLotId] || {}).stade || stadeRole(db, 'mise') : stadeRole(db, 'degorgement'))} /><CouleurChip id={f.couleur || (R.lots[f.sourceLotId] || {}).couleur} /><QChip id={f.qualif} /><Chip tone="info">{fmt(f.nb)} bouteilles</Chip>{f.dosageGL != null ? <Chip>Dosage {fmt(f.dosageGL, 1)} g/L</Chip> : null}{f.sansDegorgement ? <Chip>non dégorgé</Chip> : null}</div>
       <LotCategorieLigne lotId={f.sourceLotId} finiId={f.id} />{/* 0.204.0-alpha.1 */}
       {mise ? <dl className="kv mb-5" data-fini-mise=""><dt>Lot de mise</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>Date de la mise</dt><dd>{fmtDate(f.date)}</dd>{f.ddm ? <><dt>DDM</dt><dd>{fmtDate(f.ddm)}</dd></> : null}{miseIsobaro(op) ? <><dt>Mise isobarométrique</dt><dd data-fini-isobaro="">{`${fmt(miseIsobaro(op).pression, 1)} bar`}{hasNum(miseIsobaro(op).dosageGL) ? <span>{` · ${fmt(miseIsobaro(op).dosageGL, 1)} g/L`}{effDosageMention(miseIsobaro(op).dosageGL) ? <span>{' · '}<span translate="no">{effDosageMention(miseIsobaro(op).dosageGL).label}</span></span> : null}</span> : null}</dd></> : null}{bo.type ? <><dt>Bouchage</dt><dd>{[(MISE_BOUCHAGES.find((x) => x.id === bo.type) || {}).label, (MISE_CAPSULES.find((x) => x.id === bo.capsule && x.id) || {}).label].filter(Boolean).join(' · ')}</dd></> : null}{operateursValides(db, op.operateurs).length ? <><dt>Mis en flacons par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl> : <dl className="kv mb-5"><dt>Lot de tirage d’origine</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>{f.sansDegorgement ? 'Date' : 'Date du dégorgement'}</dt><dd>{fmtDate(f.date)}</dd>{operateursValides(db, op.operateurs).length ? <><dt>Dégorgé par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl>}
