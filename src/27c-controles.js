@@ -239,7 +239,8 @@ function ctrlVides(db, R, D, regs) {
   return D.pieces.map((p, i) => ({ id: p.id, n: i + 1, nom: p.nom })).filter((p) => { if (ctrlPropre(p.id)) return (ctrlTables(db, R, p.id, D.o) || []).every((t) => !(t.lignes || []).length); if (p.id === 'tracabilite') return !ctrlExercices(db).length; const r = (regs || []).find((x) => x && x.id === p.id); return !!(r && Array.isArray(r.rows) && !r.rows.length); }).map((p) => ({ ...p, rien: ctrlRienEnregistre(db, p.id) })).map((p) => ({ ...p, texte: p.rien ? CTRL_RIEN : CTRL_SANS_PERIODE.includes(p.id) ? (((ctrlTables(db, R, p.id, D.o) || [])[0] || {}).vide || CTRL_VIDE) : CTRL_VIDE }));
 }
 const CTRL_SANS_PERIODE = ['c_allergenes', 'c_conformite', 'c_tiers', 'c_fermentations', 'c_suivi_lots', 'c_stock_intrants', 'c_recipients', 'c_certificats'];
-const CTRL_VIDE = 'rien sur la période'; const CTRL_RIEN = 'rien d’enregistré';
+const CTRL_VIDE = 'rien sur la période';
+const CTRL_RIEN = 'rien d’enregistré';
 // page « Ce qui manque », jointe au dossier si on le demande
 const CTRL_MANQUES_TITRE = 'Ce qui manque ou reste à vérifier';
 const ctrlManquesDit = (D) => (D.manques.length ? 'Relevé fait par l’exploitation à la date d’édition, joint pour que le dossier dise lui-même ce qui n’y est pas.' : 'Aucun manque repéré à la date d’édition. Ce relevé ne remplace pas la vérification des pièces.');

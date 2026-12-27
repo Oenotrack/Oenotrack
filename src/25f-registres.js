@@ -178,7 +178,8 @@ const REG_CODE_RE = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9./-]{1,15}$/; // code de lot,
 // une colonne « Campagne » au même contenu sur toutes les lignes n'est pas répétée : campagne = cette valeur
 function regColonnesUtiles(titres, lignes) { const ix = []; const vides = []; let campagne = ''; (titres || []).forEach((h, j) => { if (h === 'Campagne' && (lignes || []).length > 1 && lignes[0][j] && lignes.every((r) => r[j] === lignes[0][j])) { campagne = lignes[0][j]; return; } if (!(lignes || []).length || lignes.some((r) => r[j] !== '' && r[j] != null)) ix.push(j); else vides.push(h); }); return { ix, vides, campagne }; }
 const regPeriodeTexte = (P) => { const x = P || {}; if (x.mode === 'tout' || (!x.du && !x.au)) return 'toutes les campagnes'; return `du ${x.du ? fmtDate(x.du) : '…'} au ${x.au ? fmtDate(x.au) : '…'}`; };
-const REG_EXEMPLE = 'Jeu d’exemple'; const REG_EXEMPLE_TEXTE = 'données fictives, sans aucune valeur';
+const REG_EXEMPLE = 'Jeu d’exemple';
+const REG_EXEMPLE_TEXTE = 'données fictives, sans aucune valeur';
 // mentions d'un registre : [[intitulé, valeur]] ; o : { titre, P, asOf (situation passée), aujourdhui, filtre }
 function regMentions(db, o) {
   const e = db.entreprise || {}; const x = o || {}; const id = entrepriseIdentTexte(db); const L = [['Société', e.nom || '—']];
