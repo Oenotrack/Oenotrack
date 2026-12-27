@@ -637,7 +637,7 @@ function App() {
         const p = { id: sh.id, onClose: () => setStack((s) => s.slice(0, i)), onBack: prev ? () => setStack((s) => s.slice(0, i)) : null, backLabel: prev ? sheetLabel(prev) : '', onCloseAll: () => setStack([]) };
         return (
           <div key={`${sh.k}:${sh.id}`} style={top ? undefined : { visibility: 'hidden' }} aria-hidden={top ? undefined : true}>
-            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
+            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => ctx.openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
           </div>
         );
       })}
