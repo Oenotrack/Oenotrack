@@ -35,7 +35,8 @@ async function cloudChargerConfig() {
   if (cloudIntegre()) return cloudConfig();
   await cloudConfigFichierLire();
   try { window.dispatchEvent(new Event('oenotrack-config')); } catch (e) { /* ignoré */ } // mentions légales (0.21.0-alpha.1) : relues à la réception
-  try { GD.sonderRelais(); } catch (e) { /* ignoré */ } // 0.95.0-alpha.1 : relais de connexion Google du site (connu avant le clic)
+  // 0.211.0-alpha.1 : le relais de connexion Google (nombre de demandes limité chez l'hébergeur) n'est plus interrogé à chaque ouverture par tout le
+  // monde — seulement quand un dossier Google est relié (GD.precharger, 68g), dans Sauvegarde & Drive et au clic de connexion
   return cloudConfig();
 }
 // config.json à déposer à côté d'index.html : celui du site, complété (identifiants des services, mentions légales…) — rien n'est perdu

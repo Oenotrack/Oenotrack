@@ -30,8 +30,9 @@ async function essai(pret) {
   };
   const o = await open({ reel: true, https: true, routes }); const { page } = o; const top = () => page.locator('.overlay').last();
   const sauvegarde = async () => { await page.click('#tab-params'); await page.waitForTimeout(300); await page.click('main button:has-text("Sauvegarde")'); await page.waitForTimeout(500); };
-  await sauvegarde();
-  ok(`relais ${pret ? 'prêt' : 'sans secret'} : demandé au chargement (POST « etat »)`, R.etat >= 1, R.etat);
+  await page.waitForTimeout(900); ok('ouverture sans Google Drive : le relais n’est pas interrogé', R.etat === 0, R.etat); // 0.211.0-alpha.1
+  await sauvegarde(); for (let i = 0; i < 20 && !R.etat; i += 1) await page.waitForTimeout(200);
+  ok(`relais ${pret ? 'prêt' : 'sans secret'} : demandé dans Sauvegarde & Drive (POST « etat »)`, R.etat === 1, R.etat);
   await page.locator('[data-fournisseur="google"] button.btn').click(); await page.waitForTimeout(2500);
   if (pret) {
     ok('« Se connecter » : page de Google (accès hors ligne, accord redemandé, code + PKCE, accès réduit)', R.auth && R.auth.access_type === 'offline' && R.auth.prompt === 'consent' && R.auth.response_type === 'code' && R.auth.code_challenge_method === 'S256' && /drive\.file$/.test(R.auth.scope), JSON.stringify(R.auth));
