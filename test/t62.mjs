@@ -113,7 +113,7 @@ const CAHIER = 'Article 4 — Sulfitage. La teneur maximale en SO2 total des vin
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.locator('.tankcard', { hasText: 'Cuve D1' }).first().click(); await page.waitForTimeout(600);
   await ov().locator('[data-rubrique=lots] button', { hasText: 'Additive' }).first().click(); await page.waitForTimeout(600);
-  if (!(await ov().locator('[data-ligne-intrant]').count())) { await ov().locator('button', { hasText: '＋ Add an additive' }).first().click(); await page.waitForTimeout(250); }
+  if (!(await ov().locator('[data-ligne-intrant]').count())) { await ov().locator('button', { hasText: '＋ Add an input' }).first().click(); await page.waitForTimeout(250); }
   const lg = ov().locator('[data-ligne-intrant="0"]');
   await choisir(page, lg.locator('[aria-label="Supplier"], [aria-label="Fournisseur"]'), 'In stock');
   await pick(page, lg.locator('input[aria-label="Product"], input[aria-label="Produit"]').first(), 'Métabisulfite', 'Métabisulfite de potassium'); await page.waitForTimeout(400);

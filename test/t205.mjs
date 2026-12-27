@@ -127,7 +127,7 @@ const routes = async (route, u) => { if (u.includes('xlsx')) { await route.fulfi
   ok('B1 : aucun mot français resté dans la fenêtre', !/Point de départ|Modèle|Blocs du rapport|lots d’origine|Aperçu|L’essentiel/.test(T), (T.match(/Point de départ|Modèle|Blocs du rapport|lots d’origine|Aperçu|L’essentiel/g) || []).join());
   await f.locator('[data-rt-filtre]').fill(I.code); await f.locator(`[data-rt-element="${I.id}"]`).check(); await f.locator('[data-rt-apercu]').click(); await page.waitForTimeout(900);
   const rp = f.locator('[data-rt-rapport]'); const R = await txt(rp);
-  ok('B2 : rapport en anglais — titre, résumé, blocs, colonnes et portée', R.includes(`Traceability of lot ${I.code}`) && /Model: The essentials/.test(R) && /Source lots: \d+/.test(R) && /The essentials: additives added \(dose and supplier lot no\.\)/i.test(R) && /Supplier lot no\./i.test(R) && /original lot|lot of the report/.test(R) && /Wine lots: filiation from must to bottle/i.test(R), R.slice(0, 400));
+  ok('B2 : rapport en anglais — titre, résumé, blocs, colonnes et portée', R.includes(`Traceability of lot ${I.code}`) && /Model: The essentials/.test(R) && /Source lots: \d+/.test(R) && /The essentials: inputs added \(dose and supplier lot no\.\)/i.test(R) && /Supplier lot no\./i.test(R) && /original lot|lot of the report/.test(R) && /Wine lots: filiation from must to bottle/i.test(R), R.slice(0, 400));
   const large = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   ok('B3 : aucune page plus large que l’écran (le rapport défile dans sa fenêtre)', large);
   ok('aucune erreur dans la console (téléphone)', errors.length === 0, errors.slice(0, 3));
