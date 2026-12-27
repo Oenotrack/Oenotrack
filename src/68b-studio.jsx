@@ -167,6 +167,7 @@ function PartenairesNumBarre() {
 }
 function ApporteursView() {
   const { db, R, act, uid } = useApp(); const [form, setForm] = useState(null); const suppr = useSupprimer();
+  const [arch, setArch] = useState(false); const lectP = useLectureSeule('params'); // 0.216.0-alpha.1 : partenaires archivés
   const stat = (id) => {
     const r = Object.values(R.raisins).filter((x) => x.apporteurId === id);
     const m = db.ops.filter((o) => o.type === 'entree_mout').flatMap((o) => (o.entrees || []).map((e) => ({ e, a: ligneApporteurs(e, o).find((x) => x.id === id) })).filter((x) => x.a));
@@ -181,13 +182,14 @@ function ApporteursView() {
       {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
       <PartenairesNumBarre />
       <PartenairesCertificatsBarre onOuvrir={(id) => setForm({ id })} />
-      <Tbl rows={db.apporteurs} onRow={(a) => setForm({ id: a.id })} empty={<VideAction data="partenaires" titre="Aucun partenaire" texte="Ajoutez vos apporteurs de raisins ou de moûts, vos vendeurs de vins, vos acheteurs et vos clients." action="＋ Partenaire" onAction={() => setForm({})} />} cols={[
-        { h: 'Partenaire', r: (a) => <b>{a.nom}</b> }, { h: 'N° interne', r: (a) => <span className="grid">{a.numInterne ? <b className="num" translate="no">{a.numInterne}</b> : '—'}{a.ident ? <span className="text-xs text-ink2" translate="no">{a.ident}</span> : null}{a.siret ? <span className="num text-xs text-ink2" translate="no">{`SIRET ${partenaireSiret(a)}`}</span> : null}</span> }, { h: 'Rôles', r: (a) => <span className="flex flex-wrap gap-1">{partenaireStatutDe(a) ? <span title={partenaireStatutLabel(a)} data-partenaire-statut-chip={a.statutPro}><Chip tone="info">{partenaireStatutCourt(a)}</Chip></span> : null}{apporteurRoles(a).map((x) => <Chip key={x}>{x}</Chip>)}<PartenaireCertificatChip pid={a.id} /></span> }, { h: 'Commune', cls: 'hm', r: (a) => a.commune },
+      <div className="mb-2"><ArchivesBascule domaine="partenaires" voir={arch} setVoir={setArch} /></div>{/* 0.216.0-alpha.1 (43f) */}
+      <Tbl rows={archivesRangees(db.apporteurs, arch)} onRow={(a) => setForm({ id: a.id })} empty={<VideAction data="partenaires" titre="Aucun partenaire" texte="Ajoutez vos apporteurs de raisins ou de moûts, vos vendeurs de vins, vos acheteurs et vos clients." action="＋ Partenaire" onAction={() => setForm({})} />} cols={[
+        { h: 'Partenaire', r: (a) => <><b>{a.nom}</b><ArchiveChip f={a} /></> }, { h: 'N° interne', r: (a) => <span className="grid">{a.numInterne ? <b className="num" translate="no">{a.numInterne}</b> : '—'}{a.ident ? <span className="text-xs text-ink2" translate="no">{a.ident}</span> : null}{a.siret ? <span className="num text-xs text-ink2" translate="no">{`SIRET ${partenaireSiret(a)}`}</span> : null}</span> }, { h: 'Rôles', r: (a) => <span className="flex flex-wrap gap-1">{partenaireStatutDe(a) ? <span title={partenaireStatutLabel(a)} data-partenaire-statut-chip={a.statutPro}><Chip tone="info">{partenaireStatutCourt(a)}</Chip></span> : null}{apporteurRoles(a).map((x) => <Chip key={x}>{x}</Chip>)}<PartenaireCertificatChip pid={a.id} /></span> }, { h: 'Commune', cls: 'hm', r: (a) => a.commune },
         { h: 'Crus par défaut', cls: 'hm', r: (a) => (a.crusDefaut || []).length ? <span className="flex flex-wrap items-center gap-1">{a.crusDefaut.map((c) => <CruBadge key={c} id={c} />)}{a.cruAuto ? <span className="text-xs text-ink2">· proposé</span> : null}</span> : '—' },
         { h: 'Raisin livré', cls: 'r', r: (a) => <span className="num">{fmt(stat(a.id).kg)} kg</span> }, { h: 'Moûts', cls: 'r', r: (a) => <span className="num">{fmtL(stat(a.id).L)}</span> },
         { h: 'Vins achetés', cls: 'r hm', r: (a) => { const s = stat(a.id); return <span className="num">{s.vins ? fmtL(s.vins) : ''}{s.vins && s.bt ? ' · ' : ''}{s.bt ? `${fmt(s.bt)} bt` : ''}{!s.vins && !s.bt ? '—' : ''}</span>; } },
         { h: 'Crus livrés', cls: 'hm', r: (a) => <span className="flex flex-wrap gap-1">{stat(a.id).crus.map((c) => <CruBadge key={c} id={c} />)}</span> },
-        { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')} /> }]} />
+        { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')}>{lectP ? null : (fermer) => <ArchiveMenuItem domaine="partenaires" f={a} fermer={fermer} />}</LigneActions> }]} />
       {form ? <ApporteurForm id={form.id} onClose={() => setForm(null)} /> : null}
     </div>
   );

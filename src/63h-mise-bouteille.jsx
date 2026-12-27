@@ -141,7 +141,7 @@ function MiseForm({ id, preset, onClose, onSuivant, reprise }) {
 
 // chantier de mise : formulaire et fiche
 function ChantierMiseForm({ id, onClose }) {
-  const { db, act, uid, defaultDate } = useApp(); const old = id ? chantierMise(db, id) : null; const P = prestatairesMise(db);
+  const { db, act, uid, defaultDate } = useApp(); const old = id ? chantierMise(db, id) : null; const P = prestatairesMise(db, old && old.prestataireId);
   const [c, setC] = useState(() => (old ? clone(old) : { numero: '', nom: '', dateDebut: defaultDate, dateFin: '', realisation: 'interne', prestataireId: (P[0] || {}).id || '', ligne: { tireuse: true, boucheuse: true }, notes: '' }));
   const set = (p) => setC({ ...c, ...p }); const setL = (p) => setC({ ...c, ligne: { ...c.ligne, ...p } });
   const save = () => { const r = act((d) => chantierMiseSave(d, c, id, uid), old ? 'Chantier modifié.' : 'Chantier créé.'); if (r && r.ok) onClose(r.id); return r; };
@@ -152,7 +152,7 @@ function ChantierMiseForm({ id, onClose }) {
       <Field label="Début" champ="dateDebut"><DI value={c.dateDebut} onChange={(v) => set({ dateDebut: v })} aria-label="Début du chantier" /></Field>
       <Field label="Fin" champ="dateFin"><DI value={c.dateFin} onChange={(v) => set({ dateFin: v })} aria-label="Fin du chantier" /></Field>
       <Field label="Réalisation"><SI plain value={c.realisation} onChange={(v) => set({ realisation: v })} options={MISE_REALISATIONS.map((x) => ({ value: x.id, label: x.label }))} aria-label="Réalisation" /></Field>
-      {c.realisation === 'prestataire' ? <Field label="Prestataire" champ="prestataireId" help={P.length ? undefined : 'Aucun prestataire : Intrants › Fournisseurs, cochez « Prestataire de mise en flacons ».'}><SI plain value={c.prestataireId} onChange={(v) => set({ prestataireId: v })} options={[{ value: '', label: 'Prestataire…' }, ...P.map((x) => ({ value: x.id, label: x.nom, donnee: true }))]} aria-label="Prestataire" /></Field> : null}
+      {c.realisation === 'prestataire' ? <Field label="Prestataire" champ="prestataireId" help={P.length ? undefined : 'Aucun prestataire : Intrants › Fournisseurs, cochez « Prestataire de mise en flacons ».'}><SI plain value={c.prestataireId} onChange={(v) => set({ prestataireId: v })} options={[{ value: '', label: 'Prestataire…' }, ...P.map((x) => ({ value: x.id, label: archNom(x), donnee: true }))]} aria-label="Prestataire" /></Field> : null}
     </div>
     <Group label="Composition de la ligne"><div className="flex flex-wrap gap-4">{MISE_LIGNE.map(([k, l]) => <Check key={k} checked={!!(c.ligne || {})[k]} onChange={(v) => setL({ [k]: v })} label={l} />)}</div>
       <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>

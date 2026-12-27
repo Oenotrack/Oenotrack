@@ -33,6 +33,7 @@ function tiragePrestaSpec(db, R, s) {
 function prestataireTirageCreer(db, nom0) {
   const nom = String(nom0 || '').trim(); if (!nom) return fail('Indiquez le nom du prestataire.', { champ: 'prestataireNom' });
   const cle = norm(nom); const deja = (db.fournisseurs || []).find((f) => f && norm(f.nom) === cle);
+  const na = archiveNomPris(db, 'intrants', nom, '', true); if (na) return na; // 0.216.0-alpha.1
   if (deja) { if (!fournisseurRoles(deja).includes('prestataire_tirage')) deja.roles = [...fournisseurRoles(deja), 'prestataire_tirage']; return okr({ id: deja.id, existant: true }); }
   const r = fournisseurSave(db, { nom, contact: '', roles: ['prestataire_tirage'] }); if (!r.ok) return r;
   return okr({ id: db.fournisseurs[db.fournisseurs.length - 1].id });

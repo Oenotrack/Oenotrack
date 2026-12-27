@@ -27,7 +27,7 @@ function fdMarqueCommuneSet(db, d, id, oui, uid, maintenant) {
 }
 // ---------- fusion ----------
 // fiches de marque de la même liste qu'on peut réunir à celle-ci (jamais une fiche où l'on achète)
-const fdMarquesFusionnables = (db, d, id) => fdListeTous(db, d).filter((x) => x.id !== id && fdMarqueSeule(x) && !fdAchats(db, d, x.id)).sort((a, b) => frCompareNum(a.nom, b.nom));
+const fdMarquesFusionnables = (db, d, id) => fdListeTous(db, d).filter((x) => x.id !== id && fdMarqueSeule(x) && !estArchive(x) && !fdAchats(db, d, x.id)).sort((a, b) => frCompareNum(a.nom, b.nom));
 function fdAchats(db, d, id) { return d === 'intrants' ? (db.produits || []).filter((p) => p && p.fournisseurId === id).length + (db.arrivages || []).filter((a) => a && a.fournisseurId === id).length : fdProduitsDu(db, d, id).length; }
 /* fiche « autre » réunie à « garder » : ses produits, ses documents et ses revendeurs la rejoignent, son nom reste reconnu, sa fiche part.
    Rien n'est perdu : ce qui manquait sur la fiche gardée (contact, notes) est repris. */

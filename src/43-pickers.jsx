@@ -23,7 +23,8 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
   const addCru = (v) => { if (v && !f.crusDefaut.includes(v)) set('crusDefaut', [...f.crusDefaut, v]); setCru(''); };
   return (
     <FormSheet title={id ? `Modifier ${a.nom}` : 'Nouveau partenaire'} sub="Viticulteur, coopérative ou négociant : apporteur de raisins ou de moûts, vendeur de vins en vrac ou en flacons, acheteur, client ; plusieurs rôles possibles." onClose={onClose} onSave={save}>
-      <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(db.apporteurs, f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
+      <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(sansArchives(db.apporteurs), f.nom, id) ? '⚠ Ce partenaire existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
+      <ArchiveNomAvis domaine="partenaires" nom={f.nom} id={id} onRemis={(x) => { if (id) return; if (onSaved) onSaved(x); onClose(); }} /><ArchiveBloc domaine="partenaires" id={id} />{/* 0.216.0-alpha.1 (43f) */}
       <Group label="Rôles" champ="roles"><div className="flex flex-wrap gap-x-6 gap-y-1"><Check checked={f.apporteur} onChange={(v) => set('apporteur', v)} label="Apporteur (raisins, moûts)" /><Check checked={f.ventes.includes('vrac')} onChange={(v) => vente('vrac', v)} label="Vendeur de vins en vrac" /><Check checked={f.ventes.includes('flacons')} onChange={(v) => vente('flacons', v)} label="Vendeur de vins en flacons" /></div>
         <AchatsChamps f={f} set={set} />{/* 0.216.0-alpha.1 */}
         {f.ventes.includes('flacons') ? <div className="mt-2 rounded-md border border-line px-3 py-2" data-partenaire-ventes=""><div className="help mb-1">Ce qu’il vend en flacons (facultatif)</div><div className="flex flex-wrap gap-x-6 gap-y-1">{VENTES_FLACONS.map(([k, l]) => <span key={k} data-partenaire-vente={k}><Check checked={f.ventes.includes(k)} onChange={(v) => vente(k, v)} label={l} /></span>)}</div></div> : null}</Group>
@@ -125,13 +126,13 @@ function ParcelleAppellation({ f, set }) {
 }
 // 0.58.0-alpha.2 : « Apporteur » pour la vendange (pesées, moûts : rôle apporteur) ; « Partenaire » ailleurs (vendeur de vins, recherche…)
 // 0.200.0-alpha.1 : n° d'associé et n° interne affichés ; recherche aussi par n° (avec ou sans signes), commune et n° EVV — n° exact d'abord
-const apporteurOptions = (db, role) => [...db.apporteurs].sort((x, y) => acheteurTri(role, x, y) /* 0.216.0-alpha.1 */ || (role === 'vendeur' ? ((partenaireVrac(y) - partenaireVrac(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'flacons' ? ((partenaireFlacons(y) - partenaireFlacons(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'apporteur' ? ((y.apporteur !== false) - (x.apporteur !== false)) : 0) || x.nom.localeCompare(y.nom, 'fr'))
-  .map((a) => { const K = partenaireNumsCles(a); return { value: a.id, label: a.nom, sub: [partenaireNumsTexte(a), apporteurRoles(a).join(' · '), a.commune || ''].filter(Boolean).join(' · '), keys: [...partenaireNums(a), ...K].join(' '), exacts: K }; });
+const apporteurOptions = (db, role, garder) => sansArchives(db.apporteurs, garder) /* 0.216.0-alpha.1 : ni les fiches archivées */.sort((x, y) => acheteurTri(role, x, y) /* 0.216.0-alpha.1 */ || (role === 'vendeur' ? ((partenaireVrac(y) - partenaireVrac(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'flacons' ? ((partenaireFlacons(y) - partenaireFlacons(x)) || (!!y.vendeur - !!x.vendeur)) : role === 'apporteur' ? ((y.apporteur !== false) - (x.apporteur !== false)) : 0) || x.nom.localeCompare(y.nom, 'fr'))
+  .map((a) => { const K = partenaireNumsCles(a); return { value: a.id, label: archNom(a), sub: [partenaireNumsTexte(a), apporteurRoles(a).join(' · '), a.commune || ''].filter(Boolean).join(' · '), keys: [...partenaireNums(a), ...K].join(' '), exacts: K }; });
 function ApporteurSelect({ value, onChange, placeholder, allowAdd: ajout = true, className, role, ariaLabel }) {
   const allowAdd = useContext(DroitCtx).ecrit('params') && ajout; // 0.206.0-alpha.1 (audit L6a-05) : « + » seulement si la fiche pourra être enregistrée
   const { db } = useApp(); const [add, setAdd] = useState(null); const ap = role === 'apporteur'; const vend = acheteurPreset(role) || (role === 'flacons' ? { vendeur: true, ventes: ['flacons'] } : { vendeur: role === 'vendeur' });
   const ph = placeholder || (ap ? 'Apporteur : commencez à écrire…' : 'Partenaire : commencez à écrire…'); const al = ariaLabel || (ap ? 'Apporteur' : 'Partenaire');
-  const options = useMemo(() => apporteurOptions(db, role), [db.apporteurs, role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const options = useMemo(() => apporteurOptions(db, role, value), [db.apporteurs, role, value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={cx('flex min-w-0 gap-1', className)}>
       <Combo value={value || ''} onChange={onChange} placeholder={ph} aria-label={al} options={options} onCreate={allowAdd ? (t) => setAdd({ nom: t, ...vend }) : undefined} createLabel={ap ? 'Créer l’apporteur' : 'Créer le partenaire'} />

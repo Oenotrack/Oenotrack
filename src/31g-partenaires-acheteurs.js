@@ -36,12 +36,12 @@ function destinatairesEcrits(db) {
 }
 // noms écrits qui n'ont pas de fiche, du plus récent au plus ancien ; propose = seule fiche au nom proche ('' sinon)
 function acheteurNomsSansFiche(db) {
-  const idx = partenaireIndex(db); const pr = new Map(); (db.apporteurs || []).forEach((a) => { if (!a) return; const k = nomProche(a.nom); if (k) pr.set(k, pr.has(k) ? null : a); });
+  const idx = partenaireIndex(db); const pr = new Map(); (db.apporteurs || []).forEach((a) => { if (!a || estArchive(a)) return; const k = nomProche(a.nom); if (k) pr.set(k, pr.has(k) ? null : a); });
   return [...destinatairesEcrits(db).values()].filter((x) => !idx(x.nom)).map((x) => { const a = pr.get(nomProche(x.nom)); return { ...x, propose: a ? a.id : '' }; }).sort((x, y) => (x.derniere < y.derniere ? 1 : x.derniere > y.derniere ? -1 : frCompareNum(x.nom, y.nom)));
 }
 function acheteurRelier(db, nom, pid) {
   const t = String(nom || '').replace(/\s+/g, ' ').trim(); const a = (db.apporteurs || []).find((x) => x && x.id === pid); if (!t) return fail('Nom vide.'); if (!a) return fail('Choisissez le partenaire à relier.', { champ: 'partenaireId' });
-  const d = partenaireDeNom(db, t); if (d) return d.id === a.id ? okr({ id: a.id, deja: true }) : fail(`« ${t} » désigne déjà le partenaire « ${d.nom} ».`, { champ: 'partenaireId' });
+  const d = partenaireDeNom(db, t); if (d) return d.id === a.id ? okr({ id: a.id, deja: true }) : fail(`« ${t} » désigne déjà le partenaire « ${archNom(d)} ».`, { champ: 'partenaireId' });
   const L = Array.isArray(a.nomsEcrits) ? a.nomsEcrits : []; if (L.length >= ACHETEURS_NOMS_MAX) return fail(`Au plus ${ACHETEURS_NOMS_MAX} noms écrits par partenaire.`); a.nomsEcrits = [...L, t.slice(0, 200)]; return okr({ id: a.id });
 }
 
@@ -50,13 +50,13 @@ function acheteurRelier(db, nom, pid) {
 function partenairePlusNorm(db, s, ex, nom) {
   const patch = {}; const retirer = []; const k = nomPlie(nom);
   const autre = (db.apporteurs || []).find((a) => a && (!ex || a.id !== ex.id) && (Array.isArray(a.nomsEcrits) ? a.nomsEcrits : []).some((n) => nomPlie(n) === k));
-  if (autre) return { msg: `« ${nom} » est un nom relié au partenaire « ${autre.nom} » : retirez-le d’abord de sa fiche.`, champ: 'nom' };
+  if (autre) return { msg: `« ${nom} » est un nom relié au partenaire « ${archNom(autre)} » : retirez-le d’abord de sa fiche.`, champ: 'nom' };
   if (s.achats !== undefined) { const L = partenaireAchats({ achats: s.achats || [] }); if (L.length) patch.achats = L; else retirer.push('achats'); }
   if (s.cafi !== undefined) { const r = cafiNorm(s.cafi, ex); if (r.msg) return r; if (r.cafi) patch.cafi = r.cafi; else retirer.push('cafi'); }
   // noms écrits : une fiche renommée garde son ancien nom s'il figure dans des expéditions, sinon celles-ci n'auraient plus de fiche
   const avant = ex && Array.isArray(ex.nomsEcrits) ? ex.nomsEcrits : []; const L0 = s.nomsEcrits !== undefined ? (Array.isArray(s.nomsEcrits) ? s.nomsEcrits : []) : avant; const vus = new Set([k]); const N = [];
   const pris = partenaireIndex({ apporteurs: (db.apporteurs || []).filter((a) => a && (!ex || a.id !== ex.id)) });
-  for (const n of [...L0, ...(ex && nomPlie(ex.nom) !== k && destinatairesEcrits(db).has(nomPlie(ex.nom)) ? [ex.nom] : [])]) { const t = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 200); const q = nomPlie(t); if (!q || vus.has(q)) continue; const p = pris(t); if (p) return { msg: `« ${t} » désigne déjà le partenaire « ${p.nom} ».`, champ: 'nomsEcrits' }; vus.add(q); N.push(t); }
+  for (const n of [...L0, ...(ex && nomPlie(ex.nom) !== k && destinatairesEcrits(db).has(nomPlie(ex.nom)) ? [ex.nom] : [])]) { const t = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 200); const q = nomPlie(t); if (!q || vus.has(q)) continue; const p = pris(t); if (p) return { msg: `« ${t} » désigne déjà le partenaire « ${archNom(p)} ».`, champ: 'nomsEcrits' }; vus.add(q); N.push(t); }
   if (N.length > ACHETEURS_NOMS_MAX) return { msg: `Au plus ${ACHETEURS_NOMS_MAX} noms écrits par partenaire.`, champ: 'nomsEcrits' };
   if (N.length) patch.nomsEcrits = N; else if (ex && ex.nomsEcrits !== undefined) retirer.push('nomsEcrits');
   const apres = { ...(ex || {}), ...patch }; retirer.forEach((c) => { delete apres[c]; });
@@ -89,8 +89,8 @@ const acheteurTri = (role, x, y) => { const m = ACHETEUR_ROLE_RE.exec(String(rol
 const acheteurPreset = (role) => { const m = ACHETEUR_ROLE_RE.exec(String(role || '')); return m ? { apporteur: false, achats: [m[1]] } : null; };
 // liste d'un champ à saisie libre : acheteurs de « quoi », puis la liste d'avant (suite), puis les autres partenaires ; jamais un nom retiré
 function acheteurDestinataires(db, quoi, suite) {
-  const vus = new Set(); const out = []; const add = (value, sub) => { const k = nomPlie(value); if (!k || vus.has(k)) return; vus.add(k); out.push({ value, label: value, ...(sub ? { sub } : {}) }); };
-  const P = (db.apporteurs || []).filter((a) => a && String(a.nom || '').trim() && !a.masque).sort((a, b) => frCompareBase(a.nom, b.nom)); const role = (ACHATS_ROLES.find((x) => x[0] === quoi) || [])[2] || '';
+  const vus = new Set(); const out = []; const idx = partenaireIndex(db); const add = (value, sub) => { const k = nomPlie(value); if (!k || vus.has(k)) return; vus.add(k); if (estArchive(idx(value))) return; /* fiche archivée : plus proposée, même déjà écrite */ out.push({ value, label: value, ...(sub ? { sub } : {}) }); };
+  const P = (db.apporteurs || []).filter((a) => a && String(a.nom || '').trim() && !a.masque && !estArchive(a)).sort((a, b) => frCompareBase(a.nom, b.nom)); const role = (ACHATS_ROLES.find((x) => x[0] === quoi) || [])[2] || '';
   if (role) P.filter((a) => partenaireAchats(a).includes(quoi)).forEach((a) => add(String(a.nom).trim(), role));
   (suite || []).forEach((o) => (typeof o === 'string' ? add(o) : o && add(o.value, o.sub))); P.forEach((a) => add(String(a.nom).trim())); return out;
 }

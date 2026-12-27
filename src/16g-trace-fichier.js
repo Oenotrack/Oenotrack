@@ -110,8 +110,8 @@ function traceVersEntree(db, data, type) {
   const cru = (nom) => { if (!nom || /non renseign/i.test(nom)) return ''; const c = cherche(db.crus, nom, (x) => x.nom); if (!c) manquants.push(`cru « ${nom} »`); return c ? c.id : ''; };
   const frac = (nom) => { const c = cherche(fracList(db), nom, (x) => x.label); if (!c && nom && !/non pr/i.test(nom)) manquants.push(`fraction « ${nom} »`); return c ? c.id : ''; };
   const qualif = (code) => { const q = QUALIFS.find((x) => norm(x.code) === norm(code) || norm(x.nom || '') === norm(code) || norm(x.court) === norm(code) || norm(x.id) === norm(code)); return q ? q.id : 'conv'; };
-  const exp = data.expediteur && data.expediteur.nom ? cherche(db.apporteurs, data.expediteur.nom, (x) => x.nom) : null; if (data.expediteur && data.expediteur.nom && !exp) manquants.push(`partenaire « ${data.expediteur.nom} » (à créer dans Paramètres › Partenaires)`);
-  const partenaire = !exp && data.expediteur && data.expediteur.nom ? { nom: data.expediteur.nom, adresse: data.expediteur.adresse || '' } : null; // à créer chez le receveur (bouton du formulaire)
+  const exp = data.expediteur && data.expediteur.nom ? cherche(db.apporteurs, data.expediteur.nom, (x) => x.nom) : null; if (data.expediteur && data.expediteur.nom && !exp) manquants.push(`partenaire « ${data.expediteur.nom} » (à créer dans Paramètres › Partenaires)`); const expArch = estArchive(exp); if (expArch) manquants.push(`partenaire « ${exp.nom} » (archivé, à remettre)`); // 0.216.0-alpha.1 (31i)
+  const partenaire = expArch ? { nom: exp.nom, archiveId: exp.id } : !exp && data.expediteur && data.expediteur.nom ? { nom: data.expediteur.nom, adresse: data.expediteur.adresse || '' } : null; // à créer chez le receveur (bouton du formulaire)
   const mil = /^\d{4}$/.test(P.millesime || '') ? P.millesime : ((C.millesimes || []).length === 1 && /^\d{4}$/.test(C.millesimes[0].nom) ? C.millesimes[0].nom : '');
   const vol = num(E.volumeL) > 0 ? String(r2(E.volumeL)) : '';
   const q = qualif(P.revendication);
@@ -120,11 +120,11 @@ function traceVersEntree(db, data, type) {
     const an = {}; const A = (data.analyses || [])[0]; if (A) A.valeurs.forEach((v) => { const p = bulletinParam(db, v.nom); if (p && p.paramId && v.valeur != null) an[p.paramId] = String(v.valeur).replace('.', ','); });
     if ((C.cepages || []).length > 1 || (C.fractions || []).length > 1 || (((data.crus || {}).crus) || []).length > 1) pris.push('moût composé de plusieurs cépages, fractions ou crus : la ligne reprend le principal, la composition complète est gardée avec l’entrée');
     // ligne de moût (le formulaire la complète avec moutLine) : cépage, fraction et cru principaux, n° de lot de l'expéditeur, analyses, volume
-    const ligne = { cepageId: ce ? cep(ce.nom) : '', fractionId: fr ? frac(fr.nom) : '', cruId: cr ? cru(cr.nom) : '', qualifId: q, millesime: mil, numLot: P.lot || '', apporteurId: exp ? exp.id : '', analyses: an, dests: [{ contenantId: '', volL: vol }] };
-    return { preset: { ...(exp ? { apporteurId: exp.id } : {}), ref: E.ref || '', ...(mil ? { millesime: mil } : {}) }, ligne, manquants: uniq(manquants), notes: pris, partenaire };
+    const ligne = { cepageId: ce ? cep(ce.nom) : '', fractionId: fr ? frac(fr.nom) : '', cruId: cr ? cru(cr.nom) : '', qualifId: q, millesime: mil, numLot: P.lot || '', apporteurId: exp && !expArch ? exp.id : '', analyses: an, dests: [{ contenantId: '', volL: vol }] };
+    return { preset: { ...(exp && !expArch ? { apporteurId: exp.id } : {}), ref: E.ref || '', ...(mil ? { millesime: mil } : {}) }, ligne, manquants: uniq(manquants), notes: pris, partenaire };
   }
   const cepages = {}; (C.cepages || []).forEach((x) => { const id = cep(x.nom); if (id) cepages[id] = String(x.pct).replace('.', ','); });
   const crus = (((data.crus || {}).crus) || []).map((x) => ({ cruId: cru(x.nom), pct: String(x.pct).replace('.', ',') })).filter((x) => x.cruId);
   const code = P.lot && !db.lots.some((l) => norm(l.code) === norm(P.lot)) ? P.lot : '';
-  return { preset: { sousType: 'entree_vin', ...(exp ? { apporteurId: exp.id } : {}), designation: P.designation || P.lot || '', ...(code ? { code } : {}), ...(mil ? { millesime: mil } : {}), qualifId: q, cepages, crus: crus.length ? crus : [{ cruId: '', pct: '' }], volL: vol, kind: P.nature === 'bouteilles' ? 'bouteilles' : 'vin' }, manquants: uniq(manquants), notes: pris, partenaire };
+  return { preset: { sousType: 'entree_vin', ...(exp && !expArch ? { apporteurId: exp.id } : {}), designation: P.designation || P.lot || '', ...(code ? { code } : {}), ...(mil ? { millesime: mil } : {}), qualifId: q, cepages, crus: crus.length ? crus : [{ cruId: '', pct: '' }], volL: vol, kind: P.nature === 'bouteilles' ? 'bouteilles' : 'vin' }, manquants: uniq(manquants), notes: pris, partenaire };
 }

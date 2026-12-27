@@ -1007,6 +1007,7 @@ function produitDepuisCatalogue(db, id) {
   const e = catalogueEntree(db, id); if (!e) return fail('Produit du catalogue introuvable.');
   const deja = catalogueProduitLie(db, e); if (deja) return okr({ id: deja.id, deja: true });
   let fo = db.fournisseurs.find((f) => catCle(f.nom) === catCle(e.fournisseur));
+  const na = archiveNomPris(db, 'intrants', e.fournisseur, '', true); if (na) return na; // 0.216.0-alpha.1 : fournisseur archivé, à remettre d'abord
   if (!fo) { const r = fournisseurSave(db, { nom: e.fournisseur }); if (!r.ok) return r; fo = db.fournisseurs[db.fournisseurs.length - 1]; }
   const nom = nameTaken(db.produits, e.nom) ? `${e.nom} (${e.marque})` : e.nom;
   // 0.40.0-alpha.1 : page du produit, fiche technique et FDS en ligne relevées sur le site du fournisseur
@@ -1028,7 +1029,7 @@ function produitDepuisCatalogue(db, id) {
 function intrantFournisseurs(db) {
   const s = new Map(); (db.fournisseurs || []).forEach((f) => { if (f && f.nom) s.set(catCle(f.nom), f.nom); });
   catalogueEntrees(db).forEach((e) => { const k = catCle(e.fournisseur); if (!s.has(k) && !catalogueReglage(db).masques.includes(`fo:${k}`)) s.set(k, e.fournisseur); });
-  return [...s.values()].sort((a, b) => a.localeCompare(b, 'fr'));
+  return archiveNomsLibres(db, 'intrants', [...s.values()]).sort((a, b) => a.localeCompare(b, 'fr')); // 0.216.0-alpha.1 : sans les fournisseurs archivés
 }
 // produits proposés : « @stock » (en stock), « @tous », ou un fournisseur (ses produits puis ceux de ses catalogues pas encore dans la cave)
 function intrantProduitsPour(db, R, fo, cats) {

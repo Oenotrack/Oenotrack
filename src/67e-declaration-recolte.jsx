@@ -22,7 +22,7 @@ async function drExporterExcel(feuilles, nom, toast, docId = 'declarationRecolte
 // réglage : partenaires qui sont l'exploitation elle-même
 function DrPropresCard() {
   const { db, act, uid } = useApp(); const lect = useLectureSeule('params'); const reg = drReglage(db);
-  const P = (db.apporteurs || []).filter((a) => a && a.apporteur !== false);
+  const P = sansArchives(db.apporteurs, reg.propres).filter((a) => a.apporteur !== false);
   const basculer = (id, on) => act((d) => drReglageSet(d, { propres: on ? [...reg.propres, id] : reg.propres.filter((x) => x !== id) }, uid), 'Réglage enregistré.');
   return (<details className="rounded-md border border-line p-3" data-dr-propres={reg.propres.length}>
     <summary className="cursor-pointer font-semibold">{`Votre récolte : pesées sans partenaire${reg.propres.length ? ` et ${reg.propres.length} partenaire(s)` : ''}`}</summary>
@@ -164,7 +164,7 @@ function DrDestForm({ d, cle, x, onClose }) {
   return (<FormSheet title={x.id ? 'Modifier la destination' : 'Ajouter une destination'} sub="Volumes bruts, lies et bourbes comprises." onClose={onClose} onSave={enreg}>
     <div data-dr-dest-form="">
       <G><Field label="Destination" champ="ligne"><SI plain value={f.ligne} onChange={(v) => s('ligne', v)} options={DR_DESTINATIONS.map((g) => ({ value: g, label: `${g}. ${(DR_LIGNES.find((y) => y[0] === g) || [])[1]}` }))} aria-label="Destination de la récolte" data-dr-dest-ligne="" /></Field>
-        <Field label="Partenaire" champ="partenaireId"><SI plain value={f.partenaireId} onChange={choisir} options={[{ value: '', label: '—' }, ...P.map((p) => ({ value: p.id, label: p.nom }))]} aria-label="Partenaire destinataire" /></Field></G>
+        <Field label="Partenaire" champ="partenaireId"><SI plain value={f.partenaireId} onChange={choisir} options={[{ value: '', label: '—' }, ...archOptions(P, f.partenaireId)]} aria-label="Partenaire destinataire" /></Field></G>
       <G><Field label="Destinataire" champ="nom"><TI value={f.nom} onChange={(v) => s('nom', v)} aria-label="Nom du destinataire" translate="no" data-dr-dest-nom="" /></Field>
         <Field label="N° EVV ou TVA" champ="ident"><TI value={f.ident} onChange={(v) => s('ident', v)} aria-label="N° EVV ou TVA du destinataire" translate="no" /></Field></G>
       <G><Field label="Raisins (kg)" champ="kg"><NI value={f.kg} onChange={(v) => s('kg', v)} aria-label="Quantité de raisins (kg)" /></Field>

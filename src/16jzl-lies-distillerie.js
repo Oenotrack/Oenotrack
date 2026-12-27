@@ -108,8 +108,8 @@ function distDerniers(db) {
 const distDernier = (db) => distDerniers(db)[0] || null;
 // liste proposée : destinataires déjà utilisés (le dernier d'abord), puis les partenaires
 function distDestinataires(db) {
-  const vus = new Set(); const out = []; const add = (nom, sub) => { const k = norm(nom).trim(); if (!k || vus.has(k)) return; vus.add(k); out.push({ value: nom, label: nom, ...(sub ? { sub } : {}) }); };
-  distDerniers(db).forEach((x) => add(x.destinataire)); (db.apporteurs || []).filter((a) => a && a.nom && !a.masque).map((a) => String(a.nom).trim()).sort(frCompareBase).forEach((n) => add(n)); return out;
+  const vus = new Set(); const out = []; const idx = partenaireIndex(db); const add = (nom, sub) => { const k = norm(nom).trim(); if (!k || vus.has(k)) return; vus.add(k); if (estArchive(idx(nom))) return; /* 0.216.0-alpha.1 */ out.push({ value: nom, label: nom, ...(sub ? { sub } : {}) }); };
+  distDerniers(db).forEach((x) => add(x.destinataire)); (db.apporteurs || []).filter((a) => a && a.nom && !a.masque && !estArchive(a)).map((a) => String(a.nom).trim()).sort(frCompareBase).forEach((n) => add(n)); return out;
 }
 const distEnvoiVide = (db) => { const d = distDernier(db); return { destinataire: d ? d.destinataire : '', ref: '', document: 'MVV', tav: '' }; };
 
