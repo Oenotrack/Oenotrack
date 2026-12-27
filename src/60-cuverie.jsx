@@ -120,7 +120,7 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
   const [zoom, setZoom] = useState(null); const [ghost, setGhost] = useState(null);
   const dragRef = useRef(null); const gRef = useRef(null); const lp = useRef(null); const suppress = useRef(0);
   const zones = (zonesVues || site.zones || []).filter(Boolean);
-  const items = conts.map((c) => ({ c, t: tileSize(db, c) }));
+  const items = useMemo(() => conts.map((c) => ({ c, t: tileSize(db, c) })), [db, conts]);
   // 0.213.0-alpha.1 : très grand plan — toutes les cuves sont là (nom, volume, lot, clic), leur dessin se complète du haut vers le bas
   const nDessins = useParMorceaux(items.length, PLAN_TETE, PLAN_PAS); const dessines = useMemo(() => (nDessins >= items.length ? null : new Set(conts.slice().sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0)).slice(0, nDessins).map((c) => c.id))), [conts.length, nDessins, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const cad = useMemo(() => compCadres(db), [db]); // 0.144.0-alpha.1 : contenants à compartiments
