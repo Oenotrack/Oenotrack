@@ -86,7 +86,7 @@ function sjMarquesRefus(avant, apres) {
 const SJ_RECENTES = new Map();
 function sjNoter(avant, apres, uid, t) {
   const T = t || Date.now(); SJ_RECENTES.forEach((x, k) => { if (T - x.t > SJ_PREUVE_MS) SJ_RECENTES.delete(k); });
-  SJ_SAISIES.forEach((k) => sjCrees(avant, apres, k).forEach((x) => SJ_RECENTES.set(`${k}|${x.id}`, { uid, t: T })));
+  [...SJ_SAISIES, ...CS_FICHES /* 0.212.0-alpha.1 */].forEach((k) => sjCrees(avant, apres, k).forEach((x) => SJ_RECENTES.set(`${k}|${x.id}`, { uid, t: T })));
 }
 const sjRecente = (k, x, uid, t) => { const r = x && SJ_RECENTES.get(`${k}|${x.id}`); return !!r && r.uid === uid && (t || Date.now()) - r.t <= SJ_PREUVE_MS; };
 // éléments créés dans une collection (identifiants seulement : aucune comparaison de contenu)

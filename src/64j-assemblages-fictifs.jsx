@@ -13,7 +13,7 @@ function fictifFormInit(db, f, preset) {
 }
 function FictifForm({ id, preset, onClose, onFait }) {
   const { db, R, toast } = useApp(); const actF = useActFiche(); const f0 = id ? fictifDe(db, id) : null; const [f, setF] = useState(() => fictifFormInit(db, f0, preset)); const set = (p) => setF((x) => ({ ...x, ...p }));
-  const lots = useMemo(() => fictifLots(db, R), [db, R]); const V0 = hasNum(f.volL) ? num(f.volL) : 0; const res = useMemo(() => fictifReserves(db, id || '', fictifPrend(f.parts.map((p) => ({ projetId: p.projetId, pct: f.saisie === 'ml' ? 0 : num(p.pct) })), 0)), [db, id, f.parts, f.saisie]); const ml = f.saisie === 'ml';
+  const sit = useSites(); const lots = useMemo(() => fictifLots(db, R).filter((l) => sit.vu('lot', l.lotId)), [db, R, sit]); const V0 = hasNum(f.volL) ? num(f.volL) : 0; const res = useMemo(() => fictifReserves(db, id || '', fictifPrend(f.parts.map((p) => ({ projetId: p.projetId, pct: f.saisie === 'ml' ? 0 : num(p.pct) })), 0)), [db, id, f.parts, f.saisie]); const ml = f.saisie === 'ml';
   const projets = useMemo(() => fictifProjetsProposes(db, id || ''), [db, id]); // 0.180.0-alpha.1 : un projet en cours peut être repris
   const setPart = (i, p) => set({ parts: f.parts.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const ap = useMemo(() => fictifApercu(db, R, f, id || ''), [db, R, f, id]); const c = ap.calc;
@@ -101,7 +101,7 @@ function FictifPlanPapier({ f, plan, onClose }) {
 }
 /* ---------- fiche d'un assemblage fictif ---------- */
 function FictifSheet({ id, onClose, onDeguster, onVariante }) {
-  const { db, R, act, confirm, showLot, setTab } = useApp(); const lectM = useLectureSeule('degustation'); const lectA = useLectureSeule('analyses'); const mode = useDgMode(); const f = fictifDe(db, id); const [form, setForm] = useState(false); const [papier, setPapier] = useState(false); const [voirDeg, setVoirDeg] = useState(null); // 0.121.0-alpha.1 : analyses de l'essai, mode simplifié ou expert
+  const { db, R, act, confirm, showLot, setTab } = useApp(); const lectM = useLectureSeule('degustation'); const lectA = useLectureSeule('analyses'); const mode = useDgMode(); const f = fictifDe(db, id); const hs = useSites().projetRaison(f); /* 0.211.0-alpha.1 */ const [form, setForm] = useState(false); const [papier, setPapier] = useState(false); const [voirDeg, setVoirDeg] = useState(null); // 0.121.0-alpha.1 : analyses de l'essai, mode simplifié ou expert
   const c = useMemo(() => (f ? fictifCalcul(db, R, f) : null), [db, R, f]); const suivi = useMemo(() => (f && num(f.volL) > 0 && f.destId ? fictifPlanSuivi(db, R, f) : null), [db, R, f]); const plan = suivi ? suivi.plan : null; const prevu = useMemo(() => (f && fictifActif(f) ? fictifPrevuAilleurs(db, R, f) : {}), [db, R, f]); // 0.180.0-alpha.1 : variante du plan, volumes prévus par « À réaliser »
   if (!f) return <Sheet title="Projet d’assemblage introuvable" onClose={onClose}><Empty>Ce projet d’assemblage n’existe plus.</Empty></Sheet>;
   const recette = fictifRecette(f); const parents = fictifParents(db, f.id).filter(fictifActif); const prevuL = Object.values(prevu).some((x) => x.volL > 0); const actif = fictifActif(f); const degs = fictifDegustations(db, f.id); const prev = fictifPrevisions(db, f.id); const prevues = prev.filter((p) => p.statut === 'prevue').length;
@@ -109,7 +109,8 @@ function FictifSheet({ id, onClose, onDeguster, onVariante }) {
   const planifier = async () => { if (prevues && !(await confirm({ title: 'Remplacer les opérations déjà prévues ?', body: `${prevues} opération(s) à réaliser de ce plan, pas encore faites, seront remplacées.`, ok: 'Remplacer' }))) return; act((b) => fictifPlanifier(b, f.id), 'Mouvements ajoutés aux opérations à réaliser.'); };
   return (<Sheet wide title={<span><span aria-hidden="true">⛙ </span><span translate="no">{f.nom}</span></span>} sub={<span><span translate="no">{f.numero}</span>{` · ${fmtDate(f.date)} · `}<span translate="no">{fictifTexte(db, R, f)}</span></span>} onClose={onClose}
     footer={<><Btn onClick={onClose}>Fermer</Btn>{!lectM && actif && onDeguster ? <Btn kind="primary" onClick={() => onDeguster([f.id])} data-af-deguster="">🥂 Déguster</Btn> : null}</>}>
-    <div data-af-fiche={f.id}>
+    {hs ? <div className="mb-3" data-sites-hors="projet"><Notice tone="info" title="Hors de vos sites : lecture seule">{hs}</Notice></div> : null}
+    <SiteZone raison={hs}><div data-af-fiche={f.id}>
       <div className="mb-3 flex flex-wrap items-center gap-2 no-print">
         <FictifStatutChip f={f} />{c.volL && actif ? <Chip tone="info" data-af-reserve="">{`${fmtL(c.volL)} réservés`}</Chip> : null}{c.qualif ? <QChip id={c.qualif} /> : null}
         {lectM ? null : <span className="ml-auto flex flex-wrap gap-1.5">
@@ -144,7 +145,7 @@ function FictifSheet({ id, onClose, onDeguster, onVariante }) {
         <Tbl rows={degs} empty="Ce projet d’assemblage n’a pas encore été dégusté." onRow={(x) => setVoirDeg(x.d.id)} cols={[{ h: 'Date', r: (x) => <span className="num">{fmtDate(x.d.date)}</span> }, { h: 'Dégustation', r: (x) => <span><span translate={x.d.titre ? 'no' : undefined}>{degTitre(x.d)}</span> <span className="text-xs text-ink2 num" translate="no">{x.d.numero}</span></span> },
           { h: 'Recette dégustée', r: (x) => <span translate="no">{degFictifTexte(x.e)}</span> }, { h: 'Note', cls: 'r', r: (x) => <b className="num">{x.note == null ? '—' : `${fmt(x.note, 1)} / ${degBareme(x.d, db).total}`}</b> },
           { h: 'Avis', r: (x) => (x.decisions.length ? DG_DECISIONS.filter((k) => x.decisions.includes(k[0])).map((k) => <Chip key={k[0]} tone={k[2]}>{`${k[1]} × ${x.decisions.filter((y) => y === k[0]).length}`}</Chip>) : '—') }]} /></Sec>
-    </div>
+    </div></SiteZone>
     {form ? <FictifForm id={f.id} onClose={() => setForm(false)} /> : null}
     {papier && plan && plan.ok ? <FictifPlanPapier f={f} plan={plan} onClose={() => setPapier(false)} /> : null}
     {voirDeg ? <DegSheet id={voirDeg} onClose={() => setVoirDeg(null)} /> : null}
@@ -158,7 +159,7 @@ function FictifLotNotice({ lotId }) {
 /* ---------- Dégustation › Assemblages fictifs ---------- */
 function FictifsVue({ onDeguster }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('degustation'); const [form, setForm] = useState(null); const [voir, setVoir] = useState(null); const [tous, setTous] = useState(false); const [sel, setSel] = useState([]);
-  const L = useMemo(() => fictifs(db).slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.numero < b.numero ? 1 : -1))), [db]); const actifs = L.filter(fictifActif); const rows = tous ? L : actifs;
+  const sit = useSites(); const L = useMemo(() => fictifs(db).filter((f) => sit.projetVu(f)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.numero < b.numero ? 1 : -1))), [db, sit]); const actifs = L.filter(fictifActif); const rows = tous ? L : actifs;
   const C = useMemo(() => { const m = {}; L.forEach((f) => { try { m[f.id] = fictifCalcul(db, R, f); } catch (e) { m[f.id] = null; } }); return m; }, [db, R, L]);
   const reserve = sum(actifs, (f) => num(f.volL)); const choisis = sel.filter((id) => actifs.some((f) => f.id === id)); const basc = (id) => setSel(choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id]);
   const variante = (f) => { setVoir(null); setForm({ preset: { nom: `${f.nom} — variante`, saisie: f.saisie, parts: (fictifRecette(f) || f.parts).map((p) => ({ lotId: p.lotId || '', projetId: p.projetId || '', contenantId: p.contenantId || '', pct: p.pct, ml: p.ml })), pertes: f.pertes, formatL: f.formatL } }); };

@@ -550,11 +550,12 @@ function contBaremeEnregistrer(d, val, contId, doc) {
 /* ---------- Barèmes de jaugeage (0.39.0-alpha.1 : Vinification › Cuverie & Lots ; Paramètres si le module est désactivé) ---------- */
 function BaremesView() {
   const { db, act, toast, confirm } = useApp(); const [imp, setImp] = useState(false); const [vue, setVue] = useState(null); const [arch, setArch] = useState(false);
-  const L = (db.baremes || []).filter((b) => arch || !b.archive); const cuves = L.filter((b) => b.cible !== 'citerne'); const cits = L.filter((b) => b.cible === 'citerne');
+  const sit = useSites(); // 0.211.0-alpha.1 : barèmes des cuves d'un site masqué non montrés
+  const L = (db.baremes || []).filter((b) => (arch || !b.archive) && (!b.contenantId || sit.vu('contenant', b.contenantId))); const cuves = L.filter((b) => b.cible !== 'citerne'); const cits = L.filter((b) => b.cible === 'citerne');
   const cn = (id) => (db.contenants.find((c) => c.id === id) || {}).nom;
   const exporter = async () => { const txt = jaugeExporter(db.baremes.filter((b) => !b.archive), (db.entreprise && db.entreprise.nom) || ''); const r = await saveFile(`oenotrack-baremes-${todayISO()}.json`, new Blob([txt], { type: 'application/json' }), 'application/json'); if (r.ok) toast('Barèmes exportés.'); else if (!r.declined) toast(failMsg(r), 'bad'); };
   const dep = useDepot((fs) => setImp({ fichiers: fs }), { accept: JAUGE_ACCEPT, disabled: !!imp, refus: 'Déposez un PDF, une photo, un tableur (Excel, CSV) ou un fichier de barèmes.' });
-  const sansB = db.contenants.filter((c) => c.statut !== 'archive' && !baremeDe(db, c.id));
+  const sansB = db.contenants.filter((c) => c.statut !== 'archive' && !baremeDe(db, c.id) && sit.vu('contenant', c));
   return (
     <div className="space-y-5" {...dep.props}>
       <div className="card space-y-3 p-4">
@@ -583,7 +584,8 @@ function BaremesView() {
 }
 function BaremeSheet({ id, onClose }) {
   const { db, R, act, confirm } = useApp(); const b = (db.baremes || []).find((x) => x.id === id); const [edit, setEdit] = useState(false); const [brouillon, setBrouillon] = useState(null); const [voirDoc, setVoirDoc] = useState(null); const [fusion, setFusion] = useState(false);
-  if (!b) return null; const m = b.meta || {}; const c = db.contenants.find((x) => x.id === b.contenantId); const vol = c ? (R.contVol || {})[c.id] || 0 : 0;
+  const sit = useSites(); // 0.211.0-alpha.1 : barème d'une cuve d'un autre site = lecture
+  if (!b) return null; const hors = b.contenantId ? sit.raison('contenant', b.contenantId) : ''; const m = b.meta || {}; const c = db.contenants.find((x) => x.id === b.contenantId); const vol = c ? (R.contVol || {})[c.id] || 0 : 0;
   const doc = b.docId ? (db.docs || []).find((x) => x.id === b.docId) : null; // document d'origine (un seul pour tous les barèmes d'un même cahier)
   const suppr = async () => {
     if (!(await confirm({ title: 'Supprimer ce barème ?', body: `« ${b.nom} » sera supprimé (les volumes déjà enregistrés ne changent pas).`, ok: 'Supprimer', danger: true }))) return;
@@ -592,12 +594,13 @@ function BaremeSheet({ id, onClose }) {
     if (r.ok) { if (seul) docDel(doc.id).catch(() => null); onClose(); }
   };
   const garder = () => { const r = act((d) => baremeSave(d, { ...b, ...brouillon }, id), 'Barème modifié.'); if (r.ok) { setEdit(false); setBrouillon(null); } };
-  const contOpts = [{ value: '', label: 'Non rattaché' }, ...db.contenants.filter((x) => x.statut !== 'archive' || x.id === b.contenantId).map((x) => ({ value: x.id, label: x.nom }))];
-  return (
+  const contOpts = [{ value: '', label: 'Non rattaché' }, ...sitesFiltrerOptions(db, db.contenants.filter((x) => x.statut !== 'archive' || x.id === b.contenantId).map((x) => ({ value: x.id, label: x.nom })))];
+  return (<SiteZone raison={hors}>
     <Sheet wide title={b.cible === 'citerne' ? `Citerne ${b.immat} · compartiment ${b.compartiment || '?'}` : `Barème de jaugeage — ${c ? c.nom : b.nom}`} sub={baremeTexte(b)} onClose={onClose}
-      footer={edit ? <><Btn onClick={() => { setEdit(false); setBrouillon(null); }}>Annuler</Btn><Btn kind="primary" disabled={!brouillon} onClick={garder}>Enregistrer les modifications</Btn></> : <><Btn kind="danger" className="mr-auto" onClick={suppr}>Supprimer</Btn><Btn onClick={() => act((d) => baremeArchiver(d, id, !b.archive), b.archive ? 'Barème remis en service.' : 'Barème archivé.')}>{b.archive ? 'Remettre en service' : 'Archiver'}</Btn>{!b.archive ? <Btn onClick={() => setFusion(true)} data-bareme-fusionner="">⧉ Fusionner…</Btn> : null}<Btn onClick={() => setEdit(true)}>✎ Corriger le tableau</Btn><Btn kind="primary" onClick={onClose}>Fermer</Btn></>}>
+      footer={edit ? <><Btn onClick={() => { setEdit(false); setBrouillon(null); }}>Annuler</Btn><Btn kind="primary" disabled={!brouillon} onClick={garder}>Enregistrer les modifications</Btn></> : <><Btn kind="danger" className="mr-auto" onClick={suppr}>Supprimer</Btn><Btn onClick={() => act((d) => baremeArchiver(d, id, !b.archive), b.archive ? 'Barème remis en service.' : 'Barème archivé.')}>{b.archive ? 'Remettre en service' : 'Archiver'}</Btn>{!b.archive ? <Btn site={hors} onClick={() => setFusion(true)} data-bareme-fusionner="">⧉ Fusionner…</Btn> : null}<Btn onClick={() => setEdit(true)}>✎ Corriger le tableau</Btn><Btn kind="primary" onClick={onClose}>Fermer</Btn></>}>
       <div className="space-y-4" data-bareme-sheet={id}>
-        {b.cible !== 'citerne' ? <Field label="Contenant"><SI value={b.contenantId || ''} onChange={(v) => act((d) => baremeLier(d, id, v), v ? 'Barème rattaché.' : 'Barème détaché.')} options={contOpts} aria-label="Contenant du barème" /></Field> : null}
+        {hors ? <SitesHorsNotice kind="contenant" x={b.contenantId} /> : null}
+        {b.cible !== 'citerne' ? <Field label="Contenant"><SI disabled={!!hors} value={b.contenantId || ''} onChange={(v) => act((d) => baremeLier(d, id, v), v ? 'Barème rattaché.' : 'Barème détaché.')} options={contOpts} aria-label="Contenant du barème" /></Field> : null}
         <dl className="kv">{[['Réservoir (document)', b.nom], ['Organisme', m.organisme && titreCourt(m.organisme)], ['Certificat', m.certificat], ['Date du jaugeage', m.date && fmtDate(m.date)], ['Validité', m.validite && fmtDate(m.validite)], ['Constructeur', m.constructeur], ['N° de série', m.numeroSerie], ['Forme', m.forme], ['Matériau', m.materiau], ['Capacité annoncée', hasNum(m.capacite) && fmtL(m.capacite)], ['Hauteur totale (témoin)', hasNum(m.hauteurTotale) && cmTxt(m.hauteurTotale)], ['Volume au débordement', hasNum(m.volumeDebordement) && fmtL(m.volumeDebordement)], ['Volume nominal', hasNum(m.volumeNominal) && `${fmtL(m.volumeNominal)}${hasNum(m.creuxNominal) ? ` (creux ${cmTxt(m.creuxNominal)})` : ''}`], ['Volume minimal', hasNum(m.volumeMinimal) && `${fmtL(m.volumeMinimal)}${hasNum(m.creuxMinimal) ? ` (creux ${cmTxt(m.creuxMinimal)})` : ''}`], ['Mesure', b.mesure === 'creux' ? 'creux (vide depuis le haut)' : 'hauteur de liquide'], ['Source', [m.fichier, m.pages && m.pages.length ? `page${m.pages.length > 1 ? 's' : ''} ${m.pages.join(', ')}` : null].filter(Boolean).join(' · ')], ['Tables réunies', (b.fusions || []).map((x) => `${x.nom || '—'} (${x.plage})`).join(' ; ')], ['Fusionné dans', b.fusionneDans ? ((db.baremes || []).find((x) => x.id === b.fusionneDans) || {}).nom || b.fusionneDans : '']].filter((x) => x[1]).map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl>
         {doc ? <Btn size="sm" onClick={() => setVoirDoc(doc)}>📎 Document d’origine : <span translate="no">{docNom(doc)}</span></Btn> : null}
         {voirDoc ? <DocViewer doc={voirDoc} onClose={() => setVoirDoc(null)} /> : null}
@@ -607,7 +610,7 @@ function BaremeSheet({ id, onClose }) {
           : <Sec title="Corriger le tableau"><BaremeTableau b={{ ...b, ...(brouillon || {}) }} onChange={(patch) => setBrouillon({ ...(brouillon || {}), ...patch })} /></Sec>}
       </div>
     </Sheet>
-  );
+  </SiteZone>);
 }
 // fusion de deux barèmes enregistrés (0.37.0-alpha.1) : celui-ci reçoit les lignes de l'autre, qui est archivé
 function BaremeFusionSheet({ id, onClose }) {
@@ -631,9 +634,9 @@ function BaremeFusionSheet({ id, onClose }) {
 }
 // fiche d'un contenant : section « Jaugeage »
 function JaugeSection({ contId }) {
-  const { db, R } = useApp(); const b = baremeDe(db, contId); const [imp, setImp] = useState(false); const [vue, setVue] = useState(false);
+  const { db, R } = useApp(); const b = baremeDe(db, contId); const [imp, setImp] = useState(false); const [vue, setVue] = useState(false); const horsSites = useSites().raison('contenant', contId);
   return (
-    <Sec title="📏 Jaugeage" className="mb-5" right={b ? <Btn size="sm" onClick={() => setVue(true)}>Voir le barème</Btn> : <Btn size="sm" onClick={() => setImp(true)}>⬆ Importer le barème…</Btn>}>
+    <Sec title="📏 Jaugeage" className="mb-5" right={b ? <Btn size="sm" onClick={() => setVue(true)}>Voir le barème</Btn> : <Btn droit="technique" site={horsSites} size="sm" onClick={() => setImp(true)} data-cont-bareme="">⬆ Importer le barème…</Btn>}>
       {b ? <div className="card p-4"><JaugeCalc b={b} volActuel={(R.contVol || {})[contId] || 0} /><p className="help mt-2">Barème : {baremeTexte(b)}.</p></div>
         : <div className="text-sm text-ink2">Aucun barème de jaugeage : importez la table d’épalement de ce contenant pour calculer les volumes à partir des centimètres mesurés.</div>}
       {imp ? <BaremeImport contIdPreset={contId} onClose={() => setImp(false)} /> : null}

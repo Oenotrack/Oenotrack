@@ -16,7 +16,7 @@ function tabTextes() {
   M.set(CouleurChip, (p, a) => (p.id ? couleurLabel(a.db, p.id) : ''));
   M.set(EChip, (p) => { const e = p.info ? p.info.id : p.id; return e && eDef(e) ? eLabel(e) : 'Non classé'; });
   M.set(PrevResume, (p) => (p.p && p.p.resume) || ''); // 0.196.0-alpha.1
-  M.set(OpResume, (p) => opSummary(p.db, p.R, p.op)); // 0.179.0-alpha.1
+  M.set(OpResume, (p) => opSummaryEcran(p.db, p.R, p.op, 'fr')); /* 0.211.0-alpha.1 */ // 0.179.0-alpha.1
   M.set(WarnChip, (p) => (p.n ? (p.verified ? 'vérifié' : 'à vérifier') : ''));
   [LigneActions, OpBtns, Check].forEach((C) => { if (typeof C === 'function') M.set(C, rien); });
   if (typeof DocsButton === 'function') M.set(DocsButton, rien);
@@ -196,8 +196,10 @@ function TabBarre({ T, dates, n, total, onColonnes, tel, children }) {
 // periodeLocale = { tout: libellé de « toutes », du, au } : période propre à l'écran, jamais gardée (0.145.0-alpha.1, Pressoir)
 // page = lignes affichées d'abord (« Afficher plus », « Tout afficher ») après la période, les filtres et le tri ; plus = repère data-<plus>-plus
 const TAB_AMORCE = 30; // 0.184.0-alpha.1 ; amorce = autre nombre de premières lignes (0.206.0-alpha.1)
-function TblPerso({ cols, rows, onRow, onCtx, empty = 'Aucune donnée.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, ...rest }) {
-  const app = useApp(); const cles = cols.map((c, i) => tabColCle(c, i)); const tid = tabIdDe(cols, id);
+// site (0.211.0-alpha.1) : lignes suivies par les droits d'un site — 'op', ['fini', (r) => x], { vu, raison } (40g, siteLignes) : « masqué » → les lignes
+// d'un autre site ne sont pas montrées ; « lecture seule » → leurs gestes d'écriture sont grisés avec la raison
+function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Aucune donnée.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, ...rest }) {
+  const app = useApp(); const sit = useSites(); const suivi = siteLignes(sit, site); const rows = suivi.vu ? rowsRecues.filter(suivi.vu) : rowsRecues; const cles = cols.map((c, i) => tabColCle(c, i)); const tid = tabIdDe(cols, id);
   const T = useTableau(tid, cles, { dates: !!dates, periodeDefaut, periodeLocale: !!periodeLocale, periodeTout: periodeLocale && periodeLocale.tout, bornes: periodeLocale }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
   const [nMax, setNMax] = useState(page || 0); const cleRaz = JSON.stringify([T.filtres, T.tri, T.reglage.periode || null, T.P && T.P.du, T.P && T.P.au, rows.length]);
   useEffect(() => { setNMax(page || 0); }, [cleRaz]);
@@ -230,8 +232,8 @@ function TblPerso({ cols, rows, onRow, onCtx, empty = 'Aucune donnée.', foot, r
     {!L.length ? <Empty><span data-tab-vide="">{avecDates && !dansPeriode.length ? 'Aucune ligne pour cette période.' : 'Aucune ligne pour ces filtres.'}</span>{tabFiltresActifs(T.filtres) ? <> <button type="button" className="linkish" onClick={() => T.effacerFiltres()}>Effacer les filtres</button></> : null}</Empty> : (
     <div className={cx('tblwrap', cartes && 'tbl-cartes')} data-tab={tid}><table className="tbl"><thead><tr>{vis.map((i) => { const c = cols[i]; const k = cles[i];
       return perso && !tabColActions(c) ? <TabTh key={k} T={T} cle={k} label={libelles[k]} className={thCls(c)} valeurs={valeurs(k)} onColonnes={() => setColonnesOuvert(true)}>{c.h}</TabTh> : <th key={k} className={thCls(c)}>{c.h}</th>; })}</tr></thead>
-      <tbody>{V.map((r, ri) => { const rp = rowProps ? rowProps(r) || {} : {}; return (<tr key={r.id || ri} {...rp} className={cx(onRow && 'clk', rp.className) || undefined} onClick={onRow ? () => onRow(r) : undefined} {...ligneClavier(onRow, r)} onContextMenu={onCtx ? (e) => { e.preventDefault(); onCtx(r, e); } : undefined}>
-        {vis.map((i, j) => { const c = cols[i]; return <td key={cles[i]} className={cx(c.cls, j === iT && 'tc-titre', cartes && !c.h && j === der && 'tc-actions') || undefined}>{cartes && c.h && j !== iT ? <span className="tc-l">{c.h}</span> : null}{cellule(r, i)}</td>; })}</tr>); })}</tbody>{foot}</table></div>)}
+      <tbody>{V.map((r, ri) => { const rp = rowProps ? rowProps(r) || {} : {}; const ligne = (<tr key={r.id || ri} {...rp} className={cx(onRow && 'clk', rp.className) || undefined} onClick={onRow ? () => onRow(r) : undefined} {...ligneClavier(onRow, r)} onContextMenu={onCtx ? (e) => { e.preventDefault(); onCtx(r, e); } : undefined}>
+        {vis.map((i, j) => { const c = cols[i]; return <td key={cles[i]} className={cx(c.cls, j === iT && 'tc-titre', cartes && !c.h && j === der && 'tc-actions') || undefined}>{cartes && c.h && j !== iT ? <span className="tc-l">{c.h}</span> : null}{cellule(r, i)}</td>; })}</tr>); const hs = suivi.raison ? suivi.raison(r) : ''; return hs ? <SiteZone key={r.id || ri} raison={hs}>{ligne}</SiteZone> : ligne; })}</tbody>{foot}</table></div>)}
     {fil && V.length < L.length ? <FilSuite fil={suite} total={L.length} /> : V.length < L.length && amorcee ? <div className="mt-3 flex flex-wrap items-center justify-center gap-2 no-print" {...{ [`data-${plus || 'tab'}-plus`]: '' }}><span className="text-sm text-ink2">{pageTexte ? pageTexte(V.length, L.length) : `${fmt(V.length)} lignes affichées sur ${fmt(L.length)}`}</span><Btn onClick={() => setNMax((n) => n + page)}>Afficher plus</Btn><Btn kind="ghost" onClick={() => setNMax(L.length)}>Tout afficher</Btn></div> : null}
     {colonnesOuvert ? <TabColonnesSheet T={T} libelles={libelles} actions={actions} onClose={() => setColonnesOuvert(false)} /> : null}
   </Z>);

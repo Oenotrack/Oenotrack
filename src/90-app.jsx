@@ -81,8 +81,13 @@ function ConfirmDialog({ cfm, onClose }) {
 // 0.206.0-alpha.1 : « Annuler » d'une saisie. Hors d'App et d'act exprès : la fonction donnée au message ne doit retenir ni le formulaire enregistré ni
 // l'affichage du moment (chaque message gardait le formulaire d'avant, qui gardait le message d'avant… : toutes les fiches et toutes les copies de la
 // base restaient en mémoire). Les deux bases sont lâchées dès que le message est fini.
-function annulerPreparer(actRef, sessionRef, avant, apres, n) {
+function annulerPreparer(actRef, sessionRef, avant, apres, n, enFiche) {
   const c = { avant, apres }; setTimeout(() => { c.avant = null; c.apres = null; }, SJ_ANNULER_MS + 2000);
+  if (!n) return { // 0.212.0-alpha.1 : correction d'une saisie, saisie d'une fiche ou d'un réglage — cherchée seulement quand un message s'affiche
+    fn: () => { const a = c.avant; const b = c.apres; if (!a) return; actRef.current((x) => csAnnuler(x, a, b, { par: securiteActive(x) ? sessionRef.current : '', maintenant: new Date().toISOString() }), c.genre === 'correction' ? 'Correction annulée.' : 'Modification annulée.', { annuler: true }); ecrMotifPoser('*', ''); },
+    offert: () => { if (c.vu === undefined) { const X = c.avant ? csCorrection(c.avant, c.apres) : null; c.vu = !!X && (X.genre === 'correction' || !!enFiche) && csAnnulerPermis(c.apres, X, sessionRef.current); c.genre = X ? X.genre : ''; } return c.vu; },
+    lacher: () => { if (!c.vu) { c.avant = null; c.apres = null; } },
+  };
   return { fn: () => { const a = c.avant; const b = c.apres; if (!a) return; actRef.current((x) => sjAnnuler(x, a, b, { par: securiteActive(x) ? sessionRef.current : '', maintenant: new Date().toISOString() }), n > 1 ? 'Saisies annulées.' : 'Saisie annulée.', { annuler: true }); ecrMotifPoser('*', ''); } };
 }
 
@@ -197,7 +202,7 @@ function App() {
 
   // 0.206.0-alpha.1 (audit L6a-01) : saisie de l'instant que « Annuler » défait — le message qui l'annonce (celui d'act ou celui du formulaire) porte le bouton
   const annulerRef = useRef(null);
-  const toast = useCallback((msg, kind, action) => { const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' ? a.fn : null, id: Date.now() }); }, []);
+  const toast = useCallback((msg, kind, action) => { const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' && (!a.offert || a.offert()) ? a.fn : null, id: Date.now() }); }, []);
   // mot de passe de chiffrement demandé au besoin (sauvegarde, restauration, Drive chiffré) : (en-tête, raison) → clé ou null (0.29.0-alpha.1)
   useEffect(() => { CHIFFRE_DEMANDER = (entete, raison) => new Promise((res) => setMdpDlg({ mode: 'saisir', entete: entete || {}, raison, res })); return () => { CHIFFRE_DEMANDER = null; }; }, []);
   const dangerRef = useRef(0); // 0.48.0-alpha.1 : action dangereuse confirmée → la modification qui suit peut être annulée pendant 10 s
@@ -223,9 +228,10 @@ function App() {
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
     dbRef.current = d; setDb(d);
     if (!(opts && opts.systeme)) { // 0.206.0-alpha.1 : « Annuler » dix secondes après une saisie — défait sur la base en cours, élément par élément (34i)
+      if (annulerRef.current && annulerRef.current.lacher) annulerRef.current.lacher();
       const an = annulable || (opts && opts.annuler) ? null : sjAnnulable(avant, d);
-      annulerRef.current = an && sjAnnulerPermis(d, an, sessionRef.current) ? annulerPreparer(actRef, sessionRef, avant, d, an.n) : null;
-      const garde = annulerRef.current; if (garde) setTimeout(() => { if (annulerRef.current === garde) annulerRef.current = null; }, 1500);
+      annulerRef.current = an ? (sjAnnulerPermis(d, an, sessionRef.current) ? annulerPreparer(actRef, sessionRef, avant, d, an.n) : null) : annulable || (opts && opts.annuler) ? null : annulerPreparer(actRef, sessionRef, avant, d, 0, !!document.querySelector('.overlay'));
+      const garde = annulerRef.current; if (garde) setTimeout(() => { if (annulerRef.current === garde) annulerRef.current = null; if (garde.lacher) garde.lacher(); }, 1500);
     }
     if (annulable) { // « Annuler » : rétablit la base d'avant, seulement si rien n'a changé depuis (contrôlée et tracée comme toute modification)
       toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
@@ -492,11 +498,12 @@ function App() {
 
   // 0.206.0-alpha.1 (audit L8-03) : tâches d'hygiène, maintenance et « Ma journée » calculées après l'affichage (89h-pastilles.jsx)
   const pastilles = usePastilles({ db, R, uid, visibles, ouverte: aFaireOuv, journee: () => journeeDuProfil(db, uid, journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid)) /* audit L6a-04 : seulement ce que la personne peut traiter */ }); const equipBadge = pastilles.equipements;
-  const pendingAlerts = db.alertes.filter((a) => a.statut === 'attente').length;
+  // 0.211.0-alpha.1 : déclassements, opérations à vérifier et prévisions en retard d'un site masqué ne sont pas comptés (34fa)
+  const pastS = useMemo(() => sitesPastilles(db, uid, R, camp), [db, R, uid, camp]); const pendingAlerts = pastS.alertes;
   // 0.38.0-alpha.3 : un seul parcours des opérations (plus une recherche par avertissement), refait seulement quand la base change
-  const toCheck = useMemo(() => db.ops.filter((o) => (R.warn[o.id] || []).length && !o.verifie && o.date >= camp.debut && o.date <= camp.fin).length, [db, R, camp.debut, camp.fin]);
+  const toCheck = pastS.verifier;
   const dluoIssues = db.arrivages.filter((a) => { const rest = arrivalRest(R, a); const k = dluoState(a.dluo).k; return rest > 0.0001 && (k === 'expire' || k === 'bientot'); }).length;
-  const prevLate = (db.previsions || []).filter((p) => previsionEnRetard(p)).length; // 0.43.0-alpha.2 : étapes d'un plan (sans date) jamais en retard
+  const prevLate = pastS.previsions; // 0.43.0-alpha.2 : étapes d'un plan (sans date) jamais en retard
   const hygT = pastilles.hygiene; // plans de nettoyage et de maintenance (0.26.0-alpha.1)
   const badge = { hygiene: hygT.n ? { n: hygT.n, tone: hygT.nc ? 'bad' : 'warn' } : null, previsions: prevLate ? { n: prevLate, tone: 'warn' } : null, ops: pendingAlerts && moduleActif(db, 'declass') && moduleAutorise(db, uid, 'declass') ? { n: pendingAlerts, tone: 'bad' } : toCheck ? { n: toCheck, tone: 'warn' } : null, intrants: dluoIssues ? { n: dluoIssues, tone: 'warn' } : null, equipements: equipBadge };
   const Cmp = TABS_REG[nav.tab];
@@ -636,7 +643,7 @@ function App() {
         const p = { id: sh.id, onClose: () => setStack((s) => s.slice(0, i)), onBack: prev ? () => setStack((s) => s.slice(0, i)) : null, backLabel: prev ? sheetLabel(prev) : '', onCloseAll: () => setStack([]) };
         return (
           <div key={`${sh.k}:${sh.id}`} style={top ? undefined : { visibility: 'hidden' }} aria-hidden={top ? undefined : true}>
-            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
+            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => ctx.openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
           </div>
         );
       })}

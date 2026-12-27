@@ -67,13 +67,14 @@ async function photoPreparer(f, i) {
 }
 // Bouton-zone en pointillés : clic = choisir les fichiers ; glisser-déposer dessus (ou sur le bloc qui porte useDepot)
 function ZoneDepot({ onFiles, accept, multiple = true, disabled, busy: busy0, label, sub, icon = '📎', inputLabel = 'Fichiers à joindre', depot, className, kind, dossiers, garde = 'document', libre }) {
-  const D = useContext(DroitCtx); const ref = useRef(null); const own = useDepot(onFiles, { disabled: disabled || busy0 || !!depot, multiple, accept, dossiers, garde });
+  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const ref = useRef(null); const own = useDepot(onFiles, { disabled: disabled || !!zone || busy0 || !!depot, multiple, accept, dossiers, garde });
   const d = depot || own; const verifier = useGarde(); const [verif, setVerif] = useState(false); const enVerif = verif || !!d.verif; const busy = busy0 || enVerif;
   const transmettre = async (fs0) => { let fs = multiple ? fs0 : fs0.slice(0, 1); if (!fs.length) return; if (garde) { setVerif(true); try { fs = await verifier(fs, garde); } finally { setVerif(false); } } if (fs.length) onFiles(fs); };
   const pick = (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; if (fs.length) transmettre(fs); };
   const photoRef = useRef(null); const [prep, setPrep] = useState(false); const photo = accepteImages(accept) && photoPossible();
   const prendre = async (e) => { const fs = Array.from(e.target.files || []); e.target.value = ''; if (!fs.length) return; setPrep(true); const L = []; for (let i = 0; i < fs.length; i += 1) L.push(await photoPreparer(fs[i], fs.length > 1 ? i : 0)); setPrep(false); transmettre(L); };
   const Ligne = photo ? 'div' : Fragment;
+  if (zone && !libre) return <p className="text-sm text-ink2" data-site-grise="">{zone}</p>; // 0.211.0-alpha.1 : élément d'un autre site
   if (D.lect && !libre) return null; // 0.206.0-alpha.1 (audit L6a-02) : module en lecture — aucun dépôt proposé
   return (
     <Ligne {...(photo ? { className: 'zone-depot-ligne' } : {})}>

@@ -101,8 +101,8 @@ function DeclTransvSheet({ id, onClose }) {
 /* ---------- Dégorgement › Transvasage : transvasages réalisés (registre) et déclarations ---------- */
 function TransvasagesSec({ onForm }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('degorgement'); const [form, setForm] = useState(null); const [ouv, setOuv] = useState(null); const [sel, setSel] = useState([]);
-  const ops = transvasages(db).slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); const expOk = docExpActif(db, 'transvasage');
-  const D = declTransvs(db).slice().sort((a, b) => String(b.dateFin).localeCompare(String(a.dateFin))); const sans = expOk ? transvasagesSansDeclaration(db) : []; const sansIds = new Set(sans.map((o) => o.id));
+  const sit = useSites(); const ops = transvasages(db).filter((o) => sit.vu('op', o)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); const expOk = docExpActif(db, 'transvasage');
+  const D = declTransvs(db).slice().sort((a, b) => String(b.dateFin).localeCompare(String(a.dateFin))); const sans = expOk ? transvasagesSansDeclaration(db).filter((o) => sit.vu('op', o)) : []; const sansIds = new Set(sans.map((o) => o.id));
   const declDe = (o) => declTransvs(db).find((x) => (x.opIds || []).includes(o.id) || (o.transvasage && o.transvasage.declarationId === x.id));
   const basculer = (id) => setSel((S) => (S.includes(id) ? S.filter((x) => x !== id) : [...S, id]));
   const preparer = (ids) => { const O = ops.filter((o) => ids.includes(o.id)); if (!O.length) { setForm({}); return; } const dates = O.map((o) => o.date).sort(); setForm({ preset: { dateDebut: dates[0], dateFin: dates[dates.length - 1], lignes: declTransvLignes(db, R, O.map((o) => o.id)) } }); setSel([]); };

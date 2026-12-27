@@ -289,6 +289,8 @@ function gardeDroits(avant, apres, uid) {
   const nomMod = (m) => DFIN_NOMS[m] || (typeof moduleNom === 'function' ? moduleNom(m) : m);
   // 0.205.0-alpha.1 (audit L3a-05) : refus d'un réglage — le bureau écrit les partenaires et la société, pas les réglages techniques
   const refusTech = (quoi) => refus(`le profil ${nomP} ne permet pas de modifier ${ecr('params') ? 'les réglages techniques' : 'les paramètres'}${quoi ? ` (${quoi})` : ''}`);
+  const elJour = sp('supprimer') ? null : sjElGarde(avant, apres, uid); // 0.212.0-alpha.1 : ses saisies du jour hors des opérations, avec un motif (34k)
+  const supprOk = (k, L) => !L.length || sp('supprimer') || L.every((x) => sjRecente(k, x, uid) || elJour.admis(k, x)); const refusSuppr = (k, quoi) => (elJour && elJour.refus(k) ? { ok: false, msg: elJour.refus(k) } : refus(`le profil ${nomP} ne permet pas de supprimer (${quoi})`));
   // opérations (et ce qu'elles entraînent : lots, lots finis, alertes, opérations à réaliser, documents)
   let opsCh = false;
   if (ch.includes('ops')) {
@@ -426,7 +428,7 @@ function gardeDroits(avant, apres, uid) {
       const okListes = sous.length > 0 && sous.every((x) => { const m = modListe(x); return !!m && m.some((y) => ecr(y)); });
       const droitK = dfinDroitCollection(k); // 0.205.0-alpha.1 (audit L3a-05) : partenaires, parcelles et société = Paramètres ; le reste = « Réglages techniques »
       if (!(okListes || ecr(droitK))) return droitK === 'technique' ? refusTech(GARDE_NOMS[k]) : refus(`le profil ${nomP} ne permet pas de modifier les paramètres (${GARDE_NOMS[k]})`);
-      if (Array.isArray(apres[k]) && Array.isArray(avant[k]) && diffParId(avant[k], apres[k]).suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
+      if (Array.isArray(apres[k]) && Array.isArray(avant[k]) && !supprOk(k, diffParId(avant[k], apres[k]).suppr)) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
       // 0.205.0-alpha.1 (audit L3a-11, L1-06) : ce qui a changé, en mots de tous les jours ; réglages techniques : avec la valeur d'avant et la nouvelle
       const listes = k === 'lists' ? auditListesNoms(sous) : []; const dits = droitK !== 'technique' ? (k === 'lists' ? listes : auditFichesTexte(k, avant[k], apres[k])) : [...listes, ...(avant[k] === undefined ? [] : k === 'lists' ? sous.flatMap((x) => (avant.lists[x] === undefined ? [] : dfinEcarts(avant.lists[x], (apres.lists || {})[x], ''))) : dfinEcarts(avant[k], apres[k], ''))];
       audit.push({ uid, action: 'modification', type: 'parametres', resume: dfinPhrase('', [`Paramètres : ${GARDE_NOMS[k]}`, ...dits]) }); continue;
@@ -442,7 +444,7 @@ function gardeDroits(avant, apres, uid) {
       if (opsCh) { if (d.suppr.length && !sp('supprimer') && d.suppr.some((x) => !(x.cible && x.cible.type === 'op' && !(apres.ops || []).some((o) => o.id === x.cible.id)))) return refus(`le profil ${nomP} ne permet pas de retirer un document`); }
       else {
         for (const x of [...d.cree, ...d.modif.flatMap((y) => [y.avant, y.apres])]) { const m = modDoc(x); if (!(ecr(m) || (!['intrants', 'hygiene', 'equipements', 'cuverie', 'registres'].includes(m) && ecr('ops')))) return refus(`le profil ${nomP} ne permet pas de joindre un document dans « ${nomMod(m)} »`); }
-        if (d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de retirer un document`);
+        if (!supprOk(k, d.suppr)) return refus(`le profil ${nomP} ne permet pas de retirer un document`);
       }
       d.cree.forEach((x) => audit.push({ uid, action: 'creation', type: 'document', cibleId: x.id, resume: `Document « ${x.nom} »` })); d.modif.filter((y) => (y.avant.titre || '') !== (y.apres.titre || '')).forEach((y) => audit.push({ uid, action: 'modification', type: 'document', cibleId: y.apres.id, resume: `Document renommé : « ${y.avant.titre || y.avant.nom} » → « ${y.apres.titre || y.apres.nom} »` })); d.suppr.forEach((x) => audit.push({ uid, action: 'suppression', type: 'document', cibleId: x.id, resume: `Document « ${x.nom} »` }));
       continue;
@@ -452,7 +454,7 @@ function gardeDroits(avant, apres, uid) {
       if (d.suppr.length) audit.push({ uid, action: 'suppression', type: 'gardeJournal', resume: `Journal de sécurité vidé (${d.suppr.length} entrée(s))` }); continue;
     }
     if (k === 'degustations') { // 0.119.0-alpha.1 : séance créée ou supprimée par qui peut l'animer ; un dégustateur ne change que sa fiche
-      const r = degGardeRefus(avant, apres, uid, sp('supprimer')); if (r) return refus(r);
+      const r = degGardeRefus(avant, apres, uid, supprOk(k, diffParId(avant.degustations, apres.degustations).suppr)); if (r) return elJour && elJour.refus(k) && /supprimer/.test(r) ? { ok: false, msg: elJour.refus(k) } : refus(r);
       const d = diffParId(avant.degustations, apres.degustations); if (d.cree.length) audit.push({ uid, action: 'creation', type: k, resume: `${GARDE_NOMS[k]} : ${d.cree.length} ajout(s)` }); if (d.modif.length) audit.push({ uid, action: 'modification', type: k, resume: `${GARDE_NOMS[k]} : ${d.modif.length} modification(s)` }); if (d.suppr.length) audit.push({ uid, action: 'suppression', type: k, resume: `${GARDE_NOMS[k]} : ${d.suppr.length} suppression(s)` });
       continue;
     }
@@ -467,7 +469,7 @@ function gardeDroits(avant, apres, uid) {
       const d = diffParId(avant[k], apres[k]); const tous = [...d.cree, ...d.suppr, ...d.modif.flatMap((x) => [x.avant, x.apres])];
       if (tous.length && tous.every((x) => essaiCible(x))) {
         if (!ecr('degustation') && !ecr('analyses')) return refus(`le profil ${nomP} ne permet pas de saisir les analyses des essais`);
-        if (d.suppr.length && !sp('supprimer') && !d.suppr.every((x) => sjRecente(k, x, uid)) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie */) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k] || k})`);
+        if (!supprOk(k, d.suppr) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie ; 0.212.0-alpha.1 : sa saisie du jour */) return refusSuppr(k, GARDE_NOMS[k] || k);
         if (d.cree.length) audit.push({ uid, action: 'creation', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.cree.length} ajout(s)` }); if (d.modif.length) audit.push({ uid, action: 'modification', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.modif.length} modification(s)` }); if (d.suppr.length) audit.push({ uid, action: 'suppression', type: k, resume: `${GARDE_NOMS[k] || k} : ${d.suppr.length} suppression(s)` });
         continue;
       }
@@ -512,7 +514,7 @@ function gardeDroits(avant, apres, uid) {
       if (['plafonds', 'regles'].includes(k) && ecr('conformite') && !ecr(m)) { if (d && d.suppr.length && !sp('supprimer')) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`); continue; } // valeurs notées par le relevé des seuils
       if (k === 'regles' && !ecr(m) && ecr('technique') && ch.includes('lists')) { audit.push({ uid, action: 'modification', type: k, resume: 'Règles des intrants : suivent la liste des revendications' }); continue; }
       if (!(ecr(m) || (['planMaintenance', 'maintenance'].includes(k) && ecr('equipements')) || (['compteursReleves', 'reglesMaintenance'].includes(k) && ecr('hygiene')) || (k === 'fournisseursMaintenance' && ecr('hygiene')) || (k === 'habillages' && ecr('mise')) || (['lotsFinis', 'habillages'].includes(k) && (ecr('cave') || ecr('mise')) && flaconsRangSeul(avant[k], apres[k]) /* 0.181.0-alpha.1 : rangement des flacons finis */))) return refus(`le profil ${nomP} ne permet pas de saisir dans « ${nomMod(m)} »`);
-      if (d && d.suppr.length && !sp('supprimer') && !['conformiteEcarts', 'hygieneAcquits'].includes(k) && !d.suppr.every((x) => sjRecente(k, x, uid)) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie */ /* 0.142.0-alpha.1 : remettre une alerte écartée (0.178 : une tâche clôturée) n'est pas supprimer une donnée */) return refus(`le profil ${nomP} ne permet pas de supprimer (${GARDE_NOMS[k]})`);
+      if (d && !['conformiteEcarts', 'hygieneAcquits'].includes(k) && !supprOk(k, d.suppr) /* 0.206.0-alpha.1 : « Annuler » aussitôt après sa propre saisie ; 0.212.0-alpha.1 : sa saisie du jour */ /* 0.142.0-alpha.1 : remettre une alerte écartée (0.178 : une tâche clôturée) n'est pas supprimer une donnée */ && !(k === 'regles' && d.suppr.every((x) => sjRecente('produits', { id: x.produitId }, uid)))) return refusSuppr(k, GARDE_NOMS[k]);
       if (d) { if (d.cree.length) audit.push({ uid, action: 'creation', type: k, resume: `${GARDE_NOMS[k]} : ${d.cree.length} ajout(s)` }); if (d.modif.length) audit.push({ uid, action: 'modification', type: k, resume: `${GARDE_NOMS[k]} : ${d.modif.length} modification(s)` }); if (d.suppr.length) audit.push({ uid, action: 'suppression', type: k, resume: `${GARDE_NOMS[k]} : ${d.suppr.length} suppression(s)` }); }
       continue;
     }
@@ -521,6 +523,7 @@ function gardeDroits(avant, apres, uid) {
   }
   // 0.205.0-alpha.1 (audit L1-07) : seuils de conformité changés — l'ancienne et la nouvelle valeur au journal, élément par élément
   if (ch.includes('regles') || ch.includes('plafonds') || ch.includes('settings')) { const E = confSeuilsEcarts(avant, apres); E.slice(0, 20).forEach((x) => audit.push({ uid, action: 'modification', type: 'conformite', cibleId: `${x.p}:${x.k}`.slice(0, 80), resume: x.texte })); if (E.length > 20) audit.push({ uid, action: 'modification', type: 'conformite', resume: `Seuils de conformité : ${E.length - 20} autre(s) valeur(s) modifiée(s)` }); }
+  if (elJour && elJour.n) { if (elJour.sansMotif()) return { ok: false, msg: 'Indiquez le motif : il est gardé avec votre correction.', champ: 'ecrMotif', ecrMotif: true }; audit.push(...elJour.audit()); } // 0.212.0-alpha.1
   return { ok: true, audit, marques };
 }
 // après une action permise : qui a saisi / corrigé chaque opération, et entrées du journal (avant : base d'avant, 0.206.0-alpha.1 — ses propres saisies de l'instant, 34i)
@@ -528,5 +531,6 @@ function gardeAppliquer(db, g, uid, avant) {
   if (!g || !g.ok) return; if (avant) sjNoter(avant, db, uid); const now = new Date().toISOString();
   (g.marques.cree || []).forEach((id) => { const o = db.ops.find((x) => x.id === id); if (o) { o.saisiPar = o.saisiPar || uid; o.saisiLe = o.saisiLe || now; } });
   (g.marques.modif || []).forEach((id) => { const o = db.ops.find((x) => x.id === id); if (o) { o.modifiePar = uid; o.modifieLe = now; } });
+  if (avant) sjElMarquer(avant, db, uid, now); // 0.212.0-alpha.1 : qui a saisi ou corrigé une analyse, une entrée d'hygiène, une réception… (34k)
   if (g.audit.length) auditAjouter(db, g.audit.map((x) => ({ ...x, date: now })));
 }

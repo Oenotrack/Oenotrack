@@ -67,10 +67,10 @@ function planVinifDosesSet(db, id, ligneId, cle, items, uid) {
   if (!/^[\w-]+(\|[\w-]+){0,2}$/.test(String(cle))) return fail('Case du plan inconnue.');
   const net = [];
   for (const x of (Array.isArray(items) ? items : [])) {
-    if (!x || !x.produitId) continue; const pr = planVinifProd(db, x.produitId); if (!pr || !pr.id) return fail('Produit introuvable.', { champ: 'produit' });
-    if (!(num(x.dose) > 0)) return fail(`Dose de « ${pr.nom} » à indiquer.`, { champ: 'dose' }); const u = planVinifUnite(x.unite); if (!u) return fail('Unité de dose inconnue.', { champ: 'unite' });
+    if (!x || !x.produitId) continue; const pr = planVinifProd(db, x.produitId); if (!pr || !pr.id) return fail('Produit introuvable.', { champ: 'produit', rang: items.indexOf(x) });
+    if (!(num(x.dose) > 0)) return fail(`Dose de « ${pr.nom} » à indiquer.`, { champ: 'dose', rang: items.indexOf(x) }); const u = planVinifUnite(x.unite); if (!u) return fail('Unité de dose inconnue.', { champ: 'unite', rang: items.indexOf(x) });
     const base = pr.unite === 'g' || pr.unite === 'kg' ? 'g' : pr.unite === 'mL' || pr.unite === 'L' || pr.unite === 'cL' ? 'mL' : '';
-    if (base && base !== u[1]) return fail(`« ${pr.nom} » se compte en ${pr.unite} : choisissez une dose ${base === 'g' ? 'en masse (g/hL, mg/L…)' : 'en volume (mL/hL, cL/hL…)'}.`, { champ: 'unite' });
+    if (base && base !== u[1]) return fail(`« ${pr.nom} » se compte en ${pr.unite} : choisissez une dose ${base === 'g' ? 'en masse (g/hL, mg/L…)' : 'en volume (mL/hL, cL/hL…)'}.`, { champ: 'unite', rang: items.indexOf(x) });
     net.push({ produitId: pr.id, dose: r3(num(x.dose)), unite: u[0] });
   }
   l.doses = { ...(l.doses || {}) }; l.valeurs = { ...(l.valeurs || {}) }; planVinifCleRetirer(l, 'exclus', cle); /* 0.208.0-alpha.1 */

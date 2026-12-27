@@ -23,9 +23,9 @@ function OrdreListe({ items, onChange, nom }) {
 }
 
 function OrdreCuverieSheet({ vue: vue0, siteId: site0, onClose }) {
-  const { db, R } = useApp(); const actF = useActFiche();
-  const [vue, setVue] = useState(vue0 || 'sites');
-  const [siteId, setSiteId] = useState(site0 && site0 !== 'all' && db.sites.some((s) => s.id === site0) ? site0 : (db.sites[0] || {}).id);
+  const { db, R } = useApp(); const actF = useActFiche(); const sit = useSites(); const SP = db.sites.filter((s) => sit.sitePermis(s.id)); // 0.211.0-alpha.1 : contenants et zones de ses sites
+  const [vue, setVue] = useState(sit.masque && (vue0 || 'sites') === 'sites' ? 'contenants' : vue0 || 'sites');
+  const [siteId, setSiteId] = useState(site0 && site0 !== 'all' && SP.some((s) => s.id === site0) ? site0 : (SP[0] || db.sites[0] || {}).id);
   const site = db.sites.find((s) => s.id === siteId) || db.sites[0] || { zones: [] };
   const [sites, setSites] = useState(() => db.sites.map((s) => s.id));
   const contsSite = useMemo(() => contenantsTries(db, db.contenants.filter((c) => c && c.siteId === site.id && !c.compDe)), [db, site.id]);
@@ -43,11 +43,11 @@ function OrdreCuverieSheet({ vue: vue0, siteId: site0, onClose }) {
   };
   const parId = (L) => new Map(L.map((x) => [x.id, x]));
   const S = parId(db.sites); const C = parId(db.contenants); const Z = parId(site.zones || []);
-  const choixSite = db.sites.length > 1 ? <Field label="Site"><ListeSelect className="inp w-full" style={{ minWidth: 0 }} value={site.id} onChange={(e) => setSiteId(e.target.value)} aria-label="Site à ordonner" data-ordre-site="">{db.sites.map((s) => <option key={s.id} value={s.id} translate="no">{s.nom}</option>)}</ListeSelect></Field> : null;
+  const choixSite = SP.length > 1 ? <Field label="Site"><ListeSelect className="inp w-full" style={{ minWidth: 0 }} value={site.id} onChange={(e) => setSiteId(e.target.value)} aria-label="Site à ordonner" data-ordre-site="">{SP.map((s) => <option key={s.id} value={s.id} translate="no">{s.nom}</option>)}</ListeSelect></Field> : null;
   return (<Sheet title="⇅ Ordre d’affichage" sub="Sites de cuverie, contenants et zones du plan" onClose={onClose}
     footer={<><Btn onClick={onClose}>Fermer</Btn><Btn kind="primary" disabled={!change} onClick={() => { const r = enregistrer(); if (r && r.ok) { setConts(null); setZones(null); setTri(null); } }} data-ordre-enregistrer="">Enregistrer l’ordre</Btn></>}>
     <div className="grid min-w-0 gap-3" data-ordre-cuverie="">
-      <SubNav value={vue} onChange={setVue} items={[{ id: 'sites', label: 'Sites' }, { id: 'contenants', label: 'Contenants' }, { id: 'zones', label: 'Zones du plan' }]} />
+      <SubNav value={vue} onChange={setVue} items={[...(sit.masque ? [] : [{ id: 'sites', label: 'Sites' }]), { id: 'contenants', label: 'Contenants' }, { id: 'zones', label: 'Zones du plan' }]} />
       <p className="help">Glissez une ligne, ou utilisez ↑ ↓ (au clavier : Alt + flèches), puis « Enregistrer l’ordre ».</p>
       {vue === 'sites' ? <OrdreListe nom="Ordre des sites" items={sites.map((id) => S.get(id)).filter(Boolean).map((s) => ({ id: s.id, label: s.nom, sub: `${db.contenants.filter((c) => c.siteId === s.id && c.statut !== 'archive').length} contenants` }))} onChange={setSites} /> : null}
       {vue === 'contenants' ? <>{choixSite}
