@@ -60,7 +60,7 @@ function EcrImpression({ nom, titre, sub, sections, exp, onClose }) {
     {exp === 'ecrituresValidation' ? <p className="muted">{ECR_AVERTISSEMENT}</p> : null}</div></div></Sheet>);
 }
 const ECR_AVERTISSEMENT = 'Expérimental, à vérifier : cette numérotation ne remplace pas votre registre et ne suffit pas sans engagement auprès de la douane.';
-const EcrQuoi = ({ e, onOuvrir }) => <div className="min-w-0"><button type="button" className="linkish text-left font-semibold" onClick={onOuvrir}>{e.nom}</button><div className="break-words text-sm text-ink2">{e.date ? `${fmtDate(e.date)} · ` : ''}<span translate="no">{e.detail}</span></div></div>;
+const EcrQuoi = ({ e, onOuvrir }) => <div className="min-w-0"><button type="button" className="linkish text-left font-semibold" onClick={onOuvrir}>{e.nom}</button><div className="break-words text-sm text-ink2">{e.date ? `${fmtDate(e.date)} · ` : ''}<span translate={e.kind === 'base' ? undefined : 'no'}>{e.detail}</span></div></div>;
 const ecrImpChangements = (e) => <EcrChangements e={e} />;
 
 function EcrCorrections({ onOuvrir }) {
@@ -99,7 +99,7 @@ function EcrBlocSheet({ b, onClose }) {
 function EcrMois({ admin, onOuvrir }) {
   const { db, uid, confirm } = useApp(); const act = useActFiche(); const actif = ecrValidationActive(db); const E = ecrEtat(db); const P = useMemo(() => (actif ? ecrMoisAValider(db) : []), [db, actif]); const [mois, setMois] = useState(''); const m = P.includes(mois) ? mois : P[P.length - 1] || ''; /* 0.209.0-alpha.1 (audit L5-28) : le plus ancien d'abord */ const sautees = !E.mois.size && m ? preuveAvantPremier(db, m) : 0; const [voir, setVoir] = useState(null); const [motif, setMotif] = useState('');
   const A = useMemo(() => ecrAInscrire(db), [db]); const N = useMemo(() => ecrAnomalies(db), [db.ecrituresChaine]); const ctx = () => ({ par: uid || '', op: uid ? '' : moiLire() }); const suites = E.blocs.filter((b) => b.t === 'suite'); const ecarts = A.some((x) => x.k !== 'tardive'); const R = useMemo(() => (A.length ? getR(db) : null), [db, A]);
-  const valider = async () => { if (await confirm({ title: `Valider le mois ${ecrMoisTexte(m)} ?`, body: 'Chaque écriture du mois reçoit un numéro définitif. Une validation ne s’annule pas : ensuite, une modification passe par une correction avec son motif.' + (sautees ? ` Les ${sautees} écriture(s) d’avant ce mois ne seront jamais numérotées : commencez plutôt par le mois le plus ancien.` : ''), ok: 'Valider le mois', danger: !!sautees })) act((d) => ecrValiderMois(d, m, ctx()), 'Mois validé.'); };
+  const valider = async () => { if (await confirm({ title: `Valider le mois ${ecrMoisTexte(m)} ?`, body: <><span>Chaque écriture du mois reçoit un numéro définitif. Une validation ne s’annule pas : ensuite, une modification passe par une correction avec son motif.</span>{sautees ? <> <b>{`${sautees} écriture(s) d’avant ce mois ne seraient jamais numérotées : commencez par le mois le plus ancien.`}</b></> : null}</>, ok: 'Valider le mois', danger: !!sautees })) act((d) => ecrValiderMois(d, m, ctx()), 'Mois validé.'); };
   return (<Sec title="Mois validés"><div data-ecr-mois={E.mois.size}>
     <DocExpBandeau id="ecrituresValidation" /><Notice tone="info">{ECR_AVERTISSEMENT}</Notice>
     {actif ? <div className="my-3 flex flex-wrap items-end gap-2">{P.length > 1 ? <Field label="Mois à valider" champ="mois"><SI plain value={m} onChange={setMois} options={P.map((x) => ({ value: x, label: ecrMoisTexte(x) }))} aria-label="Mois à valider" data-ecr-mois-choix="" /></Field> : null}
@@ -116,7 +116,7 @@ function EcrMois({ admin, onOuvrir }) {
 }
 // 0.209.0-alpha.1 (audit L5-05) : dernière empreinte à garder hors d'Œnotrack, et vérification d'une empreinte lue sur un papier
 function EcrEmpreinte({ E }) {
-  const { db, toast } = useApp(); const [t, setT] = useState(''); const [r, setR] = useState(null); const texte = `${preuveEmpreinte(E.tete)} (n° 1 à ${E.n})`;
+  const { db, toast } = useApp(); const [t, setT] = useState(''); const [r, setR] = useState(null); const texte = `${preuveEmpreinte(E.tete)} (n° 1 – ${E.n})`;
   const copier = async () => { const der = [...E.mois.keys()].sort().pop(); try { await navigator.clipboard.writeText(`Œnotrack — ${(db.entreprise || {}).nom || ''} — écritures validées jusqu’au mois ${ecrMoisTexte(der)} — empreinte ${texte}`); toast('Empreinte copiée.'); } catch (e) { toast('Copie impossible : recopiez l’empreinte à la main.', 'warn'); } };
   return (<div className="card my-3 p-3" data-ecr-empreinte={E.tete.slice(0, 12)}><b>Empreinte des écritures</b><p className="mt-1 break-words font-mono text-sm" translate="no">{texte}</p>
     <p className="help mt-1">Elle change dès qu’une écriture validée change. Elle est imprimée sur vos registres et vos dossiers. Pour qu’elle prouve quelque chose, gardez-la aussi hors d’Œnotrack à chaque validation : courriel à votre comptable, copie datée dans un dossier. Seule, elle signale un accident, pas une retouche volontaire de toute la base.</p>

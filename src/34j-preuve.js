@@ -82,7 +82,7 @@ const PREUVE_CLES = { mois: 'Écritures validées', empreinte: 'Empreinte des é
 function preuveMentions(db, P) {
   const E = ecrEtat(db); if (!E.mois.size) return ecrValidationActive(db) ? [[PREUVE_CLES.mois, 'aucun mois validé']] : [];
   const M = [...E.mois.keys()].sort(); const d = M[0]; const f = M[M.length - 1]; const der = E.mois.get(f); const p = P || {}; const hors = (p.du && ecrMoisDe(p.du) < d) || (p.au && ecrMoisDe(p.au) > f);
-  const L = [[PREUVE_CLES.mois, `${d === f ? ecrMoisTexte(d) : `${ecrMoisTexte(d)} à ${ecrMoisTexte(f)}`}, dernière validation le ${fmtDateHeure(der.le)}${hors ? ' ; le reste de la période n’est pas validé' : ''}`], [PREUVE_CLES.empreinte, `${preuveEmpreinte(E.tete)} (n° 1 à ${E.n})`]];
+  const L = [[PREUVE_CLES.mois, `${d === f ? ecrMoisTexte(d) : `${ecrMoisTexte(d)} à ${ecrMoisTexte(f)}`}, dernière validation le ${fmtDateHeure(der.le)}${hors ? ' ; le reste de la période n’est pas validé' : ''}`], [PREUVE_CLES.empreinte, `${preuveEmpreinte(E.tete)} (n° 1 – ${E.n})`]];
   const av = preuveAvantPremier(db, d); if (av) L[0][1] += ` ; ${av} écriture(s) d’avant ne sont pas numérotées`;
   const n = ecrAInscrire(db).length; const a = ecrAnomalies(db).filter((x) => x.k !== 'ecarte').length; if (n || a) L.push([PREUVE_CLES.ecarts, a ? 'la suite des écritures a été changée hors d’Œnotrack' : `${n} écriture(s) changée(s) ou ajoutée(s) sans numéro`]); return L;
 }
