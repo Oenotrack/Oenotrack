@@ -19,7 +19,8 @@ for (const p of ['typescript', `${process.env.OENOTRACK_OUTILS || '/opt/npm-tool
 const RE_DECL = /^(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm;
 const declares = (txt) => { const L = []; let m; RE_DECL.lastIndex = 0; while ((m = RE_DECL.exec(txt))) L.push(m[1] || m[2]); return L; };
 // texte d'un commentaire de fin de ligne qui ressemble à une instruction oubliée derrière lui
-const RE_AVALE = /\b(?:const|let) [A-Za-z_$][\w$]* = [^;]{1,200};|\bif \([^)]*\) return fail\(|(?:^|[;}]\s*)(?:if \([^)]*\) (?:return\b|[\w.]+\.add\(|[\w.]+ = )|return fail\(|[\w.]+\.(?:add|push|set)\([^)]*\);\s*(?:if|return|const|let)\b)/;
+// 0.211.0-alpha.1 : aussi « const [a, b] = … ; » et « const { a } = … ; »
+const RE_AVALE = /\b(?:const|let) (?:[A-Za-z_$][\w$]*|\[[^\]]{1,120}\]|\{[^}]{1,200}\}) = [^;]{1,200};|\bif \([^)]*\) return fail\(|(?:^|[;}]\s*)(?:if \([^)]*\) (?:return\b|[\w.]+\.add\(|[\w.]+ = )|return fail\(|[\w.]+\.(?:add|push|set)\([^)]*\);\s*(?:if|return|const|let)\b)/;
 
 function analyser({ moteur, interf }) {
   if (!ts) throw new Error('typescript 6 introuvable (npm ci, ou /opt/npm-tools/node_modules ; la version 7 ne convient pas).');

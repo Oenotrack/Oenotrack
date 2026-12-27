@@ -118,9 +118,10 @@ const CHER_FAIT = { nom: '', blocs: ['essentiel', 'operations', 'analyses'], amo
 const CHER_FAIT_COLS = { essentiel: ['Date', 'Produit', 'N° de lot fournisseur', 'Quantité', 'Unité', 'Dose', 'Unité de dose', 'Lot traité', 'Opération', 'Contrôle'], operations: ['Date', 'Opération', 'Contenants', 'Détail', 'Opérateur(s)'] };
 const CHER_FAIT_TITRES = { essentiel: 'Produits ajoutés et doses', operations: 'Opérations', analyses: 'Analyses' };
 function CherFaitSec({ ch }) {
-  const { db, R } = useApp(); const rap = useMemo(() => (ch.base.length ? rtConstruire(db, R, { type: 'lots', ids: ch.base }, CHER_FAIT, rtOptsInterface(db, R)) : null), [db, R, ch]);
+  const { db, R, uid } = useApp(); const rap = useMemo(() => (ch.base.length ? rtConstruire(db, R, { type: 'lots', ids: ch.base }, CHER_FAIT, { ...rtOptsInterface(db, R), uid }) : null), [db, R, ch, uid]);
+  if (rap && !rap.ok && rap.champ === 'blocs') return <Empty>{rap.msg}</Empty>;
   if (!rap || !rap.ok) return <Empty>Aucun lot de vin derrière cet élément.</Empty>;
-  return (<div data-chercher-fait="">{rap.blocs.map((b) => b.tables.map((t, k) => { const K = t.cols.map((c, i) => i).filter((i) => !CHER_FAIT_COLS[b.id] || CHER_FAIT_COLS[b.id].includes(t.cols[i][0])); if (CHER_FAIT_COLS[b.id]) K.sort((x, y) => CHER_FAIT_COLS[b.id].indexOf(t.cols[x][0]) - CHER_FAIT_COLS[b.id].indexOf(t.cols[y][0]));
+  return (<div data-chercher-fait="">{rtNonInclusTexte(rap) ? <p className="help mb-2" data-chercher-non-inclus=""><span>Votre profil ne permet pas de lire :</span> <span>{rtNonInclusTexte(rap)}</span></p> : null}{rap.blocs.map((b) => b.tables.map((t, k) => { const K = t.cols.map((c, i) => i).filter((i) => !CHER_FAIT_COLS[b.id] || CHER_FAIT_COLS[b.id].includes(t.cols[i][0])); if (CHER_FAIT_COLS[b.id]) K.sort((x, y) => CHER_FAIT_COLS[b.id].indexOf(t.cols[x][0]) - CHER_FAIT_COLS[b.id].indexOf(t.cols[y][0]));
     return (<Sec key={`${b.id}${k}`} title={`${CHER_FAIT_TITRES[b.id]} (${fmt(t.rows.length)})`}><TblCartes data-chercher-bloc={b.id} rows={t.rows.map((r, i) => { const o = r.slice(); o.id = `${b.id}${i}`; return o; })} empty="Rien d’enregistré." cols={K.map((i) => ({ h: t.cols[i][0], cls: t.cols[i][1] === 'n' || t.cols[i][1] === 'L' ? 'r' : undefined, r: (r) => <span translate={['Produit', 'Lot traité', 'N° de lot fournisseur', 'Contenants', 'Opérateur(s)'].includes(t.cols[i][0]) ? 'no' : undefined}>{rtCellule(r[i], t.cols[i]) || '—'}</span> }))} /></Sec>); }))}</div>);
 }
 // « Que contenait la cave le… ? » : stock par produit (vin en cuve, flacons) et par cuve

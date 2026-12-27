@@ -6,8 +6,8 @@ const rougeOptsCuves = (db) => (db.contenants || []).filter((c) => !c.archive).m
 function VinifRougeView() {
   const { db, R, uid, act, camp, showLot, confirm } = useApp(); const lect = useLectureSeule('pressoir');
   const [form, setForm] = useState(null);
-  const V = useMemo(() => vendangesEnCuve(db, R), [db, R]);
-  const E = useMemo(() => (db.ops || []).filter((o) => estEncuvage(o) && o.date >= camp.debut && o.date <= camp.fin).sort((a, b) => (a.date < b.date ? 1 : -1)).map((o) => rougeBilan(db, R, o.id)).filter(Boolean), [db, R, camp]);
+  const sit = useSites(); /* 0.211.0-alpha.1 */ const V = useMemo(() => vendangesEnCuve(db, R).filter((x) => sit.vu('contenant', x.portion.contenantId)), [db, R, sit]);
+  const E = useMemo(() => (db.ops || []).filter((o) => estEncuvage(o) && sit.vu('op', o) && o.date >= camp.debut && o.date <= camp.fin).sort((a, b) => (a.date < b.date ? 1 : -1)).map((o) => rougeBilan(db, R, o.id)).filter(Boolean), [db, R, camp, sit]);
   const suppr = (o) => opSupprimerDemander({ db, confirm, act }, o, { titre: 'Supprimer cet encuvage ?', corps: 'Les kilos reviennent aux pesées et le lot de vendange est retiré (refusé si un écoulage le suit).', msg: 'Encuvage supprimé.' }); // 0.58.0-alpha.2
   return (
     <div className="space-y-4" data-vinif-rouge="">
@@ -16,7 +16,7 @@ function VinifRougeView() {
       </Aide>
       {lect || camp.figee ? null : <div className="flex flex-wrap gap-2"><Btn kind="primary" onClick={() => setForm({ type: 'encuvage' })} data-encuvage-nouveau="">＋ Encuvage</Btn></div>}
       <Sec title="Vendanges en cuve">
-        <Tbl rows={V} empty="Aucune vendange en cuve." cols={[
+        <Tbl site={['contenant', (x) => x.portion.contenantId]} rows={V} empty="Aucune vendange en cuve." cols={[
           { h: 'Cuve', r: (x) => <b translate="no">{contName(db, x.portion.contenantId)}</b> }, { h: 'Lot', r: (x) => <button type="button" className="linkish" onClick={() => showLot(x.lot.id)} translate="no">{x.lot.code}</button> },
           { h: 'Encuvée le', r: (x) => (x.encuvage ? fmtDate(x.encuvage.date) : '') }, { h: 'Kilos', cls: 'r', r: (x) => (x.encuvage ? <span className="num">{fmt((x.encuvage.encuvage || {}).kg)}</span> : '') },
           { h: 'Volume en cuve', cls: 'r', r: (x) => <span className="num">{fmtL(x.portion.vol)}</span> },
@@ -25,7 +25,7 @@ function VinifRougeView() {
       <Sec title="Encuvages de la campagne" right={<ImprimerListe nom="encuvages" titre="Encuvage et écoulage" sub={`Campagne ${camp.nom || ''} · ${E.length} encuvage(s)`} sections={() => [
         { titre: 'Vendanges en cuve', head: ['Cuve', 'Lot', 'Encuvée le', 'Kilos', 'Volume en cuve'], rows: V.map((x) => [contName(db, x.portion.contenantId), x.lot.code, x.encuvage ? fmtDate(x.encuvage.date) : '', x.encuvage ? fmt((x.encuvage.encuvage || {}).kg) : '', fmtL(x.portion.vol)]), vide: 'Aucune vendange en cuve.' },
         { titre: 'Encuvages de la campagne', head: ['Date', 'Lot', 'Kilos', 'Estimé', 'Goutte', 'Presse', 'Rendement réel', 'Écart à l’estimation'], rows: E.map((b) => [fmtDate(b.op.date), ((b.op.fractions || [])[0] || {}).code || '', fmt(b.kg), fmtL(b.estimeL), b.goutteL ? fmtL(b.goutteL) : '—', b.presseL ? fmtL(b.presseL) : '—', b.rendementReel != null ? `${fmt(b.rendementReel, 1)} L/100 kg` : 'en cours', b.ecartL != null ? `${b.ecartL >= 0 ? '+' : ''}${fmtL(b.ecartL)}` : '']), vide: 'Aucun encuvage.' }]} />}>{/* 0.58.0-alpha.2 */}
-        <Tbl rows={E} empty="Aucun encuvage." cols={[
+        <Tbl site={['op', (b) => b.op]} rows={E} empty="Aucun encuvage." cols={[
           { h: 'Date', r: (b) => fmtDate(b.op.date) }, { h: 'Lot', r: (b) => <span translate="no">{((b.op.fractions || [])[0] || {}).code}</span> }, { h: 'Kilos', cls: 'r', r: (b) => <span className="num">{fmt(b.kg)}</span> },
           { h: 'Estimé', cls: 'r', r: (b) => <span className="num">{fmtL(b.estimeL)}</span> }, { h: 'Goutte', cls: 'r', r: (b) => <span className="num">{b.goutteL ? fmtL(b.goutteL) : '—'}</span> }, { h: 'Presse', cls: 'r', r: (b) => <span className="num">{b.presseL ? fmtL(b.presseL) : '—'}</span> },
           { h: 'Rendement réel', cls: 'r', r: (b) => (b.rendementReel != null ? <span className="num" data-rendement-reel="">{`${fmt(b.rendementReel, 1)} L/100 kg`}</span> : <Chip>en cours</Chip>) },

@@ -38,6 +38,7 @@ function RapportTraceRendu({ rap, sous, perso, noir }) {
   return (<>
     <ReportHead title={rap.titre} sub={sous || 'rapport de traçabilité'} noir={noir} />
     {rap.sous ? <p className="muted" style={{ marginTop: -6 }} translate="no" data-rt-sous="">{rap.sous}</p> : null}
+    {rap.nonInclus && rap.nonInclus.length ? <p className="muted" data-rt-non-inclus={rap.nonInclus.map((x) => x.id).join(' ')}><b>Rubriques non incluses :</b> {rap.nonInclus.map((x, i) => <React.Fragment key={x.id}>{i ? ', ' : ''}<span>{x.label}</span></React.Fragment>)} <span>— le profil de la personne qui a composé ce rapport ne permet pas de les lire.</span></p> : null}
     <div className="rt-resume" data-rt-resume="">
       <span><span>Modèle :</span> <b translate={pret ? undefined : 'no'}>{m.nom || 'Blocs choisis'}</b></span>
       {R_.filter((x) => x[1] > 0).map(([l, n]) => <span key={l}><span>{l}</span> <b>{fmt(n)}</b></span>)}
@@ -97,7 +98,7 @@ function RtModeleSheet({ def, courant, onClose, onFait }) {
 // ajouter le rapport aux pièces d'un audit en cours : il se communique ensuite depuis l'audit (lien, fichiers ou sur place)
 function RtAuditSheet({ rap, def, aid0, onClose }) {
   const { db, R, uid } = useApp(); const act = useActFiche(); const A = (db.audits || []).filter((a) => a && a.id && a.statut !== 'clos'); const [aid, setAid] = useState(aid0 && A.some((a) => a.id === aid0) ? aid0 : A.length === 1 ? A[0].id : '');
-  const ok = () => { const r = act((d) => auditRapportAjouter(d, aid, { titre: rap.titre, depart: def.depart, modele: def.modele }, uid, R), 'Rapport ajouté aux pièces de l’audit : communiquez-le depuis l’audit.'); if (r && r.ok) onClose(true); };
+  const ok = () => { const r = act((d) => auditRapportAjouter(d, aid, { titre: rap.titre, depart: def.depart, modele: { ...def.modele, blocs: rap.modele.blocs } }, uid, R), 'Rapport ajouté aux pièces de l’audit : communiquez-le depuis l’audit.'); if (r && r.ok) onClose(true); };
   return (<Sheet title="Ajouter aux pièces d’un audit" sub={rap.titre} onClose={() => onClose(false)} footer={<><Btn onClick={() => onClose(false)}>Annuler</Btn><Btn kind="primary" disabled={!aid} onClick={ok} data-rt-audit-ok="">Ajouter aux pièces</Btn></>}>
     <div className="space-y-2" data-rt-audit-choix="">
       {A.length ? A.map((a) => <label key={a.id} className="flex cursor-pointer items-center gap-2 py-1 text-sm"><input type="radio" name="rt-audit" checked={aid === a.id} onChange={() => setAid(a.id)} data-rt-audit-id={a.id} /><span translate="no">{a.nom}</span><span className="text-xs text-ink2">{fmtDate(a.debut)} – {fmtDate(a.fin)}</span></label>)
@@ -138,7 +139,7 @@ function RapportTraceDialog({ init, onClose }) {
   const prod = intrants.find((p) => p.id === pid) || null;
   const depart = dt === 'lots' ? { type: 'lots', ids } : dt === 'conts' ? { type: 'conts', ids: cIds } : dt === 'finis' ? rtDepartFinis(fIds) : dt === 'periode' ? { type: 'periode', du, au, ...(cid ? { campagne: (db.campagnes.find((c) => c.id === cid) || {}).nom || '' } : {}) } : { type: 'intrant', produitId: pid, arrivageIds: arrs };
   const modele = { id: modifie ? '' : mid, nom: courant && !modifie ? courant.nom : libre && !courant ? libre.nom : '', blocs, amont, aval, parLot, sansGraphes, colonnesOff: colOff, colonnesOrdre: colOrdre };
-  const apercu = () => { const r = rtConstruire(db, R, depart, modele, rtOptsInterface(db, R)); if (!r.ok) { setErr(r); return; } setErr(null); setRap(r); };
+  const apercu = () => { const r = rtConstruire(db, R, depart, modele, { ...rtOptsInterface(db, R), uid }); if (!r.ok) { setErr(r); return; } setErr(null); setRap(r); };
   useEffect(() => { if (i0.direct) apercu(); }, []); // 0.171.0-alpha.1 : ouvert depuis une cuve ou un audit
   // 0.183.0-alpha.1 : mise en page du rapport (papier, marges, en-tête répété…) — sans réglage, l'impression d'avant
   const boiteRef = useRef(null); const mp = useMiseEnPage('rapport', ref, boiteRef, rap ? rap.titre : '', 'paysage', rap ? rap.titre : 'Rapport de traçabilité');
@@ -194,7 +195,7 @@ function RapportTraceDialog({ init, onClose }) {
             <div className="card p-2" data-champ="blocs">{[...blocs.map((id) => rtBloc(id)).filter(Boolean), ...RT_BLOCS.filter((b) => !blocs.includes(b.id))].map((b) => { const i = blocs.indexOf(b.id); const on = i >= 0; return (
               <div key={b.id} className={cx('flex items-start gap-2 py-1', !on && 'estompe')} data-rt-bloc={b.id} data-rt-bloc-coche={on ? 'oui' : 'non'}>
                 <label className="check-l flex min-w-0 flex-1 cursor-pointer items-start gap-2 text-sm"><input type="checkbox" className="mt-1 h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={on} onChange={() => tog(b.id)} data-rt-bloc-case={b.id} />
-                  <span><span className="font-semibold">{on ? `${i + 1}. ` : ''}</span><span className="font-semibold">{b.label}</span><span className="block text-xs text-ink2">{b.aide}</span></span></label>
+                  <span><span className="font-semibold">{on ? `${i + 1}. ` : ''}</span><span className="font-semibold">{b.label}</span><span className="block text-xs text-ink2">{b.aide}</span>{rtBlocLisible(db, uid, b.id) ? null : <span className="block text-xs font-semibold" data-rt-bloc-non-inclus={b.id}>Non incluse : votre profil ne permet pas de la lire. Le rapport l’indiquera.</span>}</span></label>
                 {on ? <span className="flex shrink-0 gap-1"><Btn size="sm" onClick={() => setColBloc(b)} title="Colonnes à imprimer" aria-label={`Colonnes du bloc ${b.court}`} data-rt-bloc-colonnes={b.id}>Colonnes{(() => { const n = Object.keys(colOff).filter((k) => k.startsWith(`${b.id}|`)).reduce((x, k) => x + colOff[k].length, 0); return n ? <span data-rt-colonnes-n={n}>{` −${n}`}</span> : null; })()}{Object.keys(colOrdre).some((k) => k.startsWith(`${b.id}|`)) ? <span data-rt-colonnes-ordre={b.id}> ⇅</span> : null}</Btn><Btn size="sm" disabled={i === 0} onClick={() => bouger(b.id, -1)} aria-label={`Monter le bloc ${b.court}`} data-rt-bloc-monter={b.id}>↑</Btn><Btn size="sm" disabled={i === blocs.length - 1} onClick={() => bouger(b.id, 1)} aria-label={`Descendre le bloc ${b.court}`} data-rt-bloc-descendre={b.id}>↓</Btn></span> : null}
               </div>); })}</div>
             {dt !== 'intrant' ? <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2" data-rt-options="">

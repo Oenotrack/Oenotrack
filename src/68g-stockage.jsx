@@ -11,7 +11,7 @@ const CLOUD_INFOS = {
 };
 
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
-const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'historiqueJour', 'docsRefuses', 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
+const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
 const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
@@ -106,6 +106,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (r && r.histoRetirees) toast(r.histoRetirees === 1 ? 'Une ancienne copie de la base retirée du dossier.' : `${r.histoRetirees} anciennes copies de la base retirées du dossier.`); // 0.203.0-alpha.1 (audit L2-04)
       { const hx = cloudHorlogeTexte(cloudHorlogeEcart()); if (hx && !cloudHorlogeDite.fait) { cloudHorlogeDite.fait = true; toast(hx, 'bad'); } } // 0.203.0-alpha.1 (audit L2-05)
       if (r && r.rechiffres) toast(`${pl(r.rechiffres, 'document du dossier rechiffré', 'documents du dossier rechiffrés')} avec le nouveau mot de passe de l’équipe.`);
+      if (r && r.docsRemis) toast(`${pl(r.docsRemis, 'document remis', 'documents remis')} à sa place dans le dossier : un fichier y avait été déplacé ou remplacé.`); // 0.211.0-alpha.1
       if (r && (r.docsAutreCle || []).length) toast(r.docsAutreCle.length === 1 ? 'Un document du dossier n’est pas encore rechiffré avec le nouveau mot de passe : il arrivera après son rechiffrement par un autre appareil.' : `${r.docsAutreCle.length} documents du dossier ne sont pas encore rechiffrés avec le nouveau mot de passe : ils arriveront après leur rechiffrement par un autre appareil.`, 'warn');
       if (r && r.protege) toast(`🛡 Synchronisation : ${r.protege.manquants} des ${r.protege.total} éléments manquaient d’un côté. Rien n’a été supprimé : les deux versions ont été réunies.`, 'warn');
       if (r.adopte) { toast(`Données du dossier « ${e.dossier.nom} » reprises sur cet appareil.`); appareilDocsPurger(dbRef.current); } // 0.82.0-alpha.1 : documents de l'ancienne base (jeu d'exemple) effacés
@@ -235,6 +236,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
   const reconnecter = async () => {
     const e0 = etatRef.current; const P = e0.fournisseur ? CLOUD_FOURNISSEURS[e0.fournisseur] : null; if (!P) return;
     if (P.renouveler) { try { await P.renouveler(); setStatut(''); synchroRef.current(); } catch (er) { toast((er && er.message) || 'Accès refusé.', 'bad'); } return; }
+    // 0.211.0-alpha.1 : connexion permanente encore là → renouvelée sur place, sans repasser par la page du service
+    if ((jetonsLire(P.id) || {}).refresh && P.jeton) {
+      try { await P.jeton(); setStatut(''); setMessage(''); synchroRef.current(); toast(`${P.nom} reconnecté.`); return; }
+      catch (er) { const x = cloudErreur(er); if (x.reseau) { setStatut('hors-ligne'); setMessage('Pas de réseau ou service indisponible : vos saisies restent ici et partiront dès son retour.'); toast('Pas de réseau ou service indisponible : réessayez dans un instant.', 'warn'); return; } }
+    }
     await connecter(P.id);
   };
   // 0.92.0-alpha.1 (audit S-m10) : le jeton est révoqué chez le service quand il le permet (Google, Dropbox) ; sinon l'interface dit où le faire
@@ -533,6 +539,7 @@ function CloudOuverture({ verrouille, accueil }) {
     <div data-cloud-ouverture="" className="space-y-2 text-sm">
       <p>{info.ouverture}</p>
       <p>Reconnectez-vous avant de commencer, pour travailler sur les données à jour.</p>
+      {cloud.F.id === 'google' && GD.durable() ? <p data-cloud-ouverture-durable="">Une seule fois suffit : cet appareil reste ensuite relié à Google Drive.</p> : null}
       <p className="text-xs text-ink2" data-cloud-a-jour="">{info.aJour}</p>
     </div>
   </Sheet>);

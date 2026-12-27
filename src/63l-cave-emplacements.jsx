@@ -48,17 +48,17 @@ function EmplacementsSerieForm({ preset, onClose, entete }) {
 }
 // bouteilles d'un emplacement (et de ses sous-emplacements) : tas, déplacement
 function EmplacementSheet({ id, date, onClose, onForm }) {
-  const { db, R: R0, camp } = useApp(); const R = useMemo(() => (date ? getR(db, date) : R0), [db, R0, date]); const lect0 = useLectureSeule('cave'); const lect = lect0 || !!date; /* 0.181.0-alpha.1 : contenu à une date passée */ const [rang, setRang] = useState(null); const [etq, setEtq] = useState(false); const e = emplacementDe(db, id); const occ = useMemo(() => emplacementsOccupation(db, R), [db, R]);
+  const { db, R: R0, camp } = useApp(); const R = useMemo(() => (date ? getR(db, date) : R0), [db, R0, date]); const lect0 = useLectureSeule('cave'); const lect = lect0 || !!date; /* 0.181.0-alpha.1 : contenu à une date passée */ const [rang, setRang] = useState(null); const [etq, setEtq] = useState(false); const e = emplacementDe(db, id); const occ = useMemo(() => emplacementsOccupation(db, R), [db, R]); const hs = useSites().raison('emplacement', id); // 0.211.0-alpha.1
   if (!e) return <Sheet title="Emplacement introuvable" onClose={onClose}><Empty>Cet emplacement n’existe plus.</Empty></Sheet>;
   const ids = [id, ...emplacementDescendants(db, id)]; const rows = ids.flatMap((p) => ((occ.par[p] || {}).tas || []).map((c, k) => ({ id: `${p}|${k}`, place: p, ...c }))).sort((a, b) => frCompareNum(emplacementChemin(db, a.place), emplacementChemin(db, b.place)));
   return (<Sheet title={emplacementChemin(db, id)} sub={[date ? fmtDate(date) : '', emplacementGenreNom(e.genre), `${fmt(occ.total(id))} flacon(s)`, hasNum(e.capacite) ? `capacité ${fmt(e.capacite)}` : ''].filter(Boolean).join(' · ')} onClose={onClose} footer={<><Btn onClick={() => setEtq(true)} data-emplacement-etiquette="">🏷 Étiquette QR</Btn><Btn onClick={onClose}>Fermer</Btn></>}>
-    <div data-emplacement-fiche={id}>{date ? null : <EmplacementPlus id={id} />}
+    <SitesHorsNotice kind="emplacement" x={hs ? id : null} /><SiteZone raison={hs}><div data-emplacement-fiche={id}>{date ? null : <EmplacementPlus id={id} />}
       <TblCartes rows={rows} empty="Aucun flacon rangé ici à ce jour." cols={[
         { h: 'Emplacement', r: (c) => <span translate="no">{emplacementChemin(db, c.place)}</span> }, { h: 'Lot', r: (c) => <span className="inline-flex flex-wrap items-center gap-1"><LotLink id={c.lotId} />{c.fini ? <Chip tone="info"><span data-emplacement-fini={c.fini.id}>{flaconsRangGenre(c.fini)}</span> <span translate="no">{c.fini.code}</span></Chip> : null}</span> }, { h: 'État', r: (c) => <StadeChip id={c.stade} compact /> },
         { h: 'Rangement', r: (c) => (c.cartons ? <span className="num">{`${fmt(c.cartons)} carton(s)`}</span> : c.cond === 'caisse' ? <span><span className="num">{fmt(btTasCaisses(c))}</span>{' × '}<span translate="no">{caisseCleNom(db, c)}</span></span> : c.cond ? <span>{btTasRangTexte(db, c)}</span> : '—') }, { h: 'Format', r: (c) => btFormatNom(c.format) || '—' }, { h: 'Flacons', cls: 'r', r: (c) => <b className="num">{fmt(c.nb)}</b> },
         { h: '', r: (c) => (lect || camp.figee ? null : c.fini ? <Btn size="sm" onClick={() => setRang(c.fini)} data-emplacement-ranger-fini={c.fini.id}>Ranger ailleurs…</Btn> : !onForm ? null : <Btn size="sm" onClick={() => { onClose(); onForm({ type: 'deplacement_bouteilles', preset: { lotId: c.lotId, dePlace: c.place, deStade: '', format: '' } }); }} data-emplacement-deplacer="">Déplacer</Btn>) }]} />
       {rang ? <FlaconsRangSheet s={{ type: rang.type, id: rang.id }} onClose={() => setRang(null)} /> : null}{etq ? <EmplacementsEtiquettesSheet ids={[id]} onClose={() => setEtq(false)} /> : null}
-    </div>
+    </div></SiteZone>
   </Sheet>);
 }
 
@@ -66,19 +66,20 @@ function EmplacementsVue({ onForm }) {
   const { db, R, uid, moi } = useApp(); const lect = useLectureSeule('cave'); const suppr = useSupprimer(); const act = useActFiche(); const creerLieu = useCreerLieu();
   const sitM = useSites(); // 0.201.0-alpha.1 : droits limités à un site — emplacements des sites masqués non montrés
   const sites = (db.sites || []).filter((s) => s && s.id && sitM.siteVu(s.id)); const [siteId, setSiteId] = useState(() => { const h = siteHabituel(db, uid, moi); return (h && sitM.siteVu(h) ? h : '') || (sites[0] || {}).id || ''; }); const [form, setForm] = useState(null); const [serie, setSerie] = useState(null); const [ouv, setOuv] = useState(null); const [depl, setDepl] = useState(null); const [masques, setMasques] = useState(false); const [scan, setScan] = useState(false); const [etq, setEtq] = useState(false); const [vue, setVue0] = useState(() => emplVueLire().vue); const setVue = (v) => { setVue0(v); emplVueEcrire({ vue: v }); }; // 0.175.0-alpha.1 : liste ou plan de cave
-  const cai = useMemo(() => emplacementsCaisses(db, R), [db, R]); const aCaisses = Object.keys(cai.par).length > 0 || emplacements(db).some((e) => num(e.capaciteCaisses) > 0); const tropC = useMemo(() => emplacementsTropCaisses(db, R), [db, R]);
+  const cai = useMemo(() => emplacementsCaisses(db, R), [db, R]); const aCaisses = Object.keys(cai.par).length > 0 || emplacements(db).some((e) => num(e.capaciteCaisses) > 0); const tropC = useMemo(() => emplacementsTropCaisses(db, R).filter((p) => sitM.vu('emplacement', p.id)), [db, R, sitM]);
   // 0.162.0-alpha.1 : un emplacement se crée et se modifie dans Paramètres › Lieux (sur place sans accès aux paramètres)
   const ouvrirEmp = (d) => { if (!creerLieu.ouvrir({ quoi: 'emp', ...d })) setForm(d); }; const ouvrirSerie = (p) => { if (!creerLieu.ouvrir({ quoi: 'serie', preset: p })) setSerie(p); };
-  const occ = useMemo(() => emplacementsOccupation(db, R), [db, R]); const pleins = useMemo(() => emplacementsTropPleins(db, R), [db, R]);
+  const occ = useMemo(() => emplacementsOccupation(db, R), [db, R]); const pleins = useMemo(() => emplacementsTropPleins(db, R).filter((p) => sitM.vu('emplacement', p.id)), [db, R, sitM]);
   const arbre = useMemo(() => { const out = []; const va = (p, n) => emplacementEnfants(db, p, siteId).forEach((e) => { if (e.masque && !masques) return; out.push({ e, niveau: n }); va(e.id, n + 1); }); va('', 0); return out; }, [db, siteId, masques]);
-  const nMasques = emplacements(db).filter((e) => e.masque && e.siteId === siteId).length; const tot = sum(Object.values(R.tir || {}), (t) => Math.max(0, t.nb));
+  const nMasques = emplacements(db).filter((e) => e.masque && e.siteId === siteId).length; const N = useMemo(() => (sitM.masque ? sitesFlaconsNb(sitesRFlacons(db, sitM.L, R)) : { tot: sum(Object.values(R.tir || {}), (t) => Math.max(0, t.nb)), sans: occ.sans }), [db, R, occ, sitM]); // 0.211.0-alpha.1 : sans les flacons d'un site masqué
   const lotsDe = (id) => { const m = {}; ((occ.par[id] || {}).tas || []).forEach((c) => { m[c.lotId] = (m[c.lotId] || 0) + c.nb; }); return Object.keys(m).map((k) => ({ lotId: k, nb: m[k] })); };
-  return (<div data-emplacements={arbre.length}>
+  return (<SiteZone raison={sitM.siteRaison(siteId)}><div data-emplacements={arbre.length}>
+    {sitM.siteRaison(siteId) ? <div className="mb-3" data-sites-hors="site"><Notice tone="info" title="Hors de vos sites : lecture seule">{sitM.siteRaison(siteId)}</Notice></div> : null}
     <Aide id="emplacements-cave" resume="Emplacements : où sont rangés les flacons">
       Décrivez votre cave niveau par niveau — cave, galerie, travée, pile ou caisse-palette — puis indiquez l’emplacement à la saisie d’un tirage, d’un remuage ou d’un déplacement. L’emplacement n’est jamais obligatoire : les flacons sans emplacement restent comptés à part.
     </Aide>
     <div className="mb-3 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
-      <Kpi label="Flacons en cave" value={fmt(tot)} sub="lots de tirage" /><Kpi label="Rangés dans un emplacement" value={fmt(tot - occ.sans)} /><Kpi label="Sans emplacement" value={fmt(occ.sans)} />
+      <Kpi label="Flacons en cave" value={fmt(N.tot)} sub="lots de tirage" /><Kpi label="Rangés dans un emplacement" value={fmt(N.tot - N.sans)} /><Kpi label="Sans emplacement" value={fmt(N.sans)} />
     </div>
     {pleins.length ? <div className="mb-3" data-emplacements-pleins={pleins.length}><Notice tone="warn" title="Capacité dépassée">{pleins.map((p) => <div key={p.id}><span translate="no">{p.chemin}</span>{' : '}<span>{`${fmt(p.nb)} flacons pour ${fmt(p.capacite)} places.`}</span></div>)}</Notice></div> : null}
     {tropC.length ? <div className="mb-3" data-emplacements-pleins-caisses={tropC.length}><Notice tone="warn" title="Trop de caisses">{tropC.map((p) => <div key={p.id}><span translate="no">{p.chemin}</span>{' : '}<span>{`${fmt(p.n)} caisse(s) pour ${fmt(p.capacite)} places.`}</span></div>)}</Notice></div> : null}
@@ -111,5 +112,5 @@ function EmplacementsVue({ onForm }) {
     {form ? <EmplacementForm {...form} onClose={() => setForm(null)} /> : null}
     {serie ? <EmplacementsSerieForm preset={serie} onClose={() => setSerie(null)} /> : null}
     {ouv ? <EmplacementSheet id={ouv} onClose={() => setOuv(null)} onForm={onForm} /> : null}{depl ? <EmplacementDeplacerForm id={depl} onClose={() => setDepl(null)} /> : null}
-  </div>);
+  </div></SiteZone>);
 }

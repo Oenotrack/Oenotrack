@@ -120,7 +120,8 @@ function DegForm({ id, preset, onClose, onFait }) {
   const [f, setF] = useState(() => degFormInit(db, R, d0, preset, moi, uid)); const [choix, setChoix] = useState(false); const [q, setQ] = useState(''); const [nomLibre, setNomLibre] = useState(''); const [fictifForm, setFictifForm] = useState(false);
   const set = (p) => setF((x) => ({ ...x, ...p })); const etapes = degEtapes(db); const E = degEtape(f.etape);
   // 0.98.0-alpha.1 : essais d'assemblage — les assemblages fictifs en cours d'abord, puis les cuves ; essais de dosage — les lots sur lattes (un échantillon par dose)
-  const proposes = useMemo(() => { const L = degEchantillonsProposes(db, R, f.etape); return ['assemblage', 'dosage'].includes(f.etape) ? [...L, ...degEchantillonsProposes(db, R, 'autre').filter((x) => x.kind === 'portion')] : L.length ? L : degEchantillonsProposes(db, R, 'autre'); }, [db, R, f.etape]);
+  const sit = useSites(); // 0.211.0-alpha.1 : vins de ses sites seulement (un vin d'un autre site serait refusé à l'enregistrement)
+  const proposes0 = useMemo(() => { const L = degEchantillonsProposes(db, R, f.etape); return ['assemblage', 'dosage'].includes(f.etape) ? [...L, ...degEchantillonsProposes(db, R, 'autre').filter((x) => x.kind === 'portion')] : L.length ? L : degEchantillonsProposes(db, R, 'autre'); }, [db, R, f.etape]); const proposes = useMemo(() => (sit.limite ? proposes0.filter((x) => !sit.echRaison(x)) : proposes0), [proposes0, sit]);
   const memeRef = (x, e) => (x.kind === 'fictif' ? e.fictifId === x.fictifId : x.dosage ? false : (x.portionId && e.portionId === x.portionId) || (x.finiId && e.finiId === x.finiId) || (x.kind === 'tirage' && e.kind === 'tirage' && e.lotId === x.lotId));
   const dejaRef = (x) => f.echantillons.some((e) => memeRef(x, e));
   const setEch = (i, p) => set({ echantillons: f.echantillons.map((e, j) => (j === i ? { ...e, ...p } : e)) });

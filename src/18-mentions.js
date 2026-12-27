@@ -86,7 +86,7 @@ const COMPOSANTS_TIERS = [
   { nom: 'SheetJS Community Edition (xlsx) 0.18', role: 'exports Excel', auteur: 'SheetJS LLC', licence: 'Apache 2.0', web: 'https://sheetjs.com' },
   { nom: 'PDF.js 6.2', role: 'lecture des PDF', auteur: 'Mozilla et contributeurs', licence: 'Apache 2.0', web: 'https://mozilla.github.io/pdf.js/' },
   { nom: 'pdf-lib 1.17', role: 'fabrication des PDF', auteur: 'Andrew Dillon et contributeurs', licence: 'MIT', web: 'https://pdf-lib.js.org' },
-  { nom: 'MapLibre GL JS 4.7', role: 'carte du cadastre', auteur: 'MapLibre et contributeurs', licence: 'BSD-3-Clause', web: 'https://maplibre.org' },
+  { nom: 'MapLibre GL JS 5.24', role: 'carte du cadastre', auteur: 'MapLibre et contributeurs', licence: 'BSD-3-Clause', web: 'https://maplibre.org' },
   { nom: 'Plan cadastral informatisé (fichiers Etalab)', role: 'carte du cadastre (données téléchargées à la demande)', auteur: 'DGFiP / Etalab', licence: 'Licence Ouverte 2.0', web: 'https://cadastre.data.gouv.fr' },
   { nom: 'Aires parcellaires des AOC viticoles', role: 'appellations proposées (indicatives)', auteur: 'INAO, diffusion IGN (Géoplateforme)', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },
   { nom: 'Plan IGN et photographies aériennes', role: 'fond de carte (si activé)', auteur: 'IGN', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },

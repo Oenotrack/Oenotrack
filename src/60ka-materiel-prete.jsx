@@ -34,20 +34,22 @@ function MpContLigne({ c }) {
     {lect ? null : x ? <span className="no-print inline-flex flex-wrap gap-1"><Btn size="sm" onClick={() => setR(x.id)} data-mp-rendre={x.id}>✓ Rendu</Btn><Btn size="sm" onClick={() => setF({ id: x.id })} data-mp-corriger={x.id}>Modifier</Btn></span> : <Btn size="sm" className="no-print" onClick={() => setF({ contenantId: c.id })} data-mp-noter="">Prêté, consigné ou loué…</Btn>}
     {f ? <MpForm {...f} onClose={() => setF(null)} /> : null}{r ? <MpRendreSheet id={r} onClose={() => setR(null)} /> : null}</dd></>);
 }
+// 0.211.0-alpha.1 : sans les prêts d'un contenant d'un site masqué (matériel sans contenant : toujours montré)
+const mpListeVue = (db, sit) => { const L = mpListe(db); const vu = (y) => !y.x.contenantId || sit.vu('contenant', y.x.contenantId); return sit.masque ? { ...L, ouverts: L.ouverts.filter(vu), rendus: L.rendus.filter(vu) } : L; };
 // Cuverie › « Prêts et retours »
 function MaterielPreteSheet({ onClose }) {
-  const { db, act } = useApp(); const lect = useLectureSeule('cuverie'); const suppr = useSupprimer(); const [f, setF] = useState(null); const [r, setR] = useState(null); const L = mpListe(db);
+  const { db, act } = useApp(); const lect = useLectureSeule('cuverie'); const suppr = useSupprimer(); const [f, setF] = useState(null); const [r, setR] = useState(null); const L = mpListeVue(db, useSites());
   const cols = [{ h: 'Matériel', r: (y) => <b translate="no" data-mp-ligne={y.id}>{y.nom}</b> }, { h: 'Sens', r: (y) => <span>{mpSensNom(y.x.sens)}</span> }, { h: 'Nature', r: (y) => <span>{mpTypeNom(y.x.type)}</span> }, { h: 'Partenaire', r: (y) => <span translate="no">{y.tiers}</span> },
     { h: 'Depuis le', r: (y) => <span className="num">{fmtDate(y.x.date)}</span> }, { h: 'Retour prévu', r: (y) => <span className="num">{y.x.retourPrevu ? fmtDate(y.x.retourPrevu) : '—'}</span> }, { h: 'État', r: (y) => <MpEtatChip x={y.x} /> },
     { h: '', r: (y) => (lect ? null : <LigneActions titre={y.nom} onModifier={() => setF({ id: y.id })} onSupprimer={() => suppr('Supprimer ce prêt ?', (d) => mpDelete(d, y.id), 'Prêt supprimé.', { corps: 'Pour un matériel revenu, notez plutôt son retour : la trace reste.' })} avant={y.x.renduLe ? <Btn size="sm" onClick={() => act((d) => mpRendre(d, y.id, ''), 'Prêt de nouveau en cours.')} data-mp-rouvrir={y.id}>Remettre en cours</Btn> : <Btn size="sm" kind="primary" onClick={() => setR(y.id)} data-mp-rendre={y.id}>✓ Rendu</Btn>} />) }];
   const sections = () => [{ head: ['Matériel', 'Sens', 'Nature', 'Partenaire', 'Depuis le', 'Retour prévu', 'Notes'], rows: L.ouverts.map((y) => [y.nom, mpSensNom(y.x.sens), mpTypeNom(y.x.type), y.tiers, fmtDate(y.x.date), y.x.retourPrevu ? fmtDate(y.x.retourPrevu) : '', y.x.notes || '']), vide: 'Rien à rendre ni à récupérer.' }];
   return (<Sheet wide title="Prêts et retours" sub="Fûts, caisses-palettes et autre matériel prêtés, consignés ou loués." onClose={onClose} footer={<><ImprimerListe nom="prets-retours" titre="Matériel à rendre ou à récupérer" sections={sections} /><Btn onClick={onClose}>Fermer</Btn>{lect ? null : <Btn kind="primary" onClick={() => setF({})} data-mp-nouveau="">＋ Prêt</Btn>}</>}>
-    <div className="space-y-3" data-materiel-prete={L.ouverts.length}><Tbl rows={L.ouverts} id="prets-en-cours" perso={false} empty="Rien à rendre ni à récupérer." cols={cols} />
-      {L.rendus.length ? <details data-mp-rendus={L.rendus.length}><summary className="cursor-pointer text-sm font-semibold">{`Rendus (${L.rendus.length})`}</summary><div className="mt-2"><Tbl rows={L.rendus} id="prets-rendus" perso={false} cols={cols} /></div></details> : null}</div>
+    <div className="space-y-3" data-materiel-prete={L.ouverts.length}><Tbl site={['contenant', (y) => y.x.contenantId]} rows={L.ouverts} id="prets-en-cours" perso={false} empty="Rien à rendre ni à récupérer." cols={cols} />
+      {L.rendus.length ? <details data-mp-rendus={L.rendus.length}><summary className="cursor-pointer text-sm font-semibold">{`Rendus (${L.rendus.length})`}</summary><div className="mt-2"><Tbl site={['contenant', (y) => y.x.contenantId]} rows={L.rendus} id="prets-rendus" perso={false} cols={cols} /></div></details> : null}</div>
     {f ? <MpForm {...f} onClose={() => setF(null)} /> : null}{r ? <MpRendreSheet id={r} onClose={() => setR(null)} /> : null}</Sheet>);
 }
 // bouton de la barre de la Cuverie
 function MaterielPreteBtn() {
-  const { db } = useApp(); const [o, setO] = useState(false); const L = mpListe(db).ouverts; const n = L.filter((x) => x.etat === 'retard' || x.etat === 'jour').length;
+  const { db } = useApp(); const [o, setO] = useState(false); const L = mpListeVue(db, useSites()).ouverts; const n = L.filter((x) => x.etat === 'retard' || x.etat === 'jour').length;
   return (<><Btn onClick={() => setO(true)} title="Fûts et caisses-palettes prêtés, consignés ou loués : ce qui est à rendre ou à récupérer" data-mp-ouvrir={L.length}>{L.length ? `📦 Prêts et retours (${L.length})` : '📦 Prêts et retours'}{n ? <span className="ml-1"><Chip tone="warn">{`${n} à rendre`}</Chip></span> : null}</Btn>{o ? <MaterielPreteSheet onClose={() => setO(false)} /> : null}</>);
 }

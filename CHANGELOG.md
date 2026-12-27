@@ -2,6 +2,18 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.211.0-alpha.1 — 27/12/2026
+
+- Droits par site : quand une personne est limitée à certains sites, les boutons qui écrivent sur une cuve, un lot, un emplacement ou un équipement d’un autre site sont grisés et disent pourquoi. Avant, le refus n’arrivait qu’au moment d’enregistrer.
+- Autres sites masqués : flacons en cave, emplacements, caisses, dégorgement, mise en flacons, dégustations, équipements, échantillons, prêts et nombres des onglets ne montrent plus que les sites de la personne. Traçabilité, registres et rapports restent complets.
+- Pesée : une personne limitée à certains sites indique toujours le site de sa pesée ; il est rempli d’office quand elle n’en a qu’un.
+- Consultation : un profil en lecture ne voit plus de bouton de saisie sur la fiche d’une cuve, d’un lot ou d’un équipement ; la fiche ouverte s’appelle « Voir… » au lieu de « Modifier… ».
+- Rapports de traçabilité : une rubrique que votre profil ne permet pas de lire n’est plus dans le rapport, et le papier le dit (« Rubriques non incluses »).
+- Revenir à un point de restauration ne rend plus un accès retiré : les données reviennent, les comptes, les droits et les mots de passe restent ceux d’aujourd’hui. Importer une sauvegarde ne réactive plus un compte désactivé ici.
+- Dossier partagé chiffré : un document déplacé ou remplacé par erreur dans le dossier est remis tout seul à sa place par un appareil de l’équipe qui a la bonne copie.
+- Carte du cadastre : l’outil de dessin de la carte est passé à une version corrigée d’une faille de sécurité.
+- Google Drive, OneDrive et Dropbox : une connexion permanente ne réclame plus une reconnexion à chaque ouverture de l’application. La première synchronisation partait avant que l’application ait lu l’adresse du relais de connexion.
+
 ## 0.210.0-alpha.1 — 27/12/2026
 
 - Champagne : le taux de rebêches de 2026 est à 0 %. À partir de 2027, ce taux, le rendement disponible et la réserve sont à saisir chaque année : Œnotrack ne reprend jamais ceux d’une autre année.

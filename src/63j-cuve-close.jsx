@@ -41,11 +41,11 @@ function CuveCloseForm({ etape: e0, editId, preset, onClose, reprise }) {
 // module Mise en bouteille › Mettre : cuves en prise de mousse
 function CuvesClosesSec({ onMise }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('mise'); const [form, setForm] = useState(null);
-  const C = useMemo(() => cuvesCloses(db, R), [db, R]); const pv = (db.settings && db.settings.profilViticole) || {};
+  const sit = useSites(); const C = useMemo(() => cuvesCloses(db, R).filter((x) => (x.portion ? sit.vu('contenant', x.portion.contenantId) : sit.vu('lot', x.lotId))), [db, R, sit]); const pv = (db.settings && db.settings.profilViticole) || {};
   if (!C.length && !(pv.types || []).includes('cuve_close')) return null;
   return (
     <Sec title="Cuves closes" data-cuves-closes="" right={lect || camp.figee ? null : <Btn onClick={() => setForm({ etape: 'prise' })} data-cuve-close-nouvelle="">＋ Prise de mousse en cuve close</Btn>}>
-      <Tbl rows={C} empty="Aucune cuve en prise de mousse." cols={[
+      <Tbl site={['contenant', (x) => (x.portion ? x.portion.contenantId : '')]} rows={C} empty="Aucune cuve en prise de mousse." cols={[
         { h: 'Cuve', r: (x) => <b translate="no">{x.portion ? contName(db, x.portion.contenantId) : '—'}</b> }, { h: 'Lot', r: (x) => <><span translate="no">{(x.lot || {}).code || ''}</span>{x.partiel ? <span className="block text-xs text-warn" data-cuve-close-partiel={x.lotId}>Ce n° de lot est aussi dans une autre cuve</span> : null}</> },
         { h: 'Prise de mousse', r: (x) => fmtDate(x.prise.date) }, { h: 'Pression', cls: 'r', r: (x) => (x.pression !== null ? <span className="num">{`${fmt(x.pression, 1)} bar`}</span> : '—') },
         { h: 'Visée', cls: 'r', r: (x) => (x.pressionVisee !== null ? <span className="num">{`${fmt(x.pressionVisee, 1)} bar`}</span> : '—') }, { h: 'État', r: (x) => (x.arretee ? <Chip tone="ok">arrêtée</Chip> : <Chip tone="info">en cours</Chip>) },

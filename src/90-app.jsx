@@ -437,10 +437,10 @@ function App() {
   const autoriseBase = () => { if (!securiteActive(dbRef.current) || peut(dbRef.current, sessionRef.current, 'sauvegarde')) return true; toast('Droits insuffisants : réservé aux profils « Sauvegardes et Drive ».', 'bad'); return false; };
   // 0.58.0-alpha.2 (audit A3) : restauration par un non-administrateur (droit « Sauvegardes et Drive ») → comptes, profils, sécurité, chiffrement,
   // assistant IA commun et documents expérimentaux de l'appareil gardés ; le journal des accès reçu s'ajoute au journal actuel (securiteRestaurer)
-  const garderSecurite = (nd, quoi) => {
+  const garderSecurite = (nd, quoi, point) => {
     const av = dbRef.current; if (!securiteActive(av)) return preuveSuivre(av, nd); // 0.209.0-alpha.1 (audit L5-06)
-    const admin = estAdmin(av, sessionRef.current); const garde = securiteRestaurer(av, nd, { admin });
-    auditAjouter(garde, { uid: sessionRef.current, action: 'securite', resume: admin ? quoi : `${quoi} — comptes et sécurité de l’appareil gardés`, appareil: appareilNom() }); return garde;
+    const admin = estAdmin(av, sessionRef.current); const garde = securiteRestaurer(av, nd, { admin, point });
+    auditAjouter(garde, { uid: sessionRef.current, action: 'securite', resume: admin && !point ? quoi : `${quoi} — comptes et sécurité de l’appareil gardés`, appareil: appareilNom() }); return garde;
   };
   // 0.82.0-alpha.1 (choix validés « strictement vide » et « purge, sécurité gardée ») : base sans aucune donnée ni modèle de départ (crus,
   // équipements et locaux types, plans d'hygiène modèles), réglages d'usine ; comptes, profils, sécurité, chiffrement et assistant IA commun
@@ -468,7 +468,7 @@ function App() {
     if (ok) { pointRetourEcrire(dbRef.current, 'Chargement du jeu d’exemple'); const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
   };
   // point de restauration (0.27.0-alpha.1) : la base de l'appareil est gardée avant d'être remplacée (Paramètres › Sécurité des importations)
-  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
+  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée', motif === 'Retour à un point de restauration')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
   // 0.82.0-alpha.1 (choix validé « remplacement total ») : import d'une sauvegarde — tout vient du fichier (données, réglages, journaux) ;
   // exceptions de sécurité dans baseImportee ; documents de l'ancienne base et instantanés de synchronisation effacés, dossier délié
   ctx.importerBase = async (nd0, msg, o) => {
@@ -492,11 +492,12 @@ function App() {
 
   // 0.206.0-alpha.1 (audit L8-03) : tâches d'hygiène, maintenance et « Ma journée » calculées après l'affichage (89h-pastilles.jsx)
   const pastilles = usePastilles({ db, R, uid, visibles, ouverte: aFaireOuv, journee: () => journeeDuProfil(db, uid, journeeSites(db, R, maJournee(db, R, { voir: (m) => visibles.includes(m) }), uid)) /* audit L6a-04 : seulement ce que la personne peut traiter */ }); const equipBadge = pastilles.equipements;
-  const pendingAlerts = db.alertes.filter((a) => a.statut === 'attente').length;
+  // 0.211.0-alpha.1 : déclassements, opérations à vérifier et prévisions en retard d'un site masqué ne sont pas comptés (34fa)
+  const pastS = useMemo(() => sitesPastilles(db, uid, R, camp), [db, R, uid, camp]); const pendingAlerts = pastS.alertes;
   // 0.38.0-alpha.3 : un seul parcours des opérations (plus une recherche par avertissement), refait seulement quand la base change
-  const toCheck = useMemo(() => db.ops.filter((o) => (R.warn[o.id] || []).length && !o.verifie && o.date >= camp.debut && o.date <= camp.fin).length, [db, R, camp.debut, camp.fin]);
+  const toCheck = pastS.verifier;
   const dluoIssues = db.arrivages.filter((a) => { const rest = arrivalRest(R, a); const k = dluoState(a.dluo).k; return rest > 0.0001 && (k === 'expire' || k === 'bientot'); }).length;
-  const prevLate = (db.previsions || []).filter((p) => previsionEnRetard(p)).length; // 0.43.0-alpha.2 : étapes d'un plan (sans date) jamais en retard
+  const prevLate = pastS.previsions; // 0.43.0-alpha.2 : étapes d'un plan (sans date) jamais en retard
   const hygT = pastilles.hygiene; // plans de nettoyage et de maintenance (0.26.0-alpha.1)
   const badge = { hygiene: hygT.n ? { n: hygT.n, tone: hygT.nc ? 'bad' : 'warn' } : null, previsions: prevLate ? { n: prevLate, tone: 'warn' } : null, ops: pendingAlerts && moduleActif(db, 'declass') && moduleAutorise(db, uid, 'declass') ? { n: pendingAlerts, tone: 'bad' } : toCheck ? { n: toCheck, tone: 'warn' } : null, intrants: dluoIssues ? { n: dluoIssues, tone: 'warn' } : null, equipements: equipBadge };
   const Cmp = TABS_REG[nav.tab];
@@ -636,7 +637,7 @@ function App() {
         const p = { id: sh.id, onClose: () => setStack((s) => s.slice(0, i)), onBack: prev ? () => setStack((s) => s.slice(0, i)) : null, backLabel: prev ? sheetLabel(prev) : '', onCloseAll: () => setStack([]) };
         return (
           <div key={`${sh.k}:${sh.id}`} style={top ? undefined : { visibility: 'hidden' }} aria-hidden={top ? undefined : true}>
-            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
+            {sh.k === 'lot' ? <LotSheet {...p} /> : sh.k === 'cont' ? <ContSheet {...p} /> : sh.k === 'opr' ? <OperateurSheet {...p} /> : sh.k === 'lieu' ? <LieuFicheSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'phyg' ? <HygProduitSheet id={sh.id} onClose={p.onClose} /> : sh.k === 'pmaint' ? <MaintProduitFicheSeule id={sh.id} onClose={p.onClose} /> : sh.k === 'pintr' ? <ModuleDroits mod="intrants"><ProduitForm id={sh.id} onClose={p.onClose} /></ModuleDroits> : sh.k === 'emp' ? <EmplacementSheet id={sh.id} onClose={p.onClose} onForm={(x) => ctx.openOp(x.type, x.preset)} /> : <FiniSheet {...p} />}
           </div>
         );
       })}

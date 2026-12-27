@@ -373,6 +373,10 @@ const RT_FABRIQUES = { identite: rtBlocIdentite, contenants: rtBlocContenants, e
 // opts : { resume(op) → détail d'une opération (interface), docCat(type, id) → nom d'une catégorie de document }
 function rtConstruire(db, R, depart, modele, opts) {
   const m = rtModeleNorm(modele); if (!m.blocs.length) return fail('Cochez au moins un bloc.', { champ: 'blocs' });
+  // 0.211.0-alpha.1 : opts.uid = personne qui compose le rapport — rubriques que son profil ne permet pas de lire retirées, et dites
+  const D211 = opts && opts.uid ? rtBlocsSelonDroits(db, opts.uid, m.blocs) : null;
+  if (D211 && depart && depart.type === 'intrant' && !rtBlocLisible(db, opts.uid, 'essentiel')) return fail(RT_DROITS_INTRANT, { champ: 'type' });
+  if (D211 && D211.retires.length) { if (!D211.blocs.length) return fail(RT_DROITS_VIDE, { champ: 'blocs' }); m.blocs = D211.blocs; }
   const P = rtPerimetre(db, R, depart, m); if (!P.ok) return P;
   P.opt.identite = m.blocs.includes('identite');
   const C = rtCommun(db, R, P, opts);
@@ -381,7 +385,7 @@ function rtConstruire(db, R, depart, modele, opts) {
   const D0 = m.parLot ? rtParties(db, R, P.depart, P) : []; const trop = P.type === 'periode' && D0.length > RT_PARTIES_MAX; const D = trop ? [] : D0;
   const parties = D.length > 1 ? D.map((x) => rtConstruire(db, R, x, { ...m, parLot: false }, opts)).filter((x) => x.ok) : [];
   const blocs = parties.length ? [] : m.blocs.map((id) => ({ id, titre: rtBloc(id).label, court: rtBloc(id).court, tables: RT_FABRIQUES[id](db, R, P, C).map((t) => rtColonnesAppliquer(id, rtColonnesOrdonner(id, t, m.colonnesOrdre), m.colonnesOff)), ...(id === 'composition' && !m.sansGraphes ? { graphes: rtGraphes(db, R, P, C) } : {}) }));
-  return okr({ titre: P.titre, sous: P.sous, type: P.type, modele: { id: m.id, nom: m.nom, blocs: m.blocs, amont: P.opt.amont, aval: P.opt.aval, ...rtModelePlus(m) }, depart: P.depart, ...(parties.length ? { parties } : {}), ...(trop ? { partiesTrop: { n: D0.length, max: RT_PARTIES_MAX } } : {}),
+  return okr({ titre: P.titre, sous: P.sous, type: P.type, modele: { id: m.id, nom: m.nom, blocs: m.blocs, amont: P.opt.amont, aval: P.opt.aval, ...rtModelePlus(m) }, depart: P.depart, ...(parties.length ? { parties } : {}), ...(trop ? { partiesTrop: { n: D0.length, max: RT_PARTIES_MAX } } : {}), ...(D211 && D211.retires.length ? { nonInclus: D211.retires } : {}),
     perimetre: { cibles: P.cibles.length, amont: P.amont.length, aval: P.aval.length, finis: P.finis.length, habs: P.habs.length, ops: C.ops.length, ajouts: C.apps.length, du: P.du, au: P.au },
     contexte: rtContexte(db, R, P, C), blocs });
 }
@@ -407,6 +411,7 @@ function rtFeuilles(rap, info) {
   const pris = new Set(); const i = info || {}; const p = rap.perimetre || {};
   const tete = [[rap.titre || ''], [rap.sous || ''], [], ['Exploitation', i.exploitation || ''], ['Modèle de rapport', (rap.modele && rap.modele.nom) || 'Blocs choisis'], ['Édité le', i.date ? fmtDate(i.date) : ''], ['Lots du rapport', p.cibles || 0], ['Lots d’origine', p.amont || 0], ['Lots dérivés', p.aval || 0], ['Lots finis', p.finis || 0], ['Opérations', p.ops || 0], ['Ajouts d’intrants', p.ajouts || 0]];
   if (p.du) tete.push(['Période', `${fmtDate(p.du)} – ${fmtDate(p.au)}`]);
+  if (rtNonInclusTexte(rap)) tete.push([], ['Rubriques non incluses (droits de la personne qui l’a composé)', rtNonInclusTexte(rap)]);
   (rap.contexte || []).forEach((t) => { tete.push([], [t.titre || ''], ...rtTableLignes(t)); });
   const F = [{ nom: rtFeuilleNom('Rapport', pris), lignes: tete }];
   if ((rap.parties || []).length) { // 0.171.0-alpha.1 : une feuille par bloc, chaque lot ou contenant l'un sous l'autre

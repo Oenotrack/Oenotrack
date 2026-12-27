@@ -1,0 +1,25 @@
+# Veille d'Œnotrack — 0.211.0-alpha.1 : chaque lundi, le site officiel sert-il bien les fichiers du dépôt, et une faille a-t-elle été
+# publiée dans une bibliothèque ou un outil ? Un échec prévient le propriétaire du dépôt par le courriel habituel de GitHub.
+# À part des tests d'une demande de fusion : un avis publié entre-temps ne doit pas bloquer une livraison sans rapport.
+name: Veille
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  veille:
+    name: Site en ligne et failles publiées
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Site en ligne = dépôt
+        run: node tools/verifier-site-en-ligne.cjs
+      - name: Failles publiées
+        if: always()
+        run: node tools/verifier-failles.cjs
