@@ -48,6 +48,11 @@ try:
     if os.path.exists(fa): os.remove(fa)
 except Exception as e:
     print('pages fixes non générées :', e)
+# 0.209.0-alpha.1 : page des étiquettes QR (fiche lisible sans Œnotrack), rangée hors ligne par le service worker comme les pages fixes ; elle a
+# sa propre politique de contenu (ni réseau, ni autre script que le sien) et ne dépend d'aucun autre fichier du site
+r = subprocess.run(['node', os.path.join(racine, 'tools', 'page-qr.cjs'), os.path.join(dossier, 'qr.html')], capture_output=True, text=True, timeout=120)
+if r.returncode: raise SystemExit('page des étiquettes QR non construite — paquet refusé : ' + (r.stderr or r.stdout)[-400:])
+print(r.stdout.strip()); PAGES_FIXES.append('qr.html')
 # 0.38.0-alpha.1 : chaîne d'approvisionnement — bibliothèques et polices copiées à côté de la page (vendor/, même origine), vérifiées
 # (empreintes de src/16r-bibliotheques.js) ; plus aucun CDN contacté par le site ; politique de sécurité du contenu (CSP) stricte
 NM = os.environ.get('OENOTRACK_NODE_MODULES') or os.environ.get('OENOTRACK_OUTILS') or '/opt/npm-tools/node_modules'
