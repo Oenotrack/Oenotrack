@@ -42,7 +42,7 @@ function CuveCloseForm({ etape: e0, editId, preset, onClose, reprise }) {
 // module Mise en bouteille › Mettre : cuves en prise de mousse
 function CuvesClosesSec({ onMise }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('mise'); const [form, setForm] = useState(null);
-  const sit = useSites(); const C = useMemo(() => cuvesCloses(db, R).filter((x) => !x.portion || sit.vu('contenant', x.portion.contenantId)), [db, R, sit]); const pv = (db.settings && db.settings.profilViticole) || {};
+  const sit = useSites(); const C = useMemo(() => cuvesCloses(db, R).filter((x) => (x.portion ? sit.vu('contenant', x.portion.contenantId) : sit.vu('lot', x.lotId))), [db, R, sit]); const pv = (db.settings && db.settings.profilViticole) || {};
   if (!C.length && !(pv.types || []).includes('cuve_close')) return null;
   return (
     <Sec title="Cuves closes" data-cuves-closes="" right={lect || camp.figee ? null : <Btn onClick={() => setForm({ etape: 'prise' })} data-cuve-close-nouvelle="">＋ Prise de mousse en cuve close</Btn>}>
