@@ -62,6 +62,12 @@ function siteElementListe(db, kind, x, R) {
   else if (kind === 'lot') { const id = typeof x === 'string' ? x : x.id; Object.values((R && R.portions) || {}).forEach((p) => { if (p && p.lotId === id) C(p.contenantId); }); const t = R && R.tir && R.tir[id]; ((t && t.tas) || []).forEach((a) => a && num(a.nb) > 0 && E(a.place));
     // lot qui n'est plus en cave : sites de son histoire (ses opérations)
     if (!S.size && R && R.opsByLot) (R.opsByLot[id] || []).forEach((oid) => { const o = (db.ops || []).find((y) => y && y.id === oid); if (o) siteElementListe(db, 'op', o, R).forEach(ok); }); }
+  // 0.211.0-alpha.1 — lot fini : le lot dont il vient et l'opération qui l'a créé ; habillage ou mise en carton : ce qu'on y a pris
+  else if (kind === 'fini') { const f = typeof x === 'string' ? (db.lotsFinis || []).find((y) => y && y.id === x) : x; if (f) { const o = f.opId && (db.ops || []).find((y) => y && y.id === f.opId); if (o) siteElementListe(db, 'op', o, R).forEach(ok); if (!S.size && f.sourceLotId) siteElementListe(db, 'lot', f.sourceLotId, R).forEach(ok); } }
+  else if (kind === 'habillage') { const vus = new Set(); let h = typeof x === 'string' ? (db.habillages || []).find((y) => y && y.id === x) : x; while (h && h.source && h.source.type === 'habillage' && !vus.has(h.source.id)) { vus.add(h.source.id); const id = h.source.id; h = (db.habillages || []).find((y) => y && y.id === id); } if (h && h.source && h.source.type === 'fini') siteElementListe(db, 'fini', h.source.id, R).forEach(ok); }
+  else if (kind === 'local') { const l = typeof x === 'string' ? ((db.lists && db.lists.locaux) || []).find((y) => y && y.id === x) : x; if (l) ok(l.siteId); }
+  // tâche clôturée, ligne écartée de « Ma journée » : la cuve, l'équipement ou le local cité dans sa clé
+  else if (kind === 'cle') { const M = String(typeof x === 'string' ? x : x.id || '').split(/[:|]/).filter(Boolean); M.forEach((id) => { C(id); Q(id); const l = ((db.lists && db.lists.locaux) || []).find((y) => y && y.id === id); if (l) ok(l.siteId); }); }
   else if (kind === 'op' || kind === 'pesee') {
     const o = x;
     if (o.type === 'apport') ok(o.pesee && o.pesee.siteId);
@@ -83,7 +89,7 @@ function siteElementListe(db, kind, x, R) {
 const siteElement = (db, kind, x, R) => siteElementListe(db, kind, x, R)[0] || '';
 // premier site de l'élément hors des sites de la personne ('' = aucun : écriture permise)
 // 0.205.0-alpha.1 : analyse, échantillon ou dégustation d'un lot sans cuve choisie — un seul de ses sites permis suffit
-const SITES_SOUPLES = ['analyse', 'echantillon', 'degEch'];
+const SITES_SOUPLES = ['analyse', 'echantillon', 'degEch', 'fini', 'habillage'];
 function sitesHorsDe(L, kind, x, S) { const h = S.find((id) => !sitePermisL(L, id)) || ''; return h && SITES_SOUPLES.includes(kind) && x && !x.contenantId && S.some((id) => sitePermisL(L, id)) ? '' : h; }
 function siteElementHors(db, uid, kind, x, R) { const L = sitesLimiteDe(db, uid); if (!L) return ''; return sitesHorsDe(L, kind, x, siteElementListe(db, kind, x, R)); }
 const siteElementPermis = (db, uid, kind, x, R) => !siteElementHors(db, uid, kind, x, R);
@@ -111,6 +117,11 @@ const SITES_MSG = {
   prevision: (s) => `Cette opération à réaliser touche le site « ${s} », hors de vos sites.`,
   pesee: (s) => `Cette pesée est rattachée au site « ${s} », hors de vos sites.`,
   lot: (s) => `Ce lot est aussi sur le site « ${s} », hors de vos sites.`,
+  fini: (s) => `Ce lot fini est sur le site « ${s} », hors de vos sites.`, // 0.211.0-alpha.1
+  habillage: (s) => `Cet habillage vise un lot fini du site « ${s} », hors de vos sites.`,
+  lotSeul: (s) => `Ce lot est sur le site « ${s} », hors de vos sites.`,
+  local: (s) => `Ce local est sur le site « ${s} », hors de vos sites.`,
+  cle: (s) => `Cette tâche vise le site « ${s} », hors de vos sites.`,
   op: (s) => `Cette opération touche le site « ${s} », hors de vos sites.`,
 };
 const sitesMsgCle = (kind, x) => (kind === 'op' && x && x.type === 'apport' ? 'pesee' : ['analyse', 'echantillon'].includes(kind) && x && !x.contenantId ? `${kind}Lot` : kind);
@@ -129,7 +140,7 @@ function sitesGardeRefus(avant, apres, uid) {
   let Ra = null; const R = () => { if (Ra === null) { try { Ra = getR(avant); } catch (e) { Ra = {}; } } return Ra; };
   // un site créé pendant la modification n'est pas dans la liste de la personne
   const L2 = { ...L, connus: new Set([...L.connus, ...quaiSites(apres).map((s) => s.id)]) };
-  const hors = (base, kind, x) => { const s = sitesHorsDe(L2, kind, x, siteElementListe(base, kind, x, kind === 'op' || kind === 'prevision' || kind === 'lot' || (SITES_SOUPLES.includes(kind) && !x.contenantId) ? R() : null)); return s ? { s, nom: quaiSiteNom(base, s) || quaiSiteNom(apres, s) || quaiSiteNom(avant, s) } : null; };
+  const hors = (base, kind, x) => { const s = sitesHorsDe(L2, kind, x, siteElementListe(base, kind, x, kind === 'op' || kind === 'prevision' || kind === 'lot' || kind === 'fini' || kind === 'habillage' || (SITES_SOUPLES.includes(kind) && !x.contenantId) ? R() : null)); return s ? { s, nom: quaiSiteNom(base, s) || quaiSiteNom(apres, s) || quaiSiteNom(avant, s) } : null; };
   if (change('sites')) {
     const d = diffParId(avant.sites, apres.sites); if (d.cree.length) return SITES_MSG_NOUVEAU;
     for (const x of [...d.modif.map((m) => m.avant), ...d.suppr]) if (!sitePermisL(L, x.id)) return SITES_MSG.site(x.nom || x.id);
@@ -157,8 +168,25 @@ function sitesGardeRefus(avant, apres, uid) {
     for (const x of d.modif) { const a = E(x.avant), b = E(x.apres); const m = voir(apres, b.filter((e) => !a.some((y) => y.id === e.id && cible(y) === cible(e)))) || voir(avant, a.filter((e) => !b.some((y) => y.id === e.id))); if (m) return m; }
     for (const x of d.suppr) { const m = voir(avant, E(x)); if (m) return m; }
   }
+  const m211 = sitesGardeSuite(avant, apres, L, hors); if (m211) return m211; // 0.211.0-alpha.1
   // alerte de déclassement validée ou refusée : comme le déclassement lui-même
   if (change('alertes')) for (const x of diffParId(avant.alertes, apres.alertes).modif) { if (x.avant.statut === x.apres.statut || !x.apres.lotId) continue; const h = hors(avant, 'lot', x.apres.lotId); if (h) return SITES_MSG.alerte(h.nom); }
+  return '';
+}
+/* 0.211.0-alpha.1 — le reste de ce qui porte un site : lots et lots finis corrigés hors d'une opération (nom, notes, revendication visée),
+   habillages et mises en carton, matériel prêté, équipements et locaux de la liste, tâches clôturées, lignes écartées de « Ma journée ».
+   Un lot, un lot fini ou un habillage présent sur plusieurs sites : un seul de ses sites permis suffit. Avec une opération enregistrée dans le
+   même geste, les lots et les lots finis suivent l'opération, déjà contrôlée. */
+function sitesGardeSuite(avant, apres, L, hors) {
+  const change = (a, b) => JSON.stringify(a) !== JSON.stringify(b); const ops = change(avant.ops, apres.ops);
+  const passe = (a, b, voir) => { const d = diffParId(a, b); for (const x of d.cree) { const m = voir(apres, x); if (m) return m; } for (const x of d.modif) { const m = voir(avant, x.avant) || voir(apres, x.apres); if (m) return m; } for (const x of d.suppr) { const m = voir(avant, x); if (m) return m; } return ''; };
+  const msg = (kind) => (base, x) => { const h = hors(base, kind, x); return h ? SITES_MSG[sitesMsgCle(kind, x)](h.nom) : ''; };
+  const R0 = [];
+  if (!ops) R0.push([avant.lots, apres.lots, (base, x) => { let Rb; try { Rb = getR(base); } catch (e) { return ''; } const S = siteElementListe(base, 'lot', x, Rb); return S.length && !S.some((id) => sitePermisL(L, id)) ? SITES_MSG.lotSeul(quaiSiteNom(base, S[0])) : ''; }], [avant.lotsFinis, apres.lotsFinis, msg('fini')]);
+  R0.push([avant.habillages, apres.habillages, msg('habillage')], [avant.materielPrete, apres.materielPrete, (base, x) => (x.contenantId ? msg('contenant')(base, x.contenantId) : '')],
+    [(avant.lists || {}).equipements, (apres.lists || {}).equipements, msg('equipement')], [(avant.lists || {}).locaux, (apres.lists || {}).locaux, msg('local')],
+    [avant.hygieneAcquits, apres.hygieneAcquits, msg('cle')], [avant.journeeEcartes, apres.journeeEcartes, msg('cle')]);
+  for (const [a, b, voir] of R0) if (change(a, b)) { const m = passe(a || [], b || [], voir); if (m) return m; }
   return '';
 }
 // journal des accès : ce qui a changé dans les sites d'un compte ('' = rien)

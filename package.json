@@ -31,7 +31,7 @@
     "@tesseract.js-data/fra": "1.0.0",
     "esbuild": "0.28.2",
     "jszip": "3.10.2",
-    "maplibre-gl": "4.7.1",
+    "maplibre-gl": "5.24.2",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.2.108",
     "playwright": "1.63.0",

@@ -150,7 +150,7 @@ function GardeView() {
     toast(`${s ? `${B.verifies} document(s) vérifié(s) : ${s} signalé(s).` : `${B.verifies} document(s) vérifié(s) : aucun problème.`}${plus}`, s ? 'bad' : B.attente ? 'warn' : undefined);
   };
   const revenir = async (p) => {
-    const ok = await confirm({ title: 'Revenir à ce point de restauration ?', danger: true, ok: 'Revenir', body: `La base de cet appareil sera remplacée par celle du ${fmtQuand(p.date)} (${p.motif}) : ${p.resume.contenants} contenant(s), ${p.resume.lots} lot(s), ${p.resume.ops} opération(s). La base actuelle est gardée comme nouveau point de restauration.` });
+    const ok = await confirm({ title: 'Revenir à ce point de restauration ?', danger: true, ok: 'Revenir', body: `La base de cet appareil sera remplacée par celle du ${fmtQuand(p.date)} (${p.motif}) : ${p.resume.contenants} contenant(s), ${p.resume.lots} lot(s), ${p.resume.ops} opération(s). La base actuelle est gardée comme nouveau point de restauration.${securiteActive(db) ? ' Les comptes, les droits et les mots de passe restent ceux d’aujourd’hui.' : ''}` });
     if (!ok) return; const j = jsonSur(p.db); if (!j.ok) { toast(j.msg, 'bad'); return; }
     let nd; try { nd = importObj(j.valeur); } catch (e) { toast(e.message, 'bad'); return; }
     replaceDb(nd, 'Base revenue au point de restauration.', 'Retour à un point de restauration'); setTimeout(() => pointsRetourLire().then(setPoints), 400);

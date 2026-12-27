@@ -129,6 +129,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         e.rev = r.rev; e.empreinteDistante = syncEmpreinte(R); e.fil = (sync && sync.fil) || '';
         e.ecritPar = (sync && sync.appareilNom) || ''; e.ecritLe = (sync && sync.ecritLe) || '';
         // documents cités par la base et absents de cet appareil
+        docsRemettreRelire(h, e); // 0.211.0-alpha.1
         const D = h.lireLocale().docs || []; const manquants = [];
         for (const d of D) if (!(e.docsLiberes && e.docsLiberes[d.id]) && !(await h.docLocal(d.id))) manquants.push(d); // 0.100.0-alpha.1 : copie locale libérée exprès (document « à la demande »)
         if (manquants.length) {
@@ -137,7 +138,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
             const ref = parId[d.id]; if (!ref || e.docsRefuses[d.id] === ref) continue; const b = await f.lireDoc(dossier, ref); if (!b) continue;
             let x; try { x = h.docRecu ? await h.docRecu(b, d) : b; } catch (er) { if (er && er.autreCle) { res.docsAutreCle.push(d.id); continue; } throw er; } // 0.124.0-alpha.1 : pas encore rechiffré avec le nouveau mot de passe — repris plus tard
             const blob = x && typeof x === 'object' && 'blob' in x ? x.blob : x; if (x && x.garde) res.docsGardes[d.id] = x.garde;
-            if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); if (x && x.refus) (res.docsRaisons = res.docsRaisons || {})[d.id] = x.refus; continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
+            if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); if (x && x.autreDoc) (res.docsDeplaces = res.docsDeplaces || []).push(String(d.id)); if (x && x.refus) (res.docsRaisons = res.docsRaisons || {})[d.id] = x.refus; continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
             await h.docEcrire(d.id, blob); e.docsDistants[d.id] = ref; delete e.docsRefuses[d.id]; if (e.docsLiberes) delete e.docsLiberes[d.id]; res.docsRecus += 1;
           }
         }
@@ -172,6 +173,9 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     // 1 quater. 0.184.0-alpha.1 : documents désarmés sur cet appareil (contenu actif retiré) dont le dossier garde encore la copie d'origine →
     // la copie propre la remplace, au même nom ; jamais un document libéré, absent ou que le dossier n'a pas (il partira normalement)
     docsR = await cloudDocsDesarmes(f, dossier, e, h, docsR, res);
+    // 1 quinquies. 0.211.0-alpha.1 : document mis à la place d'un autre dans le dossier — demandé par l'appareil qui le refuse, remis par celui qui l'a (33k)
+    docsR = await cloudDocsRemettre(f, dossier, e, h, docsR, res);
+    if ((res.docsDeplaces || []).length) { cloudDocsDemander(e, h, res); res.docsDeplaces = []; }
     // 1 ter. 0.125.0-alpha.1 : copies en clair retirées du dossier une fois le chiffrement de l'équipe actif (33g) — documents (version chiffrée
     // envoyée d'abord, copie en clair à la corbeille du service) et copies de la base dans historique/ (rechiffrées)
     docsR = await cloudClairRetirer(f, dossier, e, h, docsR, res);

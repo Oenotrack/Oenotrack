@@ -225,11 +225,13 @@ function securiteRestaurer(av, nd, o) {
 function securiteRestaurerComptes(av, nd, o) {
   if (!av || !nd || !securiteActive(av)) return nd;
   const admin = !!(o && o.admin); const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } };
-  if (!admin || !securiteActive(nd)) {
-    const cles = admin ? ['utilisateurs', 'profils', 'settings.securite'] : SYNC_SENSIBLES; // administrateur, base sans identifiants : comptes de l'appareil gardés (comme avant)
+  // 0.211.0-alpha.1 : retour à un point de restauration — les données reviennent, les accès restent ceux d'aujourd'hui
+  const point = admin && !!(o && o.point); const auj = point && securiteActive(nd);
+  if (!admin || !securiteActive(nd) || point) {
+    const cles = point ? RETOUR_CLES_GARDEES : admin ? ['utilisateurs', 'profils', 'settings.securite'] : SYNC_SENSIBLES; // administrateur, base sans identifiants : comptes de l'appareil gardés (comme avant)
     cles.forEach((cle) => { const v = syncSensibleLire(av, cle); syncSensibleEcrire(g, cle, v === undefined ? undefined : clone(v)); });
   }
-  const garde = !admin || !securiteActive(nd); ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; }); let ret = null; const QD = [];
+  const garde = !admin || !securiteActive(nd) || auj; ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; }); let ret = null; const QD = [];
   if (!admin && securiteActive(nd) && o && o.dossier) {
     const le = o.le || new Date().toISOString(); const source = String(o.source || '').slice(0, 120); const r = accesRetraits(av, nd, { le, audit: [...(av.audit || []), ...(nd.audit || [])] }); if (r.retraits.length) { ret = { r, le, source }; g.utilisateurs = clone(r.utilisateurs); g.profils = clone(r.profils); }
     SYNC_SENSIBLES.forEach((cle) => { const vG = syncSensibleLire(g, cle); const vN = syncSensibleLire(nd, cle); if (syncSensibleMeme(cle, vG, vN)) return; QD.push({ id: `sq${hash36(`${cle}|${canon(vN)}`)}`, cle, recu: vN === undefined ? null : clone(vN), ...(vN === undefined ? { absent: true } : {}), avant: vG === undefined ? null : clone(vG), le, source }); });
@@ -237,7 +239,8 @@ function securiteRestaurerComptes(av, nd, o) {
   profilsTracesSuivre(g, garde ? av : null); // audit L1-08
   g.audit = syncAuditReunir(av.audit, nd.audit, { archives: typeof auditArchivesCles === 'function' ? auditArchivesCles(g) : null }).liste;
   g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g); // 0.66.0-alpha.4 : jamais un n° déjà donné ici
-  const Q = [...syncQuarantaineDe(av).filter((q) => !QD.some((x) => x.cle === q.cle) && !(o && o.dossier && SYNC_SENSIBLES.includes(q.cle))), ...QD]; if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q); else delete g.meta.syncQuarantaine;
+  // 0.211.0-alpha.1 : seuils de conformité assouplis par une personne non administrateur : valeur d'ici gardée, un administrateur décide
+  const Q = [...syncQuarantaineDe(av).filter((q) => !QD.some((x) => x.cle === q.cle) && !(o && o.dossier && SYNC_SENSIBLES.includes(q.cle))), ...QD]; if (!admin) confRetenir(Q, av, g, nd, { le: (o && o.le) || new Date().toISOString(), source: String((o && o.source) || '').slice(0, 120) }); if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q); else delete g.meta.syncQuarantaine;
   if (ret) accesRetraitsPoser(g, ret.r, ret);
   return g;
 }

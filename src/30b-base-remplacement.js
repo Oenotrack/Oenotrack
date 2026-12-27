@@ -102,7 +102,7 @@ function baseReinitialisee(av, o) {
  *   Le journal des accès est celui du fichier, sauf quand les comptes de l'appareil sont gardés (leur historique les suit).
  */
 function baseImportee(av, nd, o) {
-  o = o || {}; const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } }; let garde = [];
+  o = o || {}; const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } }; let garde = []; let retires = [];
   ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; });
   delete g.meta.syncQuarantaine; // propre à l'appareil qui a écrit le fichier, jamais reprise
   if (av && typeof av === 'object') {
@@ -110,12 +110,14 @@ function baseImportee(av, nd, o) {
       const admin = !!o.admin; garde = !admin ? SYNC_SENSIBLES : !securiteActive(nd) ? ['utilisateurs', 'profils', 'settings.securite'] : [];
       garde.forEach((cle) => { const v = syncSensibleLire(av, cle); syncSensibleEcrire(g, cle, v === undefined ? undefined : clone(v)); });
       if (garde.length) g.audit = syncAuditReunir(av.audit, nd.audit, { archives: typeof auditArchivesCles === 'function' ? auditArchivesCles(g) : null }).liste;
-      const Q = syncQuarantaineDe(av); if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q);
+      const Q = syncQuarantaineDe(av); if (!admin) confRetenir(Q, av, g, nd, { le: o.maintenant || new Date().toISOString(), source: String(o.fichier || '').slice(0, 120) }); // 0.211.0-alpha.1 : seuils assouplis
+      if (admin && !garde.length) retires = accesInactifsGarder(av, g, o.maintenant); // 0.211.0-alpha.1 : un compte désactivé ici ne redevient pas actif
+      if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q);
     }
     g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g);
   }
   profilsTracesSuivre(g, garde.includes('profils') ? av : null); // 0.205.0-alpha.1 (audit L1-08)
-  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
+  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}${retires.length ? ` — gardé(s) désactivé(s) : ${retires.join(', ').slice(0, 120)}` : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
   g.meta.souche = baseSoucheNouvelle('import', o); // 0.103.0-alpha.2 : nouvelle souche (toute la base est remplacée)
   return preuveGarder(av, g, { ...o, par: securiteActive(g) ? o.uid : '', motif: 'import' }); // 0.209.0-alpha.1 (audit L5-06)
 }
