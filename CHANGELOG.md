@@ -2,6 +2,13 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.213.0-alpha.1 — 27/12/2026
+
+- Très grosses caves : la Cuverie, la liste des lots et la Traçabilité s’ouvrent plusieurs fois plus vite, surtout au téléphone. Les premières cuves et les premiers lots s’affichent aussitôt, la suite arrive en descendant.
+- Recherche, filtres, tri et comptes portent toujours sur toutes les cuves et tous les lots ; « Tout afficher » montre la liste entière, et l’impression la contient toujours en entier.
+- Plan de cave : toutes les cuves sont là dès l’ouverture, avec leur nom et leur volume ; leur dessin se complète juste après.
+- Registres : les comptes de chaque registre se calculent plus vite et ne figent plus la page aussi longtemps, avec exactement les mêmes chiffres.
+
 ## 0.212.0-alpha.1 — 27/12/2026
 
 - « Annuler » reste affiché dix secondes après une correction, un partenaire, un produit ou un réglage saisi dans une fiche : la valeur d’avant revient, et ce qui a été saisi entre-temps ne bouge pas. Le journal garde les deux gestes.
