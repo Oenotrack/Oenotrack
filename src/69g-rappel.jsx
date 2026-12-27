@@ -79,14 +79,17 @@ function BlocagesSec() {
     {vus ? <Sheet title="Emplois confirmés" sub={blocNom(db, vus.kind, vus.cibleId)} onClose={() => setVus(null)}><RTable head={['Date', 'Opération', 'Motif', 'Par']} rows={blocageEmplois(db, vus.id).map((e) => [fmtDate(e.date), e.nom, e.motif, e.par ? utilisateurNom(db, e.par) : ''])} /></Sheet> : null}
   </Sec>);
 }
+// 0.209.0-alpha.1 : flacons du même lot de tirage que la liqueur recherchée n'a pas touchés
+function RappelVoisins({ T }) { const L = rappelVoisins(T); return L.length ? <Sec title={`${RAPPEL_VOISINS_TITRE} (${L.length})`}><div data-rappel-voisins={L.length}><p className="help mb-2">{RAPPEL_VOISINS_NOTE}</p><TblCartes rows={T.voisins.filter((r) => r.bottles > 0).map((r) => ({ ...r, id: r.lotId }))} cols={[{ h: 'Lot', r: (r) => <LotLink id={r.lotId} /> }, { h: 'Désignation', r: (r) => <span translate="no">{r.lot.designation || ''}</span> }, { h: 'Flacons', cls: 'r', r: (r) => <span className="num">{fmt(r.bottles)}</span> }]} /></div></Sec> : null; }
 // feuille imprimable d'un rappel : clients à prévenir, puis ce qui reste
 function RappelFeuille({ E, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const out = useReportOutput(ref, `rappel-${todayISO()}`, { orientation: 'paysage', numeros: true }); const M = regMentions(db, { titre: 'Liste à prévenir' }).filter(([k]) => k !== 'Registre');
   return (<Sheet wide title="Liste à prévenir" sub={E.titre} onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn><BoutonsSortie out={out} /></>}>
     <div className="fiche-scroll"><div ref={ref} className="report" data-rappel-impression=""><ReportHead title="Rappel d’un lot : liste à prévenir" sub={<span translate="no">{E.titre}</span>} />
-      <table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate="no">{v}</td></tr>)}</tbody></table>
+      <table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate={regMentionTraduite(k) ? undefined : 'no'}>{v}</td></tr>)}</tbody></table>
       <h3>Clients et destinataires livrés</h3><RegTableau id="rappel-clients" titres={RAPPEL_ENTETES} lignes={rappelListe(E)} tout vide="Aucune livraison des lots concernés." />
       <h3>Ce qui reste en cave et en stock</h3><RegTableau id="rappel-restes" titres={RAPPEL_RESTES_ENTETES} lignes={rappelRestes(E)} tout vide="Rien ne reste en cave ni en stock." />
+      {rappelVoisins(E.T).length ? <><h3>{RAPPEL_VOISINS_TITRE}</h3><p className="muted">{RAPPEL_VOISINS_NOTE}</p><RegTableau id="rappel-voisins" titres={RAPPEL_VOISINS_ENTETES} lignes={rappelVoisins(E.T)} tout /></> : null}
       <RegSignatures /></div></div>
   </Sheet>);
 }
@@ -129,6 +132,7 @@ function RappelVue({ produitId, arrivageId, numLot, lotId, finiId, choix, childr
       {children}
       <Sec title={`Clients et destinataires livrés (${E.clients.length})`}><div data-rappel-clients={E.clients.length} data-trace-livraisons={choix ? E.resume.livraisons : undefined}><TblCartes rows={E.clients.map((c, i) => ({ id: i, ...c }))} empty="Aucune livraison des lots concernés." cols={[{ h: 'Destinataire', r: (c) => (c.tiers ? <b translate="no">{c.tiers}</b> : <Chip tone="warn">non renseigné</Chip>) }, { h: 'Coordonnées', r: (c) => (c.contact ? <span translate="no">{c.contact}</span> : '—') }, { h: 'Livraisons', r: (c) => <span className="text-sm">{c.livraisons.map((x, i) => <span key={i} className="block"><span className="num">{fmtDate(x.date)}</span> · <span translate="no">{[x.lot, x.designation].filter(Boolean).join(' ')}</span> · <span>{regLivQte(x)}</span></span>)}</span> }, { h: 'Documents', r: (c) => (c.docs.length ? <span translate="no">{c.docs.join(' ; ')}</span> : '—') }]} /></div></Sec>
       <Sec title={`Ce qui reste en cave et en stock (${E.restes.length})`}><div data-rappel-restes={E.restes.length}><TblCartes rows={E.restes.map((r) => ({ ...r, cle: r.id, id: `${r.kind}|${r.id}` }))} empty="Rien ne reste en cave ni en stock." cols={[{ h: 'Lot', r: (r) => (r.kind === 'lot' ? <LotLink id={r.cle} /> : <b translate="no">{r.nom}</b>) }, { h: 'Désignation', r: (r) => <span translate="no">{r.designation}</span> }, { h: 'Nature', r: (r) => r.etat }, { h: 'Où', r: (r) => (r.lieu ? <span translate="no">{r.lieu}</span> : '—') }, { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{[r.volL ? fmtL(r.volL) : '', r.nb ? `${fmt(r.nb)} flacon(s)` : '', r.qte ? `${fmt(r.qte, 2)} ${r.unite}` : ''].filter(Boolean).join(' · ')}</span> }, { h: 'État', r: (r) => (r.blocage ? <Chip tone="bad" title={r.blocage.motif}>🔒 bloqué</Chip> : <Chip>non bloqué</Chip>) }]} /></div></Sec>
+      <RappelVoisins T={E.T} />
     </>}
     {feuille ? <RappelFeuille E={E} onClose={() => setFeuille(false)} /> : null}
     {garder ? <RappelSaveSheet E={E} secondes={garder} onClose={() => setGarder(0)} onFait={(id, f) => { setGarder(0); if (f.type === 'rappel' && restes.length) setBloquer({ rappelId: id, motif: f.motif }); }} /> : null}
@@ -148,7 +152,7 @@ function RappelPrevenirSheet({ r, tiers, onClose }) {
 function RappelSuiviFeuille({ r, S, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const out = useReportOutput(ref, `rappel-${r.numero}`, { orientation: 'paysage', numeros: true }); const M = regMentions(db, { titre: 'Suivi du rappel' }).filter(([k]) => k !== 'Registre');
   return (<Sheet wide title="Suivi du rappel" sub={r.numero} onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn><BoutonsSortie out={out} /></>}><div className="fiche-scroll"><div ref={ref} className="report" data-rappel-suivi-impression="">
-    <ReportHead title={`${RAPPEL_TYPES[r.type]} — clients prévenus`} sub={<span translate="no">{`${r.numero} · ${r.titre}`}</span>} /><table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate="no">{v}</td></tr>)}</tbody></table>
+    <ReportHead title={`${RAPPEL_TYPES[r.type]} — clients prévenus`} sub={<span translate="no">{`${r.numero} · ${r.titre}`}</span>} /><table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate={regMentionTraduite(k) ? undefined : 'no'}>{v}</td></tr>)}</tbody></table>
     <p><b>{rappelAvance(S)}</b>{r.motif ? <> · <span>Motif</span>{' : '}<span translate="no">{r.motif}</span></> : null}</p>
     <RegTableau id="rappel-suivi" titres={[...RAPPEL_ENTETES, 'Note']} lignes={rappelListeSuivi(S)} tout vide="Aucune livraison des lots concernés." />
     <h3>Conclusion</h3>{[...(r.conclusion ? [{ id: '0', texte: r.conclusion, le: r.le, par: r.par }] : []), ...(r.complements || [])].map((c) => <p key={c.id}><span>{fmtDateHeure(c.le)}</span>{c.par ? <span translate="no">{` · ${utilisateurNom(db, c.par)}`}</span> : null}{' — '}<span translate="no">{c.texte}</span></p>)}

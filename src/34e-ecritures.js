@@ -378,8 +378,9 @@ function ecrRetard(db, kind, x, D) {
   const nat = ecrNature(kind, x); if (!nat || !isoOK(x.date)) return null; const j = ecrJour(kind === 'hab' || kind === 'exp' ? x.le : x.saisiLe || (x.pesee && x.pesee.saisiLe) || (x.marc && x.marc.saisiLe)); if (!j || j <= x.date) return null;
   const lim = ecrLimite(x.date, (D || ecrDelais(db))[nat]); return j > lim ? { nature: nat, limite: lim, inscrite: j, jours: Math.round((Date.parse(j) - Date.parse(lim)) / 864e5) } : null;
 }
+// o.tous (0.209.0-alpha.1, audit L5-04) : relevé montré même quand le suivi des délais n'est pas activé
 function ecrRetards(db, o) {
-  if (!docExpActif(db, 'ecrituresDelais')) return []; const D = ecrDelais(db); const R = getR(db);
+  if (!(o && o.tous) && !docExpActif(db, 'ecrituresDelais')) return []; const D = ecrDelais(db); const R = getR(db);
   return ecrToutes(db).filter(([, x]) => !(o && ((o.du && x.date < o.du) || (o.au && x.date > o.au)))).map(([kind, x, id]) => ({ kind, x, id, r: ecrRetard(db, kind, x, D) })).filter((y) => y.r).map(({ kind, x, id, r }) => ({ id: `${kind}|${id}`, kind, cid: id, date: x.date, nom: ecrNom(kind, x), detail: ecrDetail(db, kind, x, R), ...r })).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
