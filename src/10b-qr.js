@@ -119,9 +119,9 @@ function qrMatrice(texte, opts) {
   appliquer(masque); format(masque);
   return { taille: n, version: v, niveau: QR_NIVEAUX[e], masque, modules: M };
 }
-// dessin SVG (modules carrés, marge de 4 modules) ; opts : { marge, couleur, fond, titre }
+// dessin SVG (modules carrés, marge de 4 modules) ; opts : { marge, couleur, fond, titre, matrice (déjà calculée) }
 function qrSvg(texte, opts) {
-  const o = opts || {}; const q = qrMatrice(texte, o); const mg = o.marge != null ? o.marge : 4; const t = q.taille + mg * 2; let d = '';
+  const o = opts || {}; const q = o.matrice || qrMatrice(texte, o); const mg = o.marge != null ? o.marge : 4; const t = q.taille + mg * 2; let d = '';
   q.modules.forEach((r, y) => { let x = 0; while (x < q.taille) { if (!r[x]) { x += 1; continue; } let l = 1; while (x + l < q.taille && r[x + l]) l += 1; d += `M${x + mg} ${y + mg}h${l}v1h-${l}z`; x += l; } });
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges"${o.titre ? ` role="img" aria-label="${esc(o.titre)}"` : ''}><rect width="${t}" height="${t}" fill="${o.fond || '#fff'}"/><path d="${d}" fill="${o.couleur || '#000'}"/></svg>`;

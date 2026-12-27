@@ -20,8 +20,8 @@ dl{margin:0;display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:6px 14p
 dt{color:var(--doux)}
 dd{margin:0;overflow-wrap:anywhere;white-space:pre-line;font-weight:500}
 .long{grid-column:1/-1}
-.pictos{display:flex;flex-wrap:wrap;gap:12px}
-.pictos figure{margin:0;width:88px;text-align:center;font-size:13px;line-height:1.25}
+.pictos{display:flex;flex-wrap:wrap;gap:12px 8px}
+.pictos figure{margin:0;width:94px;text-align:center;font-size:12.5px;line-height:1.25;overflow-wrap:normal}
 .pictos svg{display:block;width:72px;height:72px;margin:0 auto 4px}
 .bouton{display:inline-block;padding:12px 18px;border:1px solid var(--encre);border-radius:10px;background:var(--encre);color:var(--fond);font-weight:700;text-decoration:none}
 .bouton.second{background:transparent;color:var(--encre);font-weight:600}

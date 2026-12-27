@@ -99,7 +99,7 @@ function qfAllergenes(db, R, type, id, so2) {
 }
 function qfLot(db, R, type, id) {
   const f = type === 'fini' ? (db.lotsFinis || []).find((x) => x && x.id === id) : null; const lotId = f ? f.sourceLotId : id; const l = R.lots[lotId] || lotById(db, lotId) || {}; const x = f || l; const q = qualifList(db).find((y) => y.id === x.qualif);
-  const v = { n: x.code, g: x.designation, k: f ? '' : LOT_TYPES[l.type] || '', c: qfCouleur(db, x.couleur || l.couleur), y: R.lots[lotId] ? qfMillesime(db, R, lotId) : '', e: R.lots[lotId] ? qfAppellation(db, R, lotId) : '', q: q ? qualifAffiche(q) : '' };
+  const v = { n: x.code, g: x.designation, k: f ? '' : LOT_TYPES[l.type] || '', c: qfCouleur(db, x.couleur || l.couleur), y: R.lots[lotId] ? qfMillesime(db, R, lotId) : '', e: R.lots[lotId] ? qfAppellation(db, R, lotId) : '', q: q && q.id !== 'conv' ? qualifAffiche(q) : '' };
   if (!R.lots[lotId]) return v; v.u = qfOrigine(db, R, lotId); v.h = qfEtapes(db, R, type, id); const dose = f && hasNum(f.dosageGL) ? num(f.dosageGL) : null; if (dose !== null) v.o = String(r2(dose));
   const V = essaiDernieresLot(db, lotId); let der = ''; [['t', 'tav'], ['x', 'sucres'], ['b', 'so2t']].forEach(([k, p]) => { const a = V[p]; if (!a || !(a.v >= 0) || (k === 'x' && dose !== null)) return; const d = isoValide(String(a.date || '')) ? a.date.slice(2).replace(/-/g, '') : ''; v[k] = `${r2(a.v)}${d && d !== der ? `@${d}` : ''}`; if (d) der = d; }); // sucres du vin avant dosage : le dosage les remplace
   v.j = qfAllergenes(db, R, type, id, V.so2t ? V.so2t.v : 0); return v;
@@ -143,14 +143,16 @@ const qfPossible = (db, baseDefaut) => { const q = qrReglages(db); return q.mode
 function qfTexte(db, R, cible, baseDefaut, o) {
   const x = o || {}; const court = { texte: qfCourt(db, cible, baseDefaut), fiche: null, masques: [], coupes: [] }; const r = qfReglage(db); if ((x.contenu || r.contenu) !== 'fiche' || !qfPossible(db, baseDefaut)) return court;
   const f = qfFiche(db, R, cible, x.sans || r.sans[qfFamille(cible.type)], x.jour); if (!f) return court; const texte = `${qfPageAdresse(qrReglages(db).base || baseDefaut)}#${qfFragment(qfLien(cible), f.fiche)}`;
-  try { qrMatrice(texte, qfOptions(texte)); } catch (e) { return court; } return { texte, ...f };
+  try { qfMatrice(texte); } catch (e) { return court; } return { texte, ...f }; // trop long pour un QR code : le court
 }
 // dessin : chiffres serrés et correction moyenne pour une fiche, correction forte pour un QR court (comme avant)
 const qfEstFiche = (texte) => /#[^#]*&f=\d{12,}$/.test(String(texte || ''));
 const qfOptions = (texte) => (qfEstFiche(texte) ? { niveau: 'M', chiffres: true } : { niveau: 'Q' });
+// matrices gardées : une planche affiche, mesure et imprime les mêmes
+const QF_MATRICES = new Map();
+function qfMatrice(texte) { let q = QF_MATRICES.get(texte); if (!q) { q = qrMatrice(texte, qfOptions(texte)); if (QF_MATRICES.size > 600) QF_MATRICES.clear(); QF_MATRICES.set(texte, q); } return q; }
 // côté imprimé (mm, marge blanche comprise) conseillé et le plus petit qui se lise encore
-const QF_TAILLES = new Map();
-function qfTaille(texte) { const c = QF_TAILLES.get(texte); if (c) return c; const n = qrMatrice(texte, qfOptions(texte)).taille + 8; const r = { carres: n, conseille: Math.ceil(n * QF_MODULE_MM), mini: Math.ceil(n * QF_MODULE_MIN_MM) }; if (QF_TAILLES.size > 3000) QF_TAILLES.clear(); QF_TAILLES.set(texte, r); return r; }
+function qfTaille(texte) { const n = qfMatrice(texte).taille + 8; return { carres: n, conseille: Math.ceil(n * QF_MODULE_MM), mini: Math.ceil(n * QF_MODULE_MIN_MM) }; }
 // étiquette de côté « mm » pour ce QR : '' (lisible), 'petit' (à essayer avant d'en imprimer beaucoup), 'illisible'
 const qfLisible = (texte, mm) => { const t = qfTaille(texte); return mm >= t.conseille - 0.5 ? '' : mm >= t.mini ? 'petit' : 'illisible'; };
 

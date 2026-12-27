@@ -13,13 +13,18 @@ function format() {
 }
 // dessin → [viewBox, [[élément, attributs, enfants?]]] : seulement des formes et des attributs de dessin
 const FORMES = new Set(['g', 'path', 'ellipse', 'circle', 'rect', 'polygon']); const ATTRIBUTS = new Set(['d', 'fill', 'stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit', 'fill-rule', 'transform', 'cx', 'cy', 'rx', 'ry', 'r', 'x', 'y', 'width', 'height', 'points']);
+// « .5.3 » vaut deux nombres : un espace les garde séparés une fois arrondis ; un arc (drapeaux collés) ne s'arrondit pas ainsi
+function arrondir(v, dec, code) {
+  if (/^[Mm]/.test(v.trim()) && /[Aa]/.test(v) && /\.\d/.test(v)) stop(`${code} : arc dans un dessin`);
+  return v.replace(/-?\d*\.\d+/g, (x, i) => { const t = String(Number(Number(x).toFixed(dec))); return i && /[\d.]/.test(v[i - 1]) && !t.startsWith('-') ? ` ${t}` : t; }).trim();
+}
 function pictos() {
   const P = new Function(`${lire('src', '16ci-pictos-officiels-donnees.js')}\nreturn PICTOS_SGH_OFFICIELS;`)(); const R = {};
   Object.keys(P).sort().forEach((code) => {
     const L = []; const pile = [L]; const dec = Number(P[code].vb.split(' ')[2]) > 2000 ? 0 : 1; const re = /<(\/?)([a-z]+)((?:\s+[\w-]+="[^"]*")*)\s*(\/?)>/g; let m; let vu = 0;
     while ((m = re.exec(P[code].svg))) {
       if (P[code].svg.slice(vu, m.index).trim()) stop(`${code} : contenu inattendu`); vu = m.index + m[0].length; if (m[1]) { pile.pop(); continue; } if (!FORMES.has(m[2])) stop(`${code} : élément « ${m[2]} » refusé`);
-      const A = {}; for (const [, k, v] of m[3].matchAll(/([\w-]+)="([^"]*)"/g)) { if (!ATTRIBUTS.has(k) || /url|script|&/i.test(v)) stop(`${code} : attribut « ${k} » refusé`); A[k] = k === 'transform' ? v : v.replace(/-?\d*\.\d+/g, (x) => String(Number(Number(x).toFixed(dec)))).trim(); }
+      const A = {}; for (const [, k, v] of m[3].matchAll(/([\w-]+)="([^"]*)"/g)) { if (!ATTRIBUTS.has(k) || /url|script|&/i.test(v)) stop(`${code} : attribut « ${k} » refusé`); A[k] = k === 'transform' ? v : arrondir(v, dec, code); }
       const E = [m[2], A]; pile[pile.length - 1].push(E); if (!m[4]) { E.push([]); pile.push(E[2]); }
     }
     if (pile.length !== 1 || P[code].svg.slice(vu).trim() || !L.length) stop(`${code} : dessin mal formé`); R[code] = [P[code].vb, L];
