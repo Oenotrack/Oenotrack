@@ -141,8 +141,8 @@ function rappelPreps(db, R, d, T) {
 }
 // tout ce qu'il faut pour un rappel ; null si le départ est inconnu
 function rappelEtat(db, R, depart) {
-  const d = rappelDepartDe(db, depart); if (!d) return null; const T = rappelTrace(db, R, d); const liv = regLivraisons(db, R, T); const par = new Map();
-  liv.forEach((x) => { const k = norm(x.tiers || ''); if (!par.has(k)) par.set(k, { tiers: x.tiers || '', livraisons: [], volL: 0, nb: 0, docs: [], contact: rappelContact(db, x.tiers) }); const c = par.get(k); c.livraisons.push(x); c.volL += num(x.volL); c.nb += num(x.nb); if (x.doc && !c.docs.includes(x.doc)) c.docs.push(x.doc); });
+  const d = rappelDepartDe(db, depart); if (!d) return null; const T = rappelTrace(db, R, d); const idx = partenaireIndex(db); const liv = regLivraisons(db, R, T).map((x) => acheteurDe(db, x, idx)); const par = new Map(); // 0.216.0-alpha.1 : une fiche d'acheteur = une ligne, quel que soit le nom écrit ; destinataire du titre de mouvement repris
+  liv.forEach((x) => { const k = x.pid ? `p:${x.pid}` : nomPlie(x.tiers); if (!par.has(k)) par.set(k, { tiers: x.partenaire || x.tiers || '', pid: x.pid, livraisons: [], volL: 0, nb: 0, docs: [], contact: rappelContact(db, x.tiers) }); const c = par.get(k); c.livraisons.push(x); c.volL += num(x.volL); c.nb += num(x.nb); if (x.doc && !c.docs.includes(x.doc)) c.docs.push(x.doc); });
   const clients = [...par.values()].sort((a, b) => (!a.tiers ? 1 : !b.tiers ? -1 : frCompareNum(a.tiers, b.tiers))); const restes = [];
   T.lots.forEach((r) => { if (r.vol > 0.5 || r.bottles > 0) restes.push({ kind: 'lot', id: r.lotId, nom: r.lot.code || '', designation: r.lot.designation || '', lieu: r.conts.map((c) => contName(db, c)).join(', '), volL: r.vol > 0.5 ? r.vol : null, nb: r.bottles || null, etat: r.vol > 0.5 ? 'En cuve' : 'Sur lattes' }); });
   T.finis.forEach((x) => { const nb = finiStock(db, x.fini.id); if (nb > 0) restes.push({ kind: 'fini', id: x.fini.id, nom: x.fini.code || '', designation: x.fini.designation || '', lieu: '', volL: null, nb, etat: 'Flacons finis' }); });
@@ -154,7 +154,7 @@ function rappelEtat(db, R, depart) {
 }
 // coordonnées connues d'un destinataire : partenaire du même nom
 function rappelContact(db, nom) {
-  if (!String(nom || '').trim()) return ''; const p = (db.apporteurs || []).find((a) => a && norm(a.nom) === norm(nom)); if (!p) return ''; const t = p.titre || {};
+  if (!String(nom || '').trim()) return ''; const p = partenaireDeNom(db, nom); if (!p) return ''; const t = p.titre || {};
   return [p.contact, p.tel || p.telephone, p.email, [t.rue, [t.cp, t.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') || p.commune].filter((x) => String(x || '').trim()).join(' · ');
 }
 const RAPPEL_ENTETES = ['Destinataire', 'Coordonnées', 'Livraisons', 'Volume (hL)', 'Flacons', 'Documents', 'Prévenu le', 'Par'];
@@ -187,9 +187,9 @@ const rappelMoyenNom = (m) => (RAPPEL_MOYENS.find((x) => x[0] === m) || ['', 'Au
 const rappelPrevenusDe = (r, tiers) => (Array.isArray(r && r.prevenus) ? r.prevenus : []).filter((p) => p && !p.retireLe && (tiers === undefined || norm(p.tiers) === norm(tiers))).sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.le).localeCompare(String(b.le)));
 // clients d'un rappel gardé : ceux du jour du rappel, plus ceux livrés depuis ; E = rappelEtat du même départ (null : le lot n'existe plus)
 function rappelSuivi(db, R, r) {
-  const E = r ? rappelEtat(db, R, r.depart) : null; const par = new Map(); const mettre = (tiers, c) => { const k = norm(tiers); if (k && !par.has(k)) par.set(k, { tiers, contact: rappelContact(db, tiers), livraisons: [], volL: 0, nb: 0, docs: [], ...c }); };
+  const E = r ? rappelEtat(db, R, r.depart) : null; const par = new Map(); const idx = partenaireIndex(db); const cle = (t) => { const p = idx(t); return p ? `p:${p.id}` : nomPlie(t); }; const mettre = (tiers, c) => { const k = cle(tiers); if (k && !par.has(k)) par.set(k, { tiers, contact: rappelContact(db, tiers), livraisons: [], volL: 0, nb: 0, docs: [], ...c }); };
   ((E && E.clients) || []).forEach((c) => mettre(c.tiers, c)); ((r && r.clients) || []).forEach((n) => mettre(n)); rappelPrevenusDe(r).forEach((p) => mettre(p.tiers));
-  const clients = [...par.values()].map((c) => ({ ...c, prevenus: rappelPrevenusDe(r, c.tiers) })).sort((a, b) => frCompareNum(a.tiers, b.tiers)); return { E, clients, n: clients.length, prevenus: clients.filter((c) => c.prevenus.length).length, sansNom: E ? E.resume.sansNom : 0 };
+  const clients = [...par.values()].map((c) => ({ ...c, prevenus: rappelPrevenusDe(r).filter((p) => cle(p.tiers) === cle(c.tiers)) })).sort((a, b) => frCompareNum(a.tiers, b.tiers)); return { E, clients, n: clients.length, prevenus: clients.filter((c) => c.prevenus.length).length, sansNom: E ? E.resume.sansNom : 0 };
 }
 function rappelPrevenir(db, id, s, uid, maintenant) {
   const r = rappelDe(db, id); if (!r) return fail('Rappel introuvable.'); const x = s || {}; const L = (Array.isArray(x.tiers) ? x.tiers : [x.tiers]).map((t) => String(t || '').trim()).filter(Boolean); if (!L.length) return fail('Choisissez au moins un client.', { champ: 'tiers' });

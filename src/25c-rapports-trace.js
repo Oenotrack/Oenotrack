@@ -350,6 +350,9 @@ function rtBlocSorties(db, R, P, C) {
     { const V = new Set(P.habs.map((h) => h.id)); const F = new Set(P.finis.map((f) => (f && f.id) || f)); const U = consoUsages(db).filter((u) => (u.kind === 'hab' ? V.has(u.id) : C.ops.includes(u.x)) || (u.finiId && F.has(u.finiId))); // 0.182.0-alpha.1
       if (U.length) T.push({ titre: 'Consommables des flacons', cols: CONSO_ENTETES.map((h, i) => (i === 0 || i === 6 ? [h, 'd'] : i === 7 ? [h, 'n', 2] : [h])), rows: consoRegistreLignes(db, U), vide: 'Aucun consommable.' }); }
     T.push({ titre: 'Expéditions de flacons', cols: [['Date', 'd'], ['Mise en carton'], ['Lot fini'], ['Flacons', 'n', 0], ['Cartons', 'n', 0], ['Destinataire'], ['Référence']], rows: X, vide: 'Aucune expédition.' }); }
+  // 0.216.0-alpha.1 : ce que chaque acheteur a reçu (lots du rapport), sans prix
+  { const O = new Set(C.ops.map((o) => o.id)); const V = new Set(P.habs.map((h) => h.id)); const A = acheteursListe(db, R, { garder: (x) => (x.habId ? V.has(x.habId) : O.has(x.opId)) });
+    if (A.length) T.push({ titre: 'Par acheteur', cols: [['Acheteur ou destinataire'], ['Livraisons', 'n', 0], ['Lots'], ['Volume', 'L'], ['Flacons', 'n', 0], ['Cartons', 'n', 0], ['Première livraison', 'd'], ['Dernière livraison', 'd']], rows: A.map((g) => [g.nom || ACHETEUR_SANS_NOM, g.n, acheteurLots(g.L).map((l) => C.code(l)).join(', '), g.volL || '', g.nb || '', g.cartons || '', g.premiere, g.derniere]), vide: 'Aucune livraison.' }); }
   return T;
 }
 function rtBlocDocuments(db, R, P, C) {
