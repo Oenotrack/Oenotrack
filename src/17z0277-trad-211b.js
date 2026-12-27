@@ -63,6 +63,7 @@ TRAD_TABLE.push(...[
   ["Voir l’assistant","View the assistant","Ver el asistente","Visualizza l’assistente","Assistent ansehen","Ver o assistente"],
 ]);
 TRAD_MOTIFS.push(...[
+  ["(+ {a} sur d’autres sites)", "(+ {a} at other sites)", "(+ {a} en otras instalaciones)", "(+ {a} in altri siti)", "(+ {a} an anderen Standorten)", "(+ {a} noutras instalações)"],
   ["Voir le cru {a}","View the cru {a}","Ver el cru {a}","Visualizza il cru {a}","Cru {a} ansehen","Ver o cru {a}"],
   ["Voir {a}","View {a}","Ver {a}","Visualizza {a}","{a} ansehen","Ver {a}"],
   ["Voir la parcelle {a}","View the plot {a}","Ver la parcela {a}","Visualizza la parcella {a}","Parzelle {a} ansehen","Ver a parcela {a}"],

@@ -62,6 +62,11 @@ function SitesHorsNotice({ kind, x }) {
   const sit = useSites(); const m = x ? sit.raison(kind, x) : ''; if (!m) return null;
   return <div className="mb-3" data-sites-hors={kind}><Notice tone="info" title="Hors de vos sites : lecture seule">{m}</Notice></div>;
 }
+// 0.211.0-alpha.1 — cibles d'une ligne de plan (cuves, équipements, locaux) : sans les noms des sites masqués, dont le nombre est dit ; L : [{ type, id, nom }]
+function SitesCibles({ L, vide }) {
+  const sit = useSites(); const V = L.filter((x) => sit.vu(x.type, x.id)); const n = L.length - V.length; if (!L.length) return <span>{vide}</span>;
+  return <span>{V.length ? <span>{V.map((x) => x.nom).join(', ')}</span> : null}{V.length && n ? ' ' : ''}{n ? <span className="text-ink2" data-sites-cibles={n}>{`(+ ${n} sur d’autres sites)`}</span> : null}</span>;
+}
 // mention discrète d'un lot réparti sur plusieurs sites
 function SitesAussiAilleurs({ kind, x }) {
   const sit = useSites(); if (!sit.limite || !x || !sit.ailleurs(kind || 'lot', x)) return null;
