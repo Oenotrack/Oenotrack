@@ -194,7 +194,7 @@ function ChercherVue({ demande }) {
       <div className="trace-filtres trace-filtres-ligne mb-3" role="group" aria-label="Filtre de la recherche" data-trace-filtres="">{L.map((x) => <button key={x.id} type="button" className={cx('trf', filtre === x.id && 'on')} aria-pressed={filtre === x.id} title={x.aide} onClick={() => setFiltre(x.id)} data-trace-filtre={x.id}>{x.id === 'echelle' ? ECH.nom : x.label}</button>)}</div>
       {/* 0.198.0-alpha.1 : un seul champ pour les deux pages, sinon « ce que l'assistant a compris » disparaissait au changement de filtre */}
       {iaActive(null, 'traceRecherche').pret ? <IaRechercheChamp onAppliquer={iaAppliquer} /> : null}
-      {filtre === 'tout' ? <ChercherTout key={rep.n} demande={rep} question={question} setQuestion={setQuestion} onOrigine={origine} /> : <>
+      {filtre === 'acheteur' ? <AcheteurVue key={demande.acheteur || ''} pid0={demande.acheteur || ''} /> : filtre === 'tout' ? <ChercherTout key={rep.n} demande={rep} question={question} setQuestion={setQuestion} onOrigine={origine} /> : <>
         <TraceOrigine mode={filtre} sel={sel} onSel={setSel} rappel={filtre === 'intrant' && typeof RappelVue === 'function'} />
       </>}
     </div>

@@ -9,7 +9,7 @@ function HabExpedierSheet({ ids, expId, onClose }) {
   const [f, setF] = useState(() => (old ? { date: old.date, destinataire: old.destinataire || '', ref: old.ref || '', nb: String(old.nb), compte: old.compte || null } : { date: H.reduce((m, h) => (h.date > m ? h.date : m), defaultDate || ''), destinataire: '', ref: '', nb: '', compte: null })); const upd = (p) => setF((x) => ({ ...x, ...p }));
   const L = H.map((h) => ({ h, nb: habDispo(db, { type: 'habillage', id: h.id }, { date: f.date, sansExp: old && old.id }) })); const total = sum(L, (x) => x.nb);
   const nbS = seul && hasNum(f.nb) ? num(f.nb) : total; const c = seul ? habCartons(seul, nbS) : null;
-  const noms = useMemo(() => uniq(habillages(db).flatMap((h) => habExpeditions(h).map((e) => e.destinataire)).filter((x) => x && !x.includes(' ; '))).sort(frCompareNum), [db]);
+  const noms = useMemo(() => acheteurDestinataires(db, 'flacons', habDestinataires(db)), [db]); // 0.216.0-alpha.1 : acheteurs de flacons d'abord
   const valider = () => { const r = act((d) => habExpedier(d, ids, f, { par: uid, expId, maintenant: new Date().toISOString() }), old ? 'Expédition modifiée.' : 'Expédition enregistrée : les flacons sont sortis du stock.'); if (r && r.ok) onClose(); };
   return (<FormSheet title={old ? 'Modifier l’expédition' : 'Expédier'} sub={seul ? 'Cartons gardés en stock envoyés à un destinataire.' : `${H.length} mises en carton envoyées ensemble au même destinataire.`} onClose={onClose} onSave={valider} saveLabel={old ? 'Enregistrer' : '✓ Expédier'}>
     <div className="grid gap-3" data-hab-expedier={H.length}>

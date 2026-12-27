@@ -150,7 +150,7 @@ function TitreForm({ id, preset, onClose }) {
         {f.vendeurId && !lect ? <Check checked={f.retenir} onChange={(v) => set({ retenir: v })} label="Retenir cette adresse pour ce partenaire" /> : null}
       </div>) : (<div className="space-y-2" data-titre-destinataire="">
         <span className="lbl">Destinataire</span>
-        <Field label="Partenaire (facultatif)"><ApporteurSelect value={f.destinataire.partenaireId} onChange={(v) => partenaire(v)} ariaLabel="Partenaire destinataire" /></Field>
+        <Field label="Partenaire (facultatif)"><ApporteurSelect value={f.destinataire.partenaireId} onChange={(v) => partenaire(v)} role={acheteurQuoiTitre(f) ? `achat:${acheteurQuoiTitre(f)}` : undefined} ariaLabel="Partenaire destinataire" /></Field>
         <TmAdresse v={f.destinataire} set={sous('destinataire')} base="destinataire" lect={lect} quoi="du destinataire" />
         <G n={3}>{mvv && f.circulation !== 'france' ? null : <Field label={daes ? 'N° d’accise du destinataire certifié' : dae ? 'N° d’accise du destinataire' : 'N° d’identification du destinataire (facultatif)'} champ="destinataire.ident"><TI value={f.destinataire.ident} onChange={(v) => sous('destinataire')({ ident: v })} disabled={lect} aria-label="N° d’accise du destinataire" translate="no" data-titre-dest-ident="" /></Field>}
           {dae && !daes && f.destinationType === '1' ? <Field label="N° de l’entrepôt fiscal de livraison" champ="livraison.ident"><TI value={f.livraison.ident} onChange={(v) => sous('livraison')({ ident: v })} disabled={lect} aria-label="N° de l’entrepôt fiscal de livraison" translate="no" data-titre-entrepot="" /></Field> : null}

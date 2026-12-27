@@ -73,6 +73,7 @@ const DOCS_IMPRIMABLES = [
     { id: 'lots', titre: '🧾 Rapport de traçabilité', txt: 'Depuis des lots, un lot fini ou habillé, une période ou un intrant : l’essentiel (dose et n° de lot des intrants), le rapport complet, l’hygiène, l’audit bio ou Demeter, ou vos blocs. Impression, PDF, tableur, pièce d’audit.', rapport: 'lot' }, // 0.129.0-alpha.1
     { id: 'conts', titre: '🛢 Rapport de contenants', txt: 'Une ou plusieurs cuves : contenu, origine du vin, lots passés, opérations, analyses, hygiène.', rapport: 'cont' },
     { id: 'trace', titre: '🔎 Recherche de traçabilité', txt: 'Rappel de lot d’intrant, recherche par cru, parcelle ou partenaire, chaîne complète d’un lot : « 🖨 Fiche imprimable » après la recherche.', recherche: true },
+    { id: 'livraisons-acheteur', titre: '📦 Lots reçus par un acheteur', txt: 'Moûts, vins clairs, flacons et cartons reçus par chaque acheteur, avec leurs dates : impression et tableur, sans prix.', tab: 'trace', sub: 'acheteur' }, // 0.216.0-alpha.1
   ]],
   ['Vinification', [
     { id: 'plan-cave', titre: '🗺 Plan de cave', txt: 'Plan imprimable avec les couleurs de contour, d’intérieur et les motifs : « 🖨 Imprimer le plan ».', tab: 'cuverie', sub: 'plan' },
@@ -174,7 +175,7 @@ function TabTrace() {
   const { db, R, nav } = useApp();
   // recherche demandée par l'en-tête (« Tout voir dans Traçabilité ») : texte et résultat repris une fois
   const demandeLire = () => { const X = typeof TRACE_RECHERCHE_DEMANDE !== 'undefined' ? TRACE_RECHERCHE_DEMANDE : null; const q = X && X.q ? String(X.q) : ''; const c = X ? X.cible : null; if (q) { X.q = ''; X.cible = null; } return { q, cible: c || null }; };
-  const lire = () => { const dm = demandeLire(); return dm.q ? { page: 'chercher', filtre: 'tout', ...dm } : traceNavDe(nav && nav.sub, nav && nav.sub2); };
+  const lire = () => { const dm = demandeLire(); return dm.q ? { page: 'chercher', filtre: 'tout', ...dm } : { ...(traceNavDe(nav && nav.sub, nav && nav.sub2) || {}), ...(nav && nav.sub === 'acheteur' ? { acheteur: nav.sub2 || '' } : {}) }; };
   const [etat, setEtat] = useState(() => ({ page: 'chercher', vue: 'dossiers', ...(lire() || {}), n: 0 })); const premier = useRef(true);
   useEffect(() => { if (premier.current) { premier.current = false; return; } const x = lire(); if (x) setEtat((e) => ({ page: 'chercher', vue: e.vue, ...x, n: e.n + 1 })); }, [nav]);
   const nNonConf = useApresAffichage(() => lotsNonConformes(db, R).length, [db, R], { vide: 0, egal: (a, b) => a === b }); /* 0.213.0-alpha.1 : la pastille se compte après l'affichage */ // 0.142.0-alpha.1 : ni informations ni alertes écartées

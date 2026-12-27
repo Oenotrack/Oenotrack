@@ -289,6 +289,7 @@ function ContratsAchatView({ annee }) {
         <Tbl rows={autres} cols={[{ h: 'Contrat', r: (c) => <b translate="no">{c.numero}</b> }, { h: 'Vendeur', r: (c) => <span translate="no">{apporteurName(db, c.partenaireId)}</span> }, { h: 'Campagnes', r: (c) => `${c.campagneDebut}${c.campagneFin != null ? ` – ${c.campagneFin}` : ' –'}` }, { h: 'Statut', r: (c) => <CaStatutChip statut={c.statut} /> },
           { h: '', r: (c) => (lect ? null : <LigneActions titre={c.numero} onModifier={() => setForm({ id: c.id })} onSupprimer={() => suppr(`Supprimer le contrat ${c.numero} ?`, (d) => caDelete(d, c.id), 'Contrat supprimé.')} />) }]} /></details> : null}
     </Sec>
+    <CafiHorsAvis a={num(annee)} texte="Ce ne sont pas des ventes : elles ne sont comptées dans aucun contrat, sauf rattachement fait à la main." />{/* 0.216.0-alpha.1 */}
     {S.hors.length ? <Sec title={`Livraisons hors contrat (${S.hors.length})`} data-ca-hors={S.hors.length}>
       <Tbl rows={S.hors.map((r, i) => ({ ...r, id: `${r.opId}-${i}` }))} cols={[{ h: 'Date', r: (r) => fmtDate(r.date) }, { h: 'Vendeur', r: (r) => <span translate="no">{apporteurName(db, r.partenaireId)}</span> },
         { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL)}</span> }, { h: 'Hors contrat', r: (r) => <CaHorsMotif r={r} /> }, { h: '', r: (r) => (lect ? null : <Btn size="sm" onClick={() => setRat(caLivraisonCle(r))} data-ca-rattacher-ouvrir={caLivraisonCle(r)}>Rattacher…</Btn>) }]} />

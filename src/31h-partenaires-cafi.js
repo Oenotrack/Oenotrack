@@ -40,7 +40,7 @@ function cafiLivraisons(db, pid, an) {
 const cafiCampagnes = (db, pid) => uniq(caReceptions(db).filter((r) => r.partenaireId === pid && r.kind !== 'vin').map((r) => r.campagne)).sort((a, b) => b - a);
 // lots qui contiennent ses raisins ou ses moûts : [{ id, code, part, vol, nb }] ; part < 1 : mélangé avec d'autres, à vérifier
 const CAFI_PART_SEULE = 0.999;
-function cafiLots(db, R, pid) { return traceOrigin(db, R, 'apporteur', pid).lots.filter((r) => r.vol > 0.5 || r.bottles > 0).map((r) => ({ id: r.lot.id, code: r.lot.code || '', designation: r.lot.designation || '', part: r.share, vol: r.vol, nb: r.bottles || 0, melange: r.share < CAFI_PART_SEULE })); }
+function cafiLots(db, R, pid) { const a = (db.apporteurs || []).find((x) => x && x.id === pid); return traceOrigin(db, R, 'apporteur', pid).lots.filter((r) => (r.vol > 0.5 || r.bottles > 0) && Object.keys(composition(db, R, r.lot.id).millesimes || {}).some((m) => !(num(m) > 0) || cafiEnCampagne(a, num(m)))).map((r) => ({ id: r.lot.id, code: r.lot.code || '', designation: r.lot.designation || '', part: r.share, vol: r.vol, nb: r.bottles || 0, melange: r.share < CAFI_PART_SEULE })); }
 // partenaires en CAF individuelle qui ont livré dans la campagne : [{ pid, nom, kg, moutL, propre }]
 function cafiResume(db, an) {
   const par = {}; const O = new Map((db.ops || []).map((o) => [o && o.id, o])); const reg = drReglage(db);

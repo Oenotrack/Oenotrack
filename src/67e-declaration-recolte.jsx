@@ -51,6 +51,7 @@ function RecolteVue() {
     <DeclDoublesBloc coll="declarationsRecolte" d={d} lect={lect} />
     <DrPropresCard />
     <EdrSection d={d} a={a} lect={lect} />
+    <CafiEdrTable d={d} a={a} lect={lect} />{/* 0.216.0-alpha.1 */}
     <Sec title={`Déclaration de récolte ${a}`} data-dr-declaration={d ? d.statut : 'aucune'}
       right={d ? <>
         <Chip tone={depose ? 'ok' : 'info'} data-dr-statut={d.statut}>{depose ? `Déposée le ${fmtDate(d.deposeLe)}${d.reference ? ` · ${d.reference}` : ''}` : 'Brouillon'}</Chip>
@@ -215,14 +216,15 @@ function DrReleveRapport({ a, V, refEl }) {
   return (<div ref={refEl} className="report" data-dr-releve-rapport={V.length}><DocExpFiligrane id="declarationRecolte" />
     {V.map((v) => { const e = edrDe(v); const P = e ? v.produits.filter((p) => !(edrAppChampagne(db, p.appellationId) && p.kg > 0)) : v.produits; return <div key={v.partenaireId} className="rpt-item" data-dr-releve={v.partenaireId}>
       <ReportHead title={`Relevé pour la déclaration de récolte — vendanges ${a}`} sub={v.nom} />
-      <p className="text-sm"><span>Vendeur :</span> <span translate="no">{`${v.nom}${v.ident ? ` · CVI ${v.ident}` : ''}${v.adresse ? ` · ${v.adresse}` : ''}`}</span></p>
+      <p className="text-sm"><span>{v.cafi ? 'Livreur :' : 'Vendeur :'}</span> <span translate="no">{`${v.nom}${v.ident ? ` · CVI ${v.ident}` : ''}${v.adresse ? ` · ${v.adresse}` : ''}`}</span></p>
       <p className="text-sm"><span>Destinataire :</span> <span translate="no">{`${dec.nom}${dec.evv ? ` · EVV ${dec.evv}` : ''}`}</span>{v.coop ? <span>{' · cave coopérative (ligne I)'}</span> : null}</p>
       {e ? <EdrRapport e={e} titre={`eDR Champagne du livreur — vendange ${a}`} /> : null}
       {P.length ? <table className="tbl mt-2"><thead><tr><th>Code produit</th><th>Produit</th><th>Superficie (ha)</th><th>Ligne</th><th>Raisins (kg)</th><th>Vin obtenu issu des raisins (hL)</th><th>Moûts (hL)</th><th>Vin obtenu issu des moûts (hL)</th><th>Dépassement proposé, ligne Q (hL)</th></tr></thead>
-        <tbody>{P.map((p) => <tr key={p.cle} data-dr-releve-produit={p.cle}><td translate="no">{p.code}</td><td translate="no">{p.libelle}</td><td className="num">{p.ares ? fmt(p.ares / 100, 4) : "—"}</td><td>{[p.kg > 0 ? v.ligneRaisins : '', p.moutL > 0 ? v.ligneMouts : ''].filter(Boolean).filter((x, i, t) => t.indexOf(x) === i).join(', ')}</td>
+        <tbody>{P.map((p) => <tr key={p.cle} data-dr-releve-produit={p.cle}><td translate="no">{p.code}</td><td translate="no">{p.libelle}</td><td className="num">{p.ares ? fmt(p.ares / 100, 4) : "—"}</td><td>{p.cafi ? cafiReleveLignes(v, p).map((x, i) => <span key={x}>{i ? ', ' : ''}<span>{x}</span></span>) : [p.kg > 0 ? v.ligneRaisins : '', p.moutL > 0 ? v.ligneMouts : ''].filter(Boolean).filter((x, i, t) => t.indexOf(x) === i).join(', ')}</td>
           <td className="num">{p.kg ? fmt(p.kg) : ''}</td><td className="num">{p.kg ? drHLTexte(p.volL) : ''}</td><td className="num">{p.moutL ? drHLTexte(p.moutL) : ''}</td><td className="num">{p.moutL ? drHLTexte(p.moutVolL) : ''}</td><td className="num">{p.qL ? drHLTexte(p.qL) : ''}</td></tr>)}</tbody></table> : null}
       {v.produits.some((p) => p.estime || p.kgNonPresse > 0.5) ? <ul className="help list-disc pl-5">{v.produits.filter((p) => p.estime).map((p) => <li key={`e${p.cle}`}><span translate="no">{p.libelle}</span>{' : '}<span>volume estimé (vendange encore en cuve).</span></li>)}
         {v.produits.filter((p) => p.kgNonPresse > 0.5).map((p) => <li key={`n${p.cle}`}><span translate="no">{p.libelle}</span>{' : '}<span>{`${fmt(p.kgNonPresse)} kg pas encore pressés.`}</span></li>)}</ul> : null}
+      {v.cafi ? <p className="help" data-dr-releve-cafi="">{CAFI_VERIFIER}</p> : null}{/* 0.216.0-alpha.1 */}
       <p className="help">{DR_MENTION_RELEVE}</p>
     </div>; })}
   </div>);
@@ -284,7 +286,7 @@ function EdrSection({ d, a, lect }) {
         <td><NIB valeur={String(l.reserve)} onValide={(v) => act((x) => edrDeclLigne(x, d.id, l.cle, 'reserve', nb(v), uid))} aria-label={`Kg en réserve — ${C(l.cadre)}`} className="inp num w-24" data-edr-reserve={l.cle} />{l.corrige.reserve ? <button type="button" className="linkish ml-1" aria-label="Revenir à la valeur calculée" onClick={() => act((x) => edrDeclLigne(x, d.id, l.cle, 'reserve', '', uid))} data-edr-reserve-recalculer={l.cle}>↺</button> : null}</td>
         <td className="num">{fmt(l.depassement)}</td></tr>)}
       {e.recap.map((r) => <tr key={r.cle}><td colSpan={2}><span>CAF</span>{' — '}<span translate="no">{[r.lieu, r.denomination].filter(Boolean).join(' · ') || r.pressoir}</span></td>
-        <td><NIB valeur={String(r.cafI)} onValide={(v) => act((x) => edrDeclCaf(x, d.id, r.cle, 'i', nb(v), uid))} aria-label={`CAF individuelle — ${r.lieu}`} className="inp num w-24" data-edr-caf-i={r.cle} /></td>
+        <td><NIB valeur={String(r.cafI)} onValide={(v) => { if (!r.cafPropose || nb(v) !== r.cafI) act((x) => edrDeclCaf(x, d.id, r.cle, 'i', nb(v), uid)); }} aria-label={`CAF individuelle — ${r.lieu}`} className="inp num w-24" data-edr-caf-i={r.cle} /><CafiEtat r={r} onOter={() => act((x) => edrDeclCaf(x, d.id, r.cle, 'i', '', uid))} />{/* 0.216.0-alpha.1 */}</td>
         <td><NIB valeur={String(r.cafC)} onValide={(v) => act((x) => edrDeclCaf(x, d.id, r.cle, 'c', nb(v), uid))} aria-label={`CAF collective — ${r.lieu}`} className="inp num w-24" data-edr-caf-c={r.cle} /></td><td /></tr>)}
     </tbody></table></div> : null}
     {e.alertes.length || e.lignes.some((l) => l.alertes.length) ? <Notice tone="warn" title="Points à vérifier"><ul className="list-disc pl-5" data-edr-alertes="">{e.alertes.map((x, i) => <li key={`g${i}`} data-edr-alerte={x.k}>{x.msg}</li>)}{e.lignes.flatMap((l) => l.alertes.map((x, i) => <li key={`${l.cle}${i}`} data-edr-alerte={x.k}><span>{C(l.cadre)}</span>{' : '}<span>{x.msg}</span></li>))}</ul></Notice> : null}

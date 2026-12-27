@@ -25,6 +25,7 @@ function ProductionVue() {
       <p className="help max-w-2xl">{DP_MENTION}</p>
     </div>
     {champagne ? <Notice tone="info" title="Champagne"><span data-dp-champagne="">{DP_MENTION_CHAMPAGNE}</span></Notice> : null}
+    <CafiHorsAvis a={num(a)} texte="Ce ne sont pas des achats : elles ne figurent pas dans cette déclaration." />{/* 0.216.0-alpha.1 */}
     {calc.exclus ? <p className="help" data-dp-exclus={calc.exclus}>{`${calc.exclus} achat(s) gardé(s) dans votre déclaration de récolte (achats de vendanges d’un récoltant) : ils ne figurent pas ici.`}</p> : null}
     <DeclDoublesBloc coll="declarationsProduction" d={d} lect={lect} />
     <Sec title={`Déclaration de production ${a}`} data-dp-declaration={d ? d.statut : 'aucune'}

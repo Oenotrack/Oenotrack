@@ -95,6 +95,9 @@ function acheteurDestinataires(db, quoi, suite) {
   (suite || []).forEach((o) => (typeof o === 'string' ? add(o) : o && add(o.value, o.sub))); P.forEach((a) => add(String(a.nom).trim())); return out;
 }
 
+// destinataires déjà écrits dans les mises en carton et leurs expéditions
+const habDestinataires = (db) => uniq(habillages(db).flatMap((h) => habExpeditions(h).map((e) => e.destinataire)).filter((x) => x && !x.includes(' ; '))).sort(frCompareNum);
+
 /* ---------- ce qu'un acheteur a reçu ---------- */
 // destinataire d'une sortie : le texte écrit, sinon celui du titre de mouvement relié
 function acheteurDe(db, x, idx) {
@@ -114,6 +117,8 @@ function acheteursListe(db, R, o) {
 }
 const acheteurTotaux = (L) => ({ n: L.length, volL: sum(L, (x) => num(x.volL)), nb: sum(L, (x) => num(x.nb)), cartons: sum(L, (x) => num(x.cartons)), premiere: L.length ? L.reduce((m, x) => (x.date < m ? x.date : m), L[0].date) : '', derniere: L.reduce((m, x) => (x.date > m ? x.date : m), '') });
 const acheteurLots = (L) => uniq(L.map((x) => x.lotId).filter(Boolean));
+// ce qu'un destinataire a déjà reçu : rôles proposés à la création de sa fiche
+const acheteurAchatsDe = (db, R, L) => partenaireAchats({ achats: uniq((L || []).map((x) => { if (x.nb != null) return 'flacons'; if (ACHETEUR_SANS.test(norm(`${x.sousType || ''} ${x.motif || ''}`))) return ''; const n = tmNatureLot(db, R, (R.lots || {})[x.lotId] || lotById(db, x.lotId)); return n === 'mout' ? 'mouts' : n === 'lies' || n === 'rebeche' ? '' : 'vins'; })) });
 const ACHETEUR_ENTETES = ['Date', 'Nature', 'Lot', 'Lot fini', 'Mise en carton', 'Désignation', 'Volume (hL)', 'Flacons', 'Cartons', 'Document', 'Nom écrit'];
 // lignes du tableau, de l'impression et du tableur ; aucun prix
 function acheteurLignes(db, R, L) {
@@ -126,5 +131,6 @@ const acheteursLignes = (db, A) => A.map((g) => [g.nom || ACHETEUR_SANS_NOM, rap
 const ACHETEURS_MENTION = 'D’après les sorties de cave et les expéditions enregistrées : ni pertes, ni casse, ni destruction. Aucun prix.';
 // tableur : une feuille de synthèse, une feuille de toutes les livraisons
 function acheteursFeuilles(db, R, A, titre) {
-  return [{ nom: 'Acheteurs', lignes: [[titre], [ACHETEURS_MENTION], [], ACHETEURS_ENTETES, ...acheteursLignes(db, A)] }, { nom: 'Livraisons', lignes: [[titre], [], ['Acheteur ou destinataire', ...ACHETEUR_ENTETES], ...A.flatMap((g) => acheteurLignes(db, R, g.L).map((l) => [g.nom || ACHETEUR_SANS_NOM, ...l]))] }];
+  const J = (l, K) => l.map((v, i) => (K.includes(i) ? fmtDate(v) : v));
+  return [{ nom: 'Acheteurs', lignes: [[titre], [ACHETEURS_MENTION], [], ACHETEURS_ENTETES, ...acheteursLignes(db, A).map((l) => J(l, [7, 8]))] }, { nom: 'Livraisons', lignes: [[titre], [ACHETEURS_MENTION], [], ['Acheteur ou destinataire', ...ACHETEUR_ENTETES], ...A.flatMap((g) => acheteurLignes(db, R, g.L).map((l) => [g.nom || ACHETEUR_SANS_NOM, ...J(l, [0])]))] }];
 }
