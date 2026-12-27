@@ -29,7 +29,7 @@ function PlanCellule({ valeur, onCommit, lect, label, className, multi, exclu })
   const P = { className: cx('planv-inp', multi && 'planv-multi', className), value: v, 'aria-label': label, 'aria-invalid': refus ? 'true' : undefined, onFocus: () => { ed.current = true; }, onChange: (e) => { setV(e.target.value); setRefus(''); },
     onBlur: () => { ed.current = false; if (v.trim() !== String(valeur || '').trim()) { const r = onCommit(v); const non = !!r && r.ok === false; setRefus(non ? r.msg : ''); if (non || (exclu && planVinifExcluTape(v))) setV(valeur || ''); } },
     onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { setV(valeur || ''); ed.current = false; setTimeout(() => e.target.blur(), 0); } } };
-  return <>{multi ? <textarea rows={2} {...P} /> : <input {...P} />}{refus ? <span className="champ-erreur no-print" role="alert" data-planv-refus="">{refus}</span> : null}</>;
+  return <>{multi ? <textarea rows={2} {...P} /> : <input {...P} />}{refus ? <span className="champ-erreur no-print" style={{ textTransform: 'none' }} role="alert" data-planv-refus="">{refus}</span> : null}</>;
 }
 
 // tableau modifiable (écran) ; l'impression garde PlanVinifRapport
