@@ -13,8 +13,8 @@ function HygAFaire({ quoi }) {
   const [sel, setSel] = useState([]); // 0.78.0-alpha.2 (audit F05, choix validé) : tâches échues choisies pour une clôture en lot
   // 0.178.0-alpha.1 (choix validé) : « Vu » et clôture pour toutes les tâches, celles « à faire » et les vérifications comprises, comme dans « Ma journée »
   const { uid, moi } = useApp(); const droit = useJourneeDroit(); const vu = useJourneeVu({ taches: true }); const [ecarts, setEcarts] = useState(false); const [lieu, setLieu] = useState('');
-  const cloturable = (x) => droit(`t:${x.cle}`); const voyable = (x) => x.etat !== 'nonconforme' && cloturable(x);
-  const T = useMemo(() => (quoi === 'equipements' ? [...T0.filter((x) => x.origine === 'maintenance'), ...tachesNonVues(db, equipAlertes(db, todayISO()))] : quoi === 'hygiene' ? T0.filter((x) => x.origine !== 'maintenance') : T0), [T0, db, quoi]);
+  const cloturable = (x) => droit(`t:${x.cle}`); const voyable = (x) => x.etat !== 'nonconforme' && cloturable(x); const sit = useSites(); const hors = (x) => sit.raison('tache', x); const choisissable = (x) => cloturable(x) && !hors(x); // 0.211.0-alpha.1 : tâche d'un autre site grisée
+  const T = useMemo(() => (quoi === 'equipements' ? [...T0.filter((x) => x.origine === 'maintenance'), ...tachesNonVues(db, equipAlertes(db, todayISO())).filter((x) => sit.vu('tache', x))] : quoi === 'hygiene' ? T0.filter((x) => x.origine !== 'maintenance') : T0), [T0, db, quoi, sit]);
   // 0.79.0-alpha.1 (audit F19) : tâches du plan de nettoyage regroupées par ligne du plan (« Voir la ligne ») ; ligne visée depuis le plan
   const { setTab } = useApp(); const [ligne, setLigne] = useState(() => { const v = HYG_NAV_DEMANDE.taches; HYG_NAV_DEMANDE.taches = ''; return v; });
   const lieuxT = useMemo(() => new Map(T.map((x) => [x.cle, tacheLieux(db, x)])), [T, db]); const lieuOpts = useMemo(() => journeeLieuxOptions(db, [...lieuxT.values()].flat()), [lieuxT, db]); const lieuOk = lieuOpts.some((o) => o.value === lieu) ? lieu : '';
@@ -23,16 +23,16 @@ function HygAFaire({ quoi }) {
   const groupes = []; const parLigne = {}; L.forEach((x) => { if (x.origine !== 'nettoyage') { groupes.push({ x }); return; } if (!parLigne[x.entreeId]) { parLigne[x.entreeId] = { id: x.entreeId, T: [] }; groupes.push(parLigne[x.entreeId]); } parLigne[x.entreeId].T.push(x); });
   const eLigne = (id) => planNettoyage(db).find((e) => e.id === id);
   const carte = (x) => { const [tone, et] = ETAT_TACHE[x.etat] || ['', x.etat]; return (
-          <div key={x.cle} className="card flex flex-wrap items-center gap-2 p-3" data-tache={x.cle} data-etat={x.etat}>
-            {cloturable(x) ? <input type="checkbox" className="h-5 w-5" checked={sel.includes(x.cle)} onChange={() => setSel((S) => (S.includes(x.cle) ? S.filter((k) => k !== x.cle) : [...S, x.cle]))} aria-label={`Choisir : ${x.msg}`} data-tache-choisir={x.cle} /> : null}
+          <SiteZone key={x.cle} raison={hors(x)}><div className="card flex flex-wrap items-center gap-2 p-3" data-tache={x.cle} data-etat={x.etat}>
+            {cloturable(x) ? <input type="checkbox" className="h-5 w-5" disabled={!!hors(x)} checked={sel.includes(x.cle)} onChange={() => setSel((S) => (S.includes(x.cle) ? S.filter((k) => k !== x.cle) : [...S, x.cle]))} aria-label={`Choisir : ${x.msg}`} data-tache-choisir={x.cle} /> : null}
             <Chip tone={tone}>{et}</Chip><Chip>{x.origine === 'verif' ? '📏 vérification' : x.origine === 'maintenance' ? '🔧 maintenance' : '🧽 hygiène'}</Chip>
             <span className="min-w-0 flex-1" style={{ flexBasis: 260 }}><span>{x.msg}</span>{x.report ? <span className="ml-2 text-xs text-ink2" data-tache-report={x.report.a}><span aria-hidden="true">🏖 </span>{hygReportTexte(x)}</span> : null}{x.echeance && x.etat !== 'nonconforme' ? <span className="ml-2 text-xs text-ink2">{`échéance ${fmtDate(x.echeance)}`}</span> : null}</span>
             <span className="flex flex-wrap gap-1">
-              <Btn size="sm" kind={x.etat === 'nonconforme' ? '' : 'primary'} onClick={() => faire(x)}>{x.origine === 'verif' ? 'Mettre à jour la vérification' : x.origine === 'maintenance' ? maintTacheLibelle(x) : 'Enregistrer'}</Btn>
+              <Btn droit="hygiene equipements" size="sm" kind={x.etat === 'nonconforme' ? '' : 'primary'} onClick={() => faire(x)}>{x.origine === 'verif' ? 'Mettre à jour la vérification' : x.origine === 'maintenance' ? maintTacheLibelle(x) : 'Enregistrer'}</Btn>
               {voyable(x) ? <BoutonVu cle={`t:${x.cle}`} onVu={vu} /> : null}
               {cloturable(x) ? <Btn size="sm" onClick={() => setAcq({ T: [x], msg: x.msg })} title="Indiquez la raison : la tâche ne sera plus signalée" data-tache-cloturer={x.cle}>Clôturer…</Btn> : null}
             </span>
-          </div>); };
+          </div></SiteZone>); };
   const nEcarts = useMemo(() => journeeEcartsListe(db, todayISO()).length, [db]);
   const n = (k) => T.filter((x) => x.etat === k).length; const actif = planHygieneActif(db);
   const clos = (db.hygieneAcquits || []).filter((a) => a && (quoi !== 'equipements' || /^pm:/.test(String(a.id)))); // 0.160.0-alpha.1
@@ -42,8 +42,8 @@ function HygAFaire({ quoi }) {
       {!actif ? <Notice tone="info" title="Plans d’hygiène en pause">{quoi === 'equipements' ? 'Aucune échéance de maintenance n’est calculée. Réactivez les plans dans Hygiène › Plan de nettoyage.' : 'Aucune tâche ni alerte n’est calculée. Réactivez-les dans l’onglet Plan de nettoyage.'}</Notice> : null}
       <Sec title={`À faire (${L.length})`} right={<SI plain value={filtre} onChange={setFiltre} options={quoi === 'equipements' ? [{ value: '', label: 'Tout' }, { value: 'maintenance', label: 'Maintenance' }, { value: 'verif', label: 'Vérifications périodiques' }] : [{ value: '', label: 'Tout' }, { value: 'nettoyage', label: 'Nettoyage et désinfection' }, ...(quoi === 'hygiene' ? [] : [{ value: 'maintenance', label: 'Maintenance' }]), { value: 'nonconforme', label: 'Non-conformités' }]} aria-label="Filtre des tâches" style={{ width: 'auto' }} />}>
         <div className="mb-3 flex flex-wrap gap-2 text-sm" data-hyg-compteurs="">{n('nonconforme') ? <Chip tone="bad"><b>{n('nonconforme')}</b> non-conformité(s)</Chip> : null}{n('retard') ? <Chip tone="warn"><b>{n('retard')}</b> en retard</Chip> : null}{n('afaire') ? <Chip tone="info"><b>{n('afaire')}</b> à faire</Chip> : null}{!T.length && actif ? <Chip tone="ok">Rien en attente</Chip> : null}<JourneeLieuFiltre options={lieuOpts} value={lieuOk} onChange={(v) => { setLieu(v); setSel([]); }} />{nEcarts ? <Btn size="sm" kind="ghost" className="ml-auto" onClick={() => setEcarts(true)} data-taches-ecarts-ouvrir="">{`Écartés et vus (${nEcarts})`}</Btn> : null}</div>
-        {L.some(cloturable) ? <div className="mb-2 flex flex-wrap items-center gap-2" data-taches-lot="">
-          <Btn size="sm" onClick={() => setSel(L.filter(cloturable).every((x) => sel.includes(x.cle)) ? [] : L.filter(cloturable).map((x) => x.cle))} data-taches-tout="">{L.filter(cloturable).every((x) => sel.includes(x.cle)) ? 'Tout désélectionner' : `Tout sélectionner (${L.filter(cloturable).length})`}</Btn>
+        {L.some(choisissable) ? <div className="mb-2 flex flex-wrap items-center gap-2" data-taches-lot="">
+          <Btn size="sm" onClick={() => setSel(L.filter(choisissable).every((x) => sel.includes(x.cle)) ? [] : L.filter(choisissable).map((x) => x.cle))} data-taches-tout="">{L.filter(choisissable).every((x) => sel.includes(x.cle)) ? 'Tout désélectionner' : `Tout sélectionner (${L.filter(choisissable).length})`}</Btn>
           {sel.length ? <Btn size="sm" kind="primary" onClick={() => { const T1 = L.filter((x) => sel.includes(x.cle)); setAcq({ T: T1, msg: `${T1.length} tâche(s) choisie(s)` }); }} data-taches-cloturer-sel="">{`Clôturer la sélection (${sel.filter((k) => L.some((x) => x.cle === k)).length})…`}</Btn> : null}
           {L.some((x) => sel.includes(x.cle) && voyable(x)) ? <Btn size="sm" onClick={() => { const r = vu(L.filter((x) => sel.includes(x.cle)).map((x) => `t:${x.cle}`)); if (r && r.ok) setSel([]); }} data-taches-vu-sel="">{`👁 Vu (${L.filter((x) => sel.includes(x.cle) && voyable(x)).length})`}</Btn> : null}</div> : null}
         {ligne ? <div className="mb-2" data-afaire-filtre-ligne={ligne}><Chip tone="info" className="gap-1"><span>Ligne du plan : </span><span translate="no">{(eLigne(ligne) || {}).libelle || ligne}</span><button type="button" className="opacity-70" onClick={() => setLigne('')} aria-label="Voir toutes les tâches">✕</button></Chip></div> : null}
@@ -73,11 +73,12 @@ function HygAFaire({ quoi }) {
 const QuandPlan = ({ e }) => { const { db } = useApp(); const F = hygFrequences(e); return <>{F.map((f, i) => <span key={i}>{i ? ' ; ' : ''}<span>{hygFreqLibelle(f, db)}</span>{f.aVerifier ? <Chip tone="warn" className="ml-1" data-freq-a-verifier="">à vérifier</Chip> : null}</span>)}</>; }; // 0.77.0-alpha.1 : fréquences structurées
 const ProduitsPlan = ({ e }) => { const { db } = useApp(); const t = hygLigneProduitsTexte(db, e); return t ? <span translate="no" data-plan-produits-texte="">{t}</span> : null; }; // 0.81.0-alpha.1 : produits au choix (« A ou B »), plages de concentration
 // 0.140.0-alpha.1 : alertes d'une ligne activées ou désactivées depuis le plan (même donnée que « Trace attendue au journal »)
-function PlanAlertesBouton({ e, lect, maint }) {
+function PlanAlertesBouton({ e, lect: lect0, maint, raison }) {
+  const lect = lect0 || !!raison; // 0.211.0-alpha.1 : ligne d'un autre site
   const { act } = useApp(); const on = maint ? maintAlertesActives(e) : planAlertesActives(e); // 0.160.0-alpha.1 : aussi le plan de maintenance
   const titre = maint ? (on ? 'Alertes actives : tâches et rappels à chaque échéance. Cliquer pour les désactiver.' : 'Sans alerte : la ligne reste dans le plan, sans tâche ni rappel. Cliquer pour activer les alertes.') : on ? 'Alertes actives : tâches et rappels quand la trace manque au journal. Cliquer pour les désactiver.' : 'Sans alerte : la ligne reste un rappel de bonne pratique. Cliquer pour activer les alertes.';
   // 0.156.0-alpha.1 : vrai interrupteur (piste qui glisse, comme Paramètres › Modules) — avant : une pastille qui ne ressemblait pas à un réglage
-  return (<button type="button" role="switch" aria-checked={on} disabled={lect} className={cx('plan-alerte-sw', on && 'on')} title={titre}
+  return (<button type="button" role="switch" aria-checked={on} disabled={lect} className={cx('plan-alerte-sw', on && 'on')} title={raison || titre} data-site-grise={raison ? '' : undefined}
     onClick={lect ? undefined : () => act((d) => (maint ? maintAlertesSet : planAlertesSet)(d, [e.id], !on), on ? 'Alertes désactivées pour cette ligne.' : 'Alertes activées pour cette ligne.')}
     data-plan-alertes-ligne={e.id} data-plan-alertes-etat={on ? 'on' : 'off'}><span className={cx('mod-sw mini', on && 'on')} aria-hidden="true"><span className="mod-sw-k" /></span><span>{on ? 'Alertes activées' : 'Alertes désactivées'}</span></button>);
 }
@@ -94,7 +95,7 @@ function PlanAlertesGroupe({ L, lect, quoi, cle, maint }) {
   </span>);
 }
 function PlanNettoyageView() {
-  const { db, act, confirm, uid } = useApp(); const [ed, setEd] = useState(null); const [imp, setImp] = useState(false); const actif = planHygieneActif(db); const P = planNettoyage(db);
+  const { db, act, confirm, uid } = useApp(); const [ed, setEd] = useState(null); const [imp, setImp] = useState(false); const actif = planHygieneActif(db); const sit = useSites(); const P = planNettoyage(db).filter((e) => sit.vu('plan', e)); // 0.211.0-alpha.1
   const [lieu, setLieu] = useState(''); // 0.162.0-alpha.1 : lignes d'un lieu (bureaux, cave…)
   const [propIa, setPropIa] = useState(false); // 0.49.0-alpha.1 (IA21)
   const [type, setType] = useState(false); const charger = () => setType(true); // 0.69.0-alpha.1 : « Charger un plan type » selon le Vignoble (16cc)
@@ -114,9 +115,9 @@ function PlanNettoyageView() {
         <p>Plan de nettoyage et de désinfection (bonnes pratiques d’hygiène). Les tâches à faire et les alertes vont dans l’onglet À faire ; le rinçage est proposé dès qu’une cuve se vide. Les lignes « consigne » rappellent la bonne pratique sans alerte. Chaque ligne montre son état et sa prochaine échéance ; « 📅 Calendrier » montre les échéances à venir.</p>
       </Aide>
       <div className="my-3 flex flex-wrap items-center gap-2" data-plan-reglages="">
-        <Check checked={actif} onChange={(v) => act((d) => planReglages(d, { actif: v }), v ? 'Plans d’hygiène actifs.' : 'Plans d’hygiène en pause.')} label="Plans actifs (tâches et alertes)" />
+        <Check checked={actif} disabled={lect} onChange={(v) => act((d) => planReglages(d, { actif: v }), v ? 'Plans d’hygiène actifs.' : 'Plans d’hygiène en pause.')} label="Plans actifs (tâches et alertes)" />
         {P.length ? <PlanAlertesGroupe L={P} lect={lect} quoi="plan" /> : null}
-        <span className="inline-flex items-center gap-2 text-sm">mis en place le<DI value={planDepuis(db)} onChange={(v) => act((d) => planReglages(d, { depuis: v }))} aria-label="Date de mise en place du plan" /></span>
+        <span className="inline-flex items-center gap-2 text-sm">mis en place le<DI value={planDepuis(db)} disabled={lect} onChange={(v) => act((d) => planReglages(d, { depuis: v }))} aria-label="Date de mise en place du plan" /></span>
         {P.length ? <HygLieuFiltre value={lieu} onChange={setLieu} /> : null}
         {tel ? <span className="ml-auto flex flex-wrap gap-2"><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn>
           <MenuDeroulant label="⋯" title="Autres actions" menuLabel="Plan de nettoyage" aria-label="Autres actions du plan" data-plan-plus="">{(fermer) => <>
@@ -132,8 +133,8 @@ function PlanNettoyageView() {
         <Sec key={z} title={`${zl} (${L.length})`} data-plan-section={z} right={<PlanAlertesGroupe L={L} lect={lect} quoi="section" cle={z} />}>
           <div className="space-y-2">{L.map((e) => (
             <div key={e.id} className={cx('card p-3', e.actif === false && 'estompe', vise === e.id && 'plan-ligne-visee')} data-plan-ligne={e.id}>
-              <div className="flex flex-wrap items-center gap-2"><b>{e.libelle}</b><Chip tone="info">{lbl(db, 'actionsHygiene', e.actionId)}</Chip><PlanAlertesBouton e={e} lect={lect} />{e.actif === false ? <Chip>désactivée</Chip> : null}{hygPlanRevAlertes(db, e).map((x) => <Chip key={x.produitId} tone="bad" data-plan-rev-alerte={x.produitId}>{hygPlanRevTexte(db, x)}</Chip>)}{hygPlanLieuAlertes(db, e).map((x) => <Chip key={`l${x.produitId}`} tone={x.chai ? 'bad' : 'warn'} data-plan-lieu-alerte={x.produitId}>{hygPlanLieuTexte(db, x)}</Chip>)}{hygLigneDangers(e).length ? <span className="flex flex-wrap gap-1" data-plan-dangers={e.id} title={hygLigneDangers(e).length > 1 ? 'Dangers maîtrisés' : 'Danger maîtrisé'}>{hygLigneDangers(e).map((x) => <Chip key={x} data-plan-danger={x}>{hygDangerCourt(x)}</Chip>)}</span> : null}<IaTrace ia={e.ia} />{e.aVerifier ? <Chip tone="warn" data-plan-a-verifier={e.id}>{e.planType && !e.ia ? 'à vérifier' /* 0.162.0-alpha.1 : ligne d'un plan type */ : 'proposé par l’IA, à vérifier'}</Chip> : null}
-                <span className="ml-auto"><LigneActions titre={e.libelle} avant={e.aVerifier ? <Btn size="sm" onClick={() => act((d) => iaNettoyageVerifie(d, e.id, uid), 'Ligne du plan vérifiée.')} data-plan-verifiee={e.id}>✓ Vérifiée</Btn> : null} onModifier={() => setEd({ id: e.id })}>{(fermer) => <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); del(e); }} data-plan-ligne-retirer={e.id}>Retirer du plan…</MenuItem>}</LigneActions></span></div>
+              <div className="flex flex-wrap items-center gap-2"><b>{e.libelle}</b><Chip tone="info">{lbl(db, 'actionsHygiene', e.actionId)}</Chip><PlanAlertesBouton e={e} lect={lect} raison={sit.raison('plan', e)} />{e.actif === false ? <Chip>désactivée</Chip> : null}{hygPlanRevAlertes(db, e).map((x) => <Chip key={x.produitId} tone="bad" data-plan-rev-alerte={x.produitId}>{hygPlanRevTexte(db, x)}</Chip>)}{hygPlanLieuAlertes(db, e).map((x) => <Chip key={`l${x.produitId}`} tone={x.chai ? 'bad' : 'warn'} data-plan-lieu-alerte={x.produitId}>{hygPlanLieuTexte(db, x)}</Chip>)}{hygLigneDangers(e).length ? <span className="flex flex-wrap gap-1" data-plan-dangers={e.id} title={hygLigneDangers(e).length > 1 ? 'Dangers maîtrisés' : 'Danger maîtrisé'}>{hygLigneDangers(e).map((x) => <Chip key={x} data-plan-danger={x}>{hygDangerCourt(x)}</Chip>)}</span> : null}<IaTrace ia={e.ia} />{e.aVerifier ? <Chip tone="warn" data-plan-a-verifier={e.id}>{e.planType && !e.ia ? 'à vérifier' /* 0.162.0-alpha.1 : ligne d'un plan type */ : 'proposé par l’IA, à vérifier'}</Chip> : null}
+                <span className="ml-auto"><LigneActions site={sit.raison('plan', e)} titre={e.libelle} avant={e.aVerifier ? <Btn site={sit.raison('plan', e)} size="sm" onClick={() => act((d) => iaNettoyageVerifie(d, e.id, uid), 'Ligne du plan vérifiée.')} data-plan-verifiee={e.id}>✓ Vérifiée</Btn> : null} onModifier={() => setEd({ id: e.id })}>{(fermer) => <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); del(e); }} data-plan-ligne-retirer={e.id}>Retirer du plan…</MenuItem>}</LigneActions></span></div>
               <div className="mt-1 grid gap-x-4 gap-y-0.5 text-sm" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }}>
                 <span><span className="text-ink2">Quand : </span><QuandPlan e={e} />{hygDelaisTexte(e.delais) ? <span className="text-ink2" data-plan-delais-texte="">{` · ${hygDelaisTexte(e.delais)}`}</span> : null}</span><span><span className="text-ink2">Cible : </span><span>{hygCibleTexte(db, e.cible)}</span></span>
                 {hygLigneProduits(e).length ? <span><span className="text-ink2">Produits : </span><ProduitsPlan e={e} />{e.contact ? <span>{` · ${e.contact}`}</span> : null}</span> : null}

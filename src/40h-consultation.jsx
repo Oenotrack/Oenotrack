@@ -28,6 +28,13 @@ function consultBouton(D, children, droit, libre, aria) {
   if (children === 'Modifier') return 'Voir';
   const t = consultTexte(children); return CONSULT_GESTES.test(t) || (t.trim() === '✕' && /^(?:Retirer|Supprimer)(?![a-zà-ÿ])/.test(aria || '')) ? null : children;
 }
+// 0.211.0-alpha.1 : entrées d'un menu « ⋯ » qui écrivent dans la base, sans « ＋ » ni droit propre ; menu d'une ligne qui n'en a pas d'autres = pas montré
+const CONSULT_MENU = /^\s*(?:＋|Retirer|Supprimer|Ranger|Masquer|Réafficher|Changer|Modifier|Dupliquer|Sous-emplacement|Plusieurs sous|Annuler|Remettre|Réétiqueter|Déplacer|Proposer un plan|Charger un plan|Joindre|Renommer)(?![a-zà-ÿ])/;
+const consultMenuCache = (D, p) => (p.droit ? !D.ecrit(p.droit) : D.lect && !p.libre && CONSULT_MENU.test(consultTexte(p.children)));
+function consultMenuVide(D, x) {
+  if (!D.lect) return false; if (x === null || x === undefined || typeof x === 'boolean') return true; if (Array.isArray(x)) return x.every((y) => consultMenuVide(D, y));
+  if (x.type === Fragment) return consultMenuVide(D, x.props.children); return x.type === MenuItem ? consultMenuCache(D, x.props) : false;
+}
 // boutons d'une fiche qui écrivent dans la base (libellés de la règle du projet)
 const CONSULT_ENREGISTRE = /^\s*(?:✓|＋|📋 Planifier|💾|Enregistrer|Créer|Ajouter|Valider|Appliquer|Supprimer|Retirer|Archiver|Désarchiver|Réactiver|Remettre|Clôturer|Clore|Rattacher|Ranger|Importer|Joindre)/;
 const consultEnregistre = (c) => !!c && (c.type === Btn || c.type === 'button') && !c.props.libre && !c.props.droit && (CONSULT_ENREGISTRE.test(consultTexte(c.props.children)) || c.props.kind === 'danger');

@@ -4,7 +4,7 @@ const useLayoutEffect = React.useLayoutEffect;
 
 // 0.206.0-alpha.1 : droit = entrée non proposée sans ce droit (40h)
 // 0.211.0-alpha.1 : site = raison de ne pas écrire (élément d'un autre site) → entrée grisée ; dans une <SiteZone>, les gestes d'écriture le sont
-const MenuItem = ({ droit, site, libre, ...p }) => { const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); if (droit && !D.ecrit(droit)) return null; const hs = zone || site ? siteGrise(zone, site, consultTexte(p.children), { droit, libre }) : ''; return <MenuItemVue {...p} {...(hs ? { disabled: true, title: hs, 'data-site-grise': '' } : {})} />; };
+const MenuItem = ({ droit, site, libre, ...p }) => { const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); if (consultMenuCache(D, { droit, libre, children: p.children })) return null; const hs = zone || site ? siteGrise(zone, site, consultTexte(p.children), { droit, libre }) : ''; return <MenuItemVue {...p} {...(hs ? { disabled: true, title: hs, 'data-site-grise': '' } : {})} />; };
 const MenuItemVue = ({ ic, children, onClick, disabled, hint, tone, ...p }) => (
   <button type="button" role="menuitem" className="mi" disabled={disabled} onClick={onClick} style={tone === 'bad' ? { color: 'var(--bad)' } : undefined} {...p}><span className="ic" aria-hidden="true">{ic}</span><span className="min-w-0">{children}</span>{hint ? <small>{hint}</small> : null}</button>
 );
@@ -44,11 +44,12 @@ function useSupprimer() {
 // site (0.211.0-alpha.1) : raison de ne pas modifier la ligne (élément d'un autre site) → « Modifier » et « ⋯ » grisés
 function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site }) {
   const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
+  const vide = D.lect && !onSupprimer && !!children && consultMenuVide(D, typeof children === 'function' ? children(() => {}) : children); // 0.211.0-alpha.1 : rien d'autre à montrer en consultation
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>
       {avant}
       {onModifier ? <Btn size="sm" onClick={onModifier} site={hs}>{voir ? 'Voir' : 'Modifier'}</Btn> : null}
-      {hs && (onSupprimer || children) ? <Btn size="sm" site={hs} aria-label={`Autres actions — ${titre || ''}`}>⋯</Btn> : onSupprimer || children ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
+      {hs && (onSupprimer || children) ? <Btn size="sm" site={hs} aria-label={`Autres actions — ${titre || ''}`}>⋯</Btn> : !vide && (onSupprimer || children) ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
         {typeof children === 'function' ? children(fermer) : children}
         {onSupprimer ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); onSupprimer(); }} data-ligne-supprimer="">Supprimer…</MenuItem> : null}
       </>)}</MenuDeroulant> : null}
