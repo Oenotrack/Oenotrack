@@ -236,7 +236,7 @@ function tmOpTexte(db, op) {
   const t = tmTitreDeOp(db, op); if (!t) return ''; const ty = (tmType(tmTypeDe(t)) || {}).label || String(t.type || '').toUpperCase();
   return t.statut === 'depose' && t.reference ? `${ty} ${t.numero} déposé, n° ${t.reference}` : `${ty} ${t.numero} en brouillon`;
 }
-const tmDeOp = (db, opId) => { const op = (db.ops || []).find((x) => x && x.id === opId); return (op && op.titreId && tmDe(db, op.titreId)) || tmTitres(db).find((t) => (t.opIds || []).includes(opId)) || null; };
+const tmDeOp = (db, opId) => { const op = opDe(db, opId); return (op && op.titreId && tmDe(db, op.titreId)) || tmTitres(db).find((t) => (t.opIds || []).includes(opId)) || null; };
 const tmOps = (db, t) => (db.ops || []).filter((o) => o && t && (o.titreId === t.id || (t.opIds || []).includes(o.id)));
 function tmLierOp(db, id, opId, lier) {
   const t = tmDe(db, id); const op = (db.ops || []).find((x) => x && x.id === opId); if (!t || !op) return fail('Titre ou opération introuvable.');

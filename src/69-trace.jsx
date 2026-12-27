@@ -177,7 +177,7 @@ function TabTrace() {
   const lire = () => { const dm = demandeLire(); return dm.q ? { page: 'chercher', filtre: 'tout', ...dm } : traceNavDe(nav && nav.sub, nav && nav.sub2); };
   const [etat, setEtat] = useState(() => ({ page: 'chercher', vue: 'dossiers', ...(lire() || {}), n: 0 })); const premier = useRef(true);
   useEffect(() => { if (premier.current) { premier.current = false; return; } const x = lire(); if (x) setEtat((e) => ({ page: 'chercher', vue: e.vue, ...x, n: e.n + 1 })); }, [nav]);
-  const nonConf = useMemo(() => lotsNonConformes(db, R, true), [db, R]); const nNonConf = nonConf.filter((x) => x.alertes.some(confCompte)).length; // 0.142.0-alpha.1 : ni informations ni alertes écartées
+  const nNonConf = useApresAffichage(() => lotsNonConformes(db, R).length, [db, R], { vide: 0, egal: (a, b) => a === b }); /* 0.213.0-alpha.1 : la pastille se compte après l'affichage */ // 0.142.0-alpha.1 : ni informations ni alertes écartées
   return (
     <div>
       <SitesCompletNote />{/* 0.201.0-alpha.1 : jamais tronqué par les droits limités à un site */}

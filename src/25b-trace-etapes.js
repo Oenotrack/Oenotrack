@@ -61,10 +61,10 @@ function traceChercher(db, R, q) {
   return ranger([...D, ...ranger(out.slice(directs)).slice(0, TRACE_RESULTATS_MAX - D.length)]);
 }
 // opérations qui ont créé, ou qui touchent, un lot
-const traceOpsLot = (db, R, lotId) => ((R.opsByLot || {})[lotId] || []).map((id) => (db.ops || []).find((o) => o.id === id)).filter(Boolean);
+const traceOpsLot = (db, R, lotId) => ((R.opsByLot || {})[lotId] || []).map((id) => opDe(db, id)).filter(Boolean);
 // chaîne complète autour d'une cible { type: 'lot' | 'fini' | 'op', id }
 function traceChaine(db, R, cible) {
-  const opById = (id) => (db.ops || []).find((o) => o.id === id); const finiById = (id) => (db.lotsFinis || []).find((f) => f.id === id);
+  const opById = (id) => opDe(db, id); const finiById = (id) => (db.lotsFinis || []).find((f) => f.id === id);
   let base = []; let finisCible = [];
   if (cible.type === 'lot') base = [cible.id];
   else if (cible.type === 'fini') { const f = finiById(cible.id); if (f) { finisCible = [f.id]; base = [f.sourceLotId]; } }

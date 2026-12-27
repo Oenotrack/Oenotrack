@@ -10,7 +10,7 @@ const CUVE_CLOSE_PRESSION_MAX = 12; // bar, borne de saisie
 const CUVE_CLOSE_SOUS_TYPES = new Set(Object.values(CUVE_CLOSE_OPS));
 const estCuveClose = (op) => !!op && CUVE_CLOSE_SOUS_TYPES.has(op.sousType);
 const cuveCloseEtape = (op) => Object.keys(CUVE_CLOSE_OPS).find((k) => CUVE_CLOSE_OPS[k] === (op && op.sousType)) || '';
-const lotEstCuveClose = (db, lotId) => (db.ops || []).some((o) => o && o.sousType === CUVE_CLOSE_OPS.prise && o.cuveClose && o.cuveClose.lotId === lotId);
+const lotEstCuveClose = (db, lotId) => (CUVES_CLOSES_LUES && CUVES_CLOSES_LUES.ops === db.ops ? CUVES_CLOSES_LUES.S.has(lotId) : (db.ops || []).some((o) => o && o.sousType === CUVE_CLOSE_OPS.prise && o.cuveClose && o.cuveClose.lotId === lotId)); // 0.213.0-alpha.1 : lu une fois pour tous les lots (20c)
 function cuveCloseSave(db, s, etape, editId, opts) {
   if (!CUVE_CLOSE_OPS[etape]) return fail('Étape de cuve close inconnue.');
   const old = editId ? (db.ops || []).find((o) => o.id === editId) : null; if (editId && !(old && old.sousType === CUVE_CLOSE_OPS[etape])) return fail('Opération introuvable.');

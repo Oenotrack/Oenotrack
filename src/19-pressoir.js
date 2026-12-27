@@ -329,7 +329,7 @@ function tapPesees(db, items) {
   return k > 0 ? { tap: Math.round((t / k) * 100) / 100, kg: r2(k) } : null;
 }
 // reste à presser d'une pesée (kg) d'après les marcs enregistrés
-function peseeReste(db, id, saufMarc) { const o = db.ops.find((x) => x.id === id); if (!o || peseeRefusee(o)) return 0; const pris = sum((db.ops || []).filter((m) => m.type === 'pressurage' && m.id !== saufMarc), (m) => sum((m.charges || []).filter((c) => c.apportId === id), (c) => c.kg)); return r2(num(o.kg) - pris); }
+function peseeReste(db, id, saufMarc) { const o = opDe(db, id); if (!o || peseeRefusee(o)) return 0; const pris = sum((db.ops || []).filter((m) => m.type === 'pressurage' && m.id !== saufMarc), (m) => sum((m.charges || []).filter((c) => c.apportId === id), (c) => c.kg)); return r2(num(o.kg) - pris); }
 
 /* ---------- marc : chargement (début), puis volumes, TAV en puissance, validation ---------- */
 // rôle des fractions : cuvée, taille (1re, 2e…), rebêches ; les autres (lies, bourbes) ne comptent pas dans le volume revendicable
@@ -348,8 +348,8 @@ function marcVolumes(db, op) {
   return { ...v, aoc: v.cuvee + v.taille, total: v.cuvee + v.taille + v.rebeche + v.autre };
 }
 const marcKg = (op) => sum(op.charges || [], (c) => c.kg);
-function marcCepages(db, op) { const m = {}; (op.charges || []).forEach((c) => { const a = db.ops.find((x) => x.id === c.apportId); if (!a || !a.cepageId) { m['?'] = (m['?'] || 0) + num(c.kg); return; } const rp = apportRepartition(a, c.kg); Object.keys(rp).forEach((k) => { m[k] = (m[k] || 0) + rp[k]; }); }); return m; } // 0.71.0-alpha.1 : complantation à parts égales
-function marcApporteurs(db, op) { const m = {}; (op.charges || []).forEach((c) => { const a = db.ops.find((x) => x.id === c.apportId); const k = (a && a.apporteurId) || ''; m[k] = (m[k] || 0) + num(c.kg); }); return m; }
+function marcCepages(db, op) { const m = {}; (op.charges || []).forEach((c) => { const a = opDe(db, c.apportId); if (!a || !a.cepageId) { m['?'] = (m['?'] || 0) + num(c.kg); return; } const rp = apportRepartition(a, c.kg); Object.keys(rp).forEach((k) => { m[k] = (m[k] || 0) + rp[k]; }); }); return m; } // 0.71.0-alpha.1 : complantation à parts égales
+function marcApporteurs(db, op) { const m = {}; (op.charges || []).forEach((c) => { const a = opDe(db, c.apportId); const k = (a && a.apporteurId) || ''; m[k] = (m[k] || 0) + num(c.kg); }); return m; }
 // f : { date, heureDebut, heureFin, equipementId, charges [{ apportId, kg }], frac { fractionId: { volL, contenantId, code } }, code, designation, millesime,
 //       qualifId, tavp, bourbesL, sousCharge, notes }
 function marcSpec(db, f, old) {
@@ -360,8 +360,8 @@ function marcSpec(db, f, old) {
   const charges = (f.charges || []).filter((c) => c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: r2(num(c.kg)) }));
   if (!charges.length) return fail('Affectez au moins une pesée au marc (poids chargé).');
   if (new Set(charges.map((c) => c.apportId)).size !== charges.length) return fail('Une même pesée apparaît deux fois dans le marc.');
-  for (const c of charges) { const a = db.ops.find((x) => x.id === c.apportId); if (a && yearOf(a.date) !== yearOf(f.date)) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`); }
-  for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = db.ops.find((x) => x.id === c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`); } }
+  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date)) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`); }
+  for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = opDe(db, c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`); } }
   const code = String(f.code || '').trim(); if (!code) return fail('Indiquez le code du lot du marc (pressée).');
   const fractions = Object.keys(f.frac || {}).map((fid) => ({ fid, x: f.frac[fid] || {} })).filter(({ x }) => num(x.volL) > 0).map(({ fid, x }) => { const fr = fracDef(db, fid) || { id: fid, suffix: fid }; return { fractionId: fid, volL: r2(num(x.volL)), contenantId: x.contenantId || '', code: String(x.code || '').trim() || (typeof marcFractionCode === 'function' ? marcFractionCode(db, f, fid, code, old) : `${code}-${fr.suffix}`) }; }); // 0.62.0-alpha.1 : règle « fraction »
   if (fractions.some((x) => !x.contenantId)) return fail('Choisissez la cuve de chaque fraction renseignée.');
@@ -441,7 +441,7 @@ function marcControles(db, op, opts) {
 function pressoirAppellationsOp(db, op) {
   if (!op) return []; const de = (o) => { if (!o) return ''; const pe = o.pesee || {}; if (pe.appellationId) return pe.appellationId; const par = o.parcelleId ? (db.parcelles || []).find((x) => x && x.id === o.parcelleId) : null; return (par && par.appellationId) || ''; };
   if (op.type === 'apport') return de(op) ? [de(op)] : [];
-  return uniq((op.charges || []).map((c) => de((db.ops || []).find((x) => x && x.id === c.apportId))).filter(Boolean));
+  return uniq((op.charges || []).map((c) => de(opDe(db, c.apportId))).filter(Boolean));
 }
 function pressoirAppEffervescente(db, appId) {
   const a = ((db.lists && db.lists.appellations) || []).find((x) => x && x.id === appId); if (!a) return null;
@@ -521,7 +521,7 @@ function bilanPressoir(db, annee, today) {
   [['pesee', 'Pesée'], ['marc', 'Marc']].forEach(([objet, nom]) => registreDoublons(db, objet, annee).forEach((x) => alertes.push({ niveau: 'alerte', msg: `${nom} n° ${x.num} en double (${x.ops.length} saisies, sans doute sur deux appareils) : donnez un nouveau numéro à l’une d’elles (bouton « Nouveau n° »).` })));
   const ecarts = registreEcarts(db).filter((x) => yearOf(x.op.date) === annee);
   if (ecarts.length) alertes.push({ niveau: 'alerte', msg: `${ecarts.length} saisie(s) validée(s) modifiée(s) sans passer par le registre (version antérieure ou fichier modifié) : voir le journal.` });
-  if (journalAlteres(db).length) alertes.push({ niveau: 'bloquant', msg: `${journalAlteres(db).length} ligne(s) du journal du pressoir ne correspondent plus à leur empreinte : le fichier a été modifié hors d’Œnotrack.` });
+  const nAlt = journalAlteres(db).length; if (nAlt) alertes.push({ niveau: 'bloquant', msg: `${nAlt} ligne(s) du journal du pressoir ne correspondent plus à leur empreinte : le fichier a été modifié hors d’Œnotrack.` });
   const toutes = peseesDe(db, annee); const pesees = toutes.filter((o) => !peseeRefusee(o)); const ref = toutes.filter(peseeRefusee); // 0.69.0-alpha.1 : refusées à part
   const nonValides = { pesees: p.registre ? pesees.filter((o) => !(o.pesee && o.pesee.valide)).length : 0, marcs: marcs.filter((o) => !(o.marc && o.marc.valide)).length };
   // 0.204.0-alpha.1 (audit L5-16) : raisins reçus et jamais pressés, bien après la récolte (ils restent dans le stock de raisins des registres)
@@ -541,7 +541,8 @@ const csvLignes = (rows) => rows.map((r) => r.map(csvCellule).join(';')).join('\
 function registrePeseesLignes(db, annee) {
   const perso = formulaireDe(db, 'pesee').perso; const persoVal = (o, d) => { const c = (Array.isArray(o.champs) ? o.champs : []).find((x) => x && x.id === d.id); return c ? (typeof c.valeur === 'number' ? c.valeur : champValeurTexte(c)) : ''; };
   const rows = [['N°', 'Date', 'Heure', 'Apporteur', 'Commune de l’apporteur', 'Cru (village)', 'Parcelle', 'Cépage', 'Revendication', 'Mention / lieu-dit', 'Poids brut (kg)', 'Tare (kg)', 'Poids net (kg)', 'Caisses', 'État sanitaire', 'Pourriture acide (%)', 'TAP (% vol.)', 'Pourriture grise — Botrytis (%)', 'Oïdium (%)', 'Heure de cueillette', 'Balance', 'Marc(s)', 'Statut', ...perso.map((d) => (d.unite && CP_NUM.includes(d.type) ? `${d.label} (${d.unite})` : d.label))]];
-  const marcsDeLaPesee = (id) => marcsDe(db, annee).filter((m) => (m.charges || []).some((c) => c.apportId === id)).map((m) => regNum(m) || '?').join(' ');
+  const marcsPar = new Map(); marcsDe(db, annee).forEach((m) => uniq((m.charges || []).map((c) => c.apportId)).forEach((id) => { if (!marcsPar.has(id)) marcsPar.set(id, []); marcsPar.get(id).push(regNum(m) || '?'); })); // 0.213.0-alpha.1 : une seule lecture des marcs
+  const marcsDeLaPesee = (id) => (marcsPar.get(id) || []).join(' ');
   peseesDe(db, annee).forEach((o) => { const p = o.pesee || {}; const ap = (db.apporteurs || []).find((a) => a.id === o.apporteurId);
     rows.push(regEcr([regNum(o) || '', fmtDate(o.date), p.heure || '', o.apporteurId ? apporteurName(db, o.apporteurId) : 'Exploitation', ap ? ap.commune || '' : '', o.cruId ? cruName(db, o.cruId) : '', o.parcelleId ? parcelleName(db, o.parcelleId) : '', apportCepageTexte(db, o), qLabel(o.qualifId), p.mention || '', hasNum(p.brutKg) ? num(p.brutKg) : '', hasNum(p.tareKg) ? num(p.tareKg) : '', num(o.kg), p.caisses || '', p.etat ? (ETATS_SANITAIRES.find((e) => e.id === p.etat) || {}).label : '', hasNum(p.pourritureAcide) ? num(p.pourritureAcide) : '', hasNum(p.tap) ? num(p.tap) : '', hasNum(p.botrytis) ? num(p.botrytis) : '', hasNum(p.oidium) ? num(p.oidium) : '', p.heureCueillette || '', p.balanceId ? lbl(db, 'equipements', p.balanceId) : '', marcsDeLaPesee(o.id), `${p.valide ? 'validée' : 'à valider'}${peseeRefusee(o) ? ` · refusée : ${peseeRefusTexte(o)}` : ''}${peseeLuTexte(p) ? ` · ${peseeLuTexte(p)}` : ''}`, ...perso.map((d) => persoVal(o, d))], 'op', o)); });
   // ligne d'une pesée annulée : n°, date, heure, poids net, statut ; autres colonnes vides (autant que l'en-tête)
@@ -556,7 +557,7 @@ function carnetPressoirLignes(db, annee) {
   const persoC = persoDOperation(formulaireDe(db, 'pressurage').perso); const valC = (o, d) => { const c = (Array.isArray(o.champs) ? o.champs : []).find((x) => x && x.id === d.id); return c ? (typeof c.valeur === 'number' ? c.valeur : champValeurTexte(c)) : ''; };
   const rows = [['N° de marc', 'Date', 'Heure de début', 'Heure de fin', 'Pressoir', 'Poids (kg)', 'Poids par cépage', 'Apporteur(s)', 'Origine / revendications particulières', ...fr.map((f) => `${f.label} (hL)`), 'Total moûts (hL)', 'TAV en puissance (% vol.)', 'Bourbes (hL)', 'Cuves', 'Statut', ...persoC.map((d) => (d.unite && CP_NUM.includes(d.type) ? `${d.label} (${d.unite})` : d.label))]];
   marcsDe(db, annee).forEach((o) => { const m = o.marc || {}; const ce = marcCepages(db, o); const aps = marcApporteurs(db, o);
-    const orig = uniq((o.charges || []).map((c) => db.ops.find((x) => x.id === c.apportId)).filter(Boolean).map((a) => [a.cruId ? cruName(db, a.cruId) : '', (a.pesee || {}).mention || ''].filter(Boolean).join(' ')).filter(Boolean)).join(' | ');
+    const orig = uniq((o.charges || []).map((c) => opDe(db, c.apportId)).filter(Boolean).map((a) => [a.cruId ? cruName(db, a.cruId) : '', (a.pesee || {}).mention || ''].filter(Boolean).join(' ')).filter(Boolean)).join(' | ');
     rows.push(regEcr([regNum(o) || '', fmtDate(o.date), m.heureDebut || '', m.heureFin || '', lbl(db, 'equipements', o.equipementId), marcKg(o), Object.keys(ce).map((k) => `${lbl(db, 'cepages', k)} ${fmt(ce[k])} kg`).join(' ; '), Object.keys(aps).map((k) => (k ? apporteurName(db, k) : 'Exploitation')).join(' ; '), orig,
       ...fr.map((f) => sum((o.fractions || []).filter((x) => x.fractionId === f.id), (x) => x.volL) / 100), marcVolumes(db, o).total / 100, hasNum(m.tavp) ? num(m.tavp) : '', hasNum(m.bourbesL) ? num(m.bourbesL) / 100 : '', uniq((o.fractions || []).map((x) => (x.contenantId ? ((db.contenants || []).find((c) => c.id === x.contenantId) || {}).nom || '' : ''))).filter(Boolean).join(' ; '), m.valide ? 'validé' : m.enCours ? 'en cours' : 'à valider', ...persoC.map((d) => valC(o, d))], 'op', o)); });
   annulesDe(db, 'marc', annee).forEach((j) => rows.push([regNumJournal(j), j.avant ? fmtDate(j.avant.date) : '', j.avant ? j.avant.heureDebut || '' : '', '', '', '', '', '', '', ...fr.map(() => ''), '', '', '', '', `annulé le ${fmtDate(String(j.quand).slice(0, 10))} : ${j.motif}`, ...persoC.map(() => '')]));
