@@ -282,8 +282,14 @@ function MenuLateral({ entrees, tab, pastille, pastilleTexte, onEspace, onTab, n
     return () => { if (raf) cancelAnimationFrame(raf); window.removeEventListener('scroll', demander); window.removeEventListener('resize', demander); };
   }, []);
   const appui = (e) => { pointeur.current = e.pointerType || ''; };
-  const clic = (e) => { if (survol && menuLatReplieApresClic(pointeur.current, e.detail) && e.target.closest && e.target.closest('.menu-lat-item,[data-nouvelle-op-global]')) setFerme(true); pointeur.current = ''; };
-  const bouge = (e) => { if (!ferme) return; const r = e.currentTarget.getBoundingClientRect(); if (e.clientX - r.left <= 64) setFerme(false); };
+  // 0.215.0-alpha.1 : « ＋ Opération » replie aussi le rail après un clic à la souris, jusqu'à ce qu'elle le quitte : resté déplié, il
+  // recouvrait la première colonne des opérations proposées
+  const clic = (e) => {
+    const op = e.detail !== 0 && e.target.closest && e.target.closest('[data-nouvelle-op-global]');
+    if (survol && op) setFerme('op'); else if (survol && menuLatReplieApresClic(pointeur.current, e.detail) && e.target.closest && e.target.closest('.menu-lat-item')) setFerme(true);
+    pointeur.current = '';
+  };
+  const bouge = (e) => { if (!ferme || ferme === 'op') return; const r = e.currentTarget.getBoundingClientRect(); if (e.clientX - r.left <= 64) setFerme(false); };
   // 0.198.0-alpha.1 (audit E-m14) : le menu compte pour un seul arrêt de Tab (l'entrée en cours, sinon la première) ; ↑ ↓, Début et Fin y circulent
   const page = entrees.some((e) => e.id === tab || (e.modules || []).includes(tab)) ? tab : ''; const premiere = entrees.length ? entrees[0].id : '';
   const arret = (id, extra) => (page ? (extra.membres && extra.cls === 'menu-lat-seul' ? extra.membres.split(' ').includes(page) : extra.cls !== 'menu-lat-espace' && id === page) : id === premiere);
