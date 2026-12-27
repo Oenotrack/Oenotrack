@@ -12,7 +12,7 @@ const couleur = (F, k, h) => F.locator(`[data-theme-couleur="${k}"]`).evaluate((
 {
   const { browser, page, errors } = await open({ jeu: 'complet', viewport: { width: 1440, height: 1000 } }); page.setDefaultTimeout(12000);
   let T = await themes(page); const noms = await T.locator('[data-theme-carte] .charte-pick b').allInnerTexts();
-  ok('1. neuf thèmes, dans l’ordre, chacun dit pour qui il est fait', noms.join('|') === 'Œnotrack|Terroirs|Domaine|Nature|Cave|Inox|Négoce|Quai|Lisible' && /quai de pesée, plein soleil, gants/.test(await T.innerText()) && !/Bordeaux|Cyber|Nuit du/.test(noms.join()), noms);
+  ok('1. neuf thèmes, dans l’ordre, chacun dit pour qui il est fait', noms.join('|') === 'Blanc de craie|Robe pourpre|Vieux clos|Rosée de mai|Crayère|Vif-argent|Encre de minuit|Plein soleil|Grand jour' && /quai de pesée, plein soleil, gants/.test(await T.innerText()) && !/Bordeaux|Cyber|Nuit du/.test(noms.join()), noms);
   ok('1. sans identifiants : toute l’équipe ou cet appareil', (await T.locator('[data-theme-cible]').evaluateAll((L) => L.map((x) => x.dataset.themeCible))).join() === 'equipe,appareil');
   await T.locator('[data-theme-carte="negoce"] .charte-pick').click(); await w(page, 700); let d = await base(page);
   ok('2. thème de l’équipe : appliqué, gardé avec un thème connu des versions d’avant', await charte(page) === 'negoce' && d.settings.theme.id === 'negoce' && d.settings.charte === 'inox' && d.settings.theme.repli === 'inox', d.settings.theme);
@@ -56,7 +56,7 @@ const couleur = (F, k, h) => F.locator(`[data-theme-couleur="${k}"]`).evaluate((
   const { browser, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, init: () => { localStorage.setItem('oenotrack-langue', 'en'); localStorage.setItem('oenotrack-theme-appareil', JSON.stringify({ id: 'quai' })); } }); page.setDefaultTimeout(12000); await w(page, 800);
   ok('10. téléphone, thème Quai : la page ne déborde pas', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth])); await page.screenshot({ path: `${SC}/shots/t317-tel.png` });
   const h = await page.evaluate(() => [...document.querySelectorAll('.btn:not(.btn-sm)')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height)); ok('10. boutons de 48 px au moins', h.length > 0 && Math.min(...h) >= 47.5, h.slice(0, 8));
-  const T = await themes(page); const t = await T.innerText(); ok('10. anglais : pour qui, descriptions et boutons traduits, noms gardés', /For whom\?/.test(t) && /weighing bay, full sun, gloves/.test(t) && /Lisible/.test(t) && /Go back to the team theme/.test(t) && !/plein soleil|Pour qui|équipe/.test(t), t.slice(0, 500));
+  const T = await themes(page); const t = await T.innerText(); ok('10. anglais : pour qui, descriptions et boutons traduits, noms gardés', /For whom\?/.test(t) && /weighing bay, full sun, gloves/.test(t) && /Grand jour/.test(t) && /Encre de minuit/.test(t) && /Go back to the team theme/.test(t) && !/plein soleil|Pour qui|équipe/.test(t), t.slice(0, 500));
   await T.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SC}/shots/t317-tel-themes.png` }); ok('aucune erreur (téléphone)', errors.length === 0, errors); await browser.close();
 }
 console.log(ko ? `${ko} échec(s)` : 'tout passe'); process.exit(ko ? 1 : 0);
