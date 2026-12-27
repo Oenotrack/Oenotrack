@@ -112,7 +112,7 @@ const CAHIER = 'Article 4 — Sulfitage. La teneur maximale en SO2 total des vin
   ok('… fiche : « Cumulative doses of lot », « Cumulative dose », « of which inherited », « checked via total SO₂ », « Estimated total SO₂ »', /Cumulative doses of lot AS25-02/i.test(cum) && /Cumulative dose/i.test(cum) && /of which inherited/i.test(cum) && /checked via total SO₂/.test(cum) && /Estimated total SO₂/.test(s2), [cum.slice(0, 300), s2.slice(0, 200)]);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.locator('.tankcard', { hasText: 'Cuve D1' }).first().click(); await page.waitForTimeout(600);
-  await ov().locator('[data-rubrique=lots] button', { hasText: 'Additive' }).first().click(); await page.waitForTimeout(600);
+  await ov().locator('[data-rubrique=lots] button', { hasText: 'Input' }).first().click(); await page.waitForTimeout(600);
   if (!(await ov().locator('[data-ligne-intrant]').count())) { await ov().locator('button', { hasText: '＋ Add an input' }).first().click(); await page.waitForTimeout(250); }
   const lg = ov().locator('[data-ligne-intrant="0"]');
   await choisir(page, lg.locator('[aria-label="Supplier"], [aria-label="Fournisseur"]'), 'In stock');

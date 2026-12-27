@@ -156,7 +156,7 @@ const choisi = async (page, id) => ongletChoisi(page, id); // 0.76.0-alpha.1
   await page.click('#tab-analyses'); await page.waitForTimeout(400); t = await txt(page.locator('main'));
   ok('… Analyses : « + New analysis », sous-onglet « ⚙ Settings » (0.48 : réglages des modules)', /＋ New analysis/.test(t) && /⚙ Settings/.test(t), t.slice(0, 400));
   await page.click('#tab-trace'); await page.waitForTimeout(400); t = await txt(page.locator('main'));
-  ok('… Traçabilité : filtres « All · Additive · Cru · Plot · Partner · Cru scale »', /(🔎 )?Search/.test(t) && (await page.locator('[data-trace-filtre]').allInnerTexts()).join('·') === 'All·Additive·Cru·Plot·Partner·Cru scale', t.slice(0, 300));
+  ok('… Traçabilité : filtres « All · Input · Cru · Plot · Partner · Cru scale »', /(🔎 )?Search/.test(t) && (await page.locator('[data-trace-filtre]').allInnerTexts()).join('·') === 'All·Input·Cru·Plot·Partner·Cru scale', t.slice(0, 300));
   ok('aucune erreur (anglais)', errors.length === 0, errors);
   await browser.close();
 }

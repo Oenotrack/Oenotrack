@@ -111,7 +111,7 @@ ok('… export CSV du registre d’enrichissement', S.some((x) => /registre-enri
 // 8. anglais
 await page.locator('footer [data-langue]').selectOption('en'); await page.waitForTimeout(400); await declaration(page, 'drm');
 t = await txt(page.locator('main'));
-ok('anglais : DRM traduite (rubriques, saisies, boutons, contrôles)', /Opening stock/.test(t) && /Closing stock/.test(t) && /Finished bottles leaving the cellar/.test(t) && /CIEL customs XML/.test(t) && !/Stock de début|Bouteilles finies sorties|à déposer|déposée le|Rubrique/.test(t), t.slice(0, 700));
+ok('anglais : DRM traduite (rubriques, saisies, boutons, contrôles)', /Opening stock/.test(t) && /Closing stock/.test(t) && /Finished bottles leaving the winery/.test(t) && /CIEL customs XML/.test(t) && !/Stock de début|Bouteilles finies sorties|à déposer|déposée le|Rubrique/.test(t), t.slice(0, 700));
 await page.locator('[data-drm-reglages]').click(); await page.waitForTimeout(400); t = await txt(ov());
 ok('anglais : réglages de la DRM traduits', /Excise number/i.test(t) && /Declared products/i.test(t) && /Lot assignment/i.test(t) && !/Produits déclarés|Rattachement des lots|N° d’accise|Automatique|rattachement manuel|fractions :|sauf |à vérifier|Statut/i.test(t), t);
 await fermer(); await page.locator('footer [data-langue]').selectOption('fr'); await page.waitForTimeout(300);
