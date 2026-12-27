@@ -111,6 +111,7 @@ function OngletDefautChoix() {
   return (
     <div className="card p-3 space-y-2" data-onglet-defaut="">
       <div className="text-sm font-semibold">Onglet ouvert</div>
+      <PorteeReglage p="equipe" />
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))' }}>
         {ONGLET_MOMENTS.map(([m, k, lbl]) => { const v = String(db.settings[k] || ''); const absent = v && !ONGLET_SPECIAUX.includes(v) && !choixOnglets.some((c) => c[0] === v) && !L.includes(v);
           return (
