@@ -42,6 +42,6 @@ ok('aucune erreur', !errors.length, errors);
 // 5. anglais
 await page.locator('footer [data-langue]').selectOption('en'); await page.waitForTimeout(300); await params('experimental');
 t = await txt(page.locator('[data-docs-experimentaux]'));
-ok('anglais : « Experimental », « Bottling declarations »', /Experimental/.test(t) && /Bottling declarations/.test(t), t.slice(0, 300));
+ok('anglais : « Experimental », « Tirage declarations »', /Experimental/.test(t) && /Tirage declarations/.test(t), t.slice(0, 300));
 await browser.close();
 console.log(ko ? `\n${ko} ÉCHEC(S)` : '\nt107 : TOUT PASSE'); process.exitCode = ko ? 1 : 0;

@@ -5,8 +5,8 @@
 TRAD_TABLE.push(...[
   ['🏢 Société & opérateurs', '🏢 Company & operators', '🏢 Empresa y operarios', '🏢 Azienda e operatori', '🏢 Betrieb & Mitarbeiter', '🏢 Empresa e operadores'],
   ['📍 Sites', '📍 Sites', '📍 Instalaciones', '📍 Siti', '📍 Standorte', '📍 Instalações'],
-  ['🤝 Partenaires', '🤝 Partners', '🤝 Socios', '🤝 Partner', '🤝 Partner', '🤝 Parceiros'],
-  ['🗺 Crus & parcelles', '🗺 Crus & plots', '🗺 Crus y parcelas', '🗺 Cru e particelle', '🗺 Crus & Parzellen', '🗺 Crus e parcelas'],
+  ['🤝 Partenaires', '🤝 Partners', '🤝 Colaboradores', '🤝 Partner', '🤝 Partner', '🤝 Parceiros'],
+  ['🗺 Crus & parcelles', '🗺 Crus & plots', '🗺 Crus y parcelas', '🗺 Cru e parcelle', '🗺 Crus & Parzellen', '🗺 Crus e parcelas'],
   ['📅 Campagnes', '📅 Seasons', '📅 Campañas', '📅 Campagne', '📅 Kampagnen', '📅 Campanhas'],
   ['🎨 Contenants & couleurs', '🎨 Vessels & colours', '🎨 Recipientes y colores', '🎨 Contenitori e colori', '🎨 Behälter & Farben', '🎨 Recipientes e cores'],
   ['📋 Revendications, stades & listes', '📋 Designations, stages & lists', '📋 Reivindicaciones, fases y listas', '📋 Rivendicazioni, fasi ed elenchi', '📋 Bezeichnungen, Stufen & Listen', '📋 Reivindicações, fases e listas'],

@@ -99,8 +99,8 @@ const PREP = () => {
   const { browser, page, errors } = await open({ viewport: { width: 390, height: 844 }, mobile: true, locale: 'en-US', date: '2026-11-27T10:00:00', init: "try { localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" });
   await page.evaluate(PREP); await page.reload(); await page.waitForTimeout(1500);
   await page.click('#tab-cave'); await page.waitForTimeout(700);
-  const b = page.locator('main button', { hasText: 'Breakage on lees' }).first();
-  ok('anglais : bouton « Breakage on lees »', (await b.count()) === 1, await page.locator('main button').allInnerTexts());
+  const b = page.locator('main button', { hasText: 'Breakage sur lattes' }).first();
+  ok('anglais : bouton « Breakage sur lattes »', (await b.count()) === 1, await page.locator('main button').allInnerTexts());
   if (await b.count()) {
     { const o = page.locator('[data-saisir-tel] > summary').first(); if (await o.count()) { await o.click(); await page.waitForTimeout(300); } } await b.click(); await page.waitForTimeout(600); const f = page.locator('.overlay').last();
     await choisir(page, f, 'sourceLotId', 'T160');
@@ -108,7 +108,7 @@ const PREP = () => {
     const v = f.locator('button:has-text("✓")').first(); if (await v.count()) await v.click(); else { await f.locator('[data-sheet-plus]').click(); }
     await page.waitForTimeout(500);
     const t = await txt(f);
-    ok('anglais : refus traduit (format à choisir), aucun mot français', /Choose the bottle format/.test(t) && !/Choisissez|bouteilles|flacons|sur lattes/.test(t), t.slice(0, 600));
+    ok('anglais : refus traduit (format à choisir), aucun mot français', /Choose the bottle format/.test(t) && !/Choisissez|bouteilles|flacons|sur les lattes/.test(t), t.slice(0, 600));
   }
   const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok('téléphone : page pas plus large que l’écran', w <= 1, w);
