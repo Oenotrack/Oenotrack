@@ -28,6 +28,11 @@ function ReinitGarderReponses({ garder }) {
   const [v, setV] = useState(!!garder.current); return <div className="mt-3" data-reinit-garder=""><Check checked={v} onChange={(x) => { garder.current = x; setV(x); }} label="Garder mes réponses au questionnaire de configuration" /><p className="help">Elles restent sur cet appareil et vous sont proposées ensuite ; rien n’est réglé sans votre accord.</p></div>;
 }
 
+// 0.210.0-alpha.1 (audit L7-10) : effacer aussi le point de restauration — décoché : sans lui, rien ne permet de revenir en arrière
+function ReinitSansRetour({ sans }) {
+  const [v, setV] = useState(!!sans.current); return <div className="mt-3" data-reinit-sans-retour=""><Check checked={v} onChange={(x) => { sans.current = x; setV(x); }} label="Supprimer aussi les points de restauration" /><p className="help">Plus rien de l’ancienne base ne restera sur cet appareil : le retour en arrière sera impossible.</p></div>;
+}
+
 // guide proposé à la fin du questionnaire d'une base vide
 const guideDepart = (db) => (structureNiveau(db, '') === 'essentiel' && guideDe('petit-domaine') ? 'petit-domaine' : 'bien-commencer');
 

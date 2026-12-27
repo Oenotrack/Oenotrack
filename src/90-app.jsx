@@ -452,13 +452,14 @@ function App() {
   const resetEmpty = async () => {
     if (!remplacementPermis()) return;
     // 0.209.0-alpha.1 (audit L6b-01) : les réponses du questionnaire peuvent être gardées sur l'appareil, au choix (rien n'est appliqué)
-    const gardees = configBrouillonDeBase(dbRef.current); const garder = { current: false }; const corps = 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Le journal des corrections, les mois validés et les déclarations déposées restent lisibles dans Registres › Écritures et corrections. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.';
-    const ok = await confirm({ title: 'Réinitialiser à vide ?', body: gardees ? <><p>{corps}</p><ReinitGarderReponses garder={garder} /></> : corps, ok: 'Tout effacer', danger: true });
+    const gardees = configBrouillonDeBase(dbRef.current); const garder = { current: false }; const sans = { current: false }; const corps = 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Le journal des corrections, les mois validés et les déclarations déposées restent lisibles dans Registres › Écritures et corrections. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.';
+    const ok = await confirm({ title: 'Réinitialiser à vide ?', body: <><p>{corps}</p>{gardees ? <ReinitGarderReponses garder={garder} /> : null}<ReinitSansRetour sans={sans} /></>, ok: 'Tout effacer', danger: true });
     if (!ok) return;
     const av = dbRef.current; await pointRetourEcrire(av, 'Remise à zéro de la base');
     const d = baseReinitialisee(av, { uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), admin: adminIci() });
     loadDbDebloquer(); dbRef.current = d; setDb(d); setStack([]); setMoi(''); cloud.delier(); await sync.delier(true);
     await logoOccupation(() => appareilReinitialiser(d)); if (gardees && garder.current) configBrouillonEcrire(gardees);
+    if (sans.current) { await pointsRetourToutSupprimer(); toast('Base réinitialisée à vide : plus rien de l’ancienne base ne reste sur cet appareil (comptes gardés).'); return; } // 0.210.0-alpha.1
     toast('Base réinitialisée à vide : données, documents et réglages effacés de ce navigateur (comptes gardés).');
   };
   const loadSample = async () => {

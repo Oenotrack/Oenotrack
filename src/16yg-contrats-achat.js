@@ -33,7 +33,7 @@ const CA_AVENANTS_MAX = 60;
 const CA_ECHEANCES_MAX = 24;
 const CA_ANNEE_MIN = 1990;
 const CA_ANNEE_MAX = 2100;
-const CA_MENTION = 'Document de suivi : ne remplace ni l’enregistrement des contrats par l’interprofession ni les déclarations de récolte et de production.';
+const CA_MENTION = 'Document préparatoire : ne remplace ni l’enregistrement des contrats par l’interprofession ni les déclarations de récolte et de production.';
 const caDef = (L, id) => L.find((x) => x.id === id) || null;
 const caLabel = (L, id) => (caDef(L, id) || { label: id || '' }).label;
 const caRond = (v) => Math.round(num(v) * 100) / 100;

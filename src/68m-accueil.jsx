@@ -50,6 +50,7 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
         </section>
         <section className="accueil-donnees" aria-labelledby="accueil-donnees"><h2 id="accueil-donnees" className="accueil-h2">Vos données</h2>
           <p>Œnotrack ne reçoit aucune de vos données : pas de publicité, pas de mesure d’audience, pas de cookie. Si vous le reliez à votre Google Drive (ou à OneDrive, Dropbox), cet accès sert uniquement à lire et écrire les fichiers d’Œnotrack dans le dossier choisi, directement depuis votre navigateur ; vous pouvez le retirer à tout moment. Détails dans la <button type="button" className="linkish" onClick={() => onLegal('confidentialite')}>politique de confidentialité</button>.</p>
+          <p data-accueil-relais="">Pour Google, un relais du site transmet seulement l’autorisation de connexion : il ne la garde pas et ne voit aucun fichier.</p>{/* 0.210.0-alpha.1 (audit L7-01) */}
           <p data-accueil-carte="">La carte du cadastre télécharge des données publiques seulement quand vous le demandez : seuls le code de la commune et son emprise sont envoyés, et ces données restent sur votre appareil.</p>{/* 0.55.0-alpha.2 */}
         </section>
         <div className="accueil-action accueil-action-bas">{ouvrir('')}</div>

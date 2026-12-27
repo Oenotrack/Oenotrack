@@ -284,6 +284,7 @@ function VeilleSheet({ id, type = 'produit', onClose }) {
           {ligne('Fiche technique', v.ft && v.ft.url, v.verifie && v.verifie.ft, <>{v.ft && v.ft.date ? <span className="text-sm">du {fmtDate(v.ft.date)}</span> : null}{cmp(v.ft && v.ft.date, td)}</>)}
           {v.fabricant ? <><dt>Fabricant</dt><dd>{v.fabricant}</dd></> : null}
           {v.remarque ? <><dt>Remarque</dt><dd>{v.remarque}</dd></> : null}
+          {v.ecartes ? <><dt>Recherche automatique</dt><dd data-veille-ecartes={v.ecartes}>{`${v.ecartes} adresse(s) non retenue(s) : site inconnu pour ce produit. Relancez la recherche pour les voir.`}</dd></> : null}
         </dl>
         {(v.sources || []).filter((s) => s && lienNorm(s.url)).length ? <details className="mt-2 text-sm"><summary className="cursor-pointer text-ink2">Sources consultées ({v.sources.filter((s) => s && lienNorm(s.url)).length})</summary><ul className="mt-1 space-y-0.5">{v.sources.filter((s) => s && lienNorm(s.url)).map((s) => <li key={s.url}><a className="linkish break-all" href={lienNorm(s.url)} target="_blank" rel="noopener noreferrer">{String(s.titre || '') || lienCourt(s.url)}</a></li>)}</ul></details> : null}
         <p className="help mt-2">Les adresses viennent de l’IA : ouvrez-les, téléchargez le PDF chez le fournisseur, puis déposez-le ci-dessous (il remplacera l’ancienne version, archivée).</p>
@@ -383,7 +384,7 @@ function VeilleAuto() {
       const nouv = {}; let n = 0;
       for (const { type, id } of L) {
         const P = iaPromptVeille(dbR.current, id, type); if (!P) continue;
-        try { const R = await iaUsage('veille', P, { db: dbR.current, actif: c }); const v = iaLireVeille(iaJson(R.texte), R.sources, c); const p = ficheCibleObj(dbR.current, { type, id }); if (p && prodVeilleEtat(dbR.current, { ...p, veille: v }, type).k === 'nouvelle') { nouv[type] = 1; n += 1; } act((d) => prodVeilleEnregistrer(d, id, v, { type })); } catch (e) { break; }
+        try { const R = await iaUsage('veille', P, { db: dbR.current, actif: c }); const v = iaVeilleAuto(dbR.current, type, id, iaLireVeille(iaJson(R.texte), R.sources, c)); /* 0.210.0-alpha.1 */ const p = ficheCibleObj(dbR.current, { type, id }); if (p && prodVeilleEtat(dbR.current, { ...p, veille: v }, type).k === 'nouvelle') { nouv[type] = 1; n += 1; } act((d) => prodVeilleEnregistrer(d, id, v, { type })); } catch (e) { break; }
       }
       const ou = [['produit', 'Intrants › Fiches FT & FDS'], ['produitHygiene', 'Hygiène › Produits d’hygiène'], ['produitMaintenance', 'Équipements › Maintenance']].filter((x) => nouv[x[0]]).map((x) => x[1]).join(', ');
       if (n) toast(`Veille FT / FDS : ${n} nouvelle${n > 1 ? 's' : ''} version${n > 1 ? 's' : ''} repérée${n > 1 ? 's' : ''} en ligne (${ou}).`);

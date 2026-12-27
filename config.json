@@ -9,5 +9,11 @@
   "dropbox": {
     "appKey": "43h2q6x44ykd09t",
     "dossierApplication": true
+  },
+  "mentions": {
+    "site": "https://oenotrack.pages.dev",
+    "hebergeur": {
+      "id": "cloudflare"
+    }
   }
 }

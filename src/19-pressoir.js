@@ -38,9 +38,11 @@ function regionSet(db, region, opts) {
 const crusMasquesRegion = (db) => (db.crus || []).filter((c) => c.masqueRegion).length;
 
 /* ---------- profils de pressurage (valeurs modifiables dans l'onglet Pressoir › Réglages) ---------- */
+// rebechesPct : taux minimum de chaque année ; 2026 à 0 % (donné par l'exploitation le 27/12/2026) ; une année absente n'est jamais devinée
+// (rebechesInconnu) — à compléter chaque été, avec EDR_ANNEES (16yi) et le bloc 276
 const PRESSOIR_PROFILS = {
   champagne: { nom: 'AOC Champagne', ratioKg: 160, ratioL: 102, volume: 'moûts débourbés', marcKg: 4000, cuveeL: 2050, tailleL: 500,
-    rebechesPct: { 2024: 0, 2025: 0 }, rebechesDefaut: 0, rebechesMax: 10, bourbesMin: 1, bourbesMax: 4, cadenceMax: 6,
+    rebechesPct: { 2024: 0, 2025: 0, 2026: 0 }, rebechesDefaut: 0, rebechesMax: 10, bourbesMin: 1, bourbesMax: 4, cadenceMax: 6,
     moyennes: { simple: 5, qualitatif: 4, h24: 6 }, capaciteMin: 2000, capaciteMax: 12000, chargementPlein: true, registre: true,
     rebechesLimite: '12-15', bourbesLimite: '01-31', tavpMin: 8.5, saisieDiffereeMin: 60 },
   cremant: { nom: 'Crémant (Alsace, Bourgogne, Loire, Die…)', ratioKg: 150, ratioL: 100, volume: 'moûts', marcKg: 0, cuveeL: 0, tailleL: 0,

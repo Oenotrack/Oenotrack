@@ -345,6 +345,28 @@ function iaLireVeille(o, sources, c, today) {
   return { date: today || todayISO(), page, fds, ft, fabricant: iaTexte(O.fabricant, 90), remarque: iaTexte(O.remarque, 300), sources: S, service: (c && c.fournisseur) || '', modele: (c && c.modele) || '',
     verifie: { page: vu(page), fds: vu(fds.url), ft: vu(ft.url) }, trouve: !!(page || fds.url || ft.url) };
 }
+/* 0.210.0-alpha.1 (audit L3b-09) : la veille automatique écrit sans que personne ne relise. Elle ne garde que les adresses des sites déjà connus du
+   produit ou de son fournisseur ; les autres sont comptées (`ecartes`), avec leur date et leur version, et la remarque libre n'est pas gardée.
+   Une recherche lancée à la main montre tout, comme avant. */
+function veilleSiteDe(url) {
+  let h = ''; try { h = new URL(lienNorm(url)).hostname.toLowerCase(); } catch (e) { return ''; }
+  const L = h.split('.'); return L.length < 3 ? h : L.slice(L[L.length - 2].length <= 3 ? -3 : -2).join('.'); // ioc.eu.com, exemple.co.uk
+}
+function veilleSitesConnus(db, type, id) {
+  const p = ficheCibleObj(db, { type, id }); const S = new Set(); if (!p) return S; const lire = (x) => ['lien', 'ftUrl', 'fdsUrl'].forEach((k) => { const h = x && x[k] ? veilleSiteDe(x[k]) : ''; if (h) S.add(h); });
+  lire(p); const fo = ficheFournisseur(db, { type, id }, p); const c = fdCleNom(fo || ''); if (!c) return S;
+  veilleProduits(db, type).forEach((x) => { if (x.id !== p.id && fdCleNom(ficheFournisseur(db, { type, id: x.id }, x) || '') === c) lire(x); });
+  if (type === 'produit') catalogueIntegre().forEach((e) => { if (e.lien && (fdCleNom(e.fournisseur || '') === c || fdCleNom(e.marque || '') === c)) lire(e); });
+  return S;
+}
+function iaVeilleAuto(db, type, id, v) {
+  const S = veilleSitesConnus(db, type, id); const ok = (u) => !!u && S.has(veilleSiteDe(u)); let n = 0; const garder = (x, vide) => { if (!x || !x.url) return vide; if (ok(x.url)) return x; n += 1; return vide; };
+  let page = v.page || ''; if (page && !ok(page)) { page = ''; n += 1; }
+  const fds = garder(v.fds, { url: '', date: '', version: '' }); const ft = garder(v.ft, { url: '', date: '' });
+  const p = ficheCibleObj(db, { type, id }); const av = p && p.veille;
+  if (!page && !fds.url && !ft.url && av && av.trouve) return { ...av, date: v.date, ...(n ? { ecartes: n } : {}) }; // rien de sûr : la dernière trouvaille reste
+  return { ...v, page, fds, ft, remarque: '', sources: (v.sources || []).filter((s) => ok(s.url)), trouve: !!(page || fds.url || ft.url), auto: true, ...(n ? { ecartes: n } : {}) };
+}
 // produits à vérifier lors de la veille automatique : jamais vérifiés ou vérifiés il y a plus de N jours, les plus anciens d'abord
 function iaVeilleAFaire(db, jours, today, max) {
   const t = today || todayISO();

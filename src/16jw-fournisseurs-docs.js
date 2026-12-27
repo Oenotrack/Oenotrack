@@ -27,6 +27,13 @@ const fdDomaineDef = (d) => FD_DOMAINES.find((x) => x[0] === d) || (d === 'parte
 const fdModule = (d) => (fdDomaineDef(d) || [])[4] || 'intrants';
 const FD_PREFIXES = { hygiene: 'fh', maintenance: 'fm' };
 const FD_BIENTOT_JOURS = 30;
+// 0.210.0-alpha.1 (audit L3b-08) : un certificat de cette sorte se renouvelle tous les un à trois ans ; une fin plus lointaine est signalée
+// (faute de frappe ou document retouché), jamais refusée
+const FD_FIN_MAX_ANS = 3;
+function fdFinLointaine(x, date) {
+  if (!x || !isoOK(x.fin) || !fdTypeCertificatBio(x.type)) return false;
+  const base = isoOK(x.debut) ? x.debut : (date || todayISO()); return daysBetween(base, x.fin) > FD_FIN_MAX_ANS * 366;
+}
 const FD_NOM_MAX = 120;
 const FD_TXT_MAX = 600;
 const FD_DOCS_MAX = 5000;
@@ -263,8 +270,12 @@ function fdLireDates(f, anglais) {
   const deb = new RegExp(`(?:date de debut de validite|debut de validite|valable a partir du|valid from|date of issue|date d'emission|delivre le|date de delivrance|issued on|issue date|etabli le)\\s*:?\\s*${FD_DATE_RE}`).exec(f);
   return { debut: deb ? lire(deb[1]) : '', fin: fin ? lire(fin[1]) : '' };
 }
-function fdLireNumero(texte, f) {
-  const bio = /\b([A-Z]{2}-BIO-\d{2,3}(?:\.\d{3}-\d{7}\.\d{4}\.\d{3})?)\b/.exec(texte); if (bio) return bio[1];
+// 0.210.0-alpha.1 (audit L3b-08) : le n° du certificat (XX-BIO-nn.nnn-nnnnnnn.aaaa.nnn) d'abord ; « FR-BIO-01 » seul est le code de l'organisme
+// de contrôle, le même pour tous ses clients : jamais rendu comme un n° de certificat
+const FD_CODE_ORGANISME_RE = /^[A-Z]{2}-(?:BIO|ÖKO|OKO|ECO|ORG)-\d{2,3}$/i;
+function fdLireNumero(texte, f) { const n = fdLireNumero0(texte, f); return FD_CODE_ORGANISME_RE.test(n) ? '' : n; }
+function fdLireNumero0(texte, f) {
+  const bio = /\b([A-Z]{2}-BIO-\d{2,3}\s?\.\s?\d{3}-\d{7}\s?\.\s?\d{4}\s?\.\s?\d{3})\b/.exec(texte); if (bio) return bio[1].replace(/\s/g, '');
   const m = /(?:certificat|certificate|attestation|enregistrement|registration)\s*(?:n[°o]|no\.?|number|num[eé]ro)\s*:?\s*([A-Za-z0-9][A-Za-z0-9./-]{3,40})/i.exec(texte);
   if (m && /\d/.test(m[1])) return m[1].replace(/[.,;]$/, '');
   const k = /\bn[°o]\s+(?:de\s+l['’]|du\s+|de\s+)?(?:attestation|certificat|enregistrement|declaration|déclaration)\s*:?\s*([A-Za-z0-9][A-Za-z0-9./-]{3,40})/i.exec(texte); if (k && /\d/.test(k[1])) return k[1].replace(/[.,;]$/, '');

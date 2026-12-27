@@ -214,7 +214,7 @@ function ComposesIa({ p, f, trace, onProposition }) {
         {trace ? <Chip tone="info" title={iaTraceTexte(trace)} data-composes-ia-trace="">🤖 proposés par l’IA, à vérifier</Chip> : null}</div>
       {prop ? <div className="ia-lecture" data-composes-proposition="">
         <div className="text-sm font-semibold">🤖 Composés proposés par l’IA (à vérifier)</div>
-        {prop.composes.length ? <ul className="mt-1 space-y-0.5 text-sm">{prop.composes.map((c) => <li key={c.id}><b translate="no">{(refCompose(c.id) || {}).label}</b>{c.part != null ? <span className="num">{` · ${iadSaisie(c.part * 100)} %`}</span> : null}{c.justification ? <span className="text-ink2"> — « <span translate="no">{c.justification}</span> »</span> : null}</li>)}</ul>
+        {prop.composes.length ? <ul className="mt-1 space-y-0.5 text-sm">{prop.composes.map((c) => <li key={c.id}><b translate="no">{(refCompose(c.id) || {}).label}</b>{c.part != null ? <span className="num">{` · ${iadSaisie(c.part * 100)} %`}</span> : null}{c.justification ? <span className="text-ink2"> — « <span translate="no">{c.justification}</span> »</span> : null}{c.doute ? <div className="text-warn" data-composes-doute={c.id}>{IA_COMPOSE_DOUTES[c.doute]}</div> : null}</li>)}</ul>
           : <p className="text-sm">Aucun composé connu trouvé dans la fiche.</p>}
         <div className="mt-2 flex flex-wrap gap-2">{prop.composes.length ? <Btn size="sm" kind="primary" onClick={() => { onProposition(prop.composes, prop.trace); setProp(null); }} data-composes-reprendre="">Reprendre ces composés</Btn> : null}<Btn size="sm" onClick={() => setProp(null)}>Ignorer</Btn></div>
         <p className="help">Repris dans la liste ci-dessus ; enregistrés avec le produit seulement quand vous l’enregistrez.</p>

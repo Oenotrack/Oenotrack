@@ -8,7 +8,7 @@
    (hL), dépassement (kg, hL), rebêches (hL) ; engagement de livrer le dépassement à la transformation en alcool avant le 15 décembre
    de l'année suivante. Notice 2026 : rendement disponible 8 800 kg/ha, réserve jusqu'à 6 700 kg/ha si le plafond du récoltant le
    permet ; dépôt au plus tard le 5 novembre ; un centre de pressurage informatisé télétransmet pour ses livreurs sous mandat.
-   Valeurs proposées (rendement, réserve) : à vérifier chaque année, réglées dans la déclaration (d.champagne).
+   Valeurs de chaque année (rendement, réserve, date limite) : EDR_ANNEES, corrigées dans la déclaration (d.champagne).
    parcelles[].faireValoir (EDR_FV), .bailleur (nom du bailleur ou du métayer), .partage (0 à 1), .feuille ('' en production, '1', '2')
    d.champagne = { rendementKg, reserveMaxKg, reserveRestanteKg, pressoir, lignes { [clé]: { vendus, reserve } }, caf { [clé]: { i, c } } }
    ================================================================================================= */
@@ -20,9 +20,12 @@ const EDR_FV = [
 ];
 const EDR_CADRES = [['I', 'Cadre I — propriété'], ['II', 'Cadre II — fermage'], ['III', 'Cadre III — métayages en espèces'], ['IV', 'Cadre IV — métayages en nature'], ['V', 'Cadre V — bailleur']];
 const EDR_FEUILLES = [{ id: '', label: 'En production' }, { id: '1', label: '1re feuille' }, { id: '2', label: '2e feuille' }];
-const EDR_RENDEMENT_DEFAUT = 8800; // kg/ha disponibles (notice 2026 du Comité Champagne, à vérifier chaque année)
-const EDR_RESERVE_DEFAUT = 6700; // kg/ha au plus en réserve (notice 2026, à vérifier)
-const EDR_MENTION = 'Données à reporter dans la déclaration de récolte du Comité Champagne (extranet professionnel), au plus tard le 5 novembre (date 2026, à vérifier chaque année). Rendement et réserve proposés d’après la notice 2026 : à vérifier.';
+// 0.210.0-alpha.1 (audit L1-04) : valeurs de l'année — rendement disponible et réserve au plus (kg/ha), date limite ; une année absente n'est
+// jamais devinée (champ vide, « non renseigné ») ; à compléter chaque été d'après la notice du Comité Champagne
+const EDR_ANNEES = { 2026: { rendementKg: 8800, reserveMaxKg: 6700, limite: '2026-11-05' } };
+const edrAnnee = (a) => EDR_ANNEES[num(a)] || null;
+const edrMention = (a) => { const v = edrAnnee(a); return v ? `Document préparatoire : données à reporter dans la déclaration de récolte du Comité Champagne (extranet professionnel), au plus tard le ${fmtDate(v.limite)}. Rendement et réserve proposés d’après la notice ${num(a)} : à vérifier.`
+  : `Document préparatoire : données à reporter dans la déclaration de récolte du Comité Champagne (extranet professionnel). Date limite, rendement et réserve ${num(a)} : à relever dans la notice de l’année.`; };
 
 // faire-valoir d'une parcelle (fiche de la parcelle) : champs absents = gardés ; refus sous le champ
 function edrParcelleNorm(s) {
@@ -58,13 +61,15 @@ function edrPesees(db, R) {
   });
   return out;
 }
-function edrReglage(d) {
+// a : année des vendanges (celle de la déclaration à défaut) ; valeur ni saisie ni relevée pour l'année = null
+function edrReglage(d, a) {
+  const V = edrAnnee(a != null ? a : d && d.campagne) || {};
   const c = (d && d.champagne) || {}; const n = (v, def) => (hasNum(v) && num(v) >= 0 ? num(v) : def);
-  return { rendementKg: n(c.rendementKg, EDR_RENDEMENT_DEFAUT), reserveMaxKg: n(c.reserveMaxKg, EDR_RESERVE_DEFAUT), reserveRestanteKg: hasNum(c.reserveRestanteKg) ? num(c.reserveRestanteKg) : null, pressoir: String(c.pressoir || ''), lignes: c.lignes || {}, caf: c.caf || {} };
+  return { rendementKg: n(c.rendementKg, V.rendementKg != null ? V.rendementKg : null), reserveMaxKg: n(c.reserveMaxKg, V.reserveMaxKg != null ? V.reserveMaxKg : null), reserveRestanteKg: hasNum(c.reserveRestanteKg) ? num(c.reserveRestanteKg) : null, pressoir: String(c.pressoir || ''), lignes: c.lignes || {}, caf: c.caf || {} };
 }
 // eDR d'un récoltant : o = { propre: true } (votre récolte) ou { pid } (un livreur) ; d = déclaration (réglages et corrections) ou null
 function edrCalcul(db, R, a, o, d) {
-  const reg = drReglage(db); const G0 = edrReglage(d); const G = o && o.pid ? { ...G0, reserveRestanteKg: null, pressoir: '', lignes: {}, caf: {} } : G0; const P = edrPesees(db, R); const vend = !!(o && o.pid);
+  const reg = drReglage(db); const G0 = edrReglage(d, a); const G = o && o.pid ? { ...G0, reserveRestanteKg: null, pressoir: '', lignes: {}, caf: {} } : G0; const P = edrPesees(db, R); const vend = !!(o && o.pid);
   const p0 = o && o.pid ? (db.apporteurs || []).find((x) => x && x.id === o.pid) : null; const coop = !!(p0 && typeof caCoopActif === 'function' && caCoopActif(db) && p0.associe);
   const proprio = (pid) => (o && o.pid ? pid === o.pid : drEstPropre(db, pid, reg));
   const parc = (db.parcelles || []).filter((p) => p && !p.masque && proprio(p.apporteurId || '') && edrParcelleChampagne(db, p));
@@ -81,8 +86,9 @@ function edrCalcul(db, R, a, o, d) {
   parc.filter((p) => !p.feuille).forEach((p) => { ligneDe(p).ares += num(p.surface); });
   pesees.forEach((x) => { const p = (db.parcelles || []).find((y) => y && y.id === x.parcelleId); const l = ligneDe(p); l.kg += kgDe(x); l.kgVendus += venteRaisinsKg(x); l.pesees.push(x); });
   // rendement et réserve jugés sur toute la récolte (surface en production), puis répartis entre les cadres au prorata des kilos
-  const haTot = surfaces.production / 100; const kgTot = sum(Object.values(L), (l) => l.kg); const resMaxHa = G.reserveRestanteKg != null ? Math.min(G.reserveMaxKg, G.reserveRestanteKg) : G.reserveMaxKg;
-  const dispoTot = G.rendementKg * haTot; const resAutorisee = resMaxHa * haTot; const resPropTot = Math.max(0, Math.min(kgTot - dispoTot, resAutorisee));
+  const haTot = surfaces.production / 100; const kgTot = sum(Object.values(L), (l) => l.kg); const resMaxHa = G.reserveRestanteKg != null ? Math.min(G.reserveMaxKg != null ? G.reserveMaxKg : G.reserveRestanteKg, G.reserveRestanteKg) : num(G.reserveMaxKg);
+  // rendement de l'année non renseigné : tout est disponible, ni réserve proposée ni dépassement calculé (dit par une alerte)
+  const dispoTot = G.rendementKg != null ? G.rendementKg * haTot : kgTot; const resAutorisee = resMaxHa * haTot; const resPropTot = Math.max(0, Math.min(kgTot - dispoTot, resAutorisee));
   const lignes = EDR_CADRES.flatMap(([c]) => Object.values(L).filter((l) => l.cadre === c).sort((x, y) => x.bailleur.localeCompare(y.bailleur, 'fr'))).map((l) => {
     const part = kgTot > 0 ? l.kg / kgTot : 0; const dispo = dispoTot * part;
     const ov = G.lignes[l.cle] || {}; const reserve = Math.round(hasNum(ov.reserve) ? num(ov.reserve) : resPropTot * part);
@@ -103,7 +109,9 @@ function edrCalcul(db, R, a, o, d) {
   const recap = Object.values(Rc).sort((x, y) => (x.lieu + x.denomination).localeCompare(y.lieu + y.denomination, 'fr')).map((r) => { const cf = G.caf[r.cle] || {};
     return { ...r, vendus: Math.round(r.vendus), conserves: Math.round(r.conserves), reserve: Math.round(r.reserve), kg: Math.round(r.kg), depKg: Math.round(r.depKg), blancL: Math.round(r.blancL), rougeL: Math.round(r.rougeL), depL: Math.round(r.depL), rebecheL: Math.round(r.rebecheL), cafI: hasNum(cf.i) ? num(cf.i) : 0, cafC: hasNum(cf.c) ? num(cf.c) : 0 }; });
   const tot = (k) => sum(lignes, (l) => l[k]); const totR = (k) => sum(recap, (r) => r[k]);
-  const alertes = []; if (tot('reserve') > resAutorisee + 0.5) alertes.push({ k: 'reserve', msg: `Réserve au-delà de ${fmt(Math.round(resMaxHa))} kg/ha.` });
+  const alertes = []; if (G.rendementKg == null) alertes.push({ k: 'rendement', msg: `Rendement disponible ${a} non renseigné : ni réserve proposée, ni dépassement calculé.` });
+  else if (G.reserveMaxKg == null && G.reserveRestanteKg == null && kgTot > dispoTot + 0.5) alertes.push({ k: 'reserve_annee', msg: `Réserve au plus ${a} non renseignée : aucune réserve proposée.` });
+  if ((G.reserveMaxKg != null || G.reserveRestanteKg != null) && tot('reserve') > resAutorisee + 0.5) alertes.push({ k: 'reserve', msg: `Réserve au-delà de ${fmt(Math.round(resMaxHa))} kg/ha.` });
   if (!(haTot > 0) && kgTot > 0) alertes.push({ k: 'surface', msg: 'Surface en production inconnue : indiquez la surface des parcelles.' });
   const kgNonPresses = sum(pesees.filter((x) => !estVenteRaisins(x)), (x) => Math.max(0, num(x.kg) - ((P[x.id] || {}).kgPresses || 0)));
   const ent = drDeclarant(db); const id = typeof entrepriseIdentifiants === 'function' ? entrepriseIdentifiants(db) : {};
@@ -148,7 +156,7 @@ function edrLignesTableur(e, titre) {
 }
 function edrLivreursFeuille(db, R, a, pids) {
   const d = drDeclCampagne(db, a); const ids = drReleveVendeurs(db, R, a).filter((v) => (!pids || pids.includes(v.partenaireId)) && v.produits.some((p) => edrAppChampagne(db, p.appellationId) && p.kg > 0)).map((v) => v.partenaireId);
-  const L = [[`eDR des livreurs — vendanges ${a}`], [EDR_MENTION], [], ['Livreur', 'Identifiant (CVI)', 'Pressoir', 'Lieu de stockage', 'Dénomination particulière', 'Surface (ha)', 'Kg vendus', 'Kg conservés', 'Réserve (kg)', 'Kg de raisin', 'Moûts blancs (hL)', 'Moûts rouges (hL)', 'Dépassement (kg)', 'Dépassement (hL)', 'Rebêches (hL)']];
+  const L = [[`eDR des livreurs — vendanges ${a}`], [edrMention(a)], [], ['Livreur', 'Identifiant (CVI)', 'Pressoir', 'Lieu de stockage', 'Dénomination particulière', 'Surface (ha)', 'Kg vendus', 'Kg conservés', 'Réserve (kg)', 'Kg de raisin', 'Moûts blancs (hL)', 'Moûts rouges (hL)', 'Dépassement (kg)', 'Dépassement (hL)', 'Rebêches (hL)']];
   ids.forEach((pid) => { const e = edrCalcul(db, R, a, { pid }, d); e.recap.forEach((r, i) => L.push([e.declarant.nom, e.declarant.evv, r.pressoir, r.lieu, r.denomination, i === 0 ? e.totaux.ares / 100 : '', r.vendus, r.conserves, r.reserve, r.kg, drHL(r.blancL), drHL(r.rougeL), r.depKg, drHL(r.depL), drHL(r.rebecheL)])); });
   return { nom: 'eDR livreurs', lignes: L, n: ids.length };
 }

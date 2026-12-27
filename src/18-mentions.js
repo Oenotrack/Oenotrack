@@ -8,9 +8,9 @@
 // après une retouche : node tools/textes-legaux.cjs --dater (un essai du moteur refuse un texte changé sans nouvelle date)
 const LEGAL_TEXTES = {
   mentions: { maj: '2026-12-06', empreinte: '371dcf0e1131bbcc' },
-  confidentialite: { maj: '2026-12-27', empreinte: '73f69effce5b35e3' },
+  confidentialite: { maj: '2026-12-27', empreinte: 'b74938bffff4ef27' },
   cgu: { maj: '2026-12-25', empreinte: '33ad6ea088157ca1' },
-  licence: { maj: '2026-12-06', empreinte: 'd7de5a44cecc29f1' },
+  licence: { maj: '2026-12-27', empreinte: 'de5808638f95cb08' },
   reglementation: { maj: '2026-12-03', empreinte: '065f38f83d3d3067' },
 };
 const LEGAL_DATE = Object.values(LEGAL_TEXTES).map((x) => x.maj).sort().pop(); // le plus récent des textes
@@ -91,6 +91,8 @@ const COMPOSANTS_TIERS = [
   { nom: 'Aires parcellaires des AOC viticoles', role: 'appellations proposées (indicatives)', auteur: 'INAO, diffusion IGN (Géoplateforme)', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },
   { nom: 'Plan IGN et photographies aériennes', role: 'fond de carte (si activé)', auteur: 'IGN', licence: 'Licence Ouverte 2.0', web: 'https://geoservices.ign.fr' },
   { nom: 'Tesseract.js 5.1 et Tesseract OCR', role: 'lecture des scans et photos', auteur: 'Projet Naptha ; Google et contributeurs', licence: 'Apache 2.0', web: 'https://tesseract.projectnaptha.com' },
+  { nom: 'Données de langue de Tesseract (français)', role: 'lecture des scans et photos', auteur: 'Google et contributeurs (tessdata) ; paquet @tesseract.js-data/fra', licence: 'Apache 2.0', web: 'https://github.com/tesseract-ocr/tessdata' }, // 0.210.0-alpha.1
+  { nom: 'Pictogrammes de danger (SGH) et signaux ISO 7010', role: 'fiches des produits d’hygiène', auteur: 'Nations unies ; ISO (dessins de Wikimedia Commons)', licence: 'domaine public', web: 'https://commons.wikimedia.org' },
   { nom: 'Polices Barlow, Lato, Inter, Lora, IBM Plex, DM Sans, Playfair Display, Source Sans 3, Atkinson Hyperlegible…', role: 'typographie', auteur: 'leurs auteurs (Google Fonts ; copies Fontsource embarquées dans Œnotrack en ligne)', licence: 'SIL Open Font License 1.1', web: 'https://fonts.google.com' },
 ];
 // services tiers sollicités au chargement de la page (adresse IP et navigateur transmis) — à citer dans la politique de confidentialité
