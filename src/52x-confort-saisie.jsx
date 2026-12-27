@@ -18,7 +18,7 @@ function useEtiqLots(type, ids) {
     fenetre: ouvert ? <EtiquettesSheet lots={ouvert.map((id) => ({ type, id }))} onClose={() => setOuvert(null)} /> : null };
 }
 // case à cocher devant le n° du lot : une vraie cible au doigt, sans ouvrir la fiche
-const EtiqCase = ({ E, id, nom }) => <label className="-my-2 mr-1 inline-flex h-10 w-10 items-center justify-center align-middle md:h-8 md:w-6" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={E.coche(id)} onChange={(e) => E.cocher(id, e.target.checked)} onKeyDown={(e) => e.stopPropagation()} aria-label={`Étiquette de ${nom || ''}`} data-etiq-choisir={id} /></label>;
+const EtiqCase = ({ E, id, nom }) => <label className="no-print -my-2 mr-1 inline-flex h-10 w-10 items-center justify-center align-middle md:h-8 md:w-6" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={E.coche(id)} onChange={(e) => E.cocher(id, e.target.checked)} onKeyDown={(e) => e.stopPropagation()} aria-label={`Étiquette de ${nom || ''}`} data-etiq-choisir={id} /></label>;
 // « 🏷 Étiquette QR » dans la fiche d'un produit (domaine : hygiene, maintenance, intrants)
 function ProduitEtiquette({ domaine, id }) {
   const [ouvert, setOuvert] = useState(false); if (!id) return null;
