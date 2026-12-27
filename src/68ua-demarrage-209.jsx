@@ -79,7 +79,7 @@ const accueilVuNoter = (uid) => { try { window.localStorage.setItem(ACCUEIL_PERS
 function AccueilPersonne({ cache }) {
   const { db, uid, openVisite } = useApp(); const [n, setN] = useState(0); const montrer = useMemo(() => !cache && accueilAProposer(db, uid, accueilVus()), [db.audit, db.utilisateurs, uid, cache, n]); if (!montrer) return null;
   const mods = modulesVisibles(db).filter((m) => structureVisible(db, uid, `module:${m}`)); const A = accueilRole(db, uid, mods); const fermer = () => { accueilVuNoter(uid); setN((x) => x + 1); };
-  const liste = (L) => L.map((m, i) => <span key={m}>{i ? ', ' : ''}<span>{moduleNom(m)}</span></span>);
+  const liste = (L) => L.map((m, i) => <span key={m}>{i ? ', ' : ''}<span>{moduleNom((ONGLETS_GROUPES[ongletDe(m)] || []).length === 1 ? ongletDe(m) : m)}</span></span>);
   return (<div className="wrap pb-3" data-accueil-personne={uid}><Notice tone="info" title="Bienvenue dans Œnotrack">
     <p><b translate="no">{A.prenom}</b>{A.profil ? <>{' · '}<span>Votre rôle :</span>{' '}<b>{A.profil}</b></> : null}</p>
     {A.saisit.length ? <p data-accueil-saisit=""><span>Vous saisissez dans :</span>{' '}{liste(A.saisit)}</p> : null}
