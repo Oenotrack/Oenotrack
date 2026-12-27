@@ -10,11 +10,33 @@ function cloudConfig() {
   const a = CLOUD_CONFIG_FICHIER || {}; const b = cloudConfigLocale(); const pick = (k, c) => ((b[k] || {})[c] || (a[k] || {})[c] || '').trim();
   return { google: { clientId: pick('google', 'clientId'), relais: pick('google', 'relais') }, microsoft: { clientId: pick('microsoft', 'clientId') }, dropbox: { appKey: pick('dropbox', 'appKey') } };
 }
+/* 0.211.0-alpha.1 — config.json n'est lu qu'une fraction de seconde après l'ouverture, alors que la première synchronisation part aussitôt : un jeton
+   expiré ne trouvait ni le relais ni l'identifiant du service, et la connexion permanente était dite « expirée » à chaque ouverture. Un
+   renouvellement attend désormais ce fichier (cloudConfigAttendre) ; illisible faute de réseau : relu au renouvellement suivant, et l'état est
+   « hors ligne », jamais « à reconnecter ». CLOUD_CONFIG_VU : le site a répondu, même pour dire qu'il n'a pas de config.json. */
+let CLOUD_CONFIG_VU = false; let CLOUD_CONFIG_LECTURE = null; const CLOUD_CONFIG_DELAI_MS = 20000;
+function cloudConfigFichierLire() {
+  if (CLOUD_CONFIG_LECTURE) return CLOUD_CONFIG_LECTURE;
+  const lire = async () => {
+    const o = { cache: 'no-store' }; if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(CLOUD_CONFIG_DELAI_MS);
+    try { const r = await fetch('config.json', o); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object' && !Array.isArray(j)) { CLOUD_CONFIG_FICHIER = j; CLOUD_CONFIG_VU = true; } } else if (r.status === 404) CLOUD_CONFIG_VU = true; } catch (e) { /* pas de config.json (claude.ai, fichier ouvert en local) ou pas de réseau */ }
+    CLOUD_CONFIG_LECTURE = null; return CLOUD_CONFIG_VU;
+  };
+  CLOUD_CONFIG_LECTURE = lire(); return CLOUD_CONFIG_LECTURE;
+}
+// present() : le réglage voulu est-il connu ? Sinon config.json est attendu (ou relu) ; pas de réponse du site → panne de réseau, rien n'est oublié
+async function cloudConfigAttendre(present) {
+  if (present()) return true; if (cloudIntegre()) return false;
+  if (!CLOUD_CONFIG_VU) await cloudConfigFichierLire();
+  if (present()) return true; if (!CLOUD_CONFIG_VU) throw { reseau: true, message: 'Pas de réseau' };
+  return false;
+}
 async function cloudChargerConfig() {
   if (cloudIntegre()) return cloudConfig();
-  try { const r = await fetch('config.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j && typeof j === 'object' && !Array.isArray(j)) CLOUD_CONFIG_FICHIER = j; } } catch (e) { /* pas de config.json (claude.ai, fichier ouvert en local) */ }
+  await cloudConfigFichierLire();
   try { window.dispatchEvent(new Event('oenotrack-config')); } catch (e) { /* ignoré */ } // mentions légales (0.21.0-alpha.1) : relues à la réception
-  try { GD.sonderRelais(); } catch (e) { /* ignoré */ } // 0.95.0-alpha.1 : relais de connexion Google du site (connu avant le clic)
+  // 0.211.0-alpha.1 : le relais de connexion Google (nombre de demandes limité chez l'hébergeur) n'est plus interrogé à chaque ouverture par tout le
+  // monde — seulement quand un dossier Google est relié (GD.precharger, 68g), dans Sauvegarde & Drive et au clic de connexion
   return cloudConfig();
 }
 // config.json à déposer à côté d'index.html : celui du site, complété (identifiants des services, mentions légales…) — rien n'est perdu
@@ -182,6 +204,8 @@ const GD = {
   connecter(o) {
     const cfg = cloudConfig().google; if (!cfg.clientId) return Promise.reject({ config: true, message: 'Identifiant Google à renseigner.' });
     const portee = o && CLOUD_PORTEES.includes(o.portee) ? o.portee : cloudPortee('google'); const scope = this.SCOPES[portee];
+    // 0.211.0-alpha.1 : relais pas encore connu (demande sans réponse à l'ouverture) → redemandé, pour ne pas retomber sur la connexion d'une heure
+    if (this._relais === null && this.relaisUrl() && !(o && (o.fenetre || o.sonde))) return this.sonderRelais().then(() => this.connecter({ ...(o || {}), sonde: true }));
     if (this.durable() && !(o && o.fenetre)) {
       const j0 = jetonsLire('google') || {};
       return cloudRedirigerPkce('google', 'https://accounts.google.com/o/oauth2/v2/auth', { client_id: cfg.clientId, scope, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false', login_hint: j0.email || undefined })
@@ -212,7 +236,7 @@ const GD = {
   // jeton d'accès valable ; expiré avec un jeton de renouvellement → renouvelé par le relais, sans fenêtre ni clic (0.95.0-alpha.1)
   async jeton() {
     const j = jetonsLire('google'); if (j && j.acces && j.exp > Date.now()) return j.acces;
-    if (j && j.refresh && this.relaisUrl()) return this.rafraichir();
+    if (j && j.refresh && await cloudConfigAttendre(() => !!this.relaisUrl())) return this.rafraichir(); // 0.211.0-alpha.1 : relais attendu à l'ouverture
     throw { auth: true, renouveler: true, message: 'Connexion Google à renouveler (1 clic).' };
   },
   _rafr: null,
@@ -231,12 +255,20 @@ const GD = {
       if (!n || !n.access_token) throw { reseau: true, message: 'Service indisponible' };
       const k = jetonsLire('google') || {};
       jetonsEcrire('google', { ...k, acces: n.access_token, refresh: n.refresh_token || k.refresh || j.refresh, exp: Date.now() + (num(n.expires_in) - 90) * 1000 });
-      return n.access_token;
+      this._relais = true; return n.access_token;
     })();
     this._rafr = tache; const fin = () => { if (this._rafr === tache) this._rafr = null; }; tache.then(fin, fin);
     return tache;
   },
-  async api(chemin, opts, base) { const r = await cloudFetch(`${base || 'https://www.googleapis.com'}${chemin}`, opts, await this.jeton()); if (!r.ok) throw await httpErreur(r, 'Google Drive'); return r; },
+  async api(chemin, opts, base) {
+    const url = `${base || 'https://www.googleapis.com'}${chemin}`; let r;
+    try { r = await cloudFetch(url, opts, await this.jeton()); }
+    catch (e) {
+      // 0.211.0-alpha.1 : jeton refusé avant son heure (horloge de l'appareil changée) → renouvelé une fois avant de demander une reconnexion
+      if (!(e && e.auth && !e.renouveler && (jetonsLire('google') || {}).refresh)) throw e; r = await cloudFetch(url, opts, await this.rafraichir());
+    }
+    if (!r.ok) throw await httpErreur(r, 'Google Drive'); return r;
+  },
   async compte() { const j = await (await this.api('/drive/v3/about?fields=user(displayName,emailAddress)')).json(); const u = j.user || {}; const t = jetonsLire('google') || {}; jetonsEcrire('google', { ...t, email: u.emailAddress }); return { nom: u.displayName || '', email: u.emailAddress || '' }; },
   async liste(q, champs) {
     const out = []; let page = '';
@@ -340,7 +372,7 @@ const MS = {
   async echanger(code, v) { const c = cloudConfig().microsoft; const j = await jetonForm(`${this.auto}/token`, { client_id: c.clientId, grant_type: 'authorization_code', code, redirect_uri: cloudRetourUrl(), code_verifier: v, scope: this.scope }); jetonsEcrire('onedrive', { acces: j.access_token, refresh: j.refresh_token, exp: Date.now() + (num(j.expires_in) - 120) * 1000, portee: cloudPortee('onedrive') }); },
   async jeton() {
     const j = jetonsLire('onedrive'); if (j && j.acces && j.exp > Date.now()) return j.acces;
-    if (!j || !j.refresh) throw { auth: true, message: 'Connexion OneDrive à renouveler.' };
+    if (!j || !j.refresh || !(await cloudConfigAttendre(() => !!cloudConfig().microsoft.clientId))) throw { auth: true, message: 'Connexion OneDrive à renouveler.' };
     const c = cloudConfig().microsoft; const n = await jetonForm(`${this.auto}/token`, { client_id: c.clientId, grant_type: 'refresh_token', refresh_token: j.refresh, scope: this.scope });
     jetonsEcrire('onedrive', { ...j, acces: n.access_token, refresh: n.refresh_token || j.refresh, exp: Date.now() + (num(n.expires_in) - 120) * 1000 }); return n.access_token;
   },
@@ -419,7 +451,7 @@ const DBX = {
   async echanger(code, v) { const c = cloudConfig().dropbox; const j = await jetonForm('https://api.dropboxapi.com/oauth2/token', { code, grant_type: 'authorization_code', client_id: c.appKey, redirect_uri: cloudRetourUrl(), code_verifier: v }); jetonsEcrire('dropbox', { acces: j.access_token, refresh: j.refresh_token, exp: Date.now() + (num(j.expires_in || 14400) - 120) * 1000 }); },
   async jeton() {
     const j = jetonsLire('dropbox'); if (j && j.acces && j.exp > Date.now()) return j.acces;
-    if (!j || !j.refresh) throw { auth: true, message: 'Connexion Dropbox à renouveler.' };
+    if (!j || !j.refresh || !(await cloudConfigAttendre(() => !!cloudConfig().dropbox.appKey))) throw { auth: true, message: 'Connexion Dropbox à renouveler.' };
     const n = await jetonForm('https://api.dropboxapi.com/oauth2/token', { grant_type: 'refresh_token', refresh_token: j.refresh, client_id: cloudConfig().dropbox.appKey });
     jetonsEcrire('dropbox', { ...j, acces: n.access_token, exp: Date.now() + (num(n.expires_in || 14400) - 120) * 1000 }); return n.access_token;
   },
