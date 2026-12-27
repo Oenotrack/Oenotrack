@@ -154,7 +154,9 @@ function App() {
   // 0.87.0-alpha.1 (audit F-M1) : modification non enregistrée → le navigateur demande confirmation avant de fermer l'onglet
   useEffect(() => { if (!stockageFermetureARetenir({ echec: !storeOK, illisible: loadDbIllisible(), bloque: ongletBloque() })) return undefined; const f = (e) => { e.preventDefault(); e.returnValue = ''; return ''; }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f); }, [storeOK]);
   /* 0.53.0-alpha.2 : référentiel des appellations et cahiers des charges préparés pendant un temps mort (première ouverture de Paramètres › Listes ou du Vignoble plus rapide) */
-  useEffect(() => { const f = () => { try { appRef(); } catch (e) { /* rien */ } }; const ric = window.requestIdleCallback; const h = ric ? ric(f, { timeout: 4000 }) : setTimeout(f, 1500); return () => { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); }; }, []);
+  // 0.209.0-alpha.1 : catalogues des fournisseurs et liste Ecocert préparés aussi, un par temps mort (Intrants s'ouvre plus vite)
+  useEffect(() => { const L = [appRef, catalogueIntegre, catalogueEcocert]; const ric = window.requestIdleCallback; let h = 0; const suite = () => { h = ric ? ric(f, { timeout: 4000 }) : setTimeout(f, 1500); };
+    const f = () => { try { L.shift()(); } catch (e) { /* rien */ } if (L.length) suite(); }; suite(); return () => { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); }; }, []);
   // écriture chiffrée terminée (coffre de l'appareil) : stockage plein ou refusé signalé comme avant
   useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.cle === STORAGE_KEY) setStoreOK(!!e.detail.ok); }; window.addEventListener('oenotrack-stockage', f); return () => window.removeEventListener('oenotrack-stockage', f); }, []);
   useEffect(() => { if (first.current.reunie) setTimeout(() => toast('Données saisies avec une version antérieure d’Œnotrack sur cet appareil : réunies à la base chiffrée (rien n’est perdu).'), 600); }, []);
@@ -226,7 +228,7 @@ function App() {
       const garde = annulerRef.current; if (garde) setTimeout(() => { if (annulerRef.current === garde) annulerRef.current = null; }, 1500);
     }
     if (annulable) { // « Annuler » : rétablit la base d'avant, seulement si rien n'a changé depuis (contrôlée et tracée comme toute modification)
-      toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
+      toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
     } else if (okMsg) toast(okMsg);
     return r || okr();
   }, [toast]);
@@ -317,6 +319,14 @@ function App() {
     lienProd.current = null; try { const u = window.location; const h = String(u.hash || '').replace(/(^#|&)produit=[^&]*/, '').replace(/^#?&?/, ''); retourAdresse(u.pathname + u.search + (h ? `#${h}` : '')); } catch (e) { /* ignoré */ }
     showProduit(x.domaine, x.id);
   }, [lienPN, accueil, secu, uid, verrouille]);
+  // 0.209.0-alpha.1 : fiche d'un lot ou d'un lot fini, ouverte par son étiquette (…#lot=…, …#fini=…) ; repères de cet appareil pour la page des étiquettes
+  const lienLot = useRef(null); const [lienLoN, setLienLoN] = useState(0); useQfReperes(db);
+  useEffect(() => { const lire = () => { const x = lienLotLire(window.location.hash); if (x) { lienLot.current = x; setLienLoN((n) => n + 1); } }; lire(); window.addEventListener('hashchange', lire); return () => window.removeEventListener('hashchange', lire); }, []);
+  useEffect(() => {
+    const x = lienLot.current; if (!x || accueil || (secu && (!uid || verrouille))) return;
+    lienLot.current = null; try { const u = window.location; const h = String(u.hash || '').replace(/(^#|&)(lot|fini)=[^&]*/, '').replace(/^#?&?/, ''); retourAdresse(u.pathname + u.search + (h ? `#${h}` : '')); } catch (e) { /* ignoré */ }
+    if (!qfElement(dbRef.current, x)) toast('Cette étiquette ne correspond à aucun lot de cette base (autre exploitation, ou lot supprimé).', 'bad'); else if (x.type === 'fini') showFini(x.id); else showLot(x.id);
+  }, [lienLoN, accueil, secu, uid, verrouille]);
   // 0.181.0-alpha.1 : fiche d'un emplacement de cave, ouverte par son QR code (…#emplacement=identifiant)
   const showEmplacement = (id) => {
     if (!emplacementDe(dbRef.current, id)) { toast('Cette étiquette ne correspond à aucun emplacement de cette base (autre exploitation, ou emplacement supprimé).', 'bad'); return false; }
@@ -416,7 +426,7 @@ function App() {
     // 0.117.0-alpha.1 : « Ensuite ? » — choix validé « moins intrusif » : un message en bas avec « Voir la suite », qui ouvre la fenêtre
     openEnsuite: (x) => { if (!x || !(x.props || []).length) return; toast(`${x.n > 1 ? `${x.n} opérations validées` : 'Opération validée'}. Ensuite : ${x.props.map((p) => p.label).join(', ')}.`, undefined, { label: 'Voir la suite', fn: () => setEnsuiteDlg({ ...x, k: Date.now() }) }); },
     openSchema: (x) => { setMenu(null); setSchemaDlg(x ? { ...x, k: Date.now() } : null); },
-    nouvelleOp: () => nouvelleOpRef.current(), openQuestionnaire: (x) => setQuestionnaire(x || { premiere: false }), openVisite: () => setVisite(true), openAide: (x) => { setMenu(null); setAide(x || true); },
+    nouvelleOp: () => nouvelleOpRef.current(), openQuestionnaire: (x) => setQuestionnaire(x || { premiere: false }), openVisite: (x) => setVisite(x && x.demarrer ? { k: Date.now(), demarrer: true } : true), openAide: (x) => { setMenu(null); setAide(x || true); },
     // 0.56.0-alpha.1 : « Me montrer » d'un guide « Comment faire ? » = visite guidée sur les étapes du guide, puis retour au guide
     montrerGuide: (parcours, guide) => { if (!parcours || !parcours.length) return; setAide(false); setVisite({ parcours, guide, k: Date.now() }); },
     openMenu: (cid, x, y, o) => setMenu({ cid, x, y, k: Date.now(), ...(o && typeof o === 'object' ? o : {}) }), editCont: (id) => { setMenu(null); setContEdit(id); }, rangerZone: (ids) => { setMenu(null); setZoneRanger((Array.isArray(ids) ? ids : [ids]).slice()); }, openReport: (init) => { setMenu(null); const cont = init && init.kind === 'cont'; setRapportTrace({ ...(cont && (init.ids || []).length ? { direct: true } : {}), depart: { type: cont ? 'conts' : 'lots', ids: (init && init.ids) || [] }, k: Date.now() }); } /* 0.129.0-alpha.1 : les lots passent par le rapport de traçabilité */, openTitre: (o) => { setMenu(null); setTitreDlg({ ...(o || {}), k: Date.now() }); }, openRapportTrace: (init) => { setMenu(null); setRapportTrace({ ...(init || {}), k: Date.now() }); },
@@ -428,7 +438,7 @@ function App() {
   // 0.58.0-alpha.2 (audit A3) : restauration par un non-administrateur (droit « Sauvegardes et Drive ») → comptes, profils, sécurité, chiffrement,
   // assistant IA commun et documents expérimentaux de l'appareil gardés ; le journal des accès reçu s'ajoute au journal actuel (securiteRestaurer)
   const garderSecurite = (nd, quoi) => {
-    const av = dbRef.current; if (!securiteActive(av)) return nd;
+    const av = dbRef.current; if (!securiteActive(av)) return preuveSuivre(av, nd); // 0.209.0-alpha.1 (audit L5-06)
     const admin = estAdmin(av, sessionRef.current); const garde = securiteRestaurer(av, nd, { admin });
     auditAjouter(garde, { uid: sessionRef.current, action: 'securite', resume: admin ? quoi : `${quoi} — comptes et sécurité de l’appareil gardés`, appareil: appareilNom() }); return garde;
   };
@@ -441,26 +451,28 @@ function App() {
   const remplacementPermis = () => { if (!autoriseBase()) return false; if (!ecrRemplacementReserve(dbRef.current, adminIci())) return true; toast('Des mois d’écritures sont validés : seul un administrateur peut remplacer toute la base.', 'bad'); return false; };
   const resetEmpty = async () => {
     if (!remplacementPermis()) return;
-    const ok = await confirm({ title: 'Réinitialiser à vide ?', body: 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.', ok: 'Tout effacer', danger: true });
+    // 0.209.0-alpha.1 (audit L6b-01) : les réponses du questionnaire peuvent être gardées sur l'appareil, au choix (rien n'est appliqué)
+    const gardees = configBrouillonDeBase(dbRef.current); const garder = { current: false }; const corps = 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Le journal des corrections, les mois validés et les déclarations déposées restent lisibles dans Registres › Écritures et corrections. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.';
+    const ok = await confirm({ title: 'Réinitialiser à vide ?', body: gardees ? <><p>{corps}</p><ReinitGarderReponses garder={garder} /></> : corps, ok: 'Tout effacer', danger: true });
     if (!ok) return;
     const av = dbRef.current; await pointRetourEcrire(av, 'Remise à zéro de la base');
-    const d = baseReinitialisee(av, { uid: sessionRef.current, appareil: appareilNom(), admin: adminIci() });
+    const d = baseReinitialisee(av, { uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), admin: adminIci() });
     loadDbDebloquer(); dbRef.current = d; setDb(d); setStack([]); setMoi(''); cloud.delier(); await sync.delier(true);
-    await logoOccupation(() => appareilReinitialiser(d));
+    await logoOccupation(() => appareilReinitialiser(d)); if (gardees && garder.current) configBrouillonEcrire(gardees);
     toast('Base réinitialisée à vide : données, documents et réglages effacés de ce navigateur (comptes gardés).');
   };
   const loadSample = async () => {
     if (!remplacementPermis()) return;
     const ok = await confirm({ title: 'Recharger le jeu d’exemple ?', body: 'Les données actuelles seront remplacées par le jeu de démonstration : une maison fictive à deux vignobles (Champagne et Val de Loire), trois sites, des vendanges aux flacons expédiés.', ok: 'Recharger l’exemple', danger: true });
-    if (ok) { pointRetourEcrire(dbRef.current, 'Chargement du jeu d’exemple'); const d = gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')); dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
+    if (ok) { pointRetourEcrire(dbRef.current, 'Chargement du jeu d’exemple'); const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
   };
   // point de restauration (0.27.0-alpha.1) : la base de l'appareil est gardée avant d'être remplacée (Paramètres › Sécurité des importations)
-  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); /* 0.198.0-alpha.1 (audit S-03) */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
+  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
   // 0.82.0-alpha.1 (choix validé « remplacement total ») : import d'une sauvegarde — tout vient du fichier (données, réglages, journaux) ;
   // exceptions de sécurité dans baseImportee ; documents de l'ancienne base et instantanés de synchronisation effacés, dossier délié
   ctx.importerBase = async (nd0, msg, o) => {
     if (!remplacementPermis()) return false; const av = dbRef.current; loadDbDebloquer(); await pointRetourEcrire(av, 'Import d’une sauvegarde (toute la base remplacée)');
-    const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, appareil: appareilNom(), fichier: o && o.fichier });
+    const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), fichier: o && o.fichier });
     nd.meta = { ...(nd.meta || {}), restaureLe: new Date().toISOString() }; // 0.87.0-alpha.1 : les marques de suppression plus anciennes ne retirent pas ses éléments
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
     await appareilApresImport(nd); if (msg) toast(msg); return true;
@@ -589,9 +601,10 @@ function App() {
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}
         <StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
         <RappelSauvegarde />
+        <ConfigAFinir cache={!!questionnaire} /><AccueilPersonne cache={!!questionnaire || !!(uSession && uSession.doitChanger) || verrouille} />{/* 0.209.0-alpha.1 (audit L6b-01, L6a-17) */}
         {repares.length ? <div className="wrap pb-3" data-base-reparee={repares.map((x) => `${x.coll}:${x.n}`).join()}><Notice tone="warn" title="Des données abîmées ont été réparées à l’ouverture"><p>Ces éléments étaient vides ou illisibles : ils ont été écartés, le reste de la base est intact.</p><p>{repares.map((x, i) => <Fragment key={x.coll}>{i ? ' · ' : null}<span className="num">{x.n}</span>{' '}<span>{baseReparationNom(x)}</span></Fragment>)}</p><p>Vérifiez vos dernières saisies ; s’il manque quelque chose, reprenez un point de restauration ou une sauvegarde (Paramètres › Sauvegarde & Drive). <button type="button" className="linkish" onClick={() => setRepares([])} data-base-reparee-masquer="">Masquer</button></p></Notice></div> : null}{/* 0.203.0-alpha.1 (audit L2-10) */}
         {showMig ? <div className="wrap pb-3"><Notice tone="ok" title="Bienvenue dans Œnotrack">Vos données de « Cuverie champenoise » ont été reprises automatiquement (revendications, sites, liste des crus et apporteurs ajoutés). <button type="button" className="linkish" onClick={() => setShowMig(false)}>Masquer</button></Notice></div> : null}
-        {db.meta.exemple ? <div className="wrap pb-3 notice-exemple-wrap"><div className="notice-exemple"><Notice tone="info" title="Jeu de données d’exemple chargé"><span className="hidden sm:inline">Vous pouvez tout tester librement (plan de cave, clic droit, entrée de moûts, traçabilité, rapports…). Quand vous voulez repartir de zéro : </span><span className="sm:hidden">Testez librement, puis repartez de zéro : </span>{!secu || peut(db, uid, 'sauvegarde') ? <><button type="button" className="linkish" onClick={resetEmpty}>Réinitialiser à vide</button>. </> : null}{baseMiennePermis(db, uid) ? <><span className="hidden sm:inline">Vous avez déjà saisi vos vraies données ici ?</span> <BaseMienneBtn lien /></> : null}</Notice></div></div> : null}
+        {db.meta.exemple ? <div className="wrap pb-3 notice-exemple-wrap"><div className="notice-exemple"><Notice tone="info" title="Jeu de données d’exemple chargé"><span className="hidden sm:inline">Vous pouvez tout tester librement (plan de cave, clic droit, entrée de moûts, traçabilité, rapports…). Quand vous voulez repartir de zéro : </span><span className="sm:hidden">Testez librement, puis repartez de zéro : </span>{!secu || peut(db, uid, 'sauvegarde') ? <><button type="button" className="linkish" onClick={resetEmpty}>Réinitialiser à vide</button>. <button type="button" className="linkish" onClick={() => setQuestionnaire({ premiere: true })} data-exemple-configurer="">Configurer ma cave</button>. </> : null}{baseMiennePermis(db, uid) ? <><span className="hidden sm:inline">Vous avez déjà saisi vos vraies données ici ?</span> <BaseMienneBtn lien /></> : null}</Notice></div></div> : null}
       </header>
       {/* 0.84.0-alpha.1 : au bureau, menu latéral (89-coque) à la place de la barre des espaces et de la barre des modules d'un espace */}
       {lateral ? null : <nav className="navbar" aria-label="Onglets principaux"><div className="wrap navbar-l"><BandeDefilante dep={ongletDe(nav.tab)}><div className="navtabs" role="tablist" data-bande="">
@@ -644,8 +657,8 @@ function App() {
       {apparence ? <ApparenceSheet onClose={() => setApparence(false)} /> : null}
       {docsDlg ? <DocsSheet key={docsDlg.k} cible={docsDlg.cible} kind={docsDlg.kind} title={docsDlg.title} onClose={() => setDocsDlg(null)} /> : null}
       {ficheDlg ? <FicheDialog key={ficheDlg.k} sources={ficheDlg.sources} onClose={() => setFicheDlg(null)} /> : null}
-      {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
-      {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} onFin={visite.guide ? () => { setVisite(false); setAide({ guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
+      {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} reprendre={!!questionnaire.reprendre} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
+      {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} retour={visite.guide && visite.guide.reponse ? 'Revenir à la réponse' : undefined} demarrer={!!visite.demarrer} onFin={visite.guide ? () => { setVisite(false); setAide(visite.guide.reponse ? true : { guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
       {aide ? <AssistantAide guide0={aide.guide} onClose={() => setAide(false)} /> : null}
       {schemaDlg ? <PlanFeuille key={schemaDlg.k} lotIds={schemaDlg.lotIds} opId={schemaDlg.opId} auto={!!schemaDlg.auto} onClose={() => setSchemaDlg(null)} /> : null}
       {groupeDlg && groupeDlg.gid ? <GroupeSheet key={groupeDlg.k} gid={groupeDlg.gid} onClose={() => setGroupeDlg(null)} /> : null}

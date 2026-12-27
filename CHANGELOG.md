@@ -2,6 +2,27 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.209.0-alpha.1 — 27/12/2026
+
+- Une opération saisie longtemps après sa date se voit : « saisi le … » dans les registres, et un rappel dans la DRM.
+- Remplacer la base (sauvegarde importée, remise à zéro) ne fait plus perdre la suite des écritures ni les déclarations déposées : elles sont gardées à part.
+- Dossiers de contrôle : tout ce qui manque est compté avant la remise, et peut être joint au dossier. « Rien d’enregistré » n’est plus confondu avec « rien sur la période ».
+- Rappel d’un intrant : une liqueur d’expédition ne fait plus rappeler les flacons restés sur lattes, qui ne l’ont pas reçue. La recherche trouve aussi les lots par le nom d’un intrant.
+- Papiers remis : le jeu d’exemple est marqué comme fictif, le relevé d’un partenaire ne montre plus de montant, et la durée de conservation est rappelée sur la page de garde.
+- Visite guidée : elle ne saute plus d’étape, se suit au clavier, annonce sa vraie durée et ne montre que ce que vous pouvez faire. « L’essentiel » s’adapte au rôle de chacun (quai, chai, laboratoire, bureau…).
+- Configuration : vous pouvez l’arrêter et la reprendre où vous en étiez. « J’ai déjà mes données ailleurs » dit quoi demander pour relier un dossier, reprendre une sauvegarde ou rejoindre une équipe.
+- Coefficients de calcul : une valeur impossible est refusée, un changement est confirmé avec son écart, et « ↺ Valeur d’origine » revient en arrière.
+- À sa première connexion, chaque personne voit son rôle, ce qu’elle peut saisir et l’essentiel à connaître.
+- Recherche et aide : « cacher le dégorgement » ou « ajouter un utilisateur » trouvent le bon réglage ; les guides sont mieux rangés, avec « Une valeur est refusée » et « Bloquer un lot douteux ».
+- « Comment faire ? » commence par votre question : une phrase ou un seul mot. Les guides proches s’affichent pendant que vous tapez, ceux de l’écran ouvert viennent en premier.
+- L’assistant IA répond maintenant d’après l’application elle-même : ses écrans, ses boutons, ses règles et ses messages, ses guides et ses textes de référence. Il dit d’où vient sa réponse ; un nom de bouton qu’Œnotrack ne connaît pas est signalé.
+- La réponse se suit pas à pas : « Ouvrir l’écran » et « Me montrer » sur chaque étape. Vos lots et vos cuves ne sont joints que si vous le demandez, après avoir vu ce qui part.
+- Sans service d’IA, la même question cherche dans toute l’application, sur votre appareil : étapes utiles des guides, visite, boutons, messages de refus.
+- Étiquettes QR lisibles par tous : l’étiquette d’une cuve, d’un lot ou d’un produit contient maintenant sa fiche. Un téléphone la lit avec son appareil photo, même sans Œnotrack.
+- Un seul QR code pour les deux : si Œnotrack est sur l’appareil avec cette fiche, la page propose « Ouvrir la fiche à jour ». Les étiquettes déjà collées restent lisibles.
+- Avant l’impression, vous voyez ce que toute personne pourra lire, et vous retirez ce que vous voulez. Le stock et les prix ne sont jamais écrits ; les noms de personnes, de livreurs ou de clients enregistrés dans Œnotrack sont masqués.
+- Nouvelles étiquettes pour les lots et les lots finis, depuis leur fiche. Œnotrack dit la taille qu’il faut au QR code et prévient si l’étiquette est trop petite ; « QR plus petit, Œnotrack seulement » reste possible.
+
 ## 0.208.0-alpha.1 — 27/12/2026
 
 - Le site s’ouvre environ deux fois plus vite. À la première visite, une barre montre où en est le chargement ; ensuite, tout est sur votre appareil, même sans réseau, les six langues comprises.

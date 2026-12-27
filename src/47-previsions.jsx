@@ -43,7 +43,7 @@ function PrevisionsView() {
         {operateursTries(db, true).length ? <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 240 }} value={oprF} onChange={(e) => { setOprF(e.target.value); setSel([]); }} aria-label="Opérateur">
           <option value="">Tous les opérateurs</option>{moi ? <option value={moi}>Moi ({operateurNom(db, moi)})</option> : null}{operateursTries(db, true).filter((o) => o.id !== moi).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}{o.actif === false ? ' (archivé)' : ''}</option>)}<option value="-">— Non attribuées</option>
         </ListeSelect> : null}
-        <input className="inp" style={{ width: 'auto', flex: '1 1 200px' }} placeholder="Rechercher cuve, lot, n° de fiche, opérateur…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une opération à réaliser" />
+        <input className="inp" style={{ width: 'auto', flex: '1 1 200px' }} placeholder="Rechercher cuve, lot, n° de fiche, opérateur…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une opération à réaliser" data-previsions-recherche="" />
         <Btn disabled={!sel.length} kind={sel.length ? 'primary' : undefined} onClick={() => openFiche(sel.map((id) => ({ kind: 'prev', id })))}>🖨 Fiche(s) pour la sélection ({sel.length})</Btn>
         <Btn onClick={() => setJour(true)} data-vg="fiche-jour" title="Une fiche multi-lignes par type d’opération et par jour : prévu et relevé, une ligne par cuve">🖨 Fiche du jour…</Btn>
         <IaBouton usage="ficheRelue" onClick={() => setRelire({ sel: sel.filter((id) => all.some((p) => p.id === id && p.statut === 'prevue')) })} data-ia-relire-fiche="">Relire une fiche remplie (photo)</IaBouton>

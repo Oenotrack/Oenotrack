@@ -161,6 +161,11 @@ const RAPPEL_ENTETES = ['Destinataire', 'Coordonnées', 'Livraisons', 'Volume (h
 const rappelListe = (E) => E.clients.map((c) => [c.tiers || 'Destinataire non renseigné', c.contact, c.livraisons.map((x) => `${fmtDate(x.date)} · ${x.lot}${x.designation ? ` ${x.designation}` : ''}`).join(' ; '), c.volL ? r2(c.volL / 100) : '', c.nb || '', c.docs.join(' ; '), '', '']);
 const RAPPEL_RESTES_ENTETES = ['Nature', 'Lot', 'Désignation', 'Où', 'Volume (hL)', 'Flacons', 'Quantité', 'État'];
 const rappelRestes = (E) => E.restes.map((r) => [r.etat, r.nom, r.designation, r.lieu, r.volL ? r2(r.volL / 100) : '', r.nb || '', r.qte ? `${fmt(r.qte, 2)} ${r.unite}` : '', r.blocage ? 'bloqué' : 'non bloqué']);
+// 0.209.0-alpha.1 (audit L5-25) : flacons encore sur lattes du même lot de tirage, qui n'ont pas reçu la liqueur d'expédition recherchée
+const RAPPEL_VOISINS_TITRE = 'Même lot de tirage, non concerné';
+const RAPPEL_VOISINS_NOTE = 'Ces flacons sont encore sur lattes : ils n’ont pas reçu la liqueur recherchée. Ils ne sont ni rappelés, ni proposés au blocage.';
+const RAPPEL_VOISINS_ENTETES = ['Lot', 'Désignation', 'Flacons'];
+const rappelVoisins = (T) => ((T && T.voisins) || []).filter((r) => r.bottles > 0).map((r) => [r.lot.code || '', r.lot.designation || '', r.bottles]);
 const rappelDe = (db, id) => (db.rappels || []).find((x) => x && x.id === id) || null;
 function rappelNumero(db, date) {
   const a = String(date || todayISO()).slice(0, 4); let n = 0; (db.rappels || []).forEach((r) => { const m = r && new RegExp(`^RL-${a}-(\\d+)$`).exec(r.numero || ''); if (m) n = Math.max(n, Number(m[1])); }); return `RL-${a}-${String(n + 1).padStart(2, '0')}`;

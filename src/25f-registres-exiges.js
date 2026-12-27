@@ -106,13 +106,13 @@ function regExJournal(db, R) {
   replay(db, null, { apresOp }); syncConfig(db);
   // flacons finis : production, réceptions, sorties et expéditions (mêmes lignes que « Entrées et sorties »)
   const siteFini = {}; finis.forEach((m) => { const l = RF.lots[m.lotId] || {}; const f = m.finiId ? finiDe(db, m.finiId) : null; const cle = m.finiId || `l:${m.lotId}`; const s = siteFini[cle] !== undefined ? siteFini[cle] : (siteFini[cle] = (m.nb > 0 && parNomSite[m.site]) || siteLot[m.lotId] || seul);
-    lignes.push({ date: m.date, seq: m.seq, rang: lignes.length, opId: m.opId, habId: m.habId, finiId: m.finiId, lotId: m.lotId, lot: (f && f.code) || m.lot, nature: m.nature, detail: m.detail, tiers: m.tiers, doc: m.doc, cuve: '', vol: num(m.flL), nb: m.nb, interne: false, compte: rxCompte('flacons', (f && f.couleur) || l.couleur, m.lotId ? appSur(RF, m.lotId) : ''), siteId: s }); });
+    lignes.push({ date: m.date, seq: m.seq, rang: lignes.length, opId: m.opId, habId: m.habId, expId: m.expId || '', finiId: m.finiId, lotId: m.lotId, lot: (f && f.code) || m.lot, nature: m.nature, detail: m.detail, tiers: m.tiers, doc: m.doc, cuve: '', vol: num(m.flL), nb: m.nb, interne: false, compte: rxCompte('flacons', (f && f.couleur) || l.couleur, m.lotId ? appSur(RF, m.lotId) : ''), siteId: s }); });
   lignes.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.seq - b.seq || a.rang - b.rang));
   const J = { lignes, touches }; RX_MEMO.set(db, J); return J;
 }
 // n° d'ordre d'une écriture : donné par la validation du mois (lot « écritures ») quand elle est utilisée
 const rxNumero = (db, x) => { if (typeof ecrDe !== 'function') return ''; try { const e = x.habId ? ecrDe(db, 'hab', x.habId) : x.opId ? ecrDe(db, 'op', x.opId) : null; return e && e.valide && e.n ? e.n : ''; } catch (err) { return ''; } };
-const rxLien = (x) => (x.habId ? { kind: 'hab', id: x.habId } : x.opId ? { kind: 'op', id: x.opId } : x.arrivageId ? { kind: 'arrivage', id: x.arrivageId } : null);
+const rxLien = (x) => (x.habId ? { kind: 'hab', id: x.habId, ...(x.expId ? { exp: x.expId } : {}) /* 0.209.0-alpha.1 : l'expédition, pour sa date de saisie */ } : x.opId ? { kind: 'op', id: x.opId } : x.arrivageId ? { kind: 'arrivage', id: x.arrivageId } : null);
 // ce qu'il manque sur un mouvement avec l'extérieur : provenance ou destinataire, document
 function rxManquesMouv(db, P, x) {
   if (x.interne) return []; const o = P[x.opId] || {}; const M = []; const add = (sens) => { if (!x.tiers) M.push(sens); if (!x.doc) M.push('document'); };
@@ -327,7 +327,7 @@ function regExigesAjouter(regs, db, R, ok, opts) {
   // (mêmes filtres et même ordre que leurs lignes ; nombre différent : pas de liens plutôt que de faux liens)
   const by = (a, b) => (a < b ? -1 : a > b ? 1 : 0); const relier = (id, f) => { const r = regs.find((y) => y.id === id); if (!r || r.liens || !want(id)) return; const L = f(); if (L.length !== r.rows.length) return; r.liens = L.map((l) => l.lien); r.derniere = L.reduce((m, l) => (l.date && l.date > m ? l.date : m), ''); };
   relier('entrees_sorties', () => regMouvements(db, R, ok).map((m) => ({ lien: rxLien(m), date: m.date })));
-  relier('sorties', () => regSorties(db, R, ok).map((y) => { const p = String(y.id).split(':'); return { lien: p[0] === 'exp' ? { kind: 'hab', id: p[1] } : { kind: 'op', id: p[1] }, date: y.date }; }));
+  relier('sorties', () => regSorties(db, R, ok).map((y) => { const p = String(y.id).split(':'); return { lien: p[0] === 'exp' ? { kind: 'hab', id: p[1], exp: p[2] } : { kind: 'op', id: p[1] }, date: y.date }; }));
   relier('operations', () => (db.ops || []).filter((y) => ok(y.date)).sort(byDate).map((y) => ({ lien: { kind: 'op', id: y.id }, date: y.date })));
   relier('intrants', () => (R.apps || []).filter((a) => a.produitId && ok(a.date)).sort((a, b) => by(a.date, b.date)).map((a) => ({ lien: { kind: 'op', id: a.opId }, date: a.date })));
   return regs;
@@ -356,7 +356,7 @@ function regExManques(reg) { const N = {}; ((reg && reg.manques) || []).forEach(
 
 /* ---------- guide « Comment faire ? » propre à ces registres ----------
    0.198.0-alpha.1 (audit E-m17) : chaque étape a sa cible (« Me montrer ») */
-GUIDES.push({ id: 'registres-a-presenter', theme: 'intrants', modules: ['registres'], titre: 'Tenir les registres à présenter', resume: 'Comptes par produit et par site avec leur solde, manipulations, produits détenus, cuvées, conditionnement, coupages, sous-produits : tout vient de vos saisies.', mots: 'registre douane entrées sorties solde compte manipulation détention saccharose mcr cuvée conditionnement coupage 85 lies bourbes expérimental à compléter bon adresse',
+GUIDES.push({ id: 'registres-a-presenter', theme: 'registres', modules: ['registres'], titre: 'Tenir les registres à présenter', resume: 'Comptes par produit et par site avec leur solde, manipulations, produits détenus, cuvées, conditionnement, coupages, sous-produits : tout vient de vos saisies.', mots: 'registre douane entrées sorties solde compte manipulation détention saccharose mcr cuvée conditionnement coupage 85 lies bourbes expérimental à compléter bon adresse',
   etapes: [
     { titre: 'Lire un compte', texte: 'Registres › « Comptes par produit » : un compte par nature (raisins, moûts, vins en cuve, flacons…), couleur, appellation et site. Ouvrez un compte : stock d’ouverture, chaque mouvement avec son solde, stock de clôture. La phrase du haut compare les comptes au bilan matière et à la DRM.', module: 'registres', sub: 'reg:comptes_produits', cible: '[data-compte] || [data-reg-entete]' },
     { titre: 'Aller de la ligne à l’opération', texte: 'Cliquez sur une ligne : l’opération, ses documents et ses lots s’affichent. « Ouvrir l’opération » mène à la saisie ; une expédition ouvre la mise en carton, un arrivage ouvre sa fiche.', module: 'registres', sub: 'reg:comptes_produits', cible: '[data-compte] || [data-registre-exige] || [data-reg-entete]' },

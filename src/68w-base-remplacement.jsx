@@ -24,7 +24,7 @@ async function appareilCartoVider() {
   } catch (e) { /* jamais téléchargé */ }
 }
 function appareilPrefsPurger() {
-  personnesIciOublier(); let n = 0; try { const L = []; for (let i = 0; i < window.localStorage.length; i += 1) { const k = window.localStorage.key(i); if (k && appareilPrefAPurger(k)) L.push(k); } L.forEach((k) => { window.localStorage.removeItem(k); n += 1; }); } catch (e) { /* stockage indisponible */ }
+  personnesIciOublier(); configBrouillonEcrire(null); let n = 0; try { const L = []; for (let i = 0; i < window.localStorage.length; i += 1) { const k = window.localStorage.key(i); if (k && appareilPrefAPurger(k)) L.push(k); } L.forEach((k) => { window.localStorage.removeItem(k); n += 1; }); } catch (e) { /* stockage indisponible */ }
   return n;
 }
 // points de restauration : seul le plus récent (écrit juste avant la réinitialisation) reste

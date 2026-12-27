@@ -339,7 +339,7 @@ function TabOps() {
       <Sec title="Journal des opérations" data-journal="" right={<>
         <RepliTel titre={`Filtres${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0) ? ` (${(Tj.reglage.periode ? 1 : 0) + (typeF ? 1 : 0) + (oprF ? 1 : 0)})` : ''}`} data-journal-filtres="">
         <TabPeriodeChoix T={Tj} />
-        <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 260 }} value={typeF} onChange={(e) => setTypeF(e.target.value)} aria-label="Type d’opération">
+        <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 260 }} value={typeF} onChange={(e) => setTypeF(e.target.value)} aria-label="Type d’opération" data-journal-type="">
           <option value="">Tous les types</option>
           {opGroupes(db, null, true).map((g) => <optgroup key={g.title} label={g.title}><option value={`g:${g.title}`}>Tout le groupe « {g.title} »</option>{g.items.map((k) => <option key={k} value={k}>{OP_LABELS[k] || k}</option>)}</optgroup>)}
         </ListeSelect>

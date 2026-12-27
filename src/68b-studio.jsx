@@ -11,6 +11,7 @@ function StudioView() {
   const firstMat = db.lists.matieres[0] || {};
   return (
     <div className="space-y-6">
+      <PorteeReglage p="equipe" />
       <Sec title="Types de contenants (forme du dessin)">
         <p className="mb-3 text-sm text-ink2">Chaque type est dessiné avec la forme choisie. Ajoutez vos propres types (ex. « Cuve tronconique bois ») et associez-leur une forme.</p>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))' }}>

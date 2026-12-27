@@ -16,7 +16,7 @@ src = octets(SITE, 'page.html').decode('utf8')
 # (27b-audit-partage.js), qui doit garder sa politique de sécurité ; il est dans le moteur, la page n'a que la sienne (posée ci-dessous)
 CSP_BALISE = '<meta http-equiv="Content-Security-Policy"'
 CSP_MODELE = CSP_BALISE + ' content="${'
-programme = ''.join(octets(SITE, x['fichier']).decode('utf8') for x in plan['fichiers'])
+programme = ''.join(octets(SITE, x['fichier']).decode('utf8') for x in plan['fichiers'] if not x.get('apres'))  # 0.209.0-alpha.1 : l'index du code (« Comment faire ? ») est une donnée
 csp_modeles = octets(racine, 'dist', 'cuverie.html').decode('utf8').count(CSP_MODELE)
 if CSP_BALISE in src: raise SystemExit('politique de sécurité déjà présente dans la page du site (build.mjs changé ?) — paquet refusé')
 if not csp_modeles or programme.count(CSP_BALISE) != csp_modeles or programme.count(CSP_MODELE) != csp_modeles: raise SystemExit('politique de sécurité de la page chiffrée absente ou retirée du code — paquet refusé')
@@ -48,6 +48,11 @@ try:
     if os.path.exists(fa): os.remove(fa)
 except Exception as e:
     print('pages fixes non générées :', e)
+# 0.209.0-alpha.1 : page des étiquettes QR (fiche lisible sans Œnotrack), rangée hors ligne par le service worker comme les pages fixes ; elle a
+# sa propre politique de contenu (ni réseau, ni autre script que le sien) et ne dépend d'aucun autre fichier du site
+r = subprocess.run(['node', os.path.join(racine, 'tools', 'page-qr.cjs'), os.path.join(dossier, 'qr.html')], capture_output=True, text=True, timeout=120)
+if r.returncode: raise SystemExit('page des étiquettes QR non construite — paquet refusé : ' + (r.stderr or r.stdout)[-400:])
+print(r.stdout.strip()); PAGES_FIXES.append('qr.html')
 # 0.38.0-alpha.1 : chaîne d'approvisionnement — bibliothèques et polices copiées à côté de la page (vendor/, même origine), vérifiées
 # (empreintes de src/16r-bibliotheques.js) ; plus aucun CDN contacté par le site ; politique de sécurité du contenu (CSP) stricte
 NM = os.environ.get('OENOTRACK_NODE_MODULES') or os.environ.get('OENOTRACK_OUTILS') or '/opt/npm-tools/node_modules'
@@ -160,7 +165,7 @@ LIBS_COEUR = [BIB[n]['local'] for n in ['react', 'reactDom']]
 LIBS = sorted([BIB[n]['local'] for n in ['pdflib', 'xlsx', 'pdfjs', 'pdfjsWorker']] + ['polices/polices.css'] + ['polices/' + f for f in os.listdir(os.path.join(vendor, 'polices')) if f.endswith('.woff2') and re.match(POLICES_PRECACHE, f)] + ['pdfjs/wasm/' + f for f in os.listdir(os.path.join(vendor, 'pdfjs', 'wasm')) if f.endswith('.wasm')])
 sw = open(os.path.join(racine, 'tools', 'sw-modele.js'), encoding='utf8').read()
 for k, v in {'VERSION': version + '-' + empreinte, 'EMPREINTE': empreinte_page, 'COEUR': json.dumps(COEUR), 'PAGES': json.dumps(['./' + x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]),
-             'LIBS_COEUR': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS_COEUR] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers']]), 'LIBS': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS])}.items():
+             'LIBS_COEUR': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS_COEUR] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers'] if not x.get('apres')]), 'LIBS': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers'] if x.get('apres')])}.items():
     if sw.count(f'__{k}__') != 1: raise SystemExit(f'modèle du service worker : repère __{k}__ attendu une fois')
     sw = sw.replace(f'__{k}__', v)
 open(os.path.join(dossier, 'sw.js'), 'w', encoding='utf8').write(sw)

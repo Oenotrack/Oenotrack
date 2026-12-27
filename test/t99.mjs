@@ -87,7 +87,8 @@ const contenu = (b) => (b ? `${b.system}\n${typeof b.messages[0].content === 'st
   for (let k = 0; k < 4 && !(await page.locator('[data-perso-question="nom"]').count()); k++) { await page.locator('[data-perso-suivant]').click(); await page.waitForTimeout(150); } // 0.200.0-alpha.1 : activité et niveau d'abord
   { const v = await page.locator('[data-perso-question="nom"] input').inputValue().catch((e) => String(e).slice(0, 80)); const np = await page.locator('[data-perso-propose="nom"]').count(); const ne = (await db()).entreprise.nom;
   ok('… question relue écran par écran : nom prérempli, marqué « 🤖 proposé par l’IA, à relire » ; base inchangée', v === 'Domaine Fictif des Essais' && np === 1 && ne === nom0, [v, np, ne, nom0]); }
-  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  // 0.209.0-alpha.1 : des réponses non appliquées — quitter demande confirmation
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300); ok('… quitter avec des réponses proposées demande confirmation', (await page.locator('[role="alertdialog"] [data-cfm-ok]').count()) === 1); await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(400);
   // ---- IA21 : plan de nettoyage proposé
   await page.click('#tab-hygiene'); await page.waitForTimeout(300); await page.locator('main [role=tab]', { hasText: 'Plan de nettoyage' }).first().click(); await page.waitForTimeout(300);
   const n0 = (await db()).planNettoyage.length;
@@ -104,7 +105,7 @@ const contenu = (b) => (b ? `${b.system}\n${typeof b.messages[0].content === 'st
   await page.locator('[data-aide-bouton]').click(); await page.waitForTimeout(300);
   await ov().locator('input[aria-label="Votre question"]').fill('Comment régler les codes de lots ?'); await page.locator('[data-ia-bouton="aide"]').click(); await page.waitForSelector('[data-aide-echange]', { timeout: 8000 }).catch(() => {});
   const bA = dernier(/assistant d’Œnotrack/);
-  ok('« 💬 Comment faire ? » (en-tête) : question et documentation intégrée envoyées, rien de l’exploitation', !!bA && /Comment régler les codes de lots/.test(contenu(bA)) && /# Visite guidée/.test(bA.system) && /codification — /.test(bA.system) && !contenu(bA).includes(nomEx));
+  ok('« 💬 Comment faire ? » (en-tête) : question et extraits de l’application envoyés, rien de l’exploitation', !!bA && /Comment régler les codes de lots/.test(contenu(bA)) && /titre="G\d+ · Guide/.test(contenu(bA)) && /\[params\|codification\]/.test(contenu(bA)) && !contenu(bA).includes(nomEx));
   const liens = await page.locator('[data-aide-lien]').evaluateAll((L) => L.map((x) => x.getAttribute('data-aide-lien')));
   ok('… réponse et boutons vers les modules permis seulement (module inconnu écarté)', /réponse fictive/.test(await txt(page.locator('[data-assistant-aide]'))) && liens.join() === 'params|codification,intrants|labels', liens);
   await page.locator('[data-aide-lien="params|codification"]').click(); await page.waitForTimeout(500);
@@ -138,10 +139,10 @@ const contenu = (b) => (b ? `${b.system}\n${typeof b.messages[0].content === 'st
   const { browser, page, errors } = await open({ init: init('en'), routes, viewport: { width: 1360, height: 900 } });
   ok('en anglais : « 💬 How do I…? » dans l’en-tête', /How do I…\?/.test(await page.locator('[data-aide-bouton]').textContent()));
   await page.locator('[data-aide-bouton]').click(); await page.waitForTimeout(300);
-  ok('… assistant : « Ask the AI assistant a question », « Your question », guides traduits', /Ask the AI assistant a question/.test(await txt(page.locator('.overlay').last())) && /Your question/i.test(await txt(page.locator('.overlay').last())) && /Search for a guide/i.test(await txt(page.locator('.overlay').last())));
+  ok('… assistant : « Your question », « Search without AI »', /Your question/i.test(await txt(page.locator('.overlay').last())) && /Search without AI/i.test(await txt(page.locator('.overlay').last())));
   await page.locator('.overlay [data-assistant-aide] input').first().fill('Where are the labels?'); await page.locator('[data-ia-bouton="aide"]').click(); await page.waitForSelector('[data-aide-echange]', { timeout: 8000 }).catch(() => {});
   ok('… consigne : répondre en anglais', /en anglais/.test(String((dernier(/assistant d’Œnotrack/) || {}).system || '')));
-  ok('… après une réponse : « Clear the conversation »', /Clear the conversation/.test(await txt(page.locator('.overlay').last())));
+  ok('… après une réponse : « Clear my questions »', /Clear my questions/.test(await txt(page.locator('.overlay').last())));
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   await page.click('#tab-intrants'); await page.waitForTimeout(300); await page.locator('main [role=tab]').nth(4).click(); await page.waitForTimeout(300); await page.locator('[data-labels-vue="textes"]').click(); await page.waitForTimeout(300);
   ok('… Labels : « 🤖 Check the texts », « Version read »', /Check the texts/.test(await page.locator('[data-ia-bouton="veilleTextes"]').innerText()) && /Version read/i.test(await txt(page.locator('[data-veille-textes]'))));

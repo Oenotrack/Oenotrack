@@ -216,9 +216,12 @@ function CaReleveRapport({ pid, annee }) {
     <p className="muted">{CA_MENTION}</p>
   </div>);
 }
+// 0.209.0-alpha.1 (audit L3a-17) : un fichier « de tous » réunit des données de partenaires différents
+const ReleveTousAvis = ({ n }) => (n > 1 ? <div className="mb-3" data-releves-tous={n}><Notice tone="warn" title={`${n} partenaires dans ce fichier`}>Gardez-le pour vous. Pour remettre un relevé, ouvrez celui du partenaire seul : ce fichier entier montrerait à chacun les livraisons des autres.</Notice></div> : null);
 function CaRelevesSheet({ pids, annee, onClose }) {
   const ref = useRef(null); const out = useReportOutput(ref, `releves-apports-${annee}`, { orientation: 'portrait' });
   return (<Sheet wide title={`Relevés d’apports — vendanges ${annee}`} sub="une page par partenaire" onClose={onClose} footer={<><BoutonsSortie out={out} /><Btn onClick={onClose}>Fermer</Btn></>}>
+    <ReleveTousAvis n={pids.length} />
     <div className="overflow-x-auto"><div ref={ref} className="report" data-ca-releves={pids.length}>{pids.map((pid) => <CaReleveRapport key={pid} pid={pid} annee={annee} />)}</div></div>
   </Sheet>);
 }
@@ -229,7 +232,8 @@ function CaRecapSheet({ pid, onClose }) {
     <div className="overflow-x-auto"><div ref={ref} className="report" data-ca-recap={pid}>
       <ReportHead title={`Engagement de l’associé coopérateur — ${R.partenaire.nom}`} sub={`n° d’inscription ${R.associe.numero} · adhésion le ${fmtDate(R.associe.adhesion)}`} />
       <h2>Capital souscrit</h2>
-      <RTable head={['Catégorie de parts', 'Nombre', 'Valeur d’une part (€)', 'Montant (€)']} rows={[...R.parts.map((x) => [x.categorie, fmt(x.nombre, 0), x.valeur != null ? fmt(x.valeur, 2) : '', x.valeur != null ? fmt(x.nombre * x.valeur, 2) : '']), ['Total', '', '', fmt(R.capital, 2)]]} empty="Aucune part saisie." />
+      {/* 0.209.0-alpha.1 (audit L3a-14) : aucun montant dans un document remis, comme partout ailleurs depuis la 0.194 */}
+      {!financesAffichees() ? <><RTable head={['Catégorie de parts', 'Nombre']} rows={R.parts.map((x) => [x.categorie, fmt(x.nombre, 0)])} empty="Aucune part saisie." /><p className="muted" data-ca-recap-montants="">Valeur des parts et capital souscrit : à compléter par la coopérative.</p></> : <RTable head={['Catégorie de parts', 'Nombre', 'Valeur d’une part (€)', 'Montant (€)']} rows={[...R.parts.map((x) => [x.categorie, fmt(x.nombre, 0), x.valeur != null ? fmt(x.valeur, 2) : '', x.valeur != null ? fmt(x.nombre * x.valeur, 2) : '']), ['Total', '', '', fmt(R.capital, 2)]]} empty="Aucune part saisie." />}
       <h2>Engagement d’apport</h2>
       <RTable head={['', '']} rows={[['Nature', caLabel(CA_ENGAGEMENTS, e.type)], ['Durée', e.duree ? `${fmt(e.duree, 0)} an(s)` : ''], ['Début', fmtDate(e.debut)], ['Échéance', R.echeance ? fmtDate(R.echeance) : ''], ['Reconduction', e.tacite ? 'tacite, par périodes de même durée, sauf retrait notifié avant le terme' : 'non'], ['Surface engagée', e.surfaceHa != null ? `${fmt(e.surfaceHa, 4)} ha` : ''], ['Quantités et caractéristiques des produits', e.quantites || '']]} />
       {R.parcelles.length ? <RTable head={['Parcelle', 'Cru', 'Cépage', 'Surface']} rows={R.parcelles.map((x) => [x.nom, x.cru, x.cepage, x.surface ? `${fmt(x.surface, 2)} a` : ''])} /> : null}
@@ -345,7 +349,7 @@ function CaAssocieChamps({ f, set }) {
         {parts.map((x, i) => <div key={i} className="grid2" data-ca-associe-part={i}>
           <Field label="Catégorie"><TI value={x.categorie} onChange={(v) => majPart(i, 'categorie', v)} aria-label={`Catégorie de parts ${i + 1}`} /></Field>
           <Field label="Nombre" champ={`associe.parts.${i}.nombre`}><NI value={x.nombre == null ? '' : String(x.nombre).replace('.', ',')} onChange={(v) => majPart(i, 'nombre', v)} aria-label={`Nombre de parts ${i + 1}`} data-ca-associe-parts-nombre={i} /></Field>
-          <Field label="Valeur d’une part (€)" champ={`associe.parts.${i}.valeur`}><NI value={x.valeur == null ? '' : String(x.valeur).replace('.', ',')} onChange={(v) => majPart(i, 'valeur', v)} aria-label={`Valeur d’une part ${i + 1}`} /></Field>
+          {!financesAffichees() ? null : <Field label="Valeur d’une part (€)" champ={`associe.parts.${i}.valeur`}><NI value={x.valeur == null ? '' : String(x.valeur).replace('.', ',')} onChange={(v) => majPart(i, 'valeur', v)} aria-label={`Valeur d’une part ${i + 1}`} /></Field>}
         </div>)}
         <Btn size="sm" onClick={() => maj({ parts: [...parts, { categorie: '', nombre: '', valeur: '' }] })}>＋ Catégorie de parts</Btn>
         <div className="grid2">

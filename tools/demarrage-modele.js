@@ -30,7 +30,7 @@
   const T = TEXTES[lg] || TEXTES.fr; try { D.documentElement.lang = lg; } catch (e) { /* ignoré */ }
 
   /* ---------- ce qui est arrivé ---------- */
-  const recus = {}; const parties = {}; let panne = false; const pannes = [];
+  const recus = {}; const parties = {}; const ranges = {}; let panne = false; const pannes = [];
   const fichiersLangue = (id) => (id === 'fr' || !F.langues[id] ? [] : F.langues.cles.concat(F.langues[id]));
   const requis = { moteur: F.programme.map((x) => x[0]).filter((n) => !/^(moteur|interface|react|reactDom)$/.test(n)), interface: ['moteur'] };
   // langue entière : toutes ses tranches, chacune avec les textes français auxquels elle répond ; null sinon
@@ -48,6 +48,12 @@
     recu(nom) { recus[nom] = true; },
     langue(id, i, cle, t, m) { (parties[id] = parties[id] || [])[i] = { id: cle, t, m }; },
     parties: lirePartie,
+    // 0.209.0-alpha.1 : fichier utile à une seule fenêtre (index du code de « Comment faire ? »), pris à la demande et contrôlé comme les autres
+    ranger(nom, x) { ranges[nom] = x; },
+    charger(nom) {
+      if (ranges[nom]) return Promise.resolve(ranges[nom]); const x = F[nom]; if (!x || !Array.isArray(x)) return Promise.reject(new Error('fichier inconnu'));
+      return prendre(x, 0).then(() => lancer(x)).then(() => { if (!ranges[nom]) throw new Error('fichier incomplet'); return ranges[nom]; }).catch((e) => { const i = pannes.indexOf(nom); if (i >= 0) pannes.splice(i, 1); throw e; });
+    },
     exige(nom) { const L = manquants(nom); if (L.length || pannes.length) { enPanne(pannes.concat(L)); throw new Error(`${MARQUE} (${nom})`); } },
     // autre langue choisie dans l'application : ses fichiers, puis promesse tenue quand elle est entière
     chargerLangue(id) {

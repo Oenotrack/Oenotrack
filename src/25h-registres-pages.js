@@ -64,7 +64,11 @@ function regDerniere(g, auj) {
   let m = ''; (g.rows || []).forEach((r) => { const v = String((r && r[j]) || ''); const d = /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : traceDateQ(v); if (d && d <= t && d > m) m = d; }); return m;
 }
 // lignes à compléter : données par le registre, sinon colonnes attendues vides (sorties sans destinataire ni document, arrivages sans n° de lot)
-const REG_ATTENDUES = { sorties: (r, c) => !r[c('Destinataire')] && !/perte|casse|destruction|inventaire|prélèvement|écart/i.test(`${r[c('Opération')]} ${r[c('Motif')]} ${r[c('Nature')]}`), arrivages: (r, c) => !r[c('N° lot fournisseur')] || !r[c('Fournisseur')] };
+// 0.209.0-alpha.1 (audit L5-32) : une sortie sans document d'accompagnement est aussi à compléter ; une consommation interne n'a ni client ni document
+const REG_SORTIE_INTERNE_RE = /perte|casse|destruction|inventaire|prélèvement|écart|consommation/i;
+// document manquant : seulement quand le tableau a une colonne pour lui
+const regSortieSansDoc = (r, c) => { const D = ['N° DAE / DSA', 'Document (nature et n°)'].map(c).filter((i) => i >= 0); return D.length > 0 && D.every((i) => !r[i]); };
+const REG_ATTENDUES = { sorties: (r, c) => (!r[c('Destinataire')] || regSortieSansDoc(r, c)) && !REG_SORTIE_INTERNE_RE.test(`${r[c('Opération')]} ${r[c('Motif')]} ${r[c('Nature')]}`), arrivages: (r, c) => !r[c('N° lot fournisseur')] || !r[c('Fournisseur')] };
 function regACompleter(g) {
   if (!g) return { n: 0, lignes: [] }; if (Array.isArray(g.aCompleterLignes)) return { n: g.aCompleterLignes.length, lignes: g.aCompleterLignes }; if (g.aCompleter != null) return { n: num(g.aCompleter), lignes: [] };
   const f = REG_ATTENDUES[g.id]; if (!f) return { n: 0, lignes: [] }; const c = (h) => (g.headers || []).indexOf(h); const L = []; (g.rows || []).forEach((r, i) => { if (f(r, c)) L.push(i); }); return { n: L.length, lignes: L };

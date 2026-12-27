@@ -12,6 +12,8 @@
    Une expédition de cartons est comptée une seule fois, à sa date : ni l'habillage ni la mise en carton ne sortent rien par eux-mêmes. */
 const REG_STOCKS = { lattes: 'Flacons sur lattes', finis: 'Flacons finis' };
 // ce que sont ces registres, dit à l'écran et sur chaque impression (choix de l'exploitation : « outil de préparation, dit clairement »)
+// 0.209.0-alpha.1 (audit L5-31) : durées relevées (règlement d'exécution (UE) 2018/274, art. 35 ; livre des procédures fiscales), à vérifier
+const REG_CONSERVATION = 'À conserver : registres, au moins 5 ans après la clôture des comptes ; documents d’accompagnement, 5 ans après la fin de l’année ; pièces fiscales, 6 ans. Durées à vérifier avec votre comptable.';
 const REG_MENTION = 'Œnotrack prépare vos registres : il ne remplace pas une comptabilité matières informatisée déclarée à la douane.';
 // registres qui servent à la douane : expérimentaux tant que l'approbation n'est pas dans le code (16yb, « registresDouaniers »)
 const REG_EXP_ID = 'registresDouaniers';
@@ -113,7 +115,7 @@ function regMouvements(db, R, ok) {
     if (o.type === 'reprise' && !estRemise(o)) { const L = receptionFlacons(o); const x = { lot: lc(o.lotId), tiers: regPartenaire(db, o.apporteurId), doc: regDocument(db, { op: o, ref: regRef(o) }), ...regPlace(db, o.placeId) };
       [['lattes', receptionSurLattes(L)], ['finis', receptionFinis(L)]].forEach(([stock, S]) => { const nb = receptionNb(S); if (nb > 0) add(o.date, seq, { nature: 'Flacons reçus', detail: [regOpNom(o), S.every((y) => y.format) ? receptionTexte(S) : ''].filter(Boolean).join(' · '), nb, flL: receptionVolL(S) || nb * DRM_BOUTEILLE_L, stock, ...x, opId: o.id, lotId: o.lotId || '', finiId: stock === 'finis' ? opFiniId(o) || '' : '' }); }); } });
   // flacons expédiés en cartons
-  regExpeditions(db, ok).forEach((x) => add(x.date, 1e12, { nature: 'Expédition de flacons', detail: [x.h.code, (x.f || {}).code, x.e.nbCartons ? `${fmt(x.e.nbCartons)} carton(s)` : ''].filter(Boolean).join(' · '), lot: x.f ? lc(x.f.sourceLotId) : '', nb: -x.nb, flL: -x.nb * x.L, stock: 'finis', tiers: x.tiers, doc: x.doc, ...regPlace(db, ''), habId: x.h.id, lotId: (x.f || {}).sourceLotId || '', finiId: (x.f || {}).id || '' }));
+  regExpeditions(db, ok).forEach((x) => add(x.date, 1e12, { nature: 'Expédition de flacons', detail: [x.h.code, (x.f || {}).code, x.e.nbCartons ? `${fmt(x.e.nbCartons)} carton(s)` : ''].filter(Boolean).join(' · '), lot: x.f ? lc(x.f.sourceLotId) : '', nb: -x.nb, flL: -x.nb * x.L, stock: 'finis', tiers: x.tiers, doc: x.doc, ...regPlace(db, ''), habId: x.h.id, expId: x.e.id, lotId: (x.f || {}).sourceLotId || '', finiId: (x.f || {}).id || '' }));
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.seq - b.seq));
 }
 // somme des flacons d'un stock (contrôle : égale à sa variation)
@@ -176,13 +178,22 @@ const REG_CODE_RE = /^(?=.*\d)[A-Za-z0-9][A-Za-z0-9./-]{1,15}$/; // code de lot,
 // une colonne « Campagne » au même contenu sur toutes les lignes n'est pas répétée : campagne = cette valeur
 function regColonnesUtiles(titres, lignes) { const ix = []; const vides = []; let campagne = ''; (titres || []).forEach((h, j) => { if (h === 'Campagne' && (lignes || []).length > 1 && lignes[0][j] && lignes.every((r) => r[j] === lignes[0][j])) { campagne = lignes[0][j]; return; } if (!(lignes || []).length || lignes.some((r) => r[j] !== '' && r[j] != null)) ix.push(j); else vides.push(h); }); return { ix, vides, campagne }; }
 const regPeriodeTexte = (P) => { const x = P || {}; if (x.mode === 'tout' || (!x.du && !x.au)) return 'toutes les campagnes'; return `du ${x.du ? fmtDate(x.du) : '…'} au ${x.au ? fmtDate(x.au) : '…'}`; };
+const REG_EXEMPLE = 'Jeu d’exemple';
+const REG_EXEMPLE_TEXTE = 'données fictives, sans aucune valeur';
 // mentions d'un registre : [[intitulé, valeur]] ; o : { titre, P, asOf (situation passée), aujourdhui, filtre }
 function regMentions(db, o) {
   const e = db.entreprise || {}; const x = o || {}; const id = entrepriseIdentTexte(db); const L = [['Société', e.nom || '—']];
   if (String(e.adresse || '').trim()) L.push(['Adresse', String(e.adresse).replace(/\s*\n\s*/g, ', ').trim()]); if (id) L.push(['Identifiants', id]);
-  L.push(['Registre', x.titre || '']); if (x.P) L.push(['Période', `${x.P.nom ? `campagne ${x.P.nom}, ` : ''}${regPeriodeTexte(x.P)}`]); if (x.asOf) L.push(['Situation au', fmtDate(x.asOf)]);
-  L.push(['Site(s)', (db.sites || []).map((s) => s.nom).join(', ') || '—'], ['Édité le', fmtDate(x.aujourdhui || todayISO())]); return L;
+  L.push(['Registre', x.titre || '']); if (x.P && !x.sansPeriode) L.push(['Période', `${x.P.nom ? `campagne ${x.P.nom}, ` : ''}${regPeriodeTexte(x.P)}`]); if (x.asOf) L.push(['Situation au', fmtDate(x.asOf)]);
+  L.push(['Site(s)', (db.sites || []).map((s) => s.nom).join(', ') || '—'], ['Édité le', fmtDate(x.aujourdhui || todayISO())]);
+  // 0.209.0-alpha.1 (audit L5-05, L5-26) : mois validés et empreinte des écritures ; jeu d'exemple dit en tête
+  if (!x.court) preuveMentions(db, x.P).forEach((m) => L.push(m)); if ((db.meta || {}).exemple) L.splice(1, 0, [REG_EXEMPLE, REG_EXEMPLE_TEXTE]); return L;
 }
+
+// mentions écrites en phrases (traduites à l'écran et à l'impression) ; les autres sont des données de l'exploitation
+// sur un papier, l'en-tête dit déjà que c'est le jeu d'exemple (70-report) : pas une seconde fois dans le tableau
+const regMentionsPapier = (L) => (L || []).filter(([k]) => k !== REG_EXEMPLE);
+const regMentionTraduite = (k) => k === REG_EXEMPLE || Object.values(PREUVE_CLES).includes(k);
 
 /* ---------- n° de contrat d'achat de chaque livraison (0.204.0-alpha.1, audit L5-35) ---------- */
 // { `${opération}|${ligne du moût ou ''}`: « n° interprofessionnel (n° du contrat) » } ; rien sans contrat

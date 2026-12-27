@@ -1,10 +1,11 @@
 /* Œnotrack 0.186.0-alpha.1 — contrôle de la DRM avant envoi : points à vérifier en plus de drmControles (16n), jamais bloquants, chacun
    avec le chemin vers la saisie à revoir. Rien dans la base.
-     drmControlePlus(db, calc) → [{ k, niveau: 'alerte', msg, nom?, texte?, lien? }] ; k = precedente | manquante | modifiees | negatifDebut |
+     drmControlePlus(db, calc) → [{ k, niveau: 'alerte', msg, nom?, texte?, lien? }] ; k = precedente | tardives | manquante | modifiees | negatifDebut |
        sansDestinataire | nonClassees | titres | lots | expedies | expediesAvant | cartonsDouble | avantRien ;
        lien = { type: 'periode', cle } | { type: 'reglages' } | { type: 'saisies', cartons? } | { type: 'ops', ids } ;
      drmMoisManquants(db, per) → { manquants [clés], derniere (déclaration déposée la plus récente avant la période) }.
    nom (libellé d'un produit, codes de lots) est une donnée jamais traduite ; texte est la suite de la phrase. */
+const DRM_LIMITE_J = 10; // DRM attendue le 10 du mois qui suit
 const DRM_MANQUANTS_MAX = 12; const DRM_OPS_LIEN_MAX = 8;
 const drmMoisPrec = (ym) => { const [y, m] = String(ym).split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
 // mois qui précèdent la période sans DRM déposée, depuis la dernière DRM déposée (au plus un an)
@@ -23,6 +24,8 @@ const drmSortieInconnue = (op) => { const st = op.sousType || ''; return !DRM_SO
 function drmControlePlus(db, calc) {
   const out = []; if (!calc || !calc.periode) return out; const per = calc.periode; const add = (k, msg, x) => out.push({ k, niveau: 'alerte', msg, ...(x || {}) });
   const ops = (db.ops || []).filter((o) => o && isoOK(o.date)); const ids = (L) => ({ type: 'ops', ids: L.map((o) => o.id).slice(0, DRM_OPS_LIEN_MAX) });
+  // 0.209.0-alpha.1 (audit L5-04) : opérations de la période inscrites après la date limite d'envoi, que la DRM soit déposée ou non
+  { const lim = addDays(per.d2, DRM_LIMITE_J); const L = ops.filter((o) => o.date >= per.d1 && o.date <= per.d2 && o.saisiLe && ecrJour(o.saisiLe) > lim); if (L.length) add('tardives', `${L.length} opération(s) de la période ont été saisies après le ${fmtDate(lim)}. Les registres imprimés portent leur date de saisie.`, { lien: ids(L) }); }
   // période précédente et mois manquants
   const M = drmMoisManquants(db, per);
   if (M.manquants.length) M.manquants.forEach((c) => add('manquante', `La DRM de ${drmMoisTexte(c)} n’est pas marquée déposée.`, { lien: { type: 'periode', cle: c } }));
@@ -30,7 +33,7 @@ function drmControlePlus(db, calc) {
   // opérations antérieures changées depuis le dépôt de la période précédente (cause d'un écart de continuité)
   const prev = calc.precedente; const finPrev = addDays(per.d1, -1);
   if (prev && calc.lignes.some((x) => Math.abs(x.continuite || 0) > 0.01)) {
-    const L = ops.filter((o) => o.date <= finPrev && drmOpDatee(o).slice(0, 10) >= String(prev.deposeeLe || '9')).sort((a, b) => (drmOpDatee(a) < drmOpDatee(b) ? 1 : -1));
+    const L = ops.filter((o) => o.date <= finPrev && ecrJour(drmOpDatee(o)) >= String(prev.deposeeLe || '9')).sort((a, b) => (drmOpDatee(a) < drmOpDatee(b) ? 1 : -1));
     if (L.length) add('modifiees', `${L.length} opération(s) datée(s) d’avant le ${fmtDate(per.d1)} ont été saisies ou modifiées depuis le dépôt de la DRM précédente.`, { lien: ids(L) });
   }
   calc.lignes.filter((x) => x.produit && x.s0 < -0.005).forEach((x) => { const texte = `stock de début négatif (${fmtL(x.s0)}) : revoyez les périodes précédentes.`; add('negatifDebut', `${x.produit.libelle} : ${texte}`, { nom: x.produit.libelle, texte, ...(prev ? { lien: { type: 'periode', cle: prev.periode } } : {}) }); });

@@ -22,7 +22,7 @@ const CTRL_PUBLICS = [
   { id: 'bio', groupe: 'organismes', nom: 'Certificateur bio', icone: '🌿', base: 'bio', aide: 'Bilan matière, intrants et certificats des fournisseurs, séparation des lots, nettoyages, traçabilité.',
     pieces: ['identite', 'c_bilan_bio' /* 0.203.0-alpha.1 (audit L5-12) */, 'bilan', 'apports', 'intrants', 'arrivages', 'intrants_fiches', 'c_fournisseurs', 'c_conformite', 'declassements', 'so2', 'tracabilite', 'c_rappels', 'hygiene', 'sorties'] },
   { id: 'demeter', groupe: 'organismes', nom: 'Demeter', icone: '🌙', base: 'demeter', aide: 'Les pièces du bio, plus les pratiques de vinification et la conformité au cahier des charges Demeter.',
-    pieces: ['identite', 'c_bilan_bio', 'bilan', 'apports', 'operations', 'intrants', 'arrivages', 'intrants_fiches', 'c_fournisseurs', 'c_conformite', 'so2', 'declassements', 'tracabilite', 'c_rappels', 'sorties'] },
+    pieces: ['identite', 'c_bilan_bio', 'bilan', 'pesees', 'apports', 'operations', 'intrants', 'arrivages', 'intrants_fiches', 'c_fournisseurs', 'c_conformite', 'so2', 'analyses', 'declassements', 'lotsfinis', 'mises', 'tracabilite', 'c_rappels', 'sorties'] },
   { id: 'hygiene', groupe: 'organismes', nom: 'Services d’hygiène', icone: '🧽', base: 'haccp', aide: 'Plan de nettoyage, enregistrements, produits, matériel, retrait et rappel d’un lot.',
     pieces: ['identite', 'plan_hygiene', 'hygiene', 'produits_hygiene', 'stock_hygiene', 'fiches', 'produits_maintenance', 'equipements', 'intrants', 'arrivages', 'c_allergenes', 'tracabilite', 'c_rappels', 'operateurs'] },
   { id: 'client', groupe: 'partenaires', nom: 'Client ou acheteur', icone: '🤝', base: 'aoc', cible: 'livraison', aide: 'Une livraison : lots, quantités, document, analyses, allergènes et certificats. Rien des autres clients.',
@@ -164,7 +164,7 @@ function ctrlTables(db, R, id, o) {
   if (id === 'c_declarations') return [{ titres: ['Date', 'Document', 'N° ou période', 'État', 'Référence'], lignes: ctrlDeclarations(db, x.debut, x.fin), vide: 'Aucune déclaration enregistrée sur la période.' }];
   if (id === 'c_bilan_bio') return bbTables(db, x.debut, x.fin && x.fin < t ? x.fin : t);
   if (id === 'c_fournisseurs') { const L = fdDocs(db, 'intrants'); return [{ titres: ['Fournisseur', 'Document', 'Organisme', 'N°', 'Valable du', 'Valable jusqu’au', 'État'], lignes: L.map((d) => [(fdFournisseur(db, 'intrants', d.fournisseurId) || {}).nom || '', ((FD_TYPES.find((y) => y[0] === d.type) || [])[1]) || d.type || '', d.organisme || '', d.numero || '', d.debut || '', d.fin || '', CTRL_FD_ETATS[fdEtat(d, t)] || '']).sort((a, b) => a[0].localeCompare(b[0], 'fr')), vide: 'Aucun document de fournisseur enregistré.' }]; }
-  if (id === 'c_conformite') { const L = lotsNonConformes(db, R, true).flatMap((y) => y.alertes.map((a) => [regLot(db, R, y.lotId || (y.lot || {}).id), refAlerteTexte(db, a), a.ecarte ? 'écartée avec un motif' : a.info ? 'information' : a.justifie ? 'justifiée' : 'à traiter'])); return [{ titres: ['Lot', 'Constat', 'État'], lignes: L, vide: 'Aucun écart relevé sur les lots.' }]; }
+  if (id === 'c_conformite') { const L = lotsNonConformes(db, R, true).flatMap((y) => y.alertes.map((a) => [regLot(db, R, y.lotId || (y.lot || {}).id), refAlerteTexte(db, a), a.ecarte ? `écartée : ${a.ecarte.motif || 'sans motif'}` : a.info ? 'information' : a.justifie ? 'justifiée' : 'à traiter'])); return [{ titres: ['Lot', 'Constat', 'État'], lignes: L, vide: 'Aucun écart relevé sur les lots.' }, ...(ctrlSansCertificats(db) ? [{ titres: ['Limite de ce contrôle'], lignes: [[CTRL_SANS_CERTIFICATS]] }] : [])]; }
   if (id === 'c_rappels') return [{ titre: 'Rappels et exercices', titres: ['N°', 'Date', 'Nature', 'Lot recherché', 'Temps', 'Lots', 'Clients', 'Conclusion'], lignes: (db.rappels || []).filter(Boolean).map((r) => [r.numero || '', r.date || '', RAPPEL_TYPES[r.type] || '', r.titre || '', rappelDureeTexte(r.secondes), num((r.resultat || {}).lots), num((r.resultat || {}).clients), r.conclusion || r.motif || '']), vide: 'Aucun rappel ni exercice enregistré.' },
     { titre: 'Lots bloqués', titres: ['Lot', 'Nature', 'Motif', 'Bloqué le', 'Levé le', 'Emplois confirmés'], lignes: blocages(db).map((b) => [blocNom(db, b.kind, b.cibleId), BLOC_KINDS[b.kind], b.motif || '', String(b.le || '').slice(0, 10), b.leveLe ? String(b.leveLe).slice(0, 10) : '', blocageEmplois(db, b.id).length || '']), vide: 'Aucun lot bloqué.' }];
   if (id === 'c_chantier') return C && C.chantier ? ctrlChantierTables(db, R, C) : [];
@@ -176,6 +176,9 @@ function ctrlTables(db, R, id, o) {
   if (id === 'c_fermentations') return [{ titres: ['Cuve', 'Lot', 'État', 'Densité', 'Température (°C)', 'Dernier relevé'], lignes: fermTableau(db, R, t).lignes.map((f) => [contName(db, f.contId), regLot(db, R, f.lotId), fermTableauEtatDef(f.etat).label, f.dernier && f.dernier.densite != null ? fmt(f.dernier.densite, 3) : '', f.temp ? fmt(f.temp.valeur, 1) : '', f.dernier ? f.dernier.date : '']), vide: 'Aucune fermentation en cours.' }];
   return null;
 }
+// 0.209.0-alpha.1 (audit L5-27) : tant qu'aucun document de fournisseur n'est enregistré, l'alerte bio des fournisseurs ne peut rien dire — on le dit
+const ctrlSansCertificats = (db) => (db.lots || []).some((l) => l && qualifEstBio(((db.lists || {}).qualifs || []).find((q) => q && q.id === l.qualif))) && !fdDocs(db, 'intrants').length;
+const CTRL_SANS_CERTIFICATS = 'Aucun certificat de fournisseur enregistré : les intrants employés dans les lots bio n’ont pas pu être vérifiés sur ce point.';
 const CTRL_FD_ETATS = { valide: 'valable', bientot: 'à renouveler bientôt', expire: 'expiré', avenir: 'pas encore valable', sansDate: 'sans date de fin' };
 
 /* ---------- dossier ---------- */
@@ -189,28 +192,31 @@ function ctrlDossier(db, R, s, regs, aujourdhui) {
   const pub = ctrlPublic(s && s.public); if (!pub) return null; const cible = pub.cible ? ctrlCible(db, R, pub, s.cible) : null; const o = { debut: s.debut, fin: s.fin, cible, aujourdhui };
   const plus = pub.groupe === 'organismes' && ['douane', 'dgccrf', 'aoc'].includes(pub.id) ? (regs || []).filter((r) => r && r.groupe === 'exiges' && !pub.pieces.includes(r.id)).map((r) => r.id) : [];
   const ids = [...pub.pieces, ...plus].filter((id) => ctrlPieceConnue(id, regs));
-  return { pub, cible, o, pieces: ids.map((id) => ({ id, nom: ctrlPieceTitre(id, regs), exp: ctrlPieceExp(pub, id, regs) })), exp: ctrlExp(pub.exp), titre: `Dossier — ${pub.nom}`, sous: pub.cible ? (cible ? cible.texte : '') : `Période du ${fmtDate(s.debut)} au ${fmtDate(s.fin)}`, manques: pub.cible && !cible ? [] : ctrlManques(db, R, pub, o, regs) };
+  return { pub, cible, o, pieces: ids.map((id) => ({ id, nom: ctrlPieceTitre(id, regs), exp: ctrlPieceExp(pub, id, regs) })), exp: ctrlExp(pub.exp), titre: `Dossier — ${pub.nom}`, sous: pub.cible ? (cible ? cible.texte : '') : `Période du ${fmtDate(s.debut)} au ${fmtDate(s.fin)}`, manques: pub.cible && !cible ? [] : ctrlManques(db, R, pub, o, regs, ids) };
 }
 const ctrlPieceConnue = (id, regs) => ctrlPropre(id) || AUDIT_PIECES.some((p) => p[0] === id) || (regs || []).some((r) => r && r.id === id);
 const ctrlPieceTitre = (id, regs) => ctrlPieceNom(id) || (AUDIT_PIECES.find((p) => p[0] === id) || [])[1] || ((regs || []).find((r) => r && r.id === id) || {}).title || id;
-// ce qui manque ou reste à vérifier : [{ id, texte, tab?, sub? }] — dit sur l'appareil, jamais imprimé dans le dossier
-function ctrlManques(db, R, pub, o, regs) {
-  const L = []; const add = (id, texte, tab, sub) => L.push({ id, texte, ...(tab ? { tab, sub } : {}) }); const e = db.entreprise || {}; const P = pub.pieces; const C = o.cible; const t = o.aujourdhui || todayISO(); const dans = (d) => isoOK(d) && d >= o.debut && d <= o.fin; const org = pub.groupe === 'organismes';
+// ce qui manque ou reste à vérifier : [{ id, texte, tab?, sub? }] — dit sur l'appareil ; joint au dossier seulement si on le demande
+// 0.209.0-alpha.1 (audit L5-11) : ids = toutes les pièces du dossier, registres à présenter compris ; lignes à compléter comptées comme dans les registres
+function ctrlManques(db, R, pub, o, regs, ids) {
+  const L = []; const add = (id, texte, tab, sub) => L.push({ id, texte, ...(tab ? { tab, sub } : {}) }); const e = db.entreprise || {}; const P = ids || pub.pieces; const C = o.cible; const t = o.aujourdhui || todayISO(); const dans = (d) => isoOK(d) && d >= o.debut && d <= o.fin; const org = pub.groupe === 'organismes';
   if (!String(e.nom || '').trim() || !String(e.adresse || '').trim()) add('identite', 'Nom ou adresse de la société non renseignés.', 'params', 'entreprise');
   if (org && !entrepriseIdentTexte(db)) add('identifiants', 'Aucun identifiant officiel renseigné (n° EVV, n° d’accise).', 'params', 'entreprise');
   if (['bio', 'demeter'].includes(pub.id) && !ctrlCertificats(db).some((y) => y[1])) add('certificats', 'Code d’agrément bio non renseigné : le certificat est à présenter à part.', 'params', 'listes');
   if (pub.id === 'client' && C && ctrlCertificats(db, ctrlQualif(db, R, C)).some((y) => !y[1])) add('certificats', 'Lot bio sans code d’agrément renseigné : le certificat est à joindre à part.', 'params', 'listes');
   if (P.includes('c_bilan_bio')) { const B = bilanBio(db, { debut: o.debut, fin: o.fin < t ? o.fin : t }); const bio = B ? B.lignes.filter((x) => x.bio) : []; const e2 = bio.filter((x) => Math.abs(x.ecartL) > 1).length; const sans = sum(bio, (x) => x.recu.tiers.filter((y) => !y.nom && y.L > 0.5).length); if (e2) add('bilanbio', `${e2} revendication(s) bio avec un écart à expliquer dans le bilan matière.`, 'registres', 'bilanbio'); if (sans) add('biosans', 'Du vin bio a été reçu sans fournisseur indiqué.', 'registres', 'bilanbio'); }
-  if (P.includes('sorties')) { const S = regSorties(db, R, dans).filter((x) => x.type === 'expedition' || x.type === 'sortie'); const sd = S.filter((x) => !x.doc).length; const st = S.filter((x) => !x.tiers && x.type === 'expedition').length; if (sd) add('documents', `${sd} sortie(s) sans document d’accompagnement.`, 'registres', 'registres'); if (st) add('destinataires', `${st} expédition(s) sans destinataire.`, 'registres', 'registres'); }
+  if (P.includes('sorties')) { const S = regSorties(db, R, dans).filter(ctrlSortieDehors); const sd = S.filter((x) => !x.doc && !x.ref).length; const st = S.filter((x) => !x.tiers).length; if (sd) add('documents', `${sd} sortie(s) sans document d’accompagnement.`, 'registres', 'registres'); if (st) add('destinataires', `${st} sortie(s) sans destinataire.`, 'registres', 'registres'); }
   if (P.includes('sorties') && typeof tmTitresEnEcart === 'function') { const n = tmTitresEnEcart(db, o.debut, o.fin).length; if (n) add('titres', `${n} titre(s) de mouvement déposé(s) ne correspondent plus à la saisie corrigée ensuite.`, 'registres', 'titres'); } // 0.203.0-alpha.1 (audit L5-08)
-  if (P.includes('arrivages')) { const n = (db.arrivages || []).filter((a) => a && dans(a.date) && !String(a.numLot || '').trim()).length; if (n) add('numlot', `${n} arrivage(s) d’intrant sans n° de lot du fournisseur.`, 'intrants', 'stocks'); }
+  if (P.includes('arrivages')) { const n = (db.arrivages || []).filter((a) => a && dans(a.date) && !String(a.numLot || '').trim()).length; if (n) add('numlot', `${n} arrivage(s) d’intrant sans n° de lot du fournisseur.`, 'intrants', 'stocks'); const f = (db.arrivages || []).filter((a) => a && dans(a.date) && !(db.fournisseurs || []).some((x) => x && x.id === a.fournisseurId)).length; if (f) add('arrfour', `${f} arrivage(s) d’intrant sans fournisseur.`, 'intrants', 'stocks'); }
   if (P.includes('c_fournisseurs')) { const D = fdATraiter(db, 'intrants', t); if (D.length) add('fournisseurs', `${D.length} document(s) de fournisseur expiré(s) ou à renouveler.`, 'intrants', 'fourn'); else if (!fdDocs(db, 'intrants').length) add('fournisseurs', 'Aucun certificat de fournisseur enregistré.', 'intrants', 'fourn'); }
   if (P.includes('so2') && !(db.analyses || []).some((a) => a && dans(a.date) && a.valeurs && hasNum(a.valeurs.so2t))) add('so2', 'Aucune analyse de SO₂ total sur la période.', 'analyses');
   if (P.includes('tracabilite')) { const lim = addDays(t, -365); const ok = (db.rappels || []).some((r) => r && r.date >= lim) || (db.audits || []).some((a) => (a.tests || []).some((x) => String(x.le || '').slice(0, 10) >= lim)); if (!ok) add('exercice', 'Aucun exercice de traçabilité depuis un an.', 'trace', 'controles'); }
+  if (pub.id === 'hygiene') add('horsapp', 'Nuisibles, qualité de l’eau, formation à l’hygiène : Œnotrack ne les suit pas, présentez vos documents à part.');
   if (P.includes('plan_hygiene')) { const V = auditHygieneOuvertes(db, t); if (V.taches.length) add('hygiene', `${V.taches.length} tâche(s) du plan de nettoyage en retard ou non conforme(s).`, 'hygiene', 'afaire'); if (!(db.planNettoyage || []).length) add('plan', 'Aucun plan de nettoyage.', 'hygiene', 'plan'); }
   if (P.includes('produits_hygiene')) { const n = (db.produitsHygiene || []).filter((p) => p && p.actif !== false && hygFdsEtat(db, p, t).k === 'manquante').length; if (n) add('fds', `${n} produit(s) d’hygiène sans fiche de données de sécurité.`, 'hygiene', 'produits'); }
   if (P.includes('c_conformite')) { const n = lotsNonConformes(db, R).length; if (n) add('conformite', `${n} lot(s) avec un écart de conformité à traiter.`, 'trace', 'conformite'); }
-  (regs || []).forEach((r) => { if (r && P.includes(r.id) && num(r.aCompleter) > 0) add(`reg:${r.id}`, `${num(r.aCompleter)} ligne(s) à compléter : ${r.title}.`, 'registres', 'registres'); });
+  (regs || []).forEach((r) => { if (!r || !P.includes(r.id)) return; const donne = r.aCompleter != null || Array.isArray(r.aCompleterLignes); if (!donne && ['sorties', 'arrivages'].includes(r.id)) return; const n = regACompleter(r).n; if (n) add(`reg:${r.id}`, `${n} ligne(s) à compléter : ${r.title}.`, 'registres', 'registres'); });
+  if (org) P.forEach((id) => { if (!['c_fournisseurs', 'tracabilite', 'c_rappels'].includes(id) && ctrlRienEnregistre(db, id)) add(`rien:${id}`, `Rien n’est enregistré dans Œnotrack pour : ${ctrlPieceTitre(id, regs)}.`); });
   if (C && C.livraison) { if (!C.livraison.doc) add('document', 'Cette livraison n’a pas de document d’accompagnement.', 'registres', 'registres'); }
   if (C && C.lotId && P.includes('c_analyses_lot') && !ctrlAnalysesLot(db, C.lotId, t).length && !ctrlAnalysesOrigine(db, R, C.lotId, t).length) add('analyses', 'Aucune analyse enregistrée pour ce lot.', 'analyses');
   if (C && C.lotId) { const b = blocageDe(db, C.finiId ? 'fini' : 'lot', C.finiId || C.lotId); if (b) add('bloque', `Ce lot est bloqué : ${b.motif}`); }
@@ -218,21 +224,44 @@ function ctrlManques(db, R, pub, o, regs) {
   if (pub.id === 'comptable' && o.fin > t) add('cloture', `L’exercice n’est pas terminé : la clôture est calculée au ${fmtDate(t)}.`);
   return L;
 }
+// sortie qui part chez quelqu'un : un destinataire et un document sont attendus (ni perte, ni destruction, ni consommation de la maison)
+const ctrlSortieDehors = (x) => x.type === 'expedition' || (x.type === 'casse' ? x.sortie === 'vente' : x.sortie === 'envoi' || (x.type === 'sortie' && !/^(perte|destruction|consommation_interne)$/.test(x.sousType || '')));
+// 0.209.0-alpha.1 (audit L5-11) : pièces vides — « rien sur la période » (d'autres dates ont des lignes) ou « rien d'enregistré » dans toute la base
+const CTRL_SOURCES = { analyses: ['analyses'], so2: ['analyses'], arrivages: ['arrivages'], intrants_fiches: ['produits'], c_fournisseurs: ['fournisseursDocs'], c_rappels: ['rappels', 'blocages'], tracabilite: ['rappels'], hygiene: ['hygiene'], plan_hygiene: ['planNettoyage'], produits_hygiene: ['produitsHygiene'], produits_maintenance: ['produitsMaintenance'], degustations: ['degustations'], c_stock_intrants: ['arrivages'],
+  c_declarations: ['drmDeclarations', 'titresMouvement', 'declarationsTirage', 'declarationsRemise', 'declarationsTransvasage', 'declarationsRecolte', 'declarationsProduction'] };
+function ctrlRienEnregistre(db, id) {
+  const K = CTRL_SOURCES[id]; if (!K) return false; if (id === 'c_fournisseurs') return !fdDocs(db, 'intrants').length; if (id === 'tracabilite') return !ctrlExercices(db).length; if (id === 'c_rappels') return !(db.rappels || []).filter(Boolean).length && !blocages(db).length;
+  return !K.some((k) => (db[k] || []).some((x) => x && !x.modele));
+}
+// pièces du dossier sans aucune ligne : [{ id, n (rang), nom, rien (rien d'enregistré du tout) }] ; un dossier limité à une cible garde toutes ses pièces
+function ctrlVides(db, R, D, regs) {
+  if (D.pub.cible) return [];
+  return D.pieces.map((p, i) => ({ id: p.id, n: i + 1, nom: p.nom })).filter((p) => { if (ctrlPropre(p.id)) return (ctrlTables(db, R, p.id, D.o) || []).every((t) => !(t.lignes || []).length); if (p.id === 'tracabilite') return !ctrlExercices(db).length; const r = (regs || []).find((x) => x && x.id === p.id); return !!(r && Array.isArray(r.rows) && !r.rows.length); }).map((p) => ({ ...p, rien: ctrlRienEnregistre(db, p.id) })).map((p) => ({ ...p, texte: p.rien ? CTRL_RIEN : CTRL_SANS_PERIODE.includes(p.id) ? (((ctrlTables(db, R, p.id, D.o) || [])[0] || {}).vide || CTRL_VIDE) : CTRL_VIDE }));
+}
+const CTRL_SANS_PERIODE = ['c_allergenes', 'c_conformite', 'c_tiers', 'c_fermentations', 'c_suivi_lots', 'c_stock_intrants', 'c_recipients', 'c_certificats'];
+const CTRL_VIDE = 'rien sur la période';
+const CTRL_RIEN = 'rien d’enregistré';
+// page « Ce qui manque », jointe au dossier si on le demande
+const CTRL_MANQUES_TITRE = 'Ce qui manque ou reste à vérifier';
+const ctrlManquesDit = (D) => (D.manques.length ? 'Relevé fait par l’exploitation à la date d’édition, joint pour que le dossier dise lui-même ce qui n’y est pas.' : 'Aucun manque repéré à la date d’édition. Ce relevé ne remplace pas la vérification des pièces.');
 // abréviations expliquées en fin de dossier, seulement celles qui y figurent
 const CTRL_ABREVIATIONS = [['AOC', 'appellation d’origine contrôlée'], ['BL', 'bon de livraison'], ['CRD', 'capsule représentative de droits'], ['DAE', 'document administratif électronique'], ['DDM', 'date de durabilité minimale'], ['DRM', 'déclaration récapitulative mensuelle'], ['DSA', 'document simplifié d’accompagnement'], ['EVV', 'exploitation vitivinicole'],
   ['FDS', 'fiche de données de sécurité'], ['FML', 'fermentation malolactique'], ['FT', 'fiche technique'], ['hL', 'hectolitre'], ['MCR', 'moût concentré rectifié'], ['MVV', 'marché vitivinicole (titre de mouvement)'], ['SO₂', 'dioxyde de soufre (sulfites)'], ['TAP', 'titre alcoométrique en puissance'], ['TAV', 'titre alcoométrique volumique']];
 const ctrlAbreviations = (texte) => CTRL_ABREVIATIONS.filter(([a]) => new RegExp(`(^|[^\\p{L}\\p{N}])${a}(?![\\p{L}\\p{N}])`, 'u').test(String(texte || '')));
-// classeur : une feuille par pièce, mentions en tête ; tablesPlus(id) : tableaux fournis par l'interface (bilan matière)
-function ctrlFeuilles(db, R, D, regs, tablesPlus) {
-  const pris = new Set(); const F = []; const som = []; const entete = regMentions(db, { titre: D.titre }).filter(([k]) => k !== 'Registre');
+// classeur : une feuille par pièce, mentions en tête ; tablesPlus(id) : tableaux fournis par l'interface (bilan matière) ; o.manques : page « Ce qui manque » jointe
+function ctrlFeuilles(db, R, D, regs, tablesPlus, o) {
+  const pris = new Set(); const F = []; const som = []; const entete = ctrlEntete(db, D); const V = ctrlVides(db, R, D, regs);
   D.pieces.forEach((p, i) => {
     const reg = (regs || []).find((r) => r && r.id === p.id); let T = ctrlTables(db, R, p.id, D.o); if (!T && reg) T = [{ titres: reg.headers, lignes: reg.rows, totaux: regTotaux(reg.id, reg.headers, reg.rows) }]; if (!T) T = (tablesPlus && tablesPlus(p.id)) || ctrlTablesAudit(db, p.id, D.o, ctrlModele(db, { public: D.pub.id }));
-    som.push([i + 1, p.nom, T ? sum(T, (t) => t.lignes.length) : '', T ? '' : 'dans le dossier imprimé seulement', p.exp ? 'expérimental, à vérifier' : '']); if (!T) return;
+    const v = V.find((x) => x.id === p.id); som.push([i + 1, p.nom, T ? sum(T, (t) => t.lignes.length) : '', v ? v.texte : T ? '' : 'dans le dossier imprimé seulement', p.exp ? 'expérimental, à vérifier' : '']); if (!T) return;
     const L = [[p.nom], [D.sous], ...(p.exp ? [[CTRL_EXP_MENTION]] : []), []]; T.forEach((t) => { if (t.titre) L.push([t.titre]); L.push(t.titres); if (t.lignes.length) t.lignes.forEach((r) => L.push(r)); else L.push([t.vide || 'Aucune ligne pour cette période.']); (t.totaux || (t.total ? ctrlTotaux(t) : [])).forEach((x) => L.push(x.cells.map((c, j) => (j === 0 ? x.label : c)))); L.push([]); });
     F.push({ nom: rtFeuilleNom(`${i + 1} ${p.nom}`, pris), lignes: L });
   });
+  if (o && o.manques) F.push({ nom: rtFeuilleNom('Ce qui manque', pris), lignes: [[CTRL_MANQUES_TITRE], [D.sous], [], [ctrlManquesDit(D)], [], ...D.manques.map((x, i) => [i + 1, x.texte])] });
   return [{ nom: rtFeuilleNom('Sommaire', pris), lignes: [[D.titre], [D.sous], ...(D.exp ? [[CTRL_EXP_MENTION]] : []), [], ...entete, [], ['N°', 'Pièce', 'Lignes', 'Remarque', ''], ...som] }, ...F];
 }
+// mentions d'un dossier : la période sert à dire si elle est entièrement validée ; le dossier d'un partenaire ne reçoit rien de la validation interne
+const ctrlEntete = (db, D) => regMentions(db, { titre: D.titre, P: D.pub.cible ? null : { du: D.o.debut, au: D.o.fin }, court: !!D.pub.cible, sansPeriode: true }).filter(([k]) => k !== 'Registre');
 const CTRL_EXP_MENTION = 'EXPÉRIMENTAL — à vérifier avant tout usage auprès de l’administration.';
 const ctrlTotaux = (t) => { const J = t.titres.map((h, j) => (REG_TOTAL_RE.test(h) && t.lignes.some((r) => typeof r[j] === 'number') ? j : -1)).filter((j) => j >= 0); return t.lignes.length > 1 && J.length ? [{ label: 'Total', cells: t.titres.map((h, j) => (J.includes(j) ? r2(sum(t.lignes, (r) => num(r[j]))) : '')) }] : []; };
 // pièces du mode audit mises en tableau pour le classeur

@@ -61,7 +61,10 @@ function tradPreparer(lg) {
     const gen = !/[A-Za-zÀ-ÿ]/.test(lit);
     // 0.58.0-alpha.2 (audit, lot F) : faible = motif d'un ou deux mots (« Relevés {a} », « {a} obligatoire ») ; voir traduireMotifs
     const faible = !gen && (lit.match(/[A-Za-zÀ-ÿœŒ’']+/g) || []).length <= 2;
-    return { re, noms, dst: tr, src: fr, lit: lit.length, gen, faible }; // gen : motif générique (« {a} · {b} », « {a} : {b} »…)
+    // 0.209.0-alpha.1 : début, fin et plus long morceau fixe du motif — s'il en manque un, l'expression n'est pas essayée (même résultat,
+    // plusieurs milliers d'essais évités par phrase)
+    const P = fr.split(/\{[a-j]\}/); const deb = P[0]; const fin = P[P.length - 1]; const mil = P.slice(1, -1).reduce((x, y) => (y.length > x.length ? y : x), '');
+    return { re, noms, dst: tr, src: fr, lit: lit.length, gen, faible, deb, fin, mil }; // gen : motif générique (« {a} · {b} », « {a} : {b} »…)
   }).sort((a, b) => b.lit - a.lit); // le motif le plus précis d'abord (« Pesée n° {a} validée. » avant « Pesée n° {a} »)
   TRAD[lg] = D;
 }
@@ -104,7 +107,7 @@ const tradMixte = (tr, fr) => { const n = (String(tr).match(TRAD_OUTILS_MIXTE) |
 function traduireMotifs(s, lg, prof, strict) {
   if ((prof || 0) > 10) return s;
   for (const m of TRAD_RE[lg] || []) {
-    if (strict && m.gen) continue;
+    if (s.length < m.lit || (strict && m.gen) || (m.deb && !s.startsWith(m.deb)) || (m.fin && !s.endsWith(m.fin)) || (m.mil && !s.includes(m.mil))) continue;
     const r = m.re.exec(s); if (!r) continue;
     let change = false; let prose = false;
     // 0.89.0-alpha.1 (audit E-C1) : une valeur restée telle quelle (nombre, mesure) prend le séparateur décimal de la langue — sans compter

@@ -14,7 +14,7 @@ if len(sys.argv) < 2: sys.exit('Usage : python3 tools/depot-github.py DOSSIER_DU
 depot = os.path.abspath(sys.argv[1]); os.makedirs(depot, exist_ok=True)
 web = os.path.join(racine, 'dist', 'web', 'oenotrack-web')
 if not os.path.exists(os.path.join(web, 'index.html')): sys.exit('Faites d’abord le paquet : python3 tools/paquet-web.py')
-SITE = ['index.html', '_headers', 'mentions-legales.html', 'confidentialite.html', 'cgu.html', 'licence.html', 'manifest.webmanifest', 'sw.js', 'favicon.ico', 'favicon.svg', 'safari-pinned-tab.svg', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png', 'LICENCE.txt']
+SITE = ['index.html', '_headers', 'mentions-legales.html', 'confidentialite.html', 'cgu.html', 'licence.html', 'qr.html', 'manifest.webmanifest', 'sw.js', 'favicon.ico', 'favicon.svg', 'safari-pinned-tab.svg', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png', 'LICENCE.txt']
 for n in SITE:
     if os.path.exists(os.path.join(web, n)): shutil.copy(os.path.join(web, n), os.path.join(depot, n))
 for n in ['app', 'vendor']:  # 0.208.0-alpha.1 : programme, données et langues du site (app/), bibliothèques (vendor/) — remplacés en entier, sans reste d'une version d'avant

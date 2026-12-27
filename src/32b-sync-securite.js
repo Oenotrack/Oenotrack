@@ -217,7 +217,12 @@ function syncQuarantaineResume(q) {
  *   les autres changements de sécurité attendent l'accord d'un administrateur (avant : la version d'ici repartait vers le dossier) ;
  * — dans tous les cas : journal des accès reçu ajouté à celui de l'appareil (jamais effacé), liste d'attente jamais reprise du fichier.
  */
+// 0.209.0-alpha.1 (audit L5-06) : la piste des écritures suit toujours ; reprise des données du dossier relié : celle de cet appareil est rangée à part
 function securiteRestaurer(av, nd, o) {
+  const g = securiteRestaurerComptes(av, nd, o); if (!av || !g) return g; if (!(o && o.dossier)) return preuveSuivre(av, g);
+  return preuveGarder(av, g, { motif: 'dossier', fichier: o.source || '', maintenant: o.le });
+}
+function securiteRestaurerComptes(av, nd, o) {
   if (!av || !nd || !securiteActive(av)) return nd;
   const admin = !!(o && o.admin); const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } };
   if (!admin || !securiteActive(nd)) {

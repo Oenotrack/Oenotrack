@@ -20,7 +20,7 @@ async function ouvrirVisite(page) {
   await page.locator('[data-visite-bouton]').click(); await page.waitForSelector('[data-visite-sommaire]'); await page.waitForTimeout(200);
 }
 // parcourt un chapitre seul ; renvoie les rangs vus et les étapes sans mise en avant ou hors de l'écran
-async function chapitre(page, id) {
+async function chapitre(page, id, vide) { // 0.209.0-alpha.1 : `vide` — étape sans cible admise si elle le dit (jamais sautée)
   if (!(await page.locator('[data-visite-sommaire]').count())) await ouvrirVisite(page);
   await page.locator(`[data-visite-chapitre="${id}"]`).click();
   const vus = []; const pb = []; let fin = false; let avant = 0;
@@ -28,7 +28,7 @@ async function chapitre(page, id) {
     await attendre(page, avant, '[data-visite-sommaire]'); await page.waitForTimeout(120);
     if (await page.locator('[data-visite-sommaire]').count()) { fin = true; break; }
     const e = await etat(page); if (!e.rang || vus.includes(e.rang)) break; vus.push(e.rang); avant = e.rang;
-    if (!e.halo || !e.dedans || !e.large) pb.push({ rang: e.rang, titre: e.titre, halo: e.halo, dedans: e.dedans, large: e.large });
+    if ((!e.halo && !(vide && (await page.locator('[data-visite-sans-cible] #visite-absente').count()))) || !e.dedans || !e.large) pb.push({ rang: e.rang, titre: e.titre, halo: e.halo, dedans: e.dedans, large: e.large });
     await page.locator('[data-visite-suivant]').click();
   }
   return { vus, pb, fin };
@@ -76,14 +76,14 @@ for (const [nom, viewport] of Object.entries(VP)) {
   ok(`${nom} : aucune erreur dans la page`, errors.length === 0, errors);
   await browser.close();
 }
-// ---- base vide (première configuration « base vide ») : chapitres sans cible sautés sans blocage
+// ---- base vide (première configuration « base vide ») : étapes sans cible lues au milieu de l'écran, jamais sautées (0.209.0-alpha.1)
 {
   const { browser, page, errors } = await open({ viewport: VP.bureau });
   await page.evaluate(() => { const d = emptyDb(); d.settings.personnalisation = { mode: 'basique', reponses: {}, le: new Date().toISOString() }; d.settings.experimental = { declarationsTirage: true }; localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); });
   await page.reload(); await page.waitForTimeout(1500); await ouvrirVisite(page);
-  const r = await chapitre(page, 'cuverie');
-  ok('base vide : Cuverie parcourue jusqu’au bout (plan remplacé par l’invite « Créer votre premier contenant », légende absente sautée)', r.fin && r.vus.length >= 4 && r.pb.length === 0, r);
-  const t2 = await chapitre(page, 'tirage');
+  const r = await chapitre(page, 'cuverie', true); const nC = await page.evaluate(() => visiteChapitres(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).find((c) => c.id === 'cuverie').etapes.length);
+  ok('base vide : Cuverie parcourue jusqu’au bout (plan remplacé par l’invite « Créer votre premier contenant ») ; aucune étape sautée, la légende absente est expliquée', r.fin && r.vus.length === nC && r.pb.length === 0, [nC, r]);
+  const t2 = await chapitre(page, 'tirage', true);
   ok('base vide : Tirages parcouru de bout en bout (8 étapes ; 0.141.0-alpha.1 : lots tirés dans la Cave)', t2.fin && t2.vus.length === 8 && t2.pb.length === 0, t2);
   ok('base vide : aucune erreur', errors.length === 0, errors); await browser.close();
 }
@@ -136,14 +136,14 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
   await ouvrirAide(page);
   if (nom === 'bureau') {
     const t = await txt(page.locator('[data-comment-faire]'));
-    ok('Comment faire ? : sans IA, message d’invitation et guides lisibles ; huit thèmes, tous les guides', (await page.locator('[data-aide-sans-ia]').count()) === 1 && (await page.locator('[data-assistant-aide]').count()) === 0 && (await page.locator('[data-guides-theme]').count()) === 8 && (await page.locator('[data-guide-ouvrir-guide]').count()) === G.length && G.length >= 20 && /Tirage & prise de mousse/i.test(t));
+    ok('Comment faire ? : sans IA, message d’invitation et guides lisibles ; dix thèmes (0.209.0-alpha.1), tous les guides', (await page.locator('[data-aide-sans-ia]').count()) === 1 && (await page.locator('[data-assistant-aide]').count()) === 0 && (await page.locator('[data-guides-theme]').count()) === 10 && (await page.locator('[data-guide-ouvrir-guide]').count()) === G.length && G.length >= 20 && /Tirage & prise de mousse/i.test(t));
     await page.screenshot({ path: `${SC}/shots/t113-guides.png` });
-    await page.getByLabel('Chercher un guide').fill('pompe doseuse'); await page.waitForTimeout(300);
+    await page.locator('[data-guides-recherche]').fill('pompe doseuse'); await page.waitForTimeout(300);
     const ids = await page.locator('[data-guide-ouvrir-guide]').evaluateAll((e) => e.map((x) => x.getAttribute('data-guide-ouvrir-guide')));
     ok('… recherche « pompe doseuse » : le guide mixtion / pompe, pas les autres', ids.includes('mixtion-pompe') && ids.length < G.length, ids);
-    await page.getByLabel('Chercher un guide').fill('zzzz'); await page.waitForTimeout(250);
+    await page.locator('[data-guides-recherche]').fill('zzzz'); await page.waitForTimeout(250);
     ok('… aucun résultat : message', (await page.locator('[data-guides-aucun]').count()) === 1);
-    await page.getByLabel('Chercher un guide').fill(''); await page.waitForTimeout(200);
+    await page.locator('[data-guides-recherche]').fill(''); await page.waitForTimeout(200);
     await page.locator('[data-guide-ouvrir-guide="levain"]').click(); await page.waitForTimeout(300);
     ok('… guide « levain » : titre, étapes numérotées, « Ouvrir l’écran » et « Me montrer »', /Préparer et propager un levain de tirage/.test(await txt(page.locator('[data-guide="levain"]'))) && (await page.locator('[data-guide-etape]').count()) === 4 && (await page.locator('[data-guide-ouvrir]').count()) === 4 && (await page.locator('[data-guide-montrer]').count()) === 4);
     await page.screenshot({ path: `${SC}/shots/t113-guide.png` });
@@ -157,7 +157,7 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
     await page.locator('[data-visite-retour-guide]').click(); await page.waitForTimeout(400);
     ok('… « Revenir au guide » : la fenêtre se rouvre sur le même guide', (await page.locator('[data-guide="chantier"]').count()) === 1 && (await page.locator('.visite').count()) === 0);
     await page.locator('[data-guide-retour]').click(); await page.waitForTimeout(200);
-    ok('… « ← Tous les guides »', (await page.locator('[data-guides-theme]').count()) === 8);
+    ok('… « ← Tous les guides »', (await page.locator('[data-guides-theme]').count()) === 10);
   }
   // « Me montrer tout le guide » pour chacun des guides
   const rapport = {};
@@ -175,10 +175,10 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
 {
   const { browser, page, errors } = await open({ init: { content: "try { if (!localStorage.getItem('oenotrack-langue')) localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" }, viewport: VP.bureau });
   await ouvrirAide(page); let t = await txt(page.locator('[data-comment-faire]'));
-  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Chercher un guide/.test(t), t.slice(0, 400));
-  await page.getByLabel('Search for a guide').fill('passkey'); await page.waitForTimeout(300);
+  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Votre question/.test(t), t.slice(0, 400));
+  await page.locator('[data-guides-recherche]').fill('passkey'); await page.waitForTimeout(300);
   ok('… recherche dans la langue de l’interface (« passkey »)', (await page.locator('[data-guide-ouvrir-guide="cles-acces"]').count()) === 1);
-  await page.getByLabel('Search for a guide').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);
+  await page.locator('[data-guides-recherche]').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);
   t = await txt(page.locator('[data-guide="liqueur"]'));
   ok('… guide traduit (étapes, boutons)', /Prepare a tirage liqueur/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
   await page.locator('[data-guide-montrer-tout]').click(); await attendre(page, 0, '[data-guide]'); await page.waitForTimeout(200);

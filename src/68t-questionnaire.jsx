@@ -72,20 +72,32 @@ function PersoDescription({ onReponses }) {
     {res ? <Notice tone={res.n ? 'info' : 'warn'} title={`${res.n} réponse(s) préremplie(s)`}><span>Choisissez un mode : chaque réponse proposée est marquée « 🤖 » et se relit écran par écran ; rien n’est appliqué avant « Appliquer et commencer ».</span>{res.refusees.length ? <span>{` ${res.refusees.length} proposition(s) écartée(s) (réponse non valable).`}</span> : null}</Notice> : null}
   </div>);
 }
-function Questionnaire({ premiere, onClose, onVisite }) {
-  const app = useApp(); const { db, act, uid, toast, connecter } = app; const ctxQ = useMemo(() => ({ premiere: !!premiere }), [premiere]);
-  const [mode, setMode] = useState(''); const [rep, setRep] = useState(() => persoDefauts(db, ctxQ)); const [i, setI] = useState(0); const [err, setErr] = useState('');
+function Questionnaire({ premiere, reprendre, onClose: fermer, onVisite }) {
+  const app = useApp(); const { db, act, uid, toast, connecter, confirm, openAide } = app;
+  // 0.209.0-alpha.1 (audit L6b-01) : le choix « base vide ou exemple » est aussi posé plus tard, tant que le jeu d'exemple est là
+  const ctxQ = useMemo(() => ({ premiere: !!premiere, exemple: !!(db.meta && db.meta.exemple) }), [premiere]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [garde, setGarde] = useState(configBrouillonLire); const [touche, setTouche] = useState(false); const [ailleurs, setAilleurs] = useState(false);
+  const [mode, setMode] = useState(() => (reprendre && garde ? garde.mode : '')); const [rep, setRep] = useState(() => ({ ...persoDefauts(db, ctxQ), ...(reprendre && garde ? garde.rep : {}) })); const [i, setI] = useState(() => (reprendre && garde ? garde.i : 0)); const [err, setErr] = useState('');
   const [fin, setFin] = useState(null); const [busy, setBusy] = useState(false);
   const [proposees, setProposees] = useState([]); // 0.49.0-alpha.1 (IA11) : réponses préremplies par l'IA, à relire écran par écran
   const [parcours, setParcours] = useState(false); const [extras, setExtras] = useState(null); // 0.62.0-alpha.1 : parcours de questions-réponses avec l'IA, propositions hors questionnaire
   const nExtras = extras ? (extras.operations || []).length + (extras.fractions || []).length : 0;
   const Q = mode ? persoQuestions(mode, rep, ctxQ) : []; const q = Q[i] || null; const apercu = mode && i >= Q.length;
+  const reprise = () => { setRep((x) => ({ ...x, ...garde.rep })); setMode(garde.mode); setI(garde.i); setTouche(true); };
+  // réponses gardées sur l'appareil au fil de la saisie (jamais le compte ni le mot de passe), effacées une fois appliquées
+  useEffect(() => { if (!mode || !touche || fin) return undefined; const h = setTimeout(() => configBrouillonEcrire({ mode, rep, i, le: new Date().toISOString() }), 300); return () => clearTimeout(h); }, [mode, rep, i, touche, fin]);
+  const demande = useRef(false);
+  const onClose = async () => {
+    if (!touche || fin || busy) { fermer(); return; } if (demande.current) return; demande.current = true;
+    const ok = await confirm({ title: 'Arrêter la configuration ?', body: 'Rien n’est encore réglé. Vos réponses restent sur cet appareil : « Reprendre » vous ramène où vous en étiez.', ok: 'Arrêter pour l’instant' }); demande.current = false;
+    if (ok) { configBrouillonEcrire({ mode, rep, i, le: new Date().toISOString() }); fermer(); }
+  };
   const plan = useMemo(() => (apercu ? persoPlan(db, mode, rep, ctxQ) : null), [apercu, db, mode, rep, ctxQ]);
   // 0.57.0-alpha.1 : vignobles ou appellations changés → types de vins recalculés (déduits des appellations cochées, sinon limités aux possibles)
-  const set = (v) => { setRep((x) => { const n = { ...x, [q.id]: v }; if (q.id === 'statut') { const av = structureOptionsPour(structureTypesPerso(x)); const O = structureOptionsPour(structureTypesPerso(n)); n.suivis = O.filter((o) => !av.includes(o) || persoListe(x.suivis).includes(o)); } /* 0.200.0-alpha.1 : options de l'activité proposées, à décocher */ if (q.id === 'regions' || q.id === 'appellations') { const P = persoTypesPossibles(n); const A = Array.isArray(n.appellations) ? n.appellations.filter((id) => appRefDef(id) && persoRegionsDe(n).includes(appRefDef(id).region) || appEstVsig(appRefDef(id) || {})) : []; if (q.id === 'regions') n.appellations = A;
+  const set = (v) => { setTouche(true); setRep((x) => { const n = { ...x, [q.id]: v }; if (q.id === 'statut') { const av = structureOptionsPour(structureTypesPerso(x)); const O = structureOptionsPour(structureTypesPerso(n)); n.suivis = O.filter((o) => !av.includes(o) || persoListe(x.suivis).includes(o)); } /* 0.200.0-alpha.1 : options de l'activité proposées, à décocher */ if (q.id === 'regions' || q.id === 'appellations') { const P = persoTypesPossibles(n); const A = Array.isArray(n.appellations) ? n.appellations.filter((id) => appRefDef(id) && persoRegionsDe(n).includes(appRefDef(id).region) || appEstVsig(appRefDef(id) || {})) : []; if (q.id === 'regions') n.appellations = A;
     const ded = A.length ? uniq(A.flatMap((id) => { const a = appRefDef(id); return a && !a.libre && !appEstVsig(a) ? appTypes(a) : []; })) : []; n.types = ded.length ? P.filter((t) => ded.includes(t)) : (x.types || []).filter((t) => P.includes(t)); } return n; }); setErr(''); setProposees((L) => L.filter((x) => x !== q.id)); };
-  const preremplir = (reponses) => { setRep((x) => ({ ...x, ...reponses })); setProposees(Object.keys(reponses)); };
-  const suivant = () => { const m = persoValider(q, rep[q.id], rep); if (m) { setErr(m); return; } setErr(''); setI(i + 1); };
+  const preremplir = (reponses) => { setTouche(true); setRep((x) => ({ ...x, ...reponses })); setProposees(Object.keys(reponses)); };
+  const suivant = () => { const m = persoValider(q, rep[q.id], rep); if (m) { setErr(m); return; } setErr(''); setTouche(true); setI(i + 1); };
   const appliquer = async () => {
     const v = persoValiderTout(mode, rep, ctxQ); if (!v.ok) { const k = Object.keys(v.erreurs)[0]; setI(Math.max(0, Q.findIndex((x) => x.id === k))); setErr(v.erreurs[k]); return; }
     if (busy) return; setBusy(true); let nb = 0; // 0.203.0-alpha.1 : réglages vraiment changés
@@ -98,19 +110,23 @@ function Questionnaire({ premiere, onClose, onVisite }) {
         const r = act((d) => { const r1 = securiteActiver(d, { identifiant: c.identifiant, nom: c.nom, mdp: h, secours: hs }); if (r1.ok) { if (plan.verrouMin != null && plan.verrouMin !== securiteReglages(d).verrouMin) securiteRegler(d, { verrouMin: plan.verrouMin }); auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés (configuration guidée)' }]); } return r1; }, null, { systeme: true });
         if (r && r.ok) { nb += 1; dernierIdentEcrire(String(c.identifiant).trim()); connecter(r.id, false, { rester: true }); } else code = '';
       }
-      setFin({ n: nb + nExtras, code });
+      setTouche(false); configBrouillonEcrire(null); setFin({ n: nb + nExtras, code, vide: baseNbDonnees(db) === 0 || !!plan.baseVide });
     } finally { setBusy(false); }
   };
-  if (fin) return (<Sheet title="Œnotrack est configuré" onClose={onClose} footer={<><Btn onClick={onClose}>Plus tard</Btn><Btn kind="primary" onClick={() => { onClose(); onVisite(); }} data-perso-visite="">❓ Lancer la visite guidée</Btn></>}>
+  if (fin) return (<Sheet title="Œnotrack est configuré" onClose={fermer} footer={<><Btn onClick={fermer}>Plus tard</Btn><Btn kind={fin.vide ? undefined : 'primary'} onClick={() => { fermer(); onVisite(); }} data-perso-visite="">❓ Lancer la visite guidée</Btn>{fin.vide ? <Btn kind="primary" onClick={() => { fermer(); openAide({ guide: guideDepart(db) }); }} data-perso-commencer="">Bien commencer →</Btn> : null}</>}>
     <div data-perso-fin={fin.n}><p>{fin.n ? `${fmt(fin.n)} réglage(s) appliqué(s). Vous les retrouvez et les modifiez dans Paramètres ; le questionnaire peut être relancé à tout moment.` : 'Vos réponses correspondent déjà aux réglages en place : rien n’a changé.'}</p>
       {fin.code ? <div className="mt-3"><Notice tone="warn" title="Code de secours de l’administrateur">Notez ce code et gardez-le en lieu sûr : il permet de reprendre la main si le mot de passe est perdu. Il ne sera plus affiché.</Notice><CodeSecoursBloc code={fin.code} /></div> : null}
-      <p className="mt-3 text-sm text-ink2">La visite guidée montre les principaux onglets et boutons de l’écran (moins d’une minute).</p></div>
+      <p className="mt-3 text-sm text-ink2">{fin.vide ? <><span>Votre base est vide : « Bien commencer » donne l’ordre des premières saisies, étape par étape.</span>{' '}</> : null}<span>La visite guidée montre les principaux écrans ; « L’essentiel » prend quelques minutes.</span></p>
+      <p className="mt-2 text-sm text-ink2">Pensez à votre première sauvegarde : Paramètres › Sauvegarde & Drive.</p></div>
   </Sheet>);
   return (<Sheet wide title="🧭 Configurer Œnotrack" sub={mode ? `${PERSO_MODES.find((m) => m.id === mode).label} · environ ${persoDuree(mode, rep, ctxQ)} min` : 'Quelques questions pour régler l’application d’avance, sans aller chercher dans les paramètres.'} onClose={onClose}
-    footer={!mode ? <Btn onClick={onClose}>{premiere ? 'Plus tard (garder le jeu d’exemple)' : 'Fermer'}</Btn> : apercu ? <><Btn onClick={() => setI(Q.length - 1)}>← Modifier mes réponses</Btn><Btn kind="primary" onClick={appliquer} disabled={busy} data-perso-appliquer="">✓ Appliquer et commencer</Btn></>
+    footer={!mode ? <Btn onClick={onClose}>{premiere && ctxQ.exemple ? 'Plus tard (garder le jeu d’exemple)' : 'Fermer'}</Btn> : apercu ? <><Btn onClick={() => setI(Q.length - 1)}>← Modifier mes réponses</Btn><Btn kind="primary" onClick={appliquer} disabled={busy} data-perso-appliquer="">✓ Appliquer et commencer</Btn></>
       : <><Btn onClick={() => (i ? setI(i - 1) : setMode(''))}>← Précédent</Btn><Btn kind="primary" onClick={suivant} data-perso-suivant="">Suivant →</Btn></>}>
-    <div data-questionnaire={parcours ? 'ia' : mode || 'mode'}>
-      {parcours ? <ParcoursIa onRetour={() => setParcours(false)} onTermine={({ reponses, extras: ex }) => { preremplir(reponses); setExtras(ex); setParcours(false); setMode('avance'); setI(0); }} /> : !mode ? <><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }} data-perso-modes="">
+    <div data-questionnaire={parcours ? 'ia' : ailleurs ? 'ailleurs' : mode || 'mode'}>
+      {ailleurs ? <PersoAilleurs onRetour={() => setAilleurs(false)} onClose={fermer} /> : parcours ? <ParcoursIa onRetour={() => setParcours(false)} onTermine={({ reponses, extras: ex }) => { preremplir(reponses); setExtras(ex); setParcours(false); setMode('avance'); setI(0); }} /> : !mode ? <>
+        {garde ? <div className="card mb-3 p-4" data-perso-garde=""><div className="font-semibold">Une configuration est commencée sur cet appareil</div><div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="primary" onClick={reprise} data-perso-reprendre="">Reprendre mes réponses</Btn><Btn size="sm" kind="ghost" onClick={() => { configBrouillonEcrire(null); setGarde(null); }}>Recommencer</Btn></div></div> : null}
+        {premiere || ctxQ.exemple ? <button type="button" className="card perso-mode mb-3 w-full p-4 text-left" onClick={() => setAilleurs(true)} data-perso-mode="ailleurs"><div className="text-lg font-semibold">🗂 J’ai déjà mes données ailleurs</div><p className="mt-1 text-sm">Autre appareil, fichier de sauvegarde ou équipe à rejoindre : sans questionnaire.</p></button> : null}
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }} data-perso-modes="">
         {PERSO_MODES.map((m) => <button key={m.id} type="button" className="card perso-mode p-4 text-left" onClick={() => { setMode(m.id); setI(0); }} data-perso-mode={m.id}>
           <div className="text-lg font-semibold">{m.label}</div><div className="text-sm text-ink2">{`${persoQuestions(m.id, rep, ctxQ).length} questions · environ ${persoDuree(m.id, rep, ctxQ)} min`}</div>
           <p className="mt-2 text-sm">{m.id === 'basique' ? 'L’essentiel : votre exploitation, vos vins, vos revendications, votre chai et votre équipe.' : 'En plus : identifiants douaniers, cave et dégorgement, plan de vinification, alertes de conformité, opérateurs, campagne, onglet d’ouverture.'}</p></button>)}
@@ -172,14 +188,16 @@ const visiteVisible = (sel) => { try { const el = document.querySelector(sel); r
 function visiteRefermer(ref) { const sel = ref.current; ref.current = null; const b = sel ? visiteVisible(sel) : null; if (b && b.getAttribute('aria-expanded') === 'true') b.click(); }
 // 0.158.0-alpha.1 : cible rangée dans un repli fermé (filtres au téléphone) : le repli est ouvert le temps de l'étape, puis refermé
 const visiteReplier = (ref) => { const d = ref.current; ref.current = null; if (d && d.open && document.body.contains(d)) { const s = d.querySelector(':scope > summary'); if (s) s.click(); else d.open = false; } };
-function VisiteGuidee({ onClose, parcours, onFin }) {
+function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
   const { db, nav, setTab, niveau, uid } = useApp(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
   useRetourCouche(true, onClose); // 0.152.0-alpha.1
   useEffect(() => () => { visiteRefermer(ouvertRef); visiteReplier(replRef); }, []);
   const voir = (m) => niveau(m) !== 'aucun';
-  const chapitres = useMemo(() => visiteChapitres(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
-  const essentiel = useMemo(() => visiteEssentiel(db, voir, (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s)), [db]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [file, setFile] = useState(parcours || null); const [pos, setPos] = useState({ c: 0, e: 0, dir: 1 }); const [r, setR] = useState(null); const [pret, setPret] = useState(false); const [fin, setFin] = useState(false);
+  // 0.209.0-alpha.1 (audit L6b-10) : une étape de saisie n'est montrée qu'à qui peut saisir ; « L'essentiel » suit le profil de la personne
+  const ecrit = (m) => !m || niveau(m) === 'ecriture'; const vue = (m, s) => structurePageVisible(db, uid, m, s) && dfinPageLisible(db, uid, m, s);
+  const chapitres = useMemo(() => visiteChapitres(db, voir, vue, ecrit), [db]); // eslint-disable-line react-hooks/exhaustive-deps
+  const essentiel = useMemo(() => visiteEssentiel(db, voir, vue, { ecrit, profil: (utilisateurDe(db, uid) || {}).profilId || '' }), [db]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [file, setFile] = useState(parcours || (demarrer && essentiel.length ? essentiel : null)); const [pos, setPos] = useState({ c: 0, e: 0, dir: 1 }); const [r, setR] = useState(null); const [pret, setPret] = useState(false); const [fin, setFin] = useState(false);
   const [hB, setHB] = useState(0); const bulleRef = useRef(null);
   const navRef = useRef(nav); navRef.current = nav; const elRef = useRef(null);
   const ch = file ? file[pos.c] : null; const et = ch ? ch.etapes[pos.e] : null;
@@ -192,7 +210,7 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
     if (!el || !document.body.contains(el)) { setR(null); return; } const b = el.getBoundingClientRect(); setR((x) => (x && x.x === b.left && x.y === b.top && x.w === b.width && x.h === b.height ? x : { x: b.left, y: b.top, w: b.width, h: b.height })); };
   useEffect(() => { if (!file || fin || !et) return undefined; let annule = false; setPret(false);
     (async () => {
-      const sub = et.sub || null;
+      const sub = et.sub || et.page || null; // 0.209.0-alpha.1 (audit L6b-15) : la page de l'étape, jamais la dernière ouverte
       if (ch.module && (navRef.current.tab !== ch.module || (sub && navRef.current.sub !== sub))) { setTab(ch.module, sub || undefined); await visiteAttendre(380); }
       if (et.clic != null) { const T = visiteOnglets(); const b = T ? T.querySelectorAll('[role=tab]')[et.clic] : null; if (b && b.getAttribute('aria-selected') !== 'true') { b.click(); await visiteAttendre(320); } }
       if (ouvertRef.current && ouvertRef.current !== et.ouvrir) { visiteRefermer(ouvertRef); await visiteAttendre(120); }
@@ -200,7 +218,9 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
       if (annule) return; cibleRef.current = et.cible || ''; let el = visiteCible(et.cible);
       if (!el && et.ouvrir) { const b = visiteVisible(et.ouvrir); if (b && b.getAttribute('aria-expanded') !== 'true') { b.click(); ouvertRef.current = et.ouvrir; await visiteAttendre(200); el = visiteCible(et.cible); } }
       if (!el) { await visiteAttendre(250); el = visiteCible(et.cible); }
-      if (annule) return; if (!el) { deplacer(pos.dir || 1); return; }
+      if (annule) return;
+      // 0.209.0-alpha.1 (audit L6b-04) : rien à montrer (base sans données, élément absent) → l'étape est lue au milieu de l'écran, jamais sautée
+      if (!el) { elRef.current = null; setR(null); setPret(true); return; }
       { const dd = el.closest('details:not([open])'); const sm = dd && dd.querySelector(':scope > summary'); if (sm && sm !== el && !sm.contains(el)) { sm.click(); replRef.current = dd; await visiteAttendre(150); if (annule) return; el = visiteCible(et.cible) || el; } }
       elRef.current = el; const haute = el.getBoundingClientRect().height > window.innerHeight * 0.55; // cible haute : son début en haut de l'écran
       try { el.scrollIntoView({ block: haute ? 'start' : 'center', inline: 'nearest' }); } catch (x) { /* ignoré */ } await visiteAttendre(60); if (!annule) { mesurer(); setPret(true); }
@@ -210,6 +230,12 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
   useEffect(() => { const f = () => mesurer(); window.addEventListener('resize', f); window.addEventListener('scroll', f, true); return () => { window.removeEventListener('resize', f); window.removeEventListener('scroll', f, true); }; }, []);
   useEffect(() => { if (!pret) return undefined; const h = setInterval(mesurer, 350); return () => clearInterval(h); }, [pret]); /* la page peut encore bouger après la mesure (images, polices) */
   React.useLayoutEffect(() => { const b = bulleRef.current; if (!b || b.classList.contains('visite-feuille')) return; const h = Math.ceil(b.offsetHeight); if (h && Math.abs(h - hB) > 1) setHB(h); }); // hauteur réelle de la bulle (0.56.0-alpha.1 : jamais celle de la feuille basse, plus large, qui faisait osciller le placement)
+  // 0.209.0-alpha.1 (audit L6b-14) : le clavier reste dans la visite (« Suivant » choisi à chaque étape), et revient où il était à la fermeture
+  const avantRef = useRef(typeof document !== 'undefined' ? document.activeElement : null);
+  useEffect(() => () => { const a = avantRef.current; setTimeout(() => { try { if (document.activeElement && document.activeElement !== document.body) return; const b = a && a !== document.body && document.body.contains(a) && a.getClientRects().length ? a : visiteVisible('[data-visite-bouton]') || visiteVisible('[data-hdr-plus]') || document.querySelector('main'); if (b) b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, 0); }, []);
+  const montre = !file || fin ? 'sommaire' : pret ? rangE : '';
+  useEffect(() => { if (!montre || !bulleRef.current) return; const b = montre === 'sommaire' ? bulleRef.current : bulleRef.current.querySelector('[data-visite-suivant]') || bulleRef.current; try { b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, [montre]);
+  useEffect(() => { const k = (ev) => { if (ev.key !== 'Tab') return; const b = bulleRef.current; if (!b) { ev.preventDefault(); return; } const F = [...b.querySelectorAll('button')].filter((x) => !x.disabled && x.getClientRects().length); if (!F.length) return; const i = F.indexOf(document.activeElement); if (i < 0) { ev.preventDefault(); F[ev.shiftKey ? F.length - 1 : 0].focus(); } else if (ev.shiftKey && i === 0) { ev.preventDefault(); F[F.length - 1].focus(); } else if (!ev.shiftKey && i === F.length - 1) { ev.preventDefault(); F[0].focus(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   useEffect(() => { const k = (ev) => { if (ev.key === 'Escape') onClose(); else if (file && !fin && pret && ev.key === 'ArrowRight') deplacer(1); else if (file && !fin && pret && ev.key === 'ArrowLeft') deplacer(-1); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }); // eslint-disable-line react-hooks/exhaustive-deps
   const lancer = (L) => { setHB(0); setFin(false); setR(null); elRef.current = null; setPos({ c: 0, e: 0, dir: 1 }); setFile(L); };
   const sommaire = () => { setFile(null); setFin(false); setR(null); };
@@ -218,16 +244,16 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
     const W = Math.min(460, vw - 2 * VISITE_MARGE); const h = hB || Math.min(560, vh - 2 * VISITE_MARGE);
     const top = vh < 600 || vw < 600 ? VISITE_MARGE : Math.max(VISITE_MARGE, (vh - h) / 2);
     const nE = sum(essentiel, (c) => c.etapes.length);
-    return ReactDOM.createPortal(<div className="visite" role="dialog" aria-modal="true" aria-label="Visite guidée" data-visite-sommaire="">
+    return ReactDOM.createPortal(<div className="visite" role="dialog" aria-modal="true" aria-label="Visite guidée" aria-describedby="visite-texte" data-visite-sommaire="">
       <div className="visite-voile" onClick={onClose} data-visite-voile="" />
-      <div ref={bulleRef} className="visite-bulle visite-sommaire card" style={{ top, left: Math.max(VISITE_MARGE, (vw - W) / 2), width: W, maxHeight: vh - 2 * VISITE_MARGE }}>
+      <div ref={bulleRef} tabIndex={-1} className="visite-bulle visite-sommaire card" style={{ top, left: Math.max(VISITE_MARGE, (vw - W) / 2), width: W, maxHeight: vh - 2 * VISITE_MARGE }}>
         <div className="visite-corps">
-          <div className="font-semibold">{fin ? 'Fin de la visite' : '❓ Visite guidée'}</div>
-          <p className="text-sm text-ink2">{fin ? 'Choisissez un autre chapitre, ou fermez la visite.' : 'Choisissez un chapitre (un module), ou faites tout le tour. Seuls les modules affichés sont présentés.'}</p>
-          {essentiel.length ? <button type="button" className="btn btn-sm mt-2 justify-between" style={{ width: '100%' }} onClick={() => lancer(essentiel)} data-visite-essentiel=""><span>★ L’essentiel</span><span className="text-xs text-ink2">{`${nE} étapes · ~${visiteDuree(nE)} min`}</span></button> : null}
+          <h2 className="font-semibold">{fin ? 'Fin de la visite' : '❓ Visite guidée'}</h2>
+          <p className="text-sm text-ink2" id="visite-texte">{fin ? 'Choisissez un autre chapitre, ou fermez la visite.' : 'Choisissez un chapitre (un module), ou faites tout le tour. Seuls les modules affichés sont présentés.'}</p>
+          {essentiel.length ? <button type="button" className="btn btn-sm mt-2 justify-between" style={{ width: '100%' }} onClick={() => lancer(essentiel)} data-visite-essentiel=""><span>★ L’essentiel</span><span className="text-xs text-ink2">{`${nE} étapes · ~${visiteDureeEtapes(essentiel)} min`}</span></button> : null}
           <div className="my-2 grid gap-1" data-visite-chapitres="">{chapitres.map((c) => <button key={c.id} type="button" className="btn btn-sm justify-between" style={{ width: '100%' }} onClick={() => lancer([c])} data-visite-chapitre={c.id}><span>{c.titre}</span><span className="text-xs text-ink2">{`${c.etapes.length} étape(s)`}</span></button>)}</div>
         </div>
-        <div className="visite-pied flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Fermer</Btn><span className="ml-auto" /><Btn size="sm" kind="primary" onClick={() => lancer(chapitres)} data-visite-tout="">{`Tout voir · ${nTout} étapes · ~${visiteDuree(nTout)} min →`}</Btn></div>
+        <div className="visite-pied flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Fermer</Btn><span className="ml-auto" /><Btn size="sm" kind="primary" onClick={() => lancer(chapitres)} data-visite-tout="">{`Tout voir · ${nTout} étapes · ~${visiteDureeEtapes(chapitres)} min →`}</Btn></div>
       </div>
     </div>, document.body);
   }
@@ -236,10 +262,11 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
   const dernier = pos.c === file.length - 1 && pos.e === ch.etapes.length - 1;
   return ReactDOM.createPortal(<div className="visite" data-visite={rangE} data-visite-chap={ch.id} role="dialog" aria-modal="true" aria-label="Visite guidée">
     {pret && halo ? <div className="visite-cible" style={halo} /> : <div className="visite-voile" />}
-    {pret ? <div ref={bulleRef} className={cx('visite-bulle card', P.feuille && 'visite-feuille', P.enHaut && 'visite-feuille-haut')} style={P.feuille ? undefined : { top: P.top, left: P.left, width: W }} data-visite-cote={P.cote}>
+    {pret ? <div ref={bulleRef} className={cx('visite-bulle card', P.feuille && 'visite-feuille', P.enHaut && 'visite-feuille-haut')} style={P.feuille ? undefined : { top: P.top, left: P.left, width: W }} data-visite-cote={P.cote} data-visite-sans-cible={r ? undefined : ''}>
       <div className="text-xs text-ink2"><span>{ch.titre}</span>{` · étape ${rangE} / ${total}`}</div>
-      <div className="font-semibold">{et.titre}</div><p className="text-sm">{et.texteTel && vw <= 900 ? et.texteTel : et.texte}</p>
-      <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">Revenir au guide</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
+      <h2 className="font-semibold" id="visite-titre">{et.titre}</h2><p className="text-sm" id="visite-texte">{et.texteTel && vw <= 900 ? et.texteTel : et.texte}</p>
+      {r ? null : <p className="mt-1 text-xs text-ink2" id="visite-absente">Rien à montrer pour l’instant : cet élément apparaît avec vos données, ou n’est pas affiché chez vous.</p>}
+      <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">{retour || 'Revenir au guide'}</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} aria-describedby={r ? 'visite-titre visite-texte' : 'visite-titre visite-texte visite-absente'} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
     </div> : null}
   </div>, document.body);
 }

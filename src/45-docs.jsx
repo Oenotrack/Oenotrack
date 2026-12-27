@@ -161,7 +161,7 @@ function DocRenommerBtn({ d, locked }) {
 }
 
 // verdict de la garde des importations sur un document joint
-const GardeChip = ({ d }) => (d && d.garde && d.garde.statut === 'suspect' ? <Chip tone="bad" title={(d.garde.notes || []).join(' ; ')}>⚠ signalé</Chip> : d && d.garde && d.garde.statut === 'nettoye' ? <Chip tone="warn" title={(d.garde.notes || []).join(' ; ')}>🛡 désarmé</Chip> : null);
+const GardeChip = ({ d }) => (d && d.garde && d.garde.statut === 'suspect' ? <Chip tone="bad" title={(d.garde.notes || []).join(' ; ')}>⚠ signalé</Chip> : d && d.garde && d.garde.statut === 'nettoye' ? <Chip tone="warn" title={[...(d.garde.notes || []), gardeOriginalTexte(d.garde.original)].filter(Boolean).join(' ; ')}>🛡 désarmé</Chip> : null);
 // Visionneuse (0.27.0-alpha.1) : l'aperçu suit le type RÉEL du fichier (lu dans son contenu), jamais le type annoncé — image (hors SVG)
 // affichée comme image, PDF dans le lecteur PDF du navigateur, texte affiché comme texte (jamais interprété comme une page web) ;
 // document signalé par la garde : pas d'aperçu, téléchargement après confirmation.

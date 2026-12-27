@@ -40,9 +40,11 @@ function intrantsForLots(db, R, lotIds, withAnc) {
 // Cibles d'une application d'intrant : lots de vin et/ou lots finis réellement touchés
 function appTargets(db, R, a) {
   if (a.kind === 'prep') {
-    const lots = uniq(R.prepUse.filter((u) => u.prepId === a.prepId && u.lotId).map((u) => u.lotId));
-    const finis = (db.lotsFinis || []).filter((f) => (f.prepIds || []).includes(a.prepId)).map((f) => f.id);
-    return { lots, finis };
+    // 0.209.0-alpha.1 (audit L5-25) : une liqueur d'expédition ne touche que les flacons dégorgés avec elle ; ceux qui restent sur lattes sont
+    // du même lot de tirage, mais n'en ont pas reçu (voisins)
+    const deg = new Set((db.ops || []).filter((o) => o && o.type === 'degorgement').map((o) => o.id)); const U = R.prepUse.filter((u) => u.prepId === a.prepId && u.lotId);
+    const lots = uniq(U.filter((u) => !deg.has(u.opId)).map((u) => u.lotId)); const finis = (db.lotsFinis || []).filter((f) => (f.prepIds || []).includes(a.prepId)).map((f) => f.id);
+    return { lots, finis, voisins: uniq(U.filter((u) => deg.has(u.opId)).map((u) => u.lotId)).filter((id) => !lots.includes(id)) };
   }
   if (a.kind === 'deg') return { lots: [], finis: (db.lotsFinis || []).filter((f) => f.opId === a.opId).map((f) => f.id) };
   return { lots: a.lotId ? [a.lotId] : [], finis: [] };
@@ -66,8 +68,10 @@ function traceIntrant(db, R, { produitId, arrivageIds }) {
   const arrs = db.arrivages.filter((a) => a.produitId === produitId && (!arrivageIds || !arrivageIds.length || arrivageIds.includes(a.id)));
   const sel = new Set(arrs.map((a) => a.id));
   const apps = R.apps.filter((a) => a.produitId === produitId && a.arrivageId && sel.has(a.arrivageId)).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
-  const direct = {}; const finisDirect = {};
-  apps.forEach((a) => { const t = appTargets(db, R, a); t.lots.forEach((id) => { (direct[id] = direct[id] || []).push(a); }); t.finis.forEach((id) => { (finisDirect[id] = finisDirect[id] || []).push(a); }); });
+  const direct = {}; const finisDirect = {}; const vois = new Set();
+  apps.forEach((a) => { const t = appTargets(db, R, a); (t.voisins || []).forEach((id) => vois.add(id)); t.lots.forEach((id) => { (direct[id] = direct[id] || []).push(a); }); t.finis.forEach((id) => { (finisDirect[id] = finisDirect[id] || []).push(a); }); });
+  // flacons dosés avec cette liqueur puis remis en cercle : le vin obtenu est concerné
+  (db.ops || []).forEach((o) => { if (o && o.type === 'reprise' && o.remise && o.lotId && !direct[o.lotId]) { const L = uniq((o.remise.sources || []).map((s) => s && s.finiId).filter((id) => id && finisDirect[id])); if (L.length) direct[o.lotId] = uniq(L.flatMap((id) => finisDirect[id])); } });
   const res = {}; const memo = {};
   Object.keys(direct).forEach((id) => { res[id] = { lotId: id, direct: true, apps: direct[id], share: 1, from: [] }; });
   Object.keys(direct).forEach((src) => descendants(db, src).forEach((d) => {
@@ -80,8 +84,9 @@ function traceIntrant(db, R, { produitId, arrivageIds }) {
   lots.forEach((r) => finisAval(db, r.lotId).forEach((f) => { if (!finis[f.id]) finis[f.id] = { fini: f, share: r.share, apps: [], via: r.lotId, direct: false }; })); // 0.88.0-alpha.1 : aussi les lots finis qui ont reçu une liqueur faite avec ce vin
   Object.keys(finisDirect).forEach((fid) => { const f = (db.lotsFinis || []).find((x) => x.id === fid); if (f) finis[fid] = { fini: f, share: 1, apps: finisDirect[fid], via: f.sourceLotId, direct: true }; });
   const fin = Object.values(finis);
+  const voisins = [...vois].filter((id) => !res[id]).map((id) => ({ lotId: id, ...stockOfLot(R, id), lot: R.lots[id] || lotById(db, id) || {} })).sort((a, b) => frCompareNum(a.lot.code || '', b.lot.code || ''));
   const arrInfo = arrs.map((a) => ({ a, recu: num(a.qty), utilise: R.arrUsed[a.id] || 0, reste: arrivalRest(R, a), nApps: apps.filter((x) => x.arrivageId === a.id).length }));
-  return { produitId, arrs: arrInfo, apps, lots, finis: fin, tot: { vol: sum(lots, (r) => r.vol), volExpo: sum(lots, (r) => r.vol * r.share), bottles: sum(lots, (r) => r.bottles), finiBottles: sum(fin, (f) => f.fini.nb), nLots: lots.length, nFinis: fin.length, reste: sum(arrInfo, (x) => Math.max(0, x.reste)) } };
+  return { produitId, arrs: arrInfo, apps, lots, finis: fin, voisins, tot: { vol: sum(lots, (r) => r.vol), volExpo: sum(lots, (r) => r.vol * r.share), bottles: sum(lots, (r) => r.bottles), finiBottles: sum(fin, (f) => f.fini.nb), nLots: lots.length, nFinis: fin.length, reste: sum(arrInfo, (x) => Math.max(0, x.reste)) } };
 }
 
 // Origine : où se retrouvent un cru (village), un apporteur ou une échelle de crus ?

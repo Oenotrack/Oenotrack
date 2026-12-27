@@ -53,7 +53,6 @@ const FAUSSE_EMPREINTE = { algo: 'PBKDF2-SHA256', iter: MDP_ITER, sel: 'AAAAAAAA
 const mdpProvisoire = () => { const r = alea(8); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; return `${A[r[0] % A.length].toUpperCase()}${A[r[1] % A.length]}${A[r[2] % A.length]}${A[r[3] % A.length]}-${D[r[4] % 8]}${D[r[5] % 8]}${D[r[6] % 8]}${D[r[7] % 8]}`; };
 const profilNom = (db, uOuId) => { const u = typeof uOuId === 'object' ? uOuId : utilisateurDe(db, uOuId); const p = profilDe(db, u); return p ? profilNomAffiche(p) : 'sans profil'; };
 const derniereConnexion = (db, id) => { const L = (db.audit || []).filter((a) => a.uid === id && a.action === 'connexion'); return L.length ? L[L.length - 1].date : ''; };
-const fmtDateHeure = (iso) => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return iso; return `${fmtDate(iso.slice(0, 10))} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // Jauge de qualité du mot de passe
 function MdpJauge({ mdp, min }) {

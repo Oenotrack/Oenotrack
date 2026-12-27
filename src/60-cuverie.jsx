@@ -244,6 +244,7 @@ function VueChoix({ compact }) {
     <VueChoixLigne t="Contour"><ListeSelect className="inp" style={{ width: 'auto' }} value={ap.contourMode || 'qualif'} onChange={(e) => set({ contourMode: e.target.value })} aria-label="Ce que montre le contour des contenants">{opts}<option value="aucun">Aucun</option></ListeSelect></VueChoixLigne>
     <VueChoixLigne t="Intérieur"><ListeSelect className="inp" style={{ width: 'auto' }} value={ap.interieurMode || 'cepage'} onChange={(e) => set({ interieurMode: e.target.value })} aria-label="Couleur de l’intérieur des contenants">{opts}</ListeSelect></VueChoixLigne>
     <VueChoixLigne t="Motif intérieur"><ListeSelect className="inp" style={{ width: 'auto' }} value={ap.interieurMotif || ''} onChange={(e) => set({ interieurMotif: e.target.value })} aria-label="Motif de l’intérieur des contenants"><option value="">Aucun</option>{opts}</ListeSelect></VueChoixLigne>
+    <PorteeReglage p="equipe" />
   </>);
 }
 
