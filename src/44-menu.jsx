@@ -41,9 +41,10 @@ function useSupprimer() {
   };
 }
 // voir : la fiche s'ouvre en consultation ; supprLibre : retirer un élément d'une fiche ou d'une liste (le droit « Supprimer » n'est pas demandé)
+// jour (0.212.0-alpha.1) : [collection, élément] — « Supprimer… » aussi pour sa propre saisie du jour (34k)
 // site (0.211.0-alpha.1) : raison de ne pas modifier la ligne (élément d'un autre site) → « Modifier » et « ⋯ » grisés
-function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site }) {
-  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
+function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site, jour }) {
+  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const sienne = useSupprJour(); const onSupprimer = D.lect || !(D.suppr || supprLibre || (jour && sienne(jour[0], jour[1]))) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
   const vide = D.lect && !onSupprimer && !!children && consultMenuVide(D, typeof children === 'function' ? children(() => {}) : children); // 0.211.0-alpha.1 : rien d'autre à montrer en consultation
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>

@@ -138,12 +138,12 @@ function PlanVinifForm({ id, base, onClose }) {
       <div data-planv-form="">
         {!id && f.ia ? <div className="mb-3"><Notice tone="info" title="🤖 Plan lu par l’IA depuis un protocole"><span data-planv-ia="">Comparez chaque ligne et chaque dose au protocole avant d’enregistrer : le plan reste « à vérifier ».</span></Notice></div> : null}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
-          <Field label="Nom du plan"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Vinification en blanc" autoFocus aria-label="Nom du plan" /></Field>
+          <Field label="Nom du plan" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Vinification en blanc" autoFocus aria-label="Nom du plan" /></Field>
           <Field label="Référence (document qualité)"><TI value={f.reference} onChange={(v) => set('reference', v)} placeholder="ex. OE-INS-01" /></Field>
           <Field label="Version"><TI value={f.version} onChange={(v) => set('version', v)} placeholder="ex. V1.2" /></Field>
         </div>
         <Field label="Sous-titre"><TI value={f.sousTitre} onChange={(v) => set('sousTitre', v)} placeholder="ex. Les quantités d’intrants indiquées sont adaptées à chaque lot" /></Field>
-        <Group label="Colonnes : groupes de cépages × revendications × fractions">
+        <Group label="Colonnes : groupes de cépages × revendications × fractions" champ="colonnes">
           <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))' }}>
             <div className="card space-y-2 p-3" data-planv-groupes=""><div className="lbl">Groupes de cépages</div>
               {f.groupes.map((g, i) => <div key={g.id} className="rounded-md border border-line p-2"><div className="flex gap-1"><TI value={g.label} onChange={(v) => liste('groupes', i, { label: v })} aria-label="Groupe de cépages" /><Btn size="sm" kind="ghost" onClick={() => retirer('groupes', i)} aria-label="Retirer le groupe" disabled={f.groupes.length < 2}>✕</Btn></div>
@@ -160,7 +160,7 @@ function PlanVinifForm({ id, base, onClose }) {
           </div>
           <p className="help mt-1">Les cépages et les fractions cochés servent à trouver la colonne d’un lot (cépage majoritaire, fraction) ; la revendication du lot choisit sa revendication.</p>
         </Group>
-        <Group label="Lignes du plan">
+        <Group label="Lignes du plan" champ="lignes">
           <div className="space-y-2" data-planv-lignes="">
             {f.lignes.map((l, i) => { const cases = planVinifCasesSaisie(f, l.etendue); return (
               <div key={l.id} className="rounded-md border border-line p-2" data-planv-ligne-form={i}>

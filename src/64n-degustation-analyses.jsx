@@ -32,7 +32,7 @@ function EssaiAnalyseForm({ cible, analyseId, onClose }) {
 
 /* ---------- estimé / mesuré d'un essai ---------- */
 function EssaiAnalysesBloc({ cible, expert, lect }) {
-  const { db, R, act, confirm } = useApp(); const [saisie, setSaisie] = useState(null); const [ech, setEch] = useState(false);
+  const { db, R, act, confirm } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const [saisie, setSaisie] = useState(null); const [ech, setEch] = useState(false);
   const cmp = useMemo(() => essaiComparaison(db, R, cible, { tous: !!expert }), [db, R, cible, expert]); const v = essaiVerdictTexte(cmp);
   const M = useMemo(() => (expert ? essaiMesure(db, cible) : null), [db, cible, expert]);
   const supprimer = async (a) => { if (await confirm({ title: 'Supprimer cette analyse ?', body: `Analyse du ${fmtDate(a.date)} de l’essai : elle est retirée des moyennes.`, ok: 'Supprimer', danger: true })) act((b) => analyseDelete(b, a.id), 'Analyse supprimée.'); };
@@ -50,7 +50,7 @@ function EssaiAnalysesBloc({ cible, expert, lect }) {
     {expert && M && M.analyses.length ? <div className="mt-3" data-essai-bulletins={M.analyses.length}><h4 className="lbl mb-1">{`Analyses de l’essai (${M.analyses.length})`}</h4>
       <Tbl rows={M.analyses} cols={[{ h: 'Date', r: (a) => <span className="num">{fmtDate(a.date)}</span> }, { h: 'Origine', r: (a) => (a.source && String(a.source).startsWith('bulletin') ? <span>{'Bulletin du laboratoire'}{echCode(a) ? <span className="ml-1 text-xs text-ink2" translate="no">{echCode(a)}</span> : null}</span> : <span>Saisie à la main</span>) },
         { h: 'Valeurs', r: (a) => <span className="text-sm" translate="no">{Object.keys(a.valeurs || {}).map((k) => { const p = essaiParam(db, k) || { nom: k }; return `${p.nom} ${essaiFmt(num(a.valeurs[k]), essaiDec(p))}`; }).join(' · ')}</span> },
-        ...(lect ? [] : [{ h: '', cls: 'r', r: (a) => <span className="flex justify-end gap-1">{!a.source ? <Btn size="sm" onClick={() => setSaisie({ id: a.id })} data-essai-modifier={a.id}>Modifier</Btn> : null}<Btn size="sm" kind="ghost" className="text-bad" onClick={() => supprimer(a)} data-essai-supprimer={a.id}>Supprimer…</Btn></span> }])]} /></div> : null}
+        ...(lect ? [] : [{ h: '', cls: 'r', r: (a) => <span className="flex justify-end gap-1">{!a.source ? <Btn size="sm" onClick={() => setSaisie({ id: a.id })} data-essai-modifier={a.id}>Modifier</Btn> : null}{!sienne('analyses', a) ? null : <Btn size="sm" kind="ghost" className="text-bad" onClick={() => supprimer(a)} data-essai-supprimer={a.id}>Supprimer…</Btn>}</span> }])]} /></div> : null}
     {lect ? null : <div className="mt-2 flex flex-wrap gap-2 no-print"><Btn size="sm" onClick={() => setSaisie({})} data-essai-saisir="">＋ Saisir une analyse</Btn>{moduleActif(db, 'analyses') ? <Btn size="sm" onClick={() => setEch(true)} data-essai-echantillon="">🏷 Prélever un échantillon codé</Btn> : null}</div>}
     {saisie ? <EssaiAnalyseForm cible={cible} analyseId={saisie.id || null} onClose={() => setSaisie(null)} /> : null}
     {ech ? <EchantillonForm preset={{ lignes: [cible] }} onClose={() => setEch(false)} /> : null}
