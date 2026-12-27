@@ -117,7 +117,7 @@ function persoDefauts(db, ctx) {
   ['adresse', 'evv', 'accise', 'codeRecoltant', 'civc'].forEach((k) => delete prev[k]);
   ['equipements', 'plan'].forEach((k) => { if (prev[k] === true) delete prev[k]; }); // 0.203.0-alpha.1 : « oui » laissé d'office par une version antérieure ; un module toujours affiché est déjà lu dans les réglages
   if (S0.defini) { delete prev.statut; delete prev.niveau; delete prev.suivis; } // 0.200.0-alpha.1 : le réglage en vigueur l'emporte sur les réponses d'avant
-  const out = { ...base, ...prev }; if (!(ctx && (ctx.premiere || ctx.exemple))) delete out.donnees;
+  const out = { ...base, ...prev }; if (!(ctx && (ctx.premiere || ctx.exemple))) delete out.donnees; else if (!ctx.premiere) out.donnees = 'exemple'; /* 0.209.0-alpha.1 : relancé plus tard, la base n'est vidée que si on le choisit */
   out.types = (out.types || []).filter((t) => persoTypesPossibles(out).includes(t)); if (!out.types.length) out.types = persoTypesPossibles(out).slice(0, 1);
   return out;
 }
