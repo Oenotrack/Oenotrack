@@ -36,6 +36,7 @@ const etatCarte = async (page) => page.locator('main [data-cloud]').getAttribute
   const dos = Object.values(S.google.fichiers).find((f) => f.name === 'Œnotrack – Domaine');
   ok('Google : base écrite dans le dossier choisi', gb && gb.parents[0] === dos.id && gj.format === 'oenotrack-sauvegarde' && gj.sync && gj.documentsSepares && gj.db.ops.length > 50, gb && `${gb.name} v${gb.version}`);
   ok('Google : copie du jour dans historique/', Object.values(S.google.fichiers).some((f) => f.name.startsWith('oenotrack-base-') && f.parents[0] === Object.values(S.google.fichiers).find((x) => x.name === 'historique').id));
+  for (let i = 0; i < 40 && !(await page.locator('[data-cloud-etat]').innerText()).includes('à jour'); i += 1) await page.waitForTimeout(250); // machine chargée : l'état lui-même est attendu, 10 s au plus
   ok('Google : état « à jour »', (await etatCarte(page)) === 'ok' && (await page.locator('[data-cloud-etat]').innerText()).includes('Google Drive · à jour'), await page.locator('[data-cloud-etat]').innerText());
   await page.screenshot({ path: SH + '/t29-google.png' });
   // saisie locale → envoyée seule

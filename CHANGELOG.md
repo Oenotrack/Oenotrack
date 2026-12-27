@@ -16,6 +16,7 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - Étiquettes QR : cochez plusieurs lots ou lots finis dans leur liste et imprimez-les ensemble ; la fiche d’un produit imprime la sienne. Une ancienne étiquette de cuve scannée avec Œnotrack rappelle que le contenu a changé.
 - Moins de gestes : quand une seule cuve convient, elle est choisie d’office et reste modifiable ; « Déjà fait aujourd’hui » s’affiche aussi au mutage, à l’encuvage, à l’écoulage, en cuve close et à la mise en flacons.
 - Codification des lots et plan de vinification : un refus s’affiche sous le champ à corriger, et l’élément en cause s’ouvre.
+- Thèmes : les neuf thèmes prennent des noms de vigne et de lumière (Blanc de craie, Robe pourpre, Crayère, Encre de minuit…). Leurs couleurs et votre choix ne changent pas.
 
 ## 0.211.0-alpha.1 — 27/12/2026
 
@@ -27,6 +28,7 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - Revenir à un point de restauration ne rend plus un accès retiré : les données reviennent, les comptes, les droits et les mots de passe restent ceux d’aujourd’hui. Importer une sauvegarde ne réactive plus un compte désactivé ici.
 - Dossier partagé chiffré : un document déplacé ou remplacé par erreur dans le dossier est remis tout seul à sa place par un appareil de l’équipe qui a la bonne copie.
 - Carte du cadastre : l’outil de dessin de la carte est passé à une version corrigée d’une faille de sécurité.
+- Google Drive, OneDrive et Dropbox : une connexion permanente ne réclame plus une reconnexion à chaque ouverture de l’application. La première synchronisation partait avant que l’application ait lu l’adresse du relais de connexion.
 
 ## 0.210.0-alpha.1 — 27/12/2026
 
