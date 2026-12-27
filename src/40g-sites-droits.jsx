@@ -98,6 +98,7 @@ function SitesPersonneChamps({ value, onChange, profilId }) {
       </Group></div> : null}
       {v && admin ? <p className="help mt-2" data-sites-admin="">Ce profil gère les utilisateurs : un administrateur garde toujours tous les sites, ce réglage ne s’applique pas à lui.</p> : null}
       <div className="mt-2" data-sites-honnetete=""><Aide id="sites-droits" resume="Ce que ce réglage fait, et ne fait pas">{SITES_HONNETETE}</Aide></div>
+      {v ? <p className="help mt-2" data-sites-stock-commun="">{SITES_STOCK_COMMUN}</p> : null}
     </div>
   );
 }

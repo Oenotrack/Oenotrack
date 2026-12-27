@@ -8,6 +8,8 @@
    - peseeSiteExige, peseeSiteDepart : le site d'une pesée est obligatoire pour une personne limitée à des sites (27/12/2026).
    Rien de nouveau n'est écrit dans la base. */
 const SITE_AUTRE = 'autre site';
+// aide du réglage : les intrants n'ont pas de site
+const SITES_STOCK_COMMUN = 'Le stock d’intrants est commun à toute l’exploitation : il reste visible et utilisable par chacun ; seules les utilisations des autres sites suivent ce réglage.';
 function siteLotRaison(db, uid, lotId, R) {
   const L = sitesLimiteDe(db, uid); if (!L || !lotId) return ''; const S = siteElementListe(db, 'lot', lotId, R);
   return S.length && !S.some((id) => sitePermisL(L, id)) ? SITES_MSG.lotSeul(quaiSiteNom(db, S[0])) : '';

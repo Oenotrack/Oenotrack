@@ -236,7 +236,8 @@ function PlanVinifVue() {
 /* ---------- sous-onglet « Appliquer à un lot » ---------- */
 function PlanVinifLot() {
   const { db, R, showLot } = useApp(); const L = plansVinifDe(db).filter((p) => p.actif !== false);
-  const lots = useMemo(() => Object.values(R.lots).filter((l) => (R.lotVol[l.id] || 0) > 0.5).sort((a, b) => frCompareNum(a.code, b.code)), [R]);
+  const sit = useSites(); // 0.211.0-alpha.1 : lots visibles de la personne ; planifier reste à ses sites
+  const lots = useMemo(() => Object.values(R.lots).filter((l) => (R.lotVol[l.id] || 0) > 0.5 && sit.vu('lot', l)).sort((a, b) => frCompareNum(a.code, b.code)), [R, sit]);
   const [planId, setPlan] = useState(''); const [lotId, setLot] = useState(''); const [vol, setVol] = useState(''); const [force, setForce] = useState({});
   const plan = L.find((p) => p.id === planId) || L[0] || null; const ref = useRef(null);
   const out = useReportOutput(ref, `plan-vinification-lot-${slug((R.lots[lotId] || {}).code || 'lot')}`, { orientation: 'portrait' });
