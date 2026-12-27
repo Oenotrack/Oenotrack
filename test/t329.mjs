@@ -6,7 +6,7 @@
 import { open } from './ui.mjs'; import fs from 'fs'; import path from 'path';
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 3000) : ''); };
 const langue = (lg) => ({ content: `try { localStorage.setItem('oenotrack-langue', '${lg}'); localStorage.setItem('oenotrack-animations', 'reduire'); } catch (e) {}` });
-const PRO = process.argv.includes('--donnees'); /* mise au point : lit aussi les zones de données */ const COMPLET = process.argv.includes('--tout'); const LANGUES = (process.argv.find((x) => x.startsWith('--langues=')) || '--langues=en,de').slice(10).split(',');
+const PRO = process.argv.includes('--donnees'); /* mise au point : lit aussi les zones de données */ const COMPLET = process.argv.includes('--tout'); const LANGUES = (process.argv.find((x) => x.startsWith('--langues=')) || '--langues=en,de').slice(10).split(',').filter(Boolean);
 
 const detecter = (page, lg) => page.evaluate(([lg, PRO]) => {
   const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -21,7 +21,7 @@ const detecter = (page, lg) => page.evaluate(([lg, PRO]) => {
   const out = new Set();
   const voir = (texte, ou) => {
     const t = String(texte || '').replace(/\s+/g, ' ').trim(); if (t.length < 4 || !/[A-Za-zÀ-ÿ]/.test(t) || X.has(t)) return;
-    let u = t.replace(GARDES, ' '); for (const d of D) if (d.length <= u.length && u.includes(d)) u = u.split(d).join(' ');
+    let u = t; for (const d of D) { if (d.length < 20) break; if (u.includes(d)) u = u.split(d).join(' '); } u = u.replace(GARDES, ' '); for (const d of D) if (d.length <= u.length && u.includes(d)) u = u.split(d).join(' ');
     const mots = u.replace(GARDES, ' ').toLowerCase().split(/[^a-zà-ÿœ’]+/).flatMap((m) => m.split(/’/)).filter(Boolean);
     if (mots.some((m) => FORTS.has(m)) || new Set(mots.filter((m) => OUTILS.has(m))).size >= 2 || /\b(d|l|n|qu|s)’[a-zà-ÿ]{3}/.test(u.replace(GARDES, ' ')) && mots.some((m) => OUTILS.has(m))) out.add(`${ou}${t.slice(0, 200)}`);
   };
@@ -93,8 +93,8 @@ for (const lg of LANGUES) {
   for (const [locale, choix, lg, re] of ESSAIS) {
     const c = await browser.newContext({ locale }); const p = await c.newPage(); await p.route('**/*', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!DOCTYPE html><html lang="fr"><body>${debut.slice(0, debut.indexOf('</div>') + 6)}<div id="fatal" translate="no"></div>${scripts.map((x) => `<script>${x}</${'script'}>`).join('')}</body></html>` }));
     await p.addInitScript((l) => { try { if (l) localStorage.setItem('oenotrack-langue', l); } catch (e) { /* ignoré */ } }, choix); await p.goto('https://app.test/');
-    const r = await p.evaluate(() => { const t = document.querySelector('#root').textContent; window.__fatalAjouter('panne fictive'); const f = document.getElementById('fatal') || document.body; return { t, lang: document.documentElement.lang, f: f.innerText }; });
-    ok(`page avant l’application, appareil en ${locale}${choix ? `, langue choisie ${choix}` : ''} : chargement et message de secours en ${lg}`, re.test(r.t) && r.lang === lg && (lg === 'fr' || !/n’a pas pu|Rechargez|données/.test(r.f)) && /panne fictive/.test(r.f), r); await c.close();
+    const r = await p.evaluate(() => { const t = document.querySelector('#root').textContent; window.__fatalAjouter('panne fictive'); const f = document.getElementById('fatal') || document.body; return { t, lang: document.documentElement.lang, f: f.innerText, d: f.textContent }; });
+    ok(`page avant l’application, appareil en ${locale}${choix ? `, langue choisie ${choix}` : ''} : chargement et message de secours en ${lg}`, re.test(r.t) && r.lang === lg && (lg === 'fr' || !/n’a pas pu|Rechargez|données/.test(r.f)) && /panne fictive/.test(r.d), r); await c.close();
   }
   await browser.close();
 }
