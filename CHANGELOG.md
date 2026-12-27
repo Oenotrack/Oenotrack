@@ -2,6 +2,14 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.212.0-alpha.1 — 27/12/2026
+
+- « Annuler » reste affiché dix secondes après une correction, un partenaire, un produit ou un réglage saisi dans une fiche : la valeur d’avant revient, et ce qui a été saisi entre-temps ne bouge pas. Le journal garde les deux gestes.
+- Vos saisies du jour se suppriment aussi en hygiène, analyses, échantillons, réceptions d’intrants, maintenance et dégustations, avec un motif gardé, tant que personne ne s’en est servi.
+- Étiquettes QR : cochez plusieurs lots ou lots finis dans leur liste et imprimez-les ensemble ; la fiche d’un produit imprime la sienne. Une ancienne étiquette de cuve scannée avec Œnotrack rappelle que le contenu a changé.
+- Moins de gestes : quand une seule cuve convient, elle est choisie d’office et reste modifiable ; « Déjà fait aujourd’hui » s’affiche aussi au mutage, à l’encuvage, à l’écoulage, en cuve close et à la mise en flacons.
+- Codification des lots et plan de vinification : un refus s’affiche sous le champ à corriger, et l’élément en cause s’ouvre.
+
 ## 0.211.0-alpha.1 — 27/12/2026
 
 - Droits par site : quand une personne est limitée à certains sites, les boutons qui écrivent sur une cuve, un lot, un emplacement ou un équipement d’un autre site sont grisés et disent pourquoi. Avant, le refus n’arrivait qu’au moment d’enregistrer.
