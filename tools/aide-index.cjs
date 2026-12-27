@@ -12,7 +12,7 @@ function typescript() {
   throw new Error('typescript 6 introuvable (npm ci) : l’index du code pour « Comment faire ? » ne peut pas être fait');
 }
 // hors de l'index : données et traductions ; guides, visite et notes de version (l'application les a déjà, avec leurs conditions) ; jeux d'exemple
-const HORS = new Set([...DONNEES.flatMap(([, F]) => F), '16za-guides.js', '16zazi-recherche-guides-donnees.js', '17b-langues.js', '35-seed.js', '35b-exemple.js', '16k-catalogues.js', '42a-logo-anime.js', '16r-bibliotheques.js', '48-chartes-data.js']);
+const HORS = new Set([...DONNEES.flatMap(([, F]) => F), '16za-guides.js', '16zazi-recherche-guides-donnees.js', '17b-langues.js', '35-seed.js', '35b-exemple.js', '16k-catalogues.js', '42a-logo-anime.js', '16r-bibliotheques.js', '48-chartes-data.js', '10d-chartes-donnees.js']);
 const HORS_NOMS = new Set(['CHANGELOG', 'GUIDES', 'GUIDES_THEMES', 'VISITE_CHAPITRES', 'ACCUEIL_FONCTIONS']);
 const pris = (f) => !estTable(f) && !HORS.has(f) && !/-trad-/.test(f);
 const MAX = 2400; // taille d'un extrait : au-delà, il est coupé en plusieurs

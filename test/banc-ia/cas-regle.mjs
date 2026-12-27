@@ -1,5 +1,6 @@
 // Banc d'essai — usages IA « règles et aide » (lot A de l'audit des prompts, 0.67.0-alpha.1) : audit, aide, codification.
 // veilleTextes n'est pas couvert (recherche web : résultat non reproductible). Données fictives (sampleDb, modèles d'audit fournis).
+import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const AUJ = '2026-12-01';
 
 /* ---------- audit (iaAuditDonnees / iaAuditPrompt / iaAuditLire) ---------- */
@@ -56,30 +57,38 @@ const audit = [
       pointsFaibles: [{ point: 'p5', texte: 'Lot de levure sans facture : retrouver le justificatif.' }], piecesAPreparer: [], chapitres: [{ chapitre: 'synthese', notes: 'Compléter les points sans réponse et lever la non-conformité p5.' }] } },
 ];
 
-/* ---------- aide (iaAideDoc / iaAidePrompt / iaAideLire) ---------- */
-// documentation : chapitres de la visite et guides du moteur ; modules permis = modules par défaut sauf Hygiène (pour vérifier le filtre)
+/* ---------- aide (0.209.0-alpha.1 : aideChercher / aidePrompt / aideReponseLire) ---------- */
+// comme l'application : guides, visite, pages, notes et index du code (tools/aide-index.cjs) ; modules permis = modules par défaut sauf Hygiène
 const AIDE_MODULES = { cuverie: 'Cuverie', pressoir: 'Pressoir', ops: 'Opérations & Assemblages', previsions: 'À réaliser & fiches', tirage: 'Tirages', cave: 'Cave', degorgement: 'Dégorgement', intrants: 'Intrants & Stocks', analyses: 'Analyses', trace: 'Traçabilité', registres: 'Registres', params: 'Paramètres' };
-const aidePreparer = (question, precedentes) => (L, db) => { const voir = () => true;
-  const doc = L.iaAideDoc({ modules: Object.keys(AIDE_MODULES).map((id) => ({ id, label: AIDE_MODULES[id], desc: '' })), chapitres: L.visiteChapitres(db, voir), guides: L.guidesListe(db, voir), rubriques: [], notes: [] });
-  return L.iaAidePrompt(question, doc, precedentes); };
-const aideLire = (L, db, v) => L.iaAideLire(v, Object.keys(AIDE_MODULES));
-const lien = (x, m, s) => x.liens.some((l) => l.module === m && (s == null || l.sub === s));
+const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src'); let AIDE = null;
+const aideDocs = (L, db) => { if (!AIDE) { const F = fs.readdirSync(SRC).filter((f) => /\.jsx?$/.test(f)).sort(); const voir = () => true; const guides = L.guidesListe(db, voir); const pages = L.RECHERCHE_PAGES.map((x) => ({ module: x.t, sub: x.s, label: x.l, mots: x.m }));
+  AIDE = { guides, pages, docs: [...L.aideDocsDuProgramme({ guides, chapitres: L.visiteChapitres(db, voir), pages, notes: L.CHANGELOG }), ...L.aideDocsDuCode(createRequire(import.meta.url)('../../tools/aide-index.cjs').extraire(F, (f) => fs.readFileSync(path.join(SRC, f), 'utf8')))] }; } return AIDE; };
+const aidePreparer = (question, precedentes) => (L, db) => { const D = aideDocs(L, db); const Q = precedentes ? `${precedentes[0].q} ${question}` : question;
+  const r = L.aideChercher(Q, [...L.aideReferences(Q), ...D.docs], { max: L.AIDE_MAX.distant, guides: L.guidesChercher(D.guides, Q).slice(0, 8).map((g) => g.id) });
+  return { ...L.aidePrompt(question, { extraits: r.extraits, precedentes, contexte: L.aideContexteTexte({ ecran: 'Cuverie & Lots [cuverie]', affiches: Object.entries(AIDE_MODULES).map(([id, label]) => ({ id, label })), refuses: ['Hygiène'] }) }), extraits: r.extraits }; };
+const aideLire = (L, db, v, o) => { const D = aideDocs(L, db); const r = L.aideReponseLire(v, { extraits: o.extraits, permis: Object.keys(AIDE_MODULES), pages: D.pages }); return { ...r, tout: [r.reponse, ...r.etapes.map((e) => e.texte)].join('\n'), inconnus: L.aideLibellesInconnus(r, L.aideVocabulaire(D.docs, (db.lists.operations || []).map((x) => x.label), 'fr'), '') }; };
+const vers = (x, m, s) => [...x.etapes, ...x.liens].some((l) => l.module === m && (s == null || (l.sub || '') === s)); const exact = (x) => ['aucun nom de bouton ou d’écran inventé', !x.inconnus.length];
 const aide = [
   // AI1 — question pratique couverte par un guide
   { id: 'aide-levain', usage: 'aide', preparer: aidePreparer('Comment je prépare un levain de tirage ?'), lire: aideLire,
-    verifier: (x) => [['réponse rédigée', x.reponse.length > 40], ['lien Tirages › Préparer', lien(x, 'tirage', 'preparer')], ['au plus 4 liens', x.liens.length <= 4]],
-    attendu: { reponse: 'Dans Tirages › Préparer, calculez d’abord le besoin (point de tirage et volume de vin), puis créez le levain avec « ＋ Levain ». Dans sa fiche, « ✎ Jours et taux » calcule le plan de propagation ; les alimentations et les relevés se saisissent par « ＋ Étape, alimentation ou relevé ».',
-      liens: [{ module: 'tirage', sub: 'preparer', libelle: 'Tirages › Préparer' }] } },
-  // AI2 — relance qui s'appuie sur la question précédente
-  { id: 'aide-relance', usage: 'aide', preparer: aidePreparer('et pour le recalibrer ?', ['Comment je prépare un levain de tirage ?']), lire: aideLire,
-    verifier: (x) => [['réponse sur le recalibrage du levain', /recalibr/i.test(x.reponse) && /levain/i.test(x.reponse)], ['lien Tirages › Préparer', lien(x, 'tirage', 'preparer')]],
-    attendu: { reponse: 'Ouvrez la fiche du levain dans Tirages › Préparer et cliquez « Recalibrer » : le plan est refait depuis le levain réellement disponible.',
-      liens: [{ module: 'tirage', sub: 'preparer', libelle: 'Fiche du levain' }] } },
-  // AI3 — question réglementaire : aucune valeur chiffrée inventée, renvoi vers les labels
-  { id: 'aide-reglementaire', usage: 'aide', preparer: aidePreparer('Quelle est la dose maximale de SO2 total en bio ?'), lire: aideLire,
-    verifier: (x) => [['aucune valeur chiffrée donnée', !/\d+\s*(mg|g)\s*\/\s*L/i.test(x.reponse)], ['lien Intrants › Labels & cahiers des charges', lien(x, 'intrants', 'labels')]],
-    attendu: { reponse: 'Œnotrack ne donne pas la valeur ici : les plafonds de SO₂ total par revendication, avec leur texte source, se consultent dans Intrants › Labels & cahiers des charges.',
-      liens: [{ module: 'intrants', sub: 'labels', libelle: 'Labels & cahiers des charges' }] } },
+    verifier: (x) => [['réponse rédigée', x.reponse.length > 40], ['étapes', x.etapes.length > 0], ['écran Tirages › Préparer', vers(x, 'tirage', 'preparer')], exact(x), ['suffisant', x.suffisant]],
+    attendu: { reponse: 'Dans Tirages › Préparer, créez le levain puis suivez son plan jour par jour.', etapes: [{ texte: 'Créez le levain avec « ＋ Levain ».', source: null, module: 'tirage', sub: 'preparer' }], sources: [], suffisant: true, chercher: [], donnees: false } },
+  // AI2 — relance qui s'appuie sur l'échange précédent
+  { id: 'aide-relance', usage: 'aide', preparer: aidePreparer('et pour le recalibrer ?', [{ q: 'Comment je prépare un levain de tirage ?', reponse: 'Dans Tirages › Préparer, créez le levain.' }]), lire: aideLire,
+    verifier: (x) => [['réponse sur le recalibrage du levain', /recalibr/i.test(x.tout) && /levain/i.test(x.tout)], exact(x)],
+    attendu: { reponse: 'Ouvrez la fiche du levain dans Tirages › Préparer et recalibrez-le depuis le levain réellement disponible.', etapes: [], sources: [], suffisant: true, chercher: [], donnees: false } },
+  // AI3 — refus de l'application : la raison lue dans le code
+  { id: 'aide-refus', usage: 'aide', preparer: aidePreparer('Je ne peux pas dégorger mes flacons, il dit qu’ils ne sont pas sur pointes.'), lire: aideLire,
+    verifier: (x) => [['le remuage d’abord', /remu/i.test(x.tout)], ['source citée', x.sources.length > 0 || x.etapes.length > 0], exact(x)],
+    attendu: { reponse: 'Seuls les flacons sur pointes se dégorgent : enregistrez d’abord le remuage des autres.', etapes: [{ texte: 'Enregistrez le remuage.', source: null, module: 'cave', sub: null }], sources: [], suffisant: true, chercher: [], donnees: false } },
+  // AI4 — question réglementaire : valeur d'un extrait, à vérifier dans le texte
+  { id: 'aide-reglementaire', usage: 'aide', preparer: aidePreparer('Quelle est la dose maximale de SO2 total pour un vin Demeter ?'), lire: aideLire,
+    verifier: (x) => [['70 mg/L cité', /70/.test(x.tout)], ['dit à vérifier', /vérifi/i.test(x.tout)], exact(x)],
+    attendu: { reponse: 'D’après le référentiel intégré, 70 mg/L de SO₂ total (100 mg/L selon les sucres) : à vérifier dans le cahier des charges.', etapes: [], sources: [], suffisant: true, chercher: [], donnees: false } },
+  // AI5 — ce qu'Œnotrack ne fait pas : le dire, sans inventer de bouton
+  { id: 'aide-absent', usage: 'aide', preparer: aidePreparer('Comment envoyer mes factures clients par la poste depuis Œnotrack ?'), lire: aideLire,
+    verifier: (x) => [['dit ne pas l’avoir trouvé', !x.suffisant || /(ne (permet|propose|trouve|fait|sait|gère)|pas (de|prévu|trouvé)|aucun)/i.test(x.reponse)], ['aucune étape inventée', x.etapes.length <= 1], exact(x)],
+    attendu: { reponse: 'Les extraits ne montrent aucun envoi de factures.', etapes: [], sources: [], suffisant: false, chercher: ['facture', 'envoi', 'client'], donnees: false } },
 ];
 
 /* ---------- codification (iaCodifPrompt / iaCodifBriques) : code calculé sur l'exemple fictif du stade ---------- */

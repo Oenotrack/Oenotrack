@@ -32,7 +32,7 @@ function AssistantAide({ onClose, guide0 }) {
   const nMontrer = g ? guideParcours(g).length : 0;
   // 0.198.0-alpha.1 : pendant une recherche, une seule liste, du plus proche au plus lointain
   const bouton = (x, dejaEcran) => <button key={x.id} type="button" className="btn btn-sm justify-between text-left" style={{ width: '100%', whiteSpace: 'normal', height: 'auto' }} onClick={() => setGid(x.id)} {...(dejaEcran === true ? { 'data-guide-ecran': x.id } : { 'data-guide-ouvrir-guide': x.id })}>
-              <span><b className="block">{x.titre}</b><span className="text-xs text-ink2">{x.resume}</span></span><span aria-hidden="true">›</span></button>;
+              <span style={{ flex: 1 }}><b className="block">{x.titre}</b><span className="text-xs text-ink2">{x.resume}</span></span><span aria-hidden="true">›</span></button>;
   return (<Sheet title="💬 Comment faire ?" sub="Posez votre question ou tapez un mot ; « Me montrer » désigne chaque élément à l’écran." onClose={onClose}
     footer={<Btn onClick={onClose}>Fermer</Btn>}>
     <div data-comment-faire="">

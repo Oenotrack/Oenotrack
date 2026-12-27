@@ -74,21 +74,24 @@ function AideReponse({ e, permis, onAller, onMontrer, onDonnees }) {
 // sans IA : le meilleur guide avec ses étapes qui répondent, les autres guides, puis ce que disent les écrans et les messages
 function AideTrouve({ e, permis, onAller, onMontrer, onGuide }) {
   const T = e.trouve; if (!T.guides.length && !T.visite.length && !T.phrases.length && !T.refs.length) return <p className="help" data-aide-rien="">Rien trouvé dans Œnotrack pour cette question : essayez avec d’autres mots, un ou deux suffisent.</p>;
+  // « pourquoi est-ce refusé ? » : le message d'abord, les guides ensuite
+  const ecrans = T.phrases.length ? <div className={T.refus ? 'mb-3' : 'mt-3'} data-aide-trouve-ecrans={T.phrases.length}><div className="lbl mb-1">Ce que disent les écrans et les messages</div><ul className="aide-phrases">{T.phrases.map((x, i) => <li key={i}><span className="chip">{AIDE_LIGNES[x.sorte]}</span> <span>{x.texte}</span>{x.module && permis.includes(x.module) ? <> <button type="button" className="linkish" onClick={() => onAller(x)}>{`${moduleNom(x.module)} ↗`}</button></> : null}</li>)}</ul></div> : null;
   return (<div className="aide-r" data-aide-trouve="">
+    {T.refus ? ecrans : null}
     {T.guides.map((g, k) => <div key={g.guide} className={k ? 'mt-3' : ''} data-aide-trouve-guide={g.guide}><button type="button" className="linkish font-semibold" onClick={() => onGuide(g.guide)}>{g.titre}</button>
       <ol className="aide-etapes">{g.etapes.map((x) => <li key={x.rang} value={x.rang + 1}><b>{x.titre}</b> <span>{x.texte}</span>{x.module || x.guide ? <span className="aide-gestes">{x.module && permis.includes(x.module) ? <Btn size="sm" onClick={() => onAller(x)} data-aide-ouvrir={`${x.module}${x.sub ? `|${x.sub}` : ''}`} libre>Ouvrir l’écran ↗</Btn> : null}{x.guide ? <Btn size="sm" kind="ghost" onClick={() => onMontrer([x])} data-aide-montrer={x.rang} libre>👁 Me montrer</Btn> : null}</span> : null}</li>)}</ol></div>)}
     {T.visite.length ? <div className="mt-3"><div className="lbl mb-1">Dans la visite guidée</div>{T.visite.map((v) => <p key={v.visite} className="text-sm" data-aide-trouve-visite={v.visite}><b>{v.titre}</b> <span>{v.texte}</span> <Btn size="sm" kind="ghost" onClick={() => onMontrer([v])} libre>👁 Me montrer</Btn></p>)}</div> : null}
     {T.refs.length ? <div className="mt-3" data-aide-trouve-refs=""><div className="lbl mb-1">Textes de référence, à vérifier</div>{T.refs.map((x) => <details key={x.titre}><summary>{x.titre}</summary><p className="text-sm" style={{ whiteSpace: 'pre-wrap' }} translate="no">{x.texte}</p></details>)}</div> : null}
-    {T.phrases.length ? <div className="mt-3" data-aide-trouve-ecrans={T.phrases.length}><div className="lbl mb-1">Ce que disent les écrans et les messages</div><ul className="aide-phrases">{T.phrases.map((x, i) => <li key={i}><span className="chip">{AIDE_LIGNES[x.sorte]}</span> <span>{x.texte}</span>{x.module && permis.includes(x.module) ? <> <button type="button" className="linkish" onClick={() => onAller(x)}>{`${moduleNom(x.module)} ↗`}</button></> : null}</li>)}</ul></div> : null}
+    {T.refus ? null : ecrans}
     {!e.code ? <p className="help aide-alerte" data-aide-sans-code="">Les écrans de l’application n’ont pas pu être lus (réseau ou navigateur ancien) : seuls les guides et la visite ont été cherchés.</p> : null}
   </div>);
 }
 // extraits trouvés → ce qui se lit sans IA
-function aideTrouver(R) {
-  const T = R.termes; const F = T.flatMap((x) => x.formes); const note = (t) => { const p = aidePlat(t); return F.reduce((a, [k, f]) => a + (p.includes(k) ? f : 0), 0); }; const de = (s) => R.extraits.filter((x) => x.d.sorte === s);
+function aideTrouver(R, question) {
+  const refus = aideRefusMots([question, ...aideFrancais(question || '', LANGUE)].join(' ')).refus; const T = R.termes; const F = T.flatMap((x) => x.formes); const note = (t) => { const p = aidePlat(t); return F.reduce((a, [k, f]) => a + (p.includes(k) ? f : 0), 0); }; const de = (s) => R.extraits.filter((x) => x.d.sorte === s);
   const guides = de('G').slice(0, 2).map(({ d }) => { const E = d.etapes.map((e, rang) => ({ rang, titre: e.titre, texte: e.texte, ...(e.module && e.ouvrable !== false ? { module: e.module, sub: e.sub || '' } : {}), ...(e.cible && e.ouvrable !== false ? { guide: d.guide } : {}), n: note(`${e.titre} ${e.titre} ${e.texte}`) })); return { guide: d.guide, titre: d.titre, etapes: E.slice().sort((a, b) => b.n - a.n || a.rang - b.rang).slice(0, 3).sort((a, b) => a.rang - b.rang) }; });
-  const vus = new Set(); const phrases = R.extraits.filter((x) => 'EML'.includes(x.d.sorte)).slice(0, 14).flatMap((x) => aidePhrases(x, T, 2).map((p) => ({ ...p, module: x.d.module, sub: x.d.sub, n: note(p.texte) }))).filter((p) => !/⟨|=>|\w\(/.test(p.texte) && !vus.has(p.texte) && vus.add(p.texte)).sort((a, b) => b.n - a.n).slice(0, 6);
-  return { guides, visite: de('V').slice(0, 2).map(({ d }) => ({ visite: d.visite, titre: d.titre, texte: d.texte })), refs: de('T').map(({ d }) => ({ titre: d.titre, texte: d.texte })), phrases };
+  const vus = new Set(); const phrases = R.extraits.filter((x) => 'EML'.includes(x.d.sorte)).slice(0, 14).flatMap((x) => aidePhrases(x, T, 2).map((p) => ({ ...p, module: x.d.module, sub: x.d.sub, n: note(p.texte) }))).filter((p) => !/⟨|=>|\w\(/.test(p.texte) && !vus.has(p.texte) && vus.add(p.texte)).sort((a, b) => (refus ? (b.sorte === 'R') - (a.sorte === 'R') : 0) || b.n - a.n).slice(0, 6);
+  return { guides, visite: de('V').slice(0, 2).map(({ d }) => ({ visite: d.visite, titre: d.titre, texte: d.texte })), refs: de('T').map(({ d }) => ({ titre: d.titre, texte: d.texte })), phrases, refus: refus && phrases.some((x) => x.sorte === 'R') };
 }
 
 /* ---------- la question ---------- */
@@ -99,13 +102,13 @@ function AideQuestion({ q, setQ, onGuide, onAller }) {
   const avecIa = !ia.refus('aide'); const occupe = !!etat; const vivant = useRef(true); useEffect(() => { vivant.current = true; return () => { vivant.current = false; }; }, []); const reponseRef = useRef(null);
   const voulues = useMemo(() => q.trim().length > 3 && aideVeutDonnees(db, q), [db, q]); const refusDonnees = ia.refus('aideDonnees');
   const garder = (e) => { AIDE_HISTORIQUE[cle] = [...(AIDE_HISTORIQUE[cle] || []), { ...e, id: `${Date.now()}`, le: new Date().toISOString() }].slice(-20); if (!vivant.current) return; setL(AIDE_HISTORIQUE[cle]); setQ(''); setJoindre(false); setTimeout(() => { if (reponseRef.current && reponseRef.current.scrollIntoView) reponseRef.current.scrollIntoView({ block: 'nearest' }); }, 60); };
-  const chercher = async (question0) => { const question = String(question0 || q).trim(); if (!question || etat) return; setEtat('cherche'); await new Promise((ok) => setTimeout(ok, 30)); try { const X = await aidePreparer(app, question, '', { max: AIDE_MAX.distant }); garder({ q: question, code: X.code, trouve: aideTrouver(X) }); } finally { if (vivant.current) setEtat(''); } };
+  const chercher = async (question0) => { const question = String(question0 || q).trim(); if (!question || etat) return; setEtat('cherche'); await new Promise((ok) => setTimeout(ok, 30)); try { const X = await aidePreparer(app, question, '', { max: AIDE_MAX.distant }); garder({ q: question, code: X.code, trouve: aideTrouver(X, question) }); } finally { if (vivant.current) setEtat(''); } };
   const demander = async (question0, avecDonnees) => {
     const question = String(question0 || q).trim(); if (!question || etat) return; const usage = avecDonnees ? 'aideDonnees' : 'aide'; const passe = AIDE_HISTORIQUE[cle] || []; setEtat('cherche'); await new Promise((ok) => setTimeout(ok, 30));
     try {
       const local = aideLocal(usage); const max = local ? AIDE_MAX.local : AIDE_MAX.distant; const avant = passe.filter((x) => x.rep).slice(-3); const derniere = avant.length ? avant[avant.length - 1].q : '';
       const donnees = avecDonnees ? aideDonnees(db, R, question, { uid, voir: (m) => niveau(m) !== 'aucun', max: local ? 2500 : undefined }).texte : ''; let X = await aidePreparer(app, question, derniere, { max: donnees ? Math.round(max * 0.6) : max });
-      const base = { contexte: aideContexte(db, uid, niveau, nav), precedentes: local ? avant.slice(-1) : avant, tr: LANGUE === 'fr' ? null : AIDE_TRAD, donnees }; if (vivant.current) setEtat('demande');
+      const base = { contexte: aideContexte(db, uid, niveau, nav), precedentes: (local ? avant.slice(-1) : avant).map((x) => ({ q: x.q, reponse: x.rep.reponse })), tr: LANGUE === 'fr' ? null : AIDE_TRAD, donnees }; if (vivant.current) setEtat('demande');
       let r = await ia.demander(usage, aidePrompt(question, { ...base, extraits: X.extraits })); if (!r) return; let rep = aideReponseLire(r.valeur, { extraits: X.extraits, permis, pages: X.P.pages });
       // l'assistant n'a pas trouvé : une seconde recherche, une seule, avec ses mots (jamais avec des données : chaque envoi en serait redemandé)
       if (!rep.suffisant && rep.chercher.length && !avecDonnees) {
