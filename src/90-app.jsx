@@ -154,7 +154,9 @@ function App() {
   // 0.87.0-alpha.1 (audit F-M1) : modification non enregistrée → le navigateur demande confirmation avant de fermer l'onglet
   useEffect(() => { if (!stockageFermetureARetenir({ echec: !storeOK, illisible: loadDbIllisible(), bloque: ongletBloque() })) return undefined; const f = (e) => { e.preventDefault(); e.returnValue = ''; return ''; }; window.addEventListener('beforeunload', f); return () => window.removeEventListener('beforeunload', f); }, [storeOK]);
   /* 0.53.0-alpha.2 : référentiel des appellations et cahiers des charges préparés pendant un temps mort (première ouverture de Paramètres › Listes ou du Vignoble plus rapide) */
-  useEffect(() => { const f = () => { try { appRef(); } catch (e) { /* rien */ } }; const ric = window.requestIdleCallback; const h = ric ? ric(f, { timeout: 4000 }) : setTimeout(f, 1500); return () => { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); }; }, []);
+  // 0.209.0-alpha.1 : catalogues des fournisseurs et liste Ecocert préparés aussi, un par temps mort (Intrants s'ouvre plus vite)
+  useEffect(() => { const L = [appRef, catalogueIntegre, catalogueEcocert]; const ric = window.requestIdleCallback; let h = 0; const suite = () => { h = ric ? ric(f, { timeout: 4000 }) : setTimeout(f, 1500); };
+    const f = () => { try { L.shift()(); } catch (e) { /* rien */ } if (L.length) suite(); }; suite(); return () => { if (ric && window.cancelIdleCallback) window.cancelIdleCallback(h); else clearTimeout(h); }; }, []);
   // écriture chiffrée terminée (coffre de l'appareil) : stockage plein ou refusé signalé comme avant
   useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.cle === STORAGE_KEY) setStoreOK(!!e.detail.ok); }; window.addEventListener('oenotrack-stockage', f); return () => window.removeEventListener('oenotrack-stockage', f); }, []);
   useEffect(() => { if (first.current.reunie) setTimeout(() => toast('Données saisies avec une version antérieure d’Œnotrack sur cet appareil : réunies à la base chiffrée (rien n’est perdu).'), 600); }, []);
