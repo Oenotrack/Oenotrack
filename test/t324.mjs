@@ -65,7 +65,7 @@ async function application() {
   // 5. un seul QR pour les deux : la petite page de la même adresse
   await w(page, 4500); await page.goto(T.cuve); await w(page, 700); ok('5. petite page sur un appareil d’Œnotrack : la fiche, puis « la fiche à jour »', (await page.locator('[data-ici="oui"]').count()) === 1 && (await txt(page.locator('h1'))) === X.cn, await txt(page.locator('main')));
   await page.screenshot({ path: `${SC}/shots/t324-page-ici.png`, fullPage: true }); await page.goto(T.autre); await w(page, 200); await page.reload(); await w(page, 500); ok('5. … étiquette d’une autre cave : « sans cette fiche sous ce nom »', (await page.locator('[data-ici="non"]').count()) === 1);
-  await page.goto(T.cuve); await page.reload(); await w(page, 500); await page.locator('[data-ici="oui"] a').click(); await w(page, 2500); ok('5. « Ouvrir la fiche à jour » : la fiche s’ouvre dans Œnotrack', (await txt(haut(page).locator('h2'))).includes(X.cn));
+  await page.goto(T.cuve); await page.reload(); await w(page, 500); await page.locator('[data-ici="oui"] a').click(); await haut(page).locator('h2').first().waitFor({ timeout: 30000 }).catch(() => {}); await w(page, 500); ok('5. « Ouvrir la fiche à jour » : la fiche s’ouvre dans Œnotrack', (await txt(haut(page).locator('h2'))).includes(X.cn));
   erreurs.push(...errors); await browser.close();
   T.hostile = X;
 }
