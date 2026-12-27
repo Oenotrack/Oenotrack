@@ -128,7 +128,7 @@ await avance(); await page.locator('.pitem', { hasText: 'Cuve 03' }).first().cli
 await page.locator('[role=menuitem]').filter({ hasText: /must/i }).first().click(); await page.waitForTimeout(500); s = ov();
 await s.locator('[aria-label="Height in tank 1 of must 1 (cm)"], [aria-label="Hauteur en cuve 1 du moût 1 (cm)"]').first().fill('120'); await page.waitForTimeout(300);
 t = await txt(s);
-ok('anglais : onglets partenaires, épalement, analyses imposées', /Suppliers in the tanker \(1\)/i.test(t) && /Supplier no\. 1/.test(t) && /＋ Supplier/.test(t) && /Height after receipt \(cm\)/i.test(t) && /in tank − .* already there = .* received/.test(t) && /Analyses of received lots/.test(t), t.slice(t.indexOf('Supplier no'), t.indexOf('Supplier no') + 1500));
+ok('anglais : onglets partenaires, épalement, analyses imposées', /Growers in the tanker \(1\)/i.test(t) && /Grower no\. 1/.test(t) && /＋ Grower/.test(t) && /Height after receipt \(cm\)/i.test(t) && /in tank − .* already there = .* received/.test(t) && /Analyses of received lots/.test(t), t.slice(t.indexOf('Grower no'), t.indexOf('Grower no') + 1500));
 await page.screenshot({ path: SC + '/shots/t68-en.png', fullPage: true });
 await fermer();
 await browser.close();

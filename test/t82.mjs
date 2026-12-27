@@ -72,7 +72,7 @@ let t; const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   await page.click('#tab-intrants'); await page.waitForTimeout(400);
   await page.locator('main [role=tab]', { hasText: 'Labels & specifications' }).click(); await page.waitForTimeout(400);
   await page.locator('[data-labels-vue="so2"]').click(); await page.waitForTimeout(400);
-  t = await txt(page.locator('[data-labels]')); ok('en anglais : « Total SO₂ applied by claim », « Estate maximum total SO₂ »', /Total SO₂ applied by claim/.test(t) && /Estate maximum total SO₂/.test(t), t.slice(0, 300));
+  t = await txt(page.locator('[data-labels]')); ok('en anglais : « Total SO₂ applied by designation », « Estate maximum total SO₂ »', /Total SO₂ applied by designation/.test(t) && /Estate maximum total SO₂/.test(t), t.slice(0, 300));
   ok('aucune erreur (anglais)', errors.length === 0, errors); await browser.close();
 }
 console.log(ko ? `\n${ko} ÉCHEC(S)` : '\nTOUS LES TESTS D’INTERFACE PASSENT (t82)'); process.exitCode = ko ? 1 : 0;

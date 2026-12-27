@@ -148,7 +148,7 @@ const init = () => { window.__imp = []; window.print = () => { window.dispatchEv
   ok('anglais : barre « 1 tank(s) selected », « Density / temperature reading », « Select all »', /1 tank\(s\) selected/.test(bar) && /Density \/ temperature reading/.test(bar) && /Select all/.test(bar), bar);
   await page.locator('[data-selbar] button').first().click(); await page.waitForTimeout(500);
   const f = await txt(ov());
-  ok('… formulaire « New operation — Sulphiting », « ＋ Other container » (0.99.0-alpha.1 : formulaire de l’opération)', /New operation — Sulphiting/i.test(f) && /Other container/.test(f) && !/Autre contenant|Autres contenants/.test(f), f.slice(0, 300));
+  ok('… formulaire « New operation — Sulphiting », « ＋ Other vessel » (0.99.0-alpha.1 : formulaire de l’opération)', /New operation — Sulphiting/i.test(f) && /Other vessel/.test(f) && !/Autre contenant|Autres contenants/.test(f), f.slice(0, 300));
   await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.locator('main button', { hasText: '✓ Selecting' }).click(); await page.waitForTimeout(200);
   await page.locator('.tankcard', { hasText: 'Cuve D1' }).first().click(); await page.waitForTimeout(500);
   await ov().locator('button', { hasText: '⚙ Customise the sheet' }).click(); await page.waitForTimeout(300);

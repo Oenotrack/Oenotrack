@@ -110,6 +110,7 @@ const rect = (l) => l.first().evaluate((e) => { const r = e.getBoundingClientRec
 // ---- tablette en portrait : barre des espaces (sans « Bouteilles »), point sur un espace
 {
   const { browser, page, errors } = await open({ viewport: { width: 820, height: 1100 } });
+  await page.waitForSelector("#tab-entretien [data-pastille-point]", { timeout: 8000 }).catch(() => {}); // la pastille est calculée après le premier affichage
   const tabs = await page.locator('nav.navbar [role=tab]').evaluateAll((L) => L.map((b) => b.id.slice(4)));
   ok('tablette : pas de menu latéral ; barre des espaces avec Tirages, Cave, Dégorgement, Mise en bouteille et sans « Bouteilles »', (await page.locator('[data-menu-lateral]').count()) === 0 && tabs.includes('tirage') && tabs.includes('mise') && !tabs.includes('bouteilles'), tabs);
   ok('… point coloré sur « Hygiène & matériel » (pas de nombre)', (await page.locator('#tab-entretien [data-pastille-point]').count()) === 1 && !(await page.locator('#tab-entretien [data-pastille]').count()));

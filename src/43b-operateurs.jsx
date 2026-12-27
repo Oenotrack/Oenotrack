@@ -46,7 +46,7 @@ function OperateursPicker({ value, onChange, label = 'Opérateur(s)', help, allo
       {!liste.length ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink2"><span>Aucun opérateur dans la liste de la société.</span>{allowAdd ? <Btn size="sm" onClick={() => setAdd(true)}>＋ Ajouter un opérateur</Btn> : null}</div>
       ) : (
-        <div className="opr-pick" role="group" aria-label={label}>
+        <div className="opr-pick" role="group" aria-label={typeof label === 'string' ? label : 'Opérateur(s)'}>
           {montres.map((o) => { const on = sel.includes(o.id); return (
             <button key={o.id} type="button" className={cx('opr-tog', on && 'on', o.actif === false && 'arch')} aria-pressed={on} onClick={() => tog(o.id)} title={oprTitre(o)} data-operateur={o.id}>
               <span className="opr-av" aria-hidden="true">{on ? '✓' : operateurInitiales(o)}</span><span>{operateurPlein(o)}</span>{o.id === moi ? <span className="opr-sub">· cet appareil</span> : null}

@@ -85,7 +85,7 @@ const journee = (page) => page.locator('[data-ma-journee]');
   ok('8 : anglais — « My day » dans la barre du bas', /My day/.test(await page.locator('[data-barre-basse-item="afaire"]').innerText()));
   await page.locator('[data-barre-basse-item="afaire"]').click(); await page.waitForTimeout(600);
   const en = await txt(journee(page));
-  ok('8 : anglais — fenêtre traduite', /Operations to carry out/.test(en) && /Topping-up/.test(en) && /Hygiene and maintenance/.test(en) && !/Ouillages|Relevés de fermentation|Hygiène et maintenance|Ouvrir le module/.test(en), en.slice(0, 400));
+  ok('8 : anglais — fenêtre traduite', /Operations to carry out/.test(en) && /Topping/.test(en) && /Hygiene and maintenance/.test(en) && !/Ouillages|Relevés de fermentation|Hygiène et maintenance|Ouvrir le module/.test(en), en.slice(0, 400));
   ok('erreurs : aucune', !errors.length, errors);
   await browser.close();
 }

@@ -78,6 +78,7 @@ const STRUCTURE_ELEMENTS_DEF = [
   ['params:codification', 'Codification des lots', _GROS, { donnees: (db) => structureN(db, 'codifRegles', 'codifTables', 'codifModelesExpl') }],
   ['params:contenants', 'Contenants & couleurs', false], ['params:calculs', 'Calculs œnologiques', false], ['params:modules', 'Modules', false],
   ['params:experimental', 'Documents expérimentaux', _PRO, { donnees: (db) => DOCS_EXPERIMENTAUX.some((d) => docExpActif(db, d.id)) }],
+  ['params:references', 'Données de référence', _GROS], // 0.210.0-alpha.1
   ['params:carte', 'Carte & cadastre', false, { donnees: (db) => Object.keys(((((db || {}).settings || {}).carto) || {}).communes || {}).length > 0 }],
   // options propres à une activité (cartes de Paramètres › Partenaires)
   ['option:contrats', 'Contrats d’achat', true, { types: _GROS, donnees: (db) => caActif(db) || structureN(db, 'contratsAchat') }],

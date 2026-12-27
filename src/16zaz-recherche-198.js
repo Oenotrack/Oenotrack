@@ -22,7 +22,7 @@ const RECHERCHE_PAGES = [
 const RECHERCHE_RUBRIQUES = {
   structure: 'vigneron négoce coopérative prestataire activité essentiel complet simplifier afficher masquer cacher page niveau formulaire champs alléger', // 0.200.0-alpha.1 ; 0.201.0-alpha.1 : formulaires allégés
   entreprise: 'société adresse identifiant EVV accise', sites: 'bâtiment pièce local zone', apporteurs: 'client fournisseur vendeur partenaire certificat bio', profil: 'cru parcelle appellation région cépage', campagnes: 'année millésime figer', listes: 'cépage stade couleur fraction bio perte', codification: 'numéro de lot code règle', contenants: 'matière couleur forme cuve', calculs: 'coefficient seuil sucre alerte',
-  utilisateurs: 'compte identifiant connexion profil', garde: 'virus fichier restauration', ia: 'intelligence artificielle clé', sauvegarde: 'copie synchronisation cloud', modules: 'onglet afficher masquer', experimental: 'douane DRM déclaration', carte: 'IGN parcelle', base: 'version thème',
+  utilisateurs: 'compte identifiant connexion profil', garde: 'virus fichier restauration', ia: 'intelligence artificielle clé', sauvegarde: 'copie synchronisation cloud', modules: 'onglet afficher masquer', experimental: 'douane DRM déclaration', references: 'source date relevé texte officiel règlement notice à jour rebêches rendement réserve', carte: 'IGN parcelle', base: 'version thème',
 };
 // réglages précis : r = rubrique, l = libellé, m = mots-clés, c = endroit montré à l'ouverture
 const RECHERCHE_REGLAGES = [

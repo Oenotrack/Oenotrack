@@ -2,6 +2,16 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.210.0-alpha.1 — 27/12/2026
+
+- Champagne : le taux de rebêches de 2026 est à 0 %. À partir de 2027, ce taux, le rendement disponible et la réserve sont à saisir chaque année : Œnotrack ne reprend jamais ceux d’une autre année.
+- Paramètres › Données de référence : la source et la date de chaque liste apportée par Œnotrack, et ce qui est à relire. Les documents officiels rappellent la date de leur format.
+- Certificats bio des fournisseurs : une fin de validité trop lointaine est signalée, et le code de l’organisme n’est plus pris pour le numéro du certificat.
+- Recherche automatique des fiches : seules les adresses des sites connus du fournisseur sont gardées. Une teneur proposée par l’IA qui contredit la fiche est signalée.
+- Textes légaux : affichés en entier en français, qui fait foi ; la confidentialité explique le relais de connexion Google, la dictée et ce que garde une réinitialisation.
+- Réinitialiser à vide : vous pouvez aussi supprimer les points de restauration, pour ne rien laisser sur l’appareil.
+- Autres langues : chaque terme du chai garde partout le même mot (sur lattes, bourbes, apporteur, marc, lot…), et des contresens sont corrigés. Le français ne change pas. Ces termes n’ont pas encore été relus par un professionnel de chaque langue.
+
 ## 0.209.0-alpha.1 — 27/12/2026
 
 - Une opération saisie longtemps après sa date se voit : « saisi le … » dans les registres, et un rappel dans la DRM.

@@ -407,6 +407,14 @@ function iaComposesPrompt(p, texte) {
     + 'Exemple fictif : « Solution de bisulfite d’ammonium, SO₂ 200 g/L » → {"composes":[{"id":"so2","partPct":20,"justification":"SO₂ 200 g/L"}]}.';
   return { system, texte: t, schema: IA_COMPOSES_SCHEMA, nom: 'composes', max: 900 };
 }
+const IA_COMPOSE_PART_MIN = 0.1; // % : en dessous, un composé « actif » est douteux
+const IA_COMPOSE_DOUTES = { ecart: 'La phrase citée donne une autre teneur : vérifiez-la sur la fiche.', sans: 'Aucune teneur dans la phrase citée : vérifiez-la sur la fiche.', infime: 'Teneur très faible : vérifiez-la sur la fiche.' };
+// teneurs écrites dans une phrase, en % (ou g pour 100 mL) : « 2 % », « 150 g/L » → 15
+function iaComposesCites(phrase) {
+  const t = String(phrase || ''); const L = [];
+  for (const m of t.matchAll(/(\d+(?:[,.]\d+)?)\s*(%|g\s*\/\s*(?:100\s*m[lL]|kg|[lL])(?![a-zA-Z]))/g)) { const n = iadNombre(m[1]); const u = m[2].replace(/\s/g, '').toLowerCase(); if (n > 0) L.push(u === '%' || u === 'g/100ml' ? n : n / 10); }
+  return L.filter((x) => x <= 100);
+}
 // réponse → [{ id, part (0 à 1, absente : produit supposé pur), justification }] ; identifiants inconnus écartés, doublons fusionnés
 function iaComposesLire(v) {
   if (!v || !Array.isArray(v.composes)) return fail('Réponse vide.');
@@ -416,7 +424,13 @@ function iaComposesLire(v) {
     // 0.68.0-alpha.3 (audit des prompts, lot 4) : liquide — teneur citée en g/L dans la phrase justificative et part laissée vide → g pour 100 mL
     let pct = iadNombre(c.partPct); const just = iadTexte(c.justification, 200);
     if (pct == null) { const m = just.match(/(\d+(?:[,.]\d+)?)\s*g\s*\/\s*L\b/i); const gl = m ? iadNombre(m[1]) : null; if (gl > 0 && gl <= 1000) pct = gl / 10; }
-    out.push({ id, ...(pct != null && pct > 0 && pct <= 100 ? { part: Math.round(pct * 100) / 10000 } : {}), justification: just });
+    // 0.210.0-alpha.1 (audit L3b-10) : la part est comparée à ce que dit la phrase citée ; une seule valeur citée et une autre part → la valeur citée
+    let doute = '';
+    if (pct != null && pct > 0) {
+      const C = iaComposesCites(just); const pres = (y) => pct / y < 1.25 && y / pct < 1.25;
+      if (C.length && !C.some(pres)) { doute = 'ecart'; if (C.length === 1) pct = C[0]; } else if (!C.length) doute = 'sans'; else if (pct < IA_COMPOSE_PART_MIN) doute = 'infime';
+    }
+    out.push({ id, ...(pct != null && pct > 0 && pct <= 100 ? { part: Math.round(pct * 100) / 10000 } : {}), justification: just, ...(doute ? { doute } : {}) });
   });
   return okr({ composes: out, inconnus });
 }

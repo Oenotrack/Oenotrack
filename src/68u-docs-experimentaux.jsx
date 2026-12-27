@@ -1,11 +1,13 @@
 /* ============ DOCUMENTS RÉGLEMENTAIRES EXPÉRIMENTAUX : BANDEAU, FILIGRANE, RUBRIQUE DES PARAMÈTRES (0.52.0-alpha.1) ============
    Paramètres › Données & application › « 🧪 Documents expérimentaux » : activés ou désactivés par un administrateur ; l'approbation
    (dépôt réel accepté) est inscrite dans le code, version par version. Moteur : 16yb-docs-experimentaux.js. */
+// 0.210.0-alpha.1 (audit L5-30) : date de relevé du format officiel, à comparer avec celui en vigueur
+const DocExpReleve = ({ id }) => { const r = drefDocReleve(id); return r ? <div className="mt-1 text-sm" data-doc-exp-releve={r}>{`Format officiel relevé le ${fmtDate(r)} : vérifiez qu’il n’a pas changé depuis.`}</div> : null; };
 function DocExpBandeau({ id }) {
   if (!docExpEstExperimental(id)) return null;
   // 0.187.0-alpha.1 : registres douaniers et dossier « Douanes », toujours affichés
-  if (docExpDef(id).ouvert) return (<div className="mb-3" data-doc-experimental={id}><Notice tone="warn" title="🧪 Expérimental — à vérifier avant tout usage officiel">Ce document n’a été approuvé ni par la douane ni par un organisme : contrôlez chaque chiffre. L’impression et les fichiers portent la mention « EXPÉRIMENTAL ».</Notice></div>);
-  return (<div className="mb-3" data-doc-experimental={id}><Notice tone="warn" title="🧪 Expérimental — à vérifier avant tout envoi">Ce document n’a pas encore été approuvé sur un dépôt réel : contrôlez chaque chiffre avant de le déposer. Les fichiers produits portent la mention « EXPÉRIMENTAL ».</Notice></div>);
+  if (docExpDef(id).ouvert) return (<div className="mb-3" data-doc-experimental={id}><Notice tone="warn" title="🧪 Expérimental — à vérifier avant tout usage officiel">Ce document n’a été approuvé ni par la douane ni par un organisme : contrôlez chaque chiffre. L’impression et les fichiers portent la mention « EXPÉRIMENTAL ».<DocExpReleve id={id} /></Notice></div>);
+  return (<div className="mb-3" data-doc-experimental={id}><Notice tone="warn" title="🧪 Expérimental — à vérifier avant tout envoi">Ce document n’a pas encore été approuvé sur un dépôt réel : contrôlez chaque chiffre avant de le déposer. Les fichiers produits portent la mention « EXPÉRIMENTAL ».<DocExpReleve id={id} /></Notice></div>);
 }
 // 0.198.0-alpha.1 (audit I-02) : mention répétée sur chaque feuille pour tous ces documents (avant : seulement les registres et les dossiers)
 function DocExpFiligrane({ id }) { return docExpEstExperimental(id) ? <div className="doc-exp-filigrane multi" aria-hidden="true" data-doc-exp-filigrane="">EXPÉRIMENTAL — à vérifier</div> : null; }

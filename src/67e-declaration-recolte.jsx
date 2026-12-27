@@ -263,7 +263,7 @@ function EdrRapport({ e, titre }) {
       <tbody>{e.recap.map((r) => <tr key={r.cle}><td translate="no">{r.pressoir}</td><td translate="no">{r.lieu}</td><td translate="no">{r.denomination}</td><td className="num">{edrHL(r.blancL)}</td><td className="num">{edrHL(r.rougeL)}</td><td className="num">{fmt(r.depKg)}</td><td className="num">{edrHL(r.depL)}</td><td className="num">{edrHL(r.rebecheL)}</td></tr>)}</tbody></table>
     {e.totaux.depassement > 0 ? <p className="text-sm mt-1" data-edr-engagement=""><span>{`Récolte en dépassement du rendement autorisé : ${fmt(e.totaux.depassement)} kg, soit ${edrHL(e.totaux.depL)} hL à livrer à la transformation en alcool avant le ${fmtDate(e.engagement)}.`}</span></p> : null}
     {e.kgNonPresses > 0 ? <p className="help">{`${fmt(e.kgNonPresses)} kg pas encore pressés : leur volume n’est pas compté.`}</p> : null}
-    <p className="help">{EDR_MENTION}</p>
+    <p className="help">{edrMention(e.campagne)}</p>
   </div>);
 }
 // section de la déclaration : réglages, corrections par cadre, CAF, aperçu
@@ -273,8 +273,8 @@ function EdrSection({ d, a, lect }) {
   const nb = (v) => (hasNum(v) ? Math.round(num(v)) : '');
   return (<Sec title={`Déclaration de récolte Champagne ${a} (eDR)`} data-edr-section={e.lignes.length}>
     {ed ? <div className="grid gap-2 sm:grid-cols-4 mb-2" data-edr-reglages="">
-      <Field label="Rendement disponible (kg/ha)" champ="edr:rendementKg"><NIB valeur={String(e.reglage.rendementKg)} onValide={(v) => setR('rendementKg', nb(v))} aria-label="Rendement disponible (kg/ha)" data-edr-rendement="" /></Field>
-      <Field label="Réserve au plus (kg/ha)" champ="edr:reserveMaxKg"><NIB valeur={String(e.reglage.reserveMaxKg)} onValide={(v) => setR('reserveMaxKg', nb(v))} aria-label="Réserve au plus (kg/ha)" data-edr-reserve-max="" /></Field>
+      <Field label="Rendement disponible (kg/ha)" champ="edr:rendementKg"><NIB valeur={e.reglage.rendementKg == null ? '' : String(e.reglage.rendementKg)} onValide={(v) => setR('rendementKg', nb(v))} aria-label="Rendement disponible (kg/ha)" data-edr-rendement="" /></Field>
+      <Field label="Réserve au plus (kg/ha)" champ="edr:reserveMaxKg"><NIB valeur={e.reglage.reserveMaxKg == null ? '' : String(e.reglage.reserveMaxKg)} onValide={(v) => setR('reserveMaxKg', nb(v))} aria-label="Réserve au plus (kg/ha)" data-edr-reserve-max="" /></Field>
       <Field label="Réserve restant à constituer (kg/ha)" champ="edr:reserveRestanteKg" help="Plafond de votre réserve individuelle, s’il limite la réserve."><NIB valeur={e.reglage.reserveRestanteKg == null ? '' : String(e.reglage.reserveRestanteKg)} onValide={(v) => setR('reserveRestanteKg', nb(v))} aria-label="Réserve restant à constituer (kg/ha)" data-edr-reserve-restante="" /></Field>
       <Field label="Nom du pressoir"><DrTexte value={(d.champagne || {}).pressoir || ''} onChange={(v) => setR('pressoir', v)} aria-label="Nom du pressoir" className="inp" translate="no" placeholder={((db.entreprise || {}).nom) || ''} data-edr-pressoir="" /></Field>
     </div> : null}

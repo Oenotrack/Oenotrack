@@ -76,6 +76,10 @@ copie(os.path.join(NM, '@tesseract.js-data', 'fra', '4.0.0_best_int', 'fra.train
 for p0 in sorted({pkg(b['npm']) for b in BIB.values()} | {'tesseract.js-core', '@tesseract.js-data/fra'}):
     for ln in ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENCE', 'license']:
         if os.path.exists(os.path.join(NM, p0, ln)): copie(os.path.join(NM, p0, ln), os.path.join(vendor, 'LICENCES', p0.replace('/', '-') + '.txt')); break
+# 0.210.0-alpha.1 (audit L7-20) : feuille de style produite par Tailwind ; données de langue de Tesseract (paquet sans fichier de licence : Apache 2.0)
+if os.path.exists(os.path.join(NM, 'tailwindcss', 'LICENSE')): copie(os.path.join(NM, 'tailwindcss', 'LICENSE'), os.path.join(vendor, 'LICENCES', 'tailwindcss.txt'))
+apache = next((os.path.join(NM, 'tesseract.js', n) for n in ['LICENSE.md', 'LICENSE'] if os.path.exists(os.path.join(NM, 'tesseract.js', n))), None)
+if apache: open(os.path.join(vendor, 'LICENCES', 'tesseract-donnees-fra.txt'), 'w', encoding='utf8').write('Tesseract OCR language data (tessdata, French) - https://github.com/tesseract-ocr/tessdata\nCopyright Google Inc. and contributors. Licensed under the Apache License, Version 2.0:\n\n' + open(apache, encoding='utf8').read())
 # polices (Fontsource, mêmes familles et graisses que Google Fonts) : sous-ensembles latin et latin étendu, WOFF2
 m = re.search(r'<link rel="stylesheet" href="(https://fonts\.googleapis\.com/css2\?[^"]+)">', src)
 css = ['/* Œnotrack — polices hébergées avec la page (Fontsource, licence SIL OFL 1.1) */']

@@ -31,6 +31,7 @@ function appareilPrefsPurger() {
 async function pointsRetourGarderDernier() {
   try { const L = ((await gardeRun('readonly', (s) => s.getAll())) || []).sort((a, b) => (a.date < b.date ? 1 : -1)); for (const p of L.slice(1)) await pointRetourSuppr(p.id); return L.length ? 1 : 0; } catch (e) { return 0; }
 }
+async function pointsRetourToutSupprimer() { try { for (const p of (await gardeRun('readonly', (s) => s.getAll())) || []) await pointRetourSuppr(p.id); } catch (e) { /* stockage indisponible */ } } // 0.210.0-alpha.1
 // réinitialisation à vide : tout ce qui appartient à l'ancienne base sur cet appareil
 async function appareilReinitialiser(nd) {
   const docs = await appareilDocsPurger(nd); await appareilSyncOublier(); await appareilCartoVider(); const prefs = appareilPrefsPurger(); await pointsRetourGarderDernier();

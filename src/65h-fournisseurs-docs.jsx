@@ -3,6 +3,12 @@
    Équipements › Fournisseurs. Fiche du fournisseur (documents datés, fichier joint, produits couverts), documents à traiter
    (pastille seulement), dépôt groupé de PDF lus (script, IA facultative), fiche de synthèse imprimable, types de documents. */
 
+// 0.210.0-alpha.1 (audit L3b-08) : certificat bio — fin trop lointaine signalée (jamais refusée) ; où vérifier un certificat européen
+function FdVerif({ x }) {
+  if (!x || !fdTypeCertificatBio(x.type)) return null;
+  return (<>{fdFinLointaine(x) ? <div data-fd-fin-lointaine={x.fin}><Notice tone="warn" title="Fin de validité à vérifier">{`Un certificat de cette sorte se renouvelle en général avant ${FD_FIN_MAX_ANS} ans : relisez la date sur le document.`}</Notice></div> : null}
+    {x.type === 'bio_ue' ? <p className="help" data-fd-verif-bio="">Un certificat bio européen se vérifie dans la base officielle TRACES de la Commission européenne ou sur le site de l’Agence Bio.</p> : null}</>);
+}
 function FdEtatChip({ x, date }) {
   const e = fdEtat(x, date || todayISO()); const f = isoOK(x.fin) ? fmtDate(x.fin) : '';
   const txt = e === 'valide' ? `valable jusqu’au ${f}` : e === 'bientot' ? `expire le ${f}` : e === 'expire' ? `expiré le ${f}` : e === 'avenir' ? `valable à partir du ${fmtDate(x.debut)}` : 'sans date de fin';
@@ -52,6 +58,7 @@ function FdDocForm({ domaine, fournisseurId, id, preset, fichier, onClose }) {
         <Field label="N° du certificat ou de l’attestation"><TI value={f.numero} onChange={(v) => set('numero', v)} aria-label="Numéro du document" data-fd-numero="" /></Field></G>
       <G><Field label="Valable à partir du" champ="debut"><DI value={f.debut} onChange={(v) => set('debut', v)} aria-label="Début de validité" data-fd-debut="" /></Field>
         <Field label="Valable jusqu’au" champ="fin" help={`Rappel ${FD_BIENTOT_JOURS} jours avant (pastille de l’onglet).`}><DI value={f.fin} onChange={(v) => set('fin', v)} aria-label="Fin de validité" data-fd-fin="" /></Field></G>
+      <FdVerif x={{ type: fdTypeDeTexte(f.typeTexte), debut: f.debut, fin: f.fin }} />
       {part ? null : <Group label="Produits couverts" champ="produitIds">
         <div className="flex flex-wrap gap-x-4 gap-y-1" data-fd-portee="">
           <label className="inline-flex items-center gap-1.5"><input type="radio" checked={f.portee !== 'produits'} onChange={() => set('portee', 'tous')} data-fd-portee-choix="tous" />{' '}Tous ses produits</label>
@@ -243,6 +250,7 @@ function FdDepotSheet({ domaine, onClose }) {
             <Field label="Du"><DI value={l.debut} onChange={(v) => maj(i, 'debut', v)} aria-label={`Début ${i + 1}`} data-fd-depot-debut={i} /></Field>
             <Field label="Au"><DI value={l.fin} onChange={(v) => maj(i, 'fin', v)} aria-label={`Fin ${i + 1}`} data-fd-depot-fin={i} /></Field>
           </div>
+          <FdVerif x={{ type: l.typeTexte != null ? fdTypeDeTexte(l.typeTexte) : l.type, debut: l.debut, fin: l.fin }} />
           <div className="mt-2"><Field label="Nom du document" help="Proposé d’après le type, l’organisme et les dates ; affiché à la place du nom du fichier."><input className="inp" value={l.nom != null ? l.nom : fdDocNomPropose(db, { ...l, ...(l.typeTexte != null ? { type: fdTypeDeTexte(l.typeTexte) || l.typeTexte } : {}), domaine })} maxLength={DOC_TITRE_MAX} onChange={(e) => maj(i, 'nom', e.target.value)} aria-label={`Nom du document ${i + 1}`} data-fd-depot-nom={i} /></Field></div>
           {l.ia ? <div className="flex flex-wrap items-center gap-2"><IaTrace propose /><IaRelire usage="docFournisseur" fait={l.iaNom} nom={l.f.name} disabled={busy} onRelire={(A) => lireIa(i, A)} /></div> : null}
         </div>))}
