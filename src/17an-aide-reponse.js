@@ -64,7 +64,7 @@ function aideReponseLire(valeur, o) {
   return { reponse: iarTxt(V.reponse, 3000), etapes, sources: sources.slice(0, 8), suffisant: V.suffisant !== false, chercher, donnees: V.donnees === true, liens: L };
 }
 // ce que dit un extrait à une personne : ses phrases, boutons et refus qui portent les mots cherchés, sans le code → [{ sorte, texte }]
-const AIDE_LIGNES = { R: 'Message de refus', B: 'Bouton', C: 'Champ', O: 'Onglet', T: 'Titre d’écran', A: 'Aide' };
+const AIDE_LIGNES = { R: 'Message de refus', B: 'Bouton', C: 'Champ à remplir', O: 'Onglet', T: 'Titre d’écran', A: 'Aide' };
 function aidePhrases(x, termes, max) {
   const F = (termes || []).flatMap((T) => T.formes); const L = String(x.d.texte).split('\n').map((l, i) => { const m = /^([RBCOTA]) (.*?)(?: \u27e8si .*\u27e9)?$/.exec(l); if (!m) return null; const t = aidePlat(m[2]); const n = F.reduce((a, [k, f]) => a + (t.includes(k) ? f : 0), 0); return n ? { sorte: m[1], texte: m[2].replace(/^[\s,;:.…]+/, ''), n: n + (m[1] === 'R' || m[1] === 'A' ? 0.2 : 0), i } : null; }).filter((l) => l && l.texte.length > 3);
   return L.sort((a, b) => b.n - a.n || a.i - b.i).slice(0, max || 2).map(({ sorte, texte }) => ({ sorte, texte }));

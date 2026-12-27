@@ -36,7 +36,7 @@ TRAD_TABLE.push(...[
   ["Texte de référence", "Reference text", "Texto de referencia", "Testo di riferimento", "Referenztext", "Texto de referência"],
   ["Message de refus", "Refusal message", "Mensaje de rechazo", "Messaggio di rifiuto", "Ablehnungsmeldung", "Mensagem de recusa"],
   ["Bouton", "Button", "Botón", "Pulsante", "Schaltfläche", "Botão"],
-  ["Champ", "Field", "Campo", "Campo", "Feld", "Campo"],
+  ["Champ à remplir", "Field to fill in", "Campo por rellenar", "Campo da compilare", "Auszufüllendes Feld", "Campo a preencher"],
   ["Onglet", "Tab", "Pestaña", "Scheda", "Reiter", "Separador"],
   ["Titre d’écran", "Screen title", "Título de pantalla", "Titolo della schermata", "Titel der Ansicht", "Título do ecrã"],
   ["Fonctionnement de l’application", "How the application works", "Funcionamiento de la aplicación", "Funzionamento dell’applicazione", "Funktionsweise der Anwendung", "Funcionamento da aplicação"],
