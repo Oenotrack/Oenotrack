@@ -29,7 +29,7 @@ await page.locator(`select[aria-label="Rôle de la fraction (Vin de goutte fin)"
 d1 = await db(); ok('rôle modifié dans la liste (rebêche)', d1.lists.fractions.find((f) => f.label === 'Vin de goutte fin').role === 'rebeche');
 ok('fractions par défaut : rôles déduits (Cuvée, Taille, Rebêche, Lies)', (await page.locator('select[aria-label="Rôle de la fraction (Cuvée)"]').inputValue()) === 'cuvee' && (await page.locator('select[aria-label="Rôle de la fraction (Taille)"]').inputValue()) === 'taille' && (await page.locator('select[aria-label="Rôle de la fraction (Rebêche)"]').inputValue()) === 'rebeche' && (await page.locator('select[aria-label="Rôle de la fraction (Lies)"]').inputValue()) === 'autre');
 await page.waitForTimeout(400);
-await p2.locator('button', { hasText: 'Reprendre la main ici' }).click(); await p2.waitForTimeout(3500);
+await p2.locator('button', { hasText: 'Reprendre la main ici' }).click(); let t0 = Date.now(); await p2.waitForSelector('#tab-params', { timeout: 20000, state: 'attached' }).catch(() => {}); console.log(`  (second onglet ouvert en ${Date.now() - t0} ms)`); await p2.waitForTimeout(500);
 ok('« Reprendre la main ici » : le second onglet se recharge et s’ouvre', (await p2.locator('#tab-params').count()) === 1 && (await p2.locator('[data-onglet="bloque"]').count()) === 0);
 ok('… le premier onglet est bloqué (plus d’application)', (await page.locator('[data-onglet="bloque"]').count()) === 1 && (await page.locator('#tab-params').count()) === 0);
 const d2 = await db(p2); ok('… la saisie du premier onglet est relue (base à jour)', d2.lists.fractions.some((f) => f.label === 'Vin de goutte fin' && f.role === 'rebeche'));
@@ -37,7 +37,7 @@ const d2 = await db(p2); ok('… la saisie du premier onglet est relue (base à 
 const avant = await p2.evaluate(() => localStorage.__brut('oenotrack-db-v2'));
 await page.waitForTimeout(800); ok('… onglet bloqué : la base n’est plus réécrite', (await p2.evaluate(() => localStorage.__brut('oenotrack-db-v2'))) === avant);
 // et il peut reprendre la main à son tour
-await page.locator('button', { hasText: 'Reprendre la main ici' }).click(); await page.waitForTimeout(3500);
+await page.locator('button', { hasText: 'Reprendre la main ici' }).click(); t0 = Date.now(); await page.waitForSelector('#tab-params', { timeout: 20000, state: 'attached' }).catch(() => {}); console.log(`  (premier onglet rouvert en ${Date.now() - t0} ms)`); await page.waitForTimeout(500);
 ok('reprise dans l’autre sens : premier onglet rouvert, second bloqué', (await page.locator('#tab-params').count()) === 1 && (await p2.locator('[data-onglet="bloque"]').count()) === 1);
 await p2.close();
 

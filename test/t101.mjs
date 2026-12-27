@@ -44,13 +44,17 @@ const images = (b) => ((b && b.messages && b.messages[0] && Array.isArray(b.mess
   ok('… enregistré : 121 lignes réunies (0 à 120 cm), trace « ia »', bm && bm.points.length === 121 && bm.meta.ia && bm.meta.ia.usage === 'baremes', bm && { n: bm.points.length });
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   // ---- pastilles des listes : un arrivage et une pesée proposés par l'IA
-  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const tr = { usage: 'reception', modele: 'modele-essai', fournisseur: 'anthropic', le: '2026-10-05T09:00:00Z' };
-    d.arrivages[0].ia = tr; d.ops.filter((o) => o.type === 'apport' && o.pesee && o.date >= '2026-08-01').slice(0, 1).forEach((p) => { p.ia = { ...tr, usage: 'pesee' }; }); window.__peseeIa = (d.ops.find((o) => o.ia && o.ia.usage === 'pesee') || {}).date; localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); });
-  await page.reload(); await page.waitForTimeout(1500);
+  // un enregistrement de l'application encore en attente peut réécrire la base au rechargement : la base relue doit porter les deux traces
+  for (let essai = 1; essai <= 4; essai += 1) {
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const tr = { usage: 'reception', modele: 'modele-essai', fournisseur: 'anthropic', le: '2026-10-05T09:00:00Z' };
+      d.arrivages[0].ia = tr; d.ops.filter((o) => o.type === 'apport' && o.pesee && o.date >= '2026-08-01').slice(0, 1).forEach((p) => { p.ia = { ...tr, usage: 'pesee' }; }); window.__peseeIa = (d.ops.find((o) => o.ia && o.ia.usage === 'pesee') || {}).date; localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); });
+    await page.reload(); await page.waitForTimeout(1500);
+    const garde = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); return [!!d.arrivages[0].ia, d.ops.some((o) => o.ia && o.ia.usage === 'pesee')]; }); console.log(`  (essai ${essai} : base relue ${JSON.stringify(garde)})`); if (garde[0] && garde[1]) break;
+  }
   await page.click('#tab-intrants'); await page.waitForTimeout(400);
-  await page.getByRole('tab', { name: /Arrivages|Stocks/ }).first().click().catch(() => {}); await page.waitForTimeout(300);
+  await page.getByRole('tab', { name: /Arrivages|Stocks/ }).first().click().catch(() => {}); await page.waitForSelector('main [data-ia-trace]', { timeout: 15000 }).catch(() => {});
   ok('liste des arrivages : pastille « 🤖 IA » sur l’arrivage proposé par l’IA, titre explicite', (await page.locator('main [data-ia-trace]').count()) >= 1 && /Proposé par l’IA/.test(await page.locator('main [data-ia-trace]').first().getAttribute('title')));
-  await page.click('#tab-pressoir'); await page.waitForTimeout(500);
+  await page.click('#tab-pressoir'); await page.waitForSelector('main tr [data-ia-trace]', { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(300);
   ok('registre des pesées : pastille « 🤖 IA » sur la pesée proposée par l’IA', (await page.locator('main tr', { has: page.locator('[data-num-pesee]') }).locator('[data-ia-trace]').count()) === 1);
   await page.screenshot({ path: `${SC}/shots/t101-pesees.png` });
   const errs = errors.filter((e) => !/Failed to load resource: net::ERR_FAILED/.test(e)); // module de reconnaissance de caractères non servi par le harnais
