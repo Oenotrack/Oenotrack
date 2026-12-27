@@ -62,7 +62,7 @@ const ECH_FILTRES = [['attente', 'En attente'], ['recu', 'Résultats reçus'], [
 function EchantillonsVue() {
   const { db, R, act, confirm, camp, uid, openEchFiche } = useApp(); const lecture = useLectureSeule('analyses') || camp.figee; const [scan, setScan] = useState(false); // 0.174.0-alpha.1
   const [filtre, setFiltre] = useState('attente'); const [sel, setSel] = useState([]); const [form, setForm] = useState(null); const [etiq, setEtiq] = useState(null); const [q, setQ] = useState(''); const [envoiS, setEnvoiS] = useState(null); // 0.178.0-alpha.1 : recherche, envoi avec son n° de commande
-  const tous = useMemo(() => echantillons(db).map((e) => ({ ...e, st: echStatut(db, e) })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : frCompareNum(b.code, a.code))), [db]);
+  const sit = useSites(); /* 0.211.0-alpha.1 */ const tous = useMemo(() => echantillons(db).filter((e) => sit.vu('echantillon', e)).map((e) => ({ ...e, st: echStatut(db, e) })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : frCompareNum(b.code, a.code))), [db, sit]);
   const trouves = useMemo(() => (norm(q).trim().length >= 2 ? new Set(echChercher(db, R, q).map((e) => e.id)) : null), [db, R, q]);
   const rows = tous.filter((e) => (trouves ? trouves.has(e.id) : filtre === 'tous' ? true : filtre === 'attente' ? ['preleve', 'envoye'].includes(e.st) : e.st === filtre));
   const nAtt = tous.filter((e) => ['preleve', 'envoye'].includes(e.st)).length;
@@ -81,13 +81,13 @@ function EchantillonsVue() {
         <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Échantillons affichés">
           {ECH_FILTRES.map(([k, l]) => <Btn key={k} size="sm" kind={filtre === k ? 'primary' : undefined} aria-pressed={filtre === k} onClick={() => { setFiltre(k); setSel([]); }} data-ech-filtre={k}>{k === 'attente' ? `${l} (${nAtt})` : l}</Btn>)}
           <span className="ml-auto flex flex-wrap gap-2">
-            {!lecture ? <Btn size="sm" disabled={!choix.length} onClick={() => setEnvoiS(choix)} data-ech-envoyer="">{`📤 Marquer envoyés (${choix.length})`}</Btn> : null}
+            {!lecture ? <Btn size="sm" site={sit.limite ? choix.map((id) => sit.raison('echantillon', echDe(db, id))).find(Boolean) || '' : ''} disabled={!choix.length} onClick={() => setEnvoiS(choix)} data-ech-envoyer="">{`📤 Marquer envoyés (${choix.length})`}</Btn> : null}
             <Btn size="sm" disabled={!choix.length} onClick={() => setEtiq(choix)} data-ech-etiquettes-ouvrir="">{`🖨 Étiquettes (${choix.length})`}</Btn>
             <ImprimerListe nom="envoi-echantillons" titre="Feuille d’envoi au laboratoire" sub={`${choix.length || rows.length} échantillon(s)${cmdes.length === 1 ? ` · commande n° ${cmdes[0]}` : ''}`} sections={envoi} orientation="portrait" label="🖨 Feuille d’envoi" />
           </span>
         </div>
         {tous.length ? <div className="mb-3" style={{ maxWidth: 420 }}><TI value={q} onChange={setQ} placeholder="Code, n° de commande, cuve, lot…" aria-label="Rechercher un échantillon" data-ech-recherche="" /></div> : null}
-        <TblCartes rows={rows} id="echantillons" dates={(e) => e.date} empty={tous.length ? 'Aucun échantillon pour ce filtre.' : <VideAction data="echantillons" titre="Aucun échantillon prélevé" texte="Prélevez un échantillon : son code, repris par le laboratoire, rattache seul les résultats importés à la bonne cuve." action={lecture ? null : '＋ Prélever des échantillons'} onAction={() => setForm({})} />} data-ech-liste="" cols={[
+        <TblCartes site="echantillon" rows={rows} id="echantillons" dates={(e) => e.date} empty={tous.length ? 'Aucun échantillon pour ce filtre.' : <VideAction data="echantillons" titre="Aucun échantillon prélevé" texte="Prélevez un échantillon : son code, repris par le laboratoire, rattache seul les résultats importés à la bonne cuve." action={lecture ? null : '＋ Prélever des échantillons'} onAction={() => setForm({})} />} data-ech-liste="" cols={[
           { h: '', r: (e) => <input type="checkbox" checked={sel.includes(e.id)} onChange={() => basculer(e.id)} aria-label={`Choisir ${e.code}`} data-ech-choisir={e.code} /> },
           { h: 'Code', r: (e) => <button type="button" className="linkish" onClick={() => openEchFiche(e.id)} aria-label={`Fiche de l’échantillon ${e.code}`}><b translate="no" data-ech-ligne-code={e.code}>{e.code}</b></button> },
           { h: 'Prélevé le', r: (e) => <span className="num">{fmtDate(e.date)}{e.heure ? ` ${e.heure}` : ''}</span> },

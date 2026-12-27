@@ -17,7 +17,7 @@ function sitesFiltrerOptions(db, options, contDe) {
      lire, ouvrir, imprimer restent possibles ; site="" ou libre sur un bouton l'en sort. */
 const SiteZoneCtx = createContext('');
 const SiteZone = ({ raison, children }) => <SiteZoneCtx.Provider value={raison || ''}>{children}</SiteZoneCtx.Provider>;
-const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage|Relevé…|Arrêt…|Mise isobarométrique|Expédier|Sans dégorgement|✎ Dessiner|Dessiner|Placer)/;
+const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage|Relevé…|Arrêt…|Mise isobarométrique|Expédier|Sans dégorgement|✎ (?:Dessiner|Modifier|Corriger)|Dessiner|Placer|📤 Marquer|Écarter)/;
 const siteGeste = (texte, { droit, kind } = {}) => !!droit || kind === 'danger' || CONSULT_GESTES.test(texte) || CONSULT_ENREGISTRE.test(texte) || SITE_GESTES.test(texte);
 // raison à dire sur un bouton ('' = rien) : la sienne, sinon celle de la zone pour un geste d'écriture
 const siteGrise = (zone, site, texte, o) => (site !== undefined ? site || '' : zone && !(o && o.libre) && siteGeste(texte, o) ? zone : '');
@@ -37,6 +37,7 @@ function useSites() {
       // 0.211.0-alpha.1 : lot dont aucun site n'est permis ; page d'un site ; séance et projet d'assemblage
       lotRaison: (id) => (L ? siteLotRaison(db, L, id, Rf()) : ''), siteRaison: (id) => (L ? siteIdRaison(db, L, id) : ''),
       seanceVue: (d) => !L || !L.masque || siteSeanceVisible(db, L, d, Rf()), echVu: (e) => !L || !L.masque || siteEchDegVisible(db, L, e, Rf()),
+      echRaison: (e) => (L ? sitesTousHors(db, L, siteEchDeg(db, e, Rf()), 'degEch') : ''),
       projetVu: (f) => !L || !L.masque || siteProjetVisible(db, L, f, Rf()), projetRaison: (f) => (L ? siteProjetRaison(db, L, f, Rf()) : ''),
     };
   }, [db, uid]);

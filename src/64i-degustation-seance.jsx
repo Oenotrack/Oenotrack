@@ -184,7 +184,7 @@ function DegPapier({ d, quoi, onClose }) {
 }
 /* ---------- une dégustation ---------- */
 function DegSheet({ id, onClose }) {
-  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const d = degDe(db, id); const mode = useDgMode();
+  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const d = degDe(db, id); const mode = useDgMode(); const sit = useSites(); const hsSuppr = d && sit.limite ? (d.echantillons || []).map((e) => sit.raison('degEch', e)).find(Boolean) || '' : ''; // 0.211.0-alpha.1
   const [saisie, setSaisie] = useState(null); const [guidee, setGuidee] = useState(null); const [accueil, setAccueil] = useState(false); const [form, setForm] = useState(false); const [papier, setPapier] = useState(null); const [voir0, setVoir] = useState(false); const [concl, setConcl] = useState(null); const [tour, setTour] = useState(false); const [autre, setAutre] = useState(''); // 0.120.0-alpha.1 : tour suivant, autre tour ouvert
   if (!d) return <Sheet title="Dégustation introuvable" onClose={onClose}><Empty>Cette dégustation n’existe plus.</Empty></Sheet>;
   // 0.119.0-alpha.1 : rôle dans la séance — l'animateur voit et règle tout ; un dégustateur voit sa fiche, puis les résultats une fois la séance clôturée
@@ -211,7 +211,7 @@ function DegSheet({ id, onClose }) {
           {close && !lectM && d.genre === 'fiche' && d.echantillons.length > 1 && !(d.tourSuivantId && degDe(db, d.tourSuivantId)) && dgDroit(db, uid, 'animer') ? <Btn size="sm" onClick={() => setTour(true)} data-dg-tour-suivant="">{`➜ Tour ${degTourN(d) + 1}…`}</Btn> : null}
           {!lect && d.genre === 'fiche' ? <Btn size="sm" onClick={() => setAccueil(true)} data-dg-accueil-ouvrir="">👥 Accueil des dégustateurs</Btn> : null}
           <Btn size="sm" onClick={() => setPapier('fiches')} data-dg-papier="">🖨 Fiches à remplir</Btn><Btn size="sm" onClick={() => setPapier('resultats')} data-dg-imprimer-resultats="">🖨 Résultats</Btn>
-          {lectM ? null : close ? <Btn size="sm" onClick={() => act((b) => degRouvrir(b, d.id), 'Dégustation rouverte.')} data-dg-rouvrir="">Rouvrir</Btn> : <><Btn size="sm" onClick={() => setForm(true)} data-dg-modifier="">✎ Modifier</Btn><Btn size="sm" kind="ghost" className="text-bad" onClick={suppr} data-dg-supprimer="">Supprimer…</Btn></>}
+          {lectM ? null : close ? <Btn size="sm" onClick={() => act((b) => degRouvrir(b, d.id), 'Dégustation rouverte.')} data-dg-rouvrir="">Rouvrir</Btn> : <><Btn size="sm" onClick={() => setForm(true)} data-dg-modifier="">✎ Modifier</Btn><Btn site={hsSuppr} size="sm" kind="ghost" className="text-bad" onClick={suppr} data-dg-supprimer="">Supprimer…</Btn></>}
         </span> : acc.resultats ? <span className="ml-auto"><Btn size="sm" onClick={() => setPapier('resultats')} data-dg-imprimer-resultats="">🖨 Résultats</Btn></span> : null}
       </div>
       {d.notes ? <p className="help mb-2" translate="no">{d.notes}</p> : null}
@@ -317,9 +317,9 @@ function TabDegustation() {
   const { db, R, camp, nav, setTab, uid } = useApp(); const lect = useLectureSeule('degustation') || !dgDroit(db, uid, 'animer'); const sub = ['seances', 'fictifs', 'calculateur', 'reglages'].includes(nav.sub) ? nav.sub : 'seances';
   const [form, setForm] = useState(null); const [voir, setVoir] = useState(null); const [etape, setEtape] = useState(''); const [q, setQ] = useState(''); const [nMax, setNMax] = useState(DEG_PAGE); const [rapide, setRapide] = useState(null);
   // 0.143.0-alpha.1 : toutes les séances visibles ; la période (campagne de l'en-tête par défaut) est celle du tableau
-  const toutes = useMemo(() => degVisibles(db, uid).filter(Boolean).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.numero < b.numero ? 1 : -1))), [db, camp.id, uid]);
+  const sit = useSites(); /* 0.211.0-alpha.1 : séances et projets d'un site masqué */ const toutes = useMemo(() => degVisibles(db, uid).filter((d) => d && sit.seanceVue(d)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.numero < b.numero ? 1 : -1))), [db, camp.id, uid, sit]);
   const tous = useMemo(() => toutes.filter((d) => campOf(db, d.date) && campOf(db, d.date).id === camp.id), [toutes, camp.id]);
-  const etapesVues = DG_ETAPES.filter((e) => toutes.some((d) => d.etape === e.id)); const k = norm(q); const nFictifs = fictifs(db).filter(fictifActif).length;
+  const etapesVues = DG_ETAPES.filter((e) => toutes.some((d) => d.etape === e.id)); const k = norm(q); const nFictifs = fictifs(db).filter((f) => fictifActif(f) && sit.projetVu(f)).length;
   const degusterFictifs = (ids) => { const E = ids.map((id) => fictifDe(db, id)).filter(Boolean).map((x) => { const e = fictifEchantillon(db, R, x); return { kind: e.kind, fictifId: e.fictifId, libelle: e.libelle, couleur: e.couleur, composition: e.composition }; }); setForm({ preset: { etape: 'assemblage', genre: 'fiche', echantillons: E } }); };
   const rows = toutes.filter((d) => (!etape || d.etape === etape) && (!k || norm(`${d.numero} ${degTitre(d)} ${d.echantillons.map((e) => e.libelle).join(' ')} ${d.degustateurs.map((g) => g.nom).join(' ')} ${d.conclusion || ''}`).includes(k)));
   const ouvertes = tous.filter((d) => d.statut !== 'cloturee').length; const fiches = tous.reduce((s, d) => s + (d.evaluations || []).length, 0); const essais = tous.filter((d) => d.genre !== 'fiche').length;
