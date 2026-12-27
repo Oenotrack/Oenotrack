@@ -626,7 +626,7 @@ function lotConformite(db, R, lotId) {
 }
 // lots en alerte (registre de traçabilité, cuverie) : lots du rejeu ayant au moins une alerte non justifiée (ou toutes avec tous)
 function lotsNonConformes(db, R, tous) {
-  return Object.keys(R.lots || {}).map((id) => ({ lotId: id, alertes: lotConformite(db, R, id) })).filter((x) => x.alertes.length && (tous || x.alertes.some(confCompte)));
+  return avecCuvesCloses(db, () => Object.keys(R.lots || {}).map((id) => ({ lotId: id, alertes: lotConformite(db, R, id) }))).filter((x) => x.alertes.length && (tous || x.alertes.some(confCompte)));
 }
 const refAlerteTexte = (db, a) => {
   const L = a.label ? refLabelNom(a.label) : ''; const nom = a.p ? a.p.nom : 'Intrant';

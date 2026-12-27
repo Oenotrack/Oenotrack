@@ -121,7 +121,9 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
   const [zoom, setZoom] = useState(null); const [ghost, setGhost] = useState(null);
   const dragRef = useRef(null); const gRef = useRef(null); const lp = useRef(null); const suppress = useRef(0);
   const zones = (zonesVues || site.zones || []).filter(Boolean);
-  const items = conts.map((c) => ({ c, t: tileSize(db, c) }));
+  const items = useMemo(() => conts.map((c) => ({ c, t: tileSize(db, c) })), [db, conts]);
+  // 0.213.0-alpha.1 : très grand plan — toutes les cuves sont là (nom, volume, lot, clic), leur dessin se complète du haut vers le bas
+  const nDessins = useParMorceaux(items.length, PLAN_TETE, PLAN_PAS); const dessines = useMemo(() => (nDessins >= items.length ? null : new Set(conts.slice().sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0)).slice(0, nDessins).map((c) => c.id))), [conts.length, nDessins, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const cad = useMemo(() => compCadres(db), [db]); // 0.144.0-alpha.1 : contenants à compartiments
   const zMembres = useMemo(() => (ghost && ghost.kind === 'z' && ghost.move ? new Set(zoneMembres(db, site.id, ghost.id).map((c) => c.id)) : null), [db, site.id, ghost && ghost.kind, ghost && ghost.id, ghost && ghost.move]);
   const posOf = (c) => (ghost && ghost.kind === 'c' && ghost.id === c.id ? ghost : zMembres && zMembres.has(c.id) ? { x: (c.x || 0) + ghost.x - ghost.x0, y: (c.y || 0) + ghost.y - ghost.y0 } : { x: c.x || 0, y: c.y || 0 });
@@ -199,7 +201,7 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
                   {!edit ? <button type="button" className="dots pdots no-print" aria-label={`Opérations sur ${c.nom}`} title="Opérations (ou clic droit)" data-plan-menu={c.id}
                     onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }} onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openMenuAt(c.id, r.right - 8, r.bottom + 4, true); }}>⋯</button> : null}
                   {!edit ? <SuiviPastille suivi={suivi} contId={c.id} plan /> : null}
-                  {estCadre ? <div style={{ position: 'relative', width: t.sw }} data-plan-cadre={c.id}><ContainerGlyph db={db} R={R} c={c} width={t.sw} />{!edit ? <CadreZones db={db} R={R} c={c} width={t.sw} onOpen={onOpen} onMenu={(id, x, y) => openMenuAt(id, x, y, true)} sel={sel} suivi={suivi} /> : null}</div> : <ContainerGlyph db={db} R={R} c={c} width={t.sw} />}
+                  {estCadre ? <div style={{ position: 'relative', width: t.sw }} data-plan-cadre={c.id}><ContainerGlyph db={db} R={R} c={c} width={t.sw} />{!edit ? <CadreZones db={db} R={R} c={c} width={t.sw} onOpen={onOpen} onMenu={(id, x, y) => openMenuAt(id, x, y, true)} sel={sel} suivi={suivi} /> : null}</div> : dessines && !dessines.has(c.id) ? <div style={{ height: t.sh }} data-plan-attente="" aria-hidden="true" /> : <ContainerGlyph db={db} R={R} c={c} width={t.sw} />}
                   <div className="pname" title={c.nom}>{c.nom}</div>
                   <div className="psub num">{fmtHL(vol)} / {fmtL(c.volMax)}</div>
                   <div className="psub">{estCadre ? `${compDe(db, c.id).length} compartiments` : vol > 0 ? lotsShort(R, c.id) : (R.contLiq || {})[c.id] ? <span data-plan-liqueur={c.id}>{`Liqueur ${R.contLiq[c.id].code}`}</span> : 'vide'}</div>
@@ -250,13 +252,14 @@ function VueChoix({ compact }) {
 }
 
 /* ---------- cartes (grille automatique, pratique sur téléphone) ---------- */
+const CARTES_FIL = 60; const LISTES_FIL = 80; const PLAN_TETE = 60; const PLAN_PAS = 40; // 0.213.0-alpha.1 : grosses caves
 function TankCards({ conts, onOpen, onMenu, sel, suivi }) {
-  const { db, R } = useApp(); const suppress = useRef(0); const lp = useRef(null);
+  const { db, R } = useApp(); const suppress = useRef(0); const lp = useRef(null); const fil = useFil(conts.length, CARTES_FIL, `${conts.length}|${(conts[0] || {}).id || ''}`); // 0.213.0-alpha.1 : la suite arrive en descendant
   const arm = (e, id) => { if (e.pointerType !== 'touch') return; const x = e.clientX, y = e.clientY; clearTimeout(lp.current); lp.current = setTimeout(() => { suppress.current = Date.now() + 800; onMenu(id, x, y); }, 520); };
   const stop = () => clearTimeout(lp.current);
   if (!conts.length) return <Empty>Aucun contenant ne correspond à ce filtre.</Empty>;
   return (
-    <div className={cx('tankgrid', conts.length > 60 && 'grande')}>{conts.map((c) => {
+    <><div className={cx('tankgrid', conts.length > 60 && 'grande')}>{conts.slice(0, fil.n).map((c) => {
       const ps = lotsOfCont(R, c.id); const estCadre = contEstCadre(db, c); const vol = estCadre ? compVolCadre(db, R, c) : R.contVol[c.id] || 0; const ov = !!R.capOver[c.id]; const t = tileSize(db, c); const ei = ps.length ? echelleInfo(contentComp(db, R, c.id)) : null; // 0.144.0-alpha.1 : cadre = vin de ses compartiments
       return (
         <div key={c.id} role="button" tabIndex={0} aria-pressed={sel ? sel.includes(c.id) : undefined} className={cx('tankcard', c.statut === 'archive' && 'arch', sel && sel.includes(c.id) && 'is-sel')} data-suivi-ton={suiviTon(suivi, c.id)} onClick={() => { if (Date.now() < suppress.current) return; onOpen(c.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(c.id); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); suppress.current = Date.now() + 800; const r = e.currentTarget.getBoundingClientRect(); onMenu(c.id, r.left + r.width / 2, r.top + r.height / 2); } }}
@@ -274,7 +277,7 @@ function TankCards({ conts, onOpen, onMenu, sel, suivi }) {
           <div className="flex flex-wrap gap-1">{ps.map((p) => { const l = R.lots[p.lotId] || {}; return <Fragment key={p.portionId}><span className={`chip chip-c q-${qDef(l.qualif).id}`} style={qStyle(l.qualif)} title={`${l.designation || ''} — ${qLabel(l.qualif)}`}>{l.code} · {fmtL(p.vol)}</span><StadeChip id={l.stade} compact />{l.couleur && l.couleur !== couleurDefaut(db) ? <CouleurChip id={l.couleur} /> : null}</Fragment>; })}{ei ? <EChip info={ei} compact /> : null}{(R.contLiq || {})[c.id] ? <span className="chip" style={{ background: `${LIQ_COULEUR}33`, borderColor: LIQ_COULEUR }} data-carte-liqueur={c.id} title="Liqueur stockée : la cuve ne reçoit pas de vin tant qu’il en reste.">{`🍯 ${liqCuveTexte({ ...R.preps[R.contLiq[c.id].prepId], remaining: R.contLiq[c.id].vol })}`}</span> : null}{c.statut === 'archive' ? <Chip>Archivé</Chip> : null}{contHorsPlan(c) ? <span data-cont-masque-plan={c.id}><Chip>masqué du plan</Chip></span> : null}{ov ? <Chip tone="bad">⚠ à vérifier : capacité</Chip> : null}</div>
         </div>
       );
-    })}</div>
+    })}</div><FilSuite fil={fil} total={conts.length} texte={`${fmt(fil.n)} contenants affichés sur ${fmt(conts.length)}`} /></>
   );
 }
 
@@ -359,6 +362,7 @@ function TabCuverie() {
   // filtre : en stock / tous / par stade (s:), couleur (c:) ou nature (t:) — stade et couleur parmi les lots en stock
   const lotOk = (l) => { if (lotF === 'stock') return enStock(l); if (lotF === 'tous') return true; const [k, v] = lotF.split(':'); return k === 's' ? enStock(l) && l.stade === v : k === 'c' ? enStock(l) && l.couleur === v : k === 't' ? l.type === v : l.type === lotF; };
   const lots = lotsVinif(R).filter((l) => lotOk(l) && sit.vu('lot', l) && (!lq || norm(`${l.code} ${l.designation}`).includes(norm(lq)))).sort((a, b) => frCompareNum(a.code, b.code));
+  const portionsDuLot = useMemo(() => { const M = new Map(); Object.values(R.portions).forEach((p) => { if (!M.has(p.lotId)) M.set(p.lotId, []); M.get(p.lotId).push(p); }); return M; }, [R]); // 0.213.0-alpha.1 : cuves de chaque lot, lues une fois
   const etqL = useEtiqLots('lot', lots.map((l) => l.id)); // 0.212.0-alpha.1 : étiquettes de plusieurs lots cochés
   const stock = lotsVinif(R).filter(enStock); // 0.141.0-alpha.1 : les lots tirés se suivent en Cave
   const parStade = stadeList(db).map((x) => ({ x, n: stock.filter((l) => l.stade === x.id).length, v: sum(stock.filter((l) => l.stade === x.id), (l) => R.lotVol[l.id] || 0) })).filter((g) => g.n);
@@ -449,7 +453,7 @@ function TabCuverie() {
       {sub === 'fermentations' ? <FermentationsVue onGroupe={(ids) => { const r = opMultiPreset(getR(db, defaultDate), ids); if (!r.preset.portionId) { toast('Ces cuves sont vides à cette date.', 'bad'); return; } setGrp({ op: 'suivi', preset: r.preset, k: Date.now() }); }} /> : null}
       {sub === 'cartes' && !cuverieVide ? <><LegendeBureau /><SuiviLegende suivi={suivi} /><TankCards conts={contsTries} onOpen={ouvrir} onMenu={openMenu} sel={selMode ? sel : null} suivi={suivi} /></> : null}
       {sub === 'liste' && !cuverieVide ? (
-        <Tbl rows={contsListe} id="contenants" parentDe={(c) => c.compDe || ""} onRow={(c) => ouvrir(c.id)} onCtx={(c, e) => openMenu(c.id, e.clientX, e.clientY)} empty="Aucun contenant ne correspond à ce filtre." cols={[
+        <Tbl fil={LISTES_FIL} rows={contsListe} id="contenants" parentDe={(c) => c.compDe || ""} onRow={(c) => ouvrir(c.id)} onCtx={(c, e) => openMenu(c.id, e.clientX, e.clientY)} empty="Aucun contenant ne correspond à ce filtre." cols={[
           ...(selMode ? [{ h: '', r: (c) => <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={sel.includes(c.id)} onChange={() => ouvrir(c.id)} onClick={(e) => e.stopPropagation()} aria-label={`Sélectionner la cuve ${c.nom}`} /> }] : []),
           { h: 'Nom', r: (c) => <span className="inline-flex items-center gap-2" data-tab-texte={contName(db, c.id)}>{c.compDe ? <span className="text-ink2" aria-hidden="true" data-liste-comp={c.id}>↳</span> : null}<ContainerGlyph db={db} R={R} c={c} width={22} /><b>{c.compDe ? contName(db, c.id) : c.nom}</b>{contHorsPlan(c) ? <span data-cont-masque-plan={c.id}><Chip>masqué du plan</Chip></span> : null}</span> }, ...(multi ? [{ h: 'Site', r: (c) => siteName(db, c.siteId) }] : []), ...(db.sites.some((x) => (x.zones || []).length) ? [{ h: 'Zone', cls: 'hm', r: (c) => { const zid = contZoneId(db, c); const zn = zid ? ((siteDe(db, c.siteId) || {}).zones || []).find((q) => q.id === zid) : null; return zn ? <span translate="no">{zn.label}</span> : '—'; } }] : []), { h: 'Type', r: (c) => lbl(db, 'typesContenant', c.type) }, { h: 'Matière', r: (c) => lbl(db, 'matieres', c.matiere) }, { h: 'Fabricant', cls: 'hm', r: (c) => c.fabricant || '—' }, { h: 'Année', cls: 'hm', r: (c) => c.annee || '—' },
           { h: 'Volume max', cls: 'r', r: (c) => <span className="num">{fmtL(c.volMax)}</span> }, { h: 'Volume actuel', cls: 'r', r: (c) => <span className={cx('num', R.capOver[c.id] && 'text-bad font-semibold')}>{fmtL(cadS.has(c.id) ? compVolCadre(db, R, c) : R.contVol[c.id] || 0)}</span> },
@@ -465,11 +469,11 @@ function TabCuverie() {
           {etqL.bouton}
           <span className="ml-auto text-sm text-ink2">{lots.length} lot(s){siteActif !== 'all' && lotF === 'stock' ? ' présents sur ce site' : ''} — les lots naissent des opérations (pressurage, réception de moûts, assemblage, tirage, réception de vin).</span>
         </div>
-        <Tbl rows={lots} id="cuverie-lots" dates={{ actif: (l, P) => tabLotActif(db, R, l.id, P) }} onRow={(l) => showLot(l.id)} onCtx={(l, e) => ouvrirMenuLot(openMenu, R, l.id, e.clientX, e.clientY)} empty={Object.keys(R.lots).length ? 'Aucun lot pour ce filtre.' : 'Aucun lot pour l’instant : les lots naissent des opérations (pressurage, réception de moûts, réception de vin).'} cols={[
+        <Tbl fil={LISTES_FIL} rows={lots} id="cuverie-lots" dates={{ actif: (l, P) => tabLotActif(db, R, l.id, P) }} onRow={(l) => showLot(l.id)} onCtx={(l, e) => ouvrirMenuLot(openMenu, R, l.id, e.clientX, e.clientY)} empty={Object.keys(R.lots).length ? 'Aucun lot pour ce filtre.' : 'Aucun lot pour l’instant : les lots naissent des opérations (pressurage, réception de moûts, réception de vin).'} cols={[
           { h: 'Code', r: (l) => <><EtiqCase E={etqL} id={l.id} nom={l.code} /><b>{l.code}</b><LotEtapeCote id={l.id} /></> }, { h: 'Désignation', r: (l) => l.designation }, { h: 'Millésime', cls: 'hm', r: (l) => millesimeAffiche(l.millesime) || '—' }, { h: 'Stade', r: (l) => <StadeChip id={l.stade} compact /> }, { h: 'Couleur', cls: 'hm', r: (l) => <CouleurChip id={l.couleur} /> }, { h: 'Nature', cls: 'hm', r: (l) => LOT_TYPES[l.type] },
           { h: 'Revendication', r: (l) => <QChip id={l.qualif} /> }, { h: ECH.nom, r: (l) => <EChip info={lotEchelle(db, R, l.id)} /> },
           { h: 'Volume / stock', cls: 'r', r: (l) => <span className="num">{(R.lotVol[l.id] || 0) > 0 ? fmtL(R.lotVol[l.id]) : ''}{R.tir[l.id] && R.tir[l.id].nb > 0 ? ` ${fmt(R.tir[l.id].nb)} btl` : ''}{!(R.lotVol[l.id] > 0) && !(R.tir[l.id] && R.tir[l.id].nb > 0) ? '—' : ''}</span> },
-          { h: 'Contenants', cls: 'hm', r: (l) => <>{uniq(Object.values(R.portions).filter((p) => p.lotId === l.id && sit.vu('contenant', p.contenantId)).map((p) => contName(db, p.contenantId))).join(', ') || '—'}{sit.masque ? <> <SitesAussiAilleurs x={l} /></> : null}</> }, // 0.201.0-alpha.1 : seulement les cuves des sites de la personne
+          { h: 'Contenants', cls: 'hm', r: (l) => <>{uniq((portionsDuLot.get(l.id) || []).filter((p) => sit.vu('contenant', p.contenantId)).map((p) => contName(db, p.contenantId))).join(', ') || '—'}{sit.masque ? <> <SitesAussiAilleurs x={l} /></> : null}</> }, // 0.201.0-alpha.1 : seulement les cuves des sites de la personne
           { h: 'Origine', cls: 'hm', r: (l) => ((l.parentIds || []).length ? (l.parentIds || []).map((p) => (sit.vu('lot', p) ? lotCode(db, R, p) : traduire(SITE_AUTRE))).join(', ') : '—') },
           { h: '', r: (l) => ((R.lotVol[l.id] || 0) > 0 ? <button type="button" className="btn btn-sm" aria-label={`Opérations sur le lot ${l.code}`} title="Opérations (ou clic droit)" data-lot-menu={l.id} onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); ouvrirMenuLot(openMenu, R, l.id, r.right - 8, r.bottom + 4); }}>⋯</button> : null) },
         ]} />

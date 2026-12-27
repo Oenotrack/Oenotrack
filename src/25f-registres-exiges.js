@@ -58,30 +58,48 @@ function regExJournal(db, R) {
   const parNomSite = {}; (db.sites || []).forEach((s) => { if (s) parNomSite[s.nom] = s.id; });
   const vrac = {}; const lattes = {}; const finis = []; const pesees = {};
   regMouvements(db, RF, () => true).forEach((m) => { if (m.stock === 'finis') finis.push(m); else if (m.stock === 'lattes') (lattes[m.opId] = lattes[m.opId] || []).push(m); else if (m.kg != null) pesees[m.opId] = m; else if (m.volL != null) (vrac[m.opId] = vrac[m.opId] || []).push(m); });
-  const lignes = []; const touches = {}; const siteLot = {}; const memoApp = {}; let etat = new Map(); let nReplis = 0;
+  const lignes = []; const touches = {}; const siteLot = {}; const memoApp = {}; let nReplis = 0;
   const appVu = (Rl, lotId) => { const k = `${nReplis}|${lotId}`; if (memoApp[k] !== undefined) return memoApp[k]; if (nReplis) Rl._cm = {}; const v = nReplis ? rxAppLot(db, Rl, lotId) : rxAppParts(db, RF, appellationsParcelles(db, RF, lotId), (composition(db, RF, lotId) || {}).crus); memoApp[k] = v; return v; };
   const appSur = (Rl, lotId) => { try { return appVu(Rl, lotId); } catch (e) { return ''; } };
-  const appRaisin = (r) => { const o = pesees[r.id] && (db.ops || []).find((x) => x && x.id === r.id); const p = r.parcelleId && (db.parcelles || []).find((x) => x && x.id === r.parcelleId); return (o && o.pesee && o.pesee.appellationId) || (o && o.appellationId) || (p && p.appellationId) || (r.cruId ? rxAppCru(db, r.cruId) : ''); };
+  const appRaisin = (r) => { const o = pesees[r.id] && opDe(db, r.id); const p = r.parcelleId && elementDe(db.parcelles, r.parcelleId); return (o && o.pesee && o.pesee.appellationId) || (o && o.appellationId) || (p && p.appellationId) || (r.cruId ? rxAppCru(db, r.cruId) : ''); };
   const memoR = {};
+  // 0.213.0-alpha.1 : l'état de la cave n'est plus refait en entier après chaque opération — chaque pesée et chaque cuve n'est recalculée que si
+  // elle a changé (volume, lot, cuve, stade, couleur, repli) ; mêmes valeurs et même ordre qu'avant (celui de R.raisins, R.portions et R.tir)
+  let tour = 0; let place0 = 0; const CLES = new Map(); const PORT = new Map(); const vivants = new Set();
+  const cleDe = (k) => { let K = CLES.get(k); if (!K) { K = { k, e: null, neuf: null, tour: -1, place: -1, avant: -1, n: 0, nAvant: 0, kg: NaN, sale: -1 }; CLES.set(k, K); } return K; };
+  const RAIS = new Map(); const etatDe = (k) => (CLES.get(k) || {}).e || undefined;
+  // → [{ k, a, b }] : ce qui a changé depuis l'opération d'avant, dans l'ordre d'avant puis les nouveautés
   const relever = (Rl) => {
-    const E = new Map(); const mettre = (k, x) => { const a = E.get(k); if (a) { a.vol += x.vol; a.nb += x.nb; } else E.set(k, x); };
-    Object.values(Rl.raisins || {}).forEach((r) => { const kg = num(r.kg) - num(r.used); if (!(Math.abs(kg) > 0.01)) return; const cpt = memoR[r.id] || (memoR[r.id] = rxCompte('raisin', '', appRaisin(r))); E.set(`r|${r.id}`, { compte: cpt, siteId: seul, lotId: '', vol: kg, nb: 0 }); });
-    Object.values(Rl.portions).forEach((p) => { if (!(p.vol > 0.001)) return; const l = Rl.lots[p.lotId] || {}; mettre(`v|${p.lotId}|${p.contenantId}`, { compte: rxCompte(rxNatureVrac(db, l), l.couleur, appSur(Rl, p.lotId)), siteId: rxSiteDuCont(C, p.contenantId), lotId: p.lotId, cid: p.contenantId, vol: p.vol, nb: 0 }); });
+    tour += 1; place0 = 0; const vus = []; const sales = []; let refaire = false; const portions = Object.values(Rl.portions);
+    const salir = (K) => { if (K.sale !== tour) { K.sale = tour; K.neuf = null; sales.push(K); } };
+    const voir = (K) => { if (K.tour !== tour) { K.avant = K.tour === tour - 1 ? K.place : -1; K.tour = tour; K.place = place0; place0 += 1; K.nAvant = K.n; K.n = 0; vus.push(K); } K.n += 1; };
+    Object.values(Rl.raisins || {}).forEach((r) => { const kg = num(r.kg) - num(r.used); if (!(Math.abs(kg) > 0.01)) return; let K = RAIS.get(r.id); if (!K) { K = cleDe(`r|${r.id}`); RAIS.set(r.id, K); } voir(K);
+      if (K.kg !== kg || !K.e) { K.kg = kg; salir(K); const cpt = memoR[r.id] || (memoR[r.id] = rxCompte('raisin', '', appRaisin(r))); K.neuf = { compte: cpt, siteId: seul, lotId: '', vol: kg, nb: 0 }; } });
+    portions.forEach((p) => { if (!(p.vol > 0.001)) return; const l = Rl.lots[p.lotId] || {}; let m = PORT.get(p.id);
+      if (!m || m.vol !== p.vol || m.lotId !== p.lotId || m.cid !== p.contenantId || m.couleur !== l.couleur || m.stade !== l.stade || m.type !== l.type || m.nr !== nReplis || !m.K.e) {
+        if (m && m.K.tour === tour) salir(m.K); m = { vol: p.vol, lotId: p.lotId, cid: p.contenantId, couleur: l.couleur, stade: l.stade, type: l.type, nr: nReplis, K: cleDe(`v|${p.lotId}|${p.contenantId}`) }; PORT.set(p.id, m); salir(m.K); refaire = true; }
+      voir(m.K); });
     Object.values(Rl.tir).forEach((t) => { if (!t || !(num(t.nb) > 0)) return; const l = Rl.lots[t.lotId] || {}; const cpt = rxCompte('tirage', l.couleur, appSur(Rl, t.lotId)); const v = drmStockLattesL(Rl, t); const parSite = {}; let n = 0;
       btTas(t).forEach((c) => { const s = (c.place && place[c.place]) || siteLot[t.lotId] || seul; parSite[s] = (parSite[s] || 0) + num(c.nb); n += num(c.nb); }); if (!(n > 0)) { parSite[siteLot[t.lotId] || seul] = num(t.nb); n = num(t.nb); }
-      Object.keys(parSite).forEach((s) => E.set(`t|${t.lotId}|${s}`, { compte: cpt, siteId: s, lotId: t.lotId, vol: (v * parSite[s]) / n, nb: (num(t.nb) * parSite[s]) / n })); });
-    return E;
+      Object.keys(parSite).forEach((s) => { const K = cleDe(`t|${t.lotId}|${s}`); voir(K); salir(K); K.neuf = { compte: cpt, siteId: s, lotId: t.lotId, vol: (v * parSite[s]) / n, nb: (num(t.nb) * parSite[s]) / n }; }); });
+    // une des portions d'une même cuve et d'un même lot partie, ou venue : la somme est refaite
+    vus.forEach((K) => { if (K.k[0] === 'v' && K.avant >= 0 && K.n !== K.nAvant) { salir(K); refaire = true; } });
+    if (refaire) portions.forEach((p) => { if (!(p.vol > 0.001)) return; const K = PORT.get(p.id).K; if (K.sale !== tour) return; const l = Rl.lots[p.lotId] || {};
+      if (K.neuf) { K.neuf.vol += p.vol; return; } K.neuf = { compte: rxCompte(rxNatureVrac(db, l), l.couleur, appSur(Rl, p.lotId)), siteId: rxSiteDuCont(C, p.contenantId), lotId: p.lotId, cid: p.contenantId, vol: p.vol, nb: 0 }; });
+    sales.forEach((K) => { if (!K.e) vivants.add(K); }); if (vivants.size > vus.length) vivants.forEach((K) => { if (K.tour !== tour) { vivants.delete(K); salir(K); } });
+    const ch = []; sales.forEach((K) => { const a = K.e; const b = K.tour === tour ? K.neuf : null; K.e = b; if (!b) vivants.delete(K); if (!a && !b) return;
+      if (a && b && a.compte.cle === b.compte.cle && Math.abs(a.vol - b.vol) < 1e-6 && Math.abs(a.nb - b.nb) < 1e-6) return; ch.push({ k: K.k, a: a || undefined, b: b || undefined, r0: a ? (K.tour === tour ? K.avant : K.place) : Infinity, r1: K.place }); });
+    return ch.sort((x, y) => (x.r0 === y.r0 ? x.r1 - y.r1 : x.r0 - y.r0));
   };
   const codeLot = (id) => (id ? regLot(db, RF, id) : '');
   const apresOp = (op, Rl) => {
     if (op.type === 'tirage' && op.lotId) { const s = (op.sources || []).map((x) => rxSiteDuCont(C, ((RF.pinfo || {})[x && x.portionId] || {}).contenantId || (x && x.contenantId))).filter(Boolean)[0]; if (s) siteLot[op.lotId] = s; }
     if (op.type === 'reprise' && op.lotId && !siteLot[op.lotId]) { const s = (op.placeId && place[op.placeId]) || rxSiteDuCont(C, op.contenantId); if (s) siteLot[op.lotId] = s; }
     const nr = Object.keys(Rl.appReplis || {}).length; if (nr !== nReplis) nReplis = nr;
-    const N = opSansVolume(op) && !op.stade && etat.size ? etat : relever(Rl); const ch = []; // 0.198.0-alpha.1 (audit T-06)
-    new Set([...etat.keys(), ...N.keys()]).forEach((k) => { const a = etat.get(k); const b = N.get(k); if (a && b && a.compte.cle === b.compte.cle && Math.abs(a.vol - b.vol) < 1e-6 && Math.abs(a.nb - b.nb) < 1e-6) return; ch.push({ k, a, b }); });
-    const cible = op.portionId && (RF.pinfo || {})[op.portionId]; const kc = cible ? `v|${cible.lotId}|${cible.contenantId}` : '';
-    if (ch.length || kc) touches[op.id] = { ch: ch.map((x) => ({ type: x.k[0], lotId: (x.b || x.a).lotId, cid: (x.b || x.a).cid || '', avant: x.a ? x.a.vol : 0, apres: x.b ? x.b.vol : 0, nbAvant: x.a ? x.a.nb : 0, nbApres: x.b ? x.b.nb : 0, cptAvant: x.a ? x.a.compte : null, cptApres: x.b ? x.b.compte : null })), sur: kc && (etat.get(kc) || N.get(kc)) ? { lotId: cible.lotId, cid: cible.contenantId, avant: (etat.get(kc) || {}).vol || 0, apres: (N.get(kc) || {}).vol || 0, cptAvant: (etat.get(kc) || N.get(kc)).compte, cptApres: (N.get(kc) || etat.get(kc)).compte } : null };
-    etat = N; if (!ch.length && !(vrac[op.id] || lattes[op.id])) return;
+    const cible = op.portionId && (RF.pinfo || {})[op.portionId]; const kc = cible ? `v|${cible.lotId}|${cible.contenantId}` : ''; const k0 = kc ? etatDe(kc) : undefined;
+    const ch = opSansVolume(op) && !op.stade && tour ? [] : relever(Rl); const k1 = kc ? etatDe(kc) : undefined; // 0.198.0-alpha.1 (audit T-06)
+    if (ch.length || kc) touches[op.id] = { ch: ch.map((x) => ({ type: x.k[0], lotId: (x.b || x.a).lotId, cid: (x.b || x.a).cid || '', avant: x.a ? x.a.vol : 0, apres: x.b ? x.b.vol : 0, nbAvant: x.a ? x.a.nb : 0, nbApres: x.b ? x.b.nb : 0, cptAvant: x.a ? x.a.compte : null, cptApres: x.b ? x.b.compte : null })), sur: k0 || k1 ? { lotId: cible.lotId, cid: cible.contenantId, avant: (k0 || {}).vol || 0, apres: (k1 || {}).vol || 0, cptAvant: (k0 || k1).compte, cptApres: (k1 || k0).compte } : null };
+    if (!ch.length && !(vrac[op.id] || lattes[op.id])) return;
     // variation de chaque compte × site, et part de chaque lot
     const G = {}; const groupe = (cpt, siteId) => { const k = `${cpt.cle}@@${siteId}`; return G[k] || (G[k] = { compte: cpt, siteId, vol: 0, nb: 0, lots: {} }); };
     const varier = (x, sens) => { if (!x) return; const g = groupe(x.compte, x.siteId); g.vol += sens * x.vol; g.nb += sens * x.nb; const l = g.lots[x.lotId] || (g.lots[x.lotId] = { vol: 0, nb: 0 }); l.vol += sens * x.vol; l.nb += sens * x.nb; };
@@ -131,7 +149,7 @@ const rxOps = (db) => { const P = {}; (db.ops || []).forEach((o) => { if (o) P[o
 const RAISINS_DELAI_J = 15; const RAISINS_RESTE_KG = 0.5;
 function raisinsNonPresses(db, R, date) {
   const D = date && date < todayISO() ? date : todayISO(); const RD = !date || date >= todayISO() ? R || getR(db) : getR(db, date);
-  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: (db.ops || []).find((o) => o && o.id === r.id) || null, reste: r2(num(r.kg) - num(r.used)) })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
+  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: opDe(db, r.id) || null, reste: r2(num(r.kg) - num(r.used)) })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
 }
 function regExComptes(db, R, o) {
   const x = o || {}; const du = (x.P && x.P.du) || ''; const ok = x.ok || ((d) => tabDateDans(d, x.P)); const J = regExJournal(db, R); const P = rxOps(db); const T = {};
