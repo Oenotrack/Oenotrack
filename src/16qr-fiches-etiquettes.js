@@ -43,7 +43,7 @@ function qfNoms(db) {
   const S = new Map(); const garder = (m) => { if (m.length && m.join('').length >= 3 && !(m.length === 1 && vocab.has(m[0]))) S.set(m.join(' '), m); };
   const societe = (nom) => { const m = qfMots(String(nom || '').replace(/\([^)]*\)/g, ' ')); if (m.length > 1) garder(m); let c = m.slice(); while (c.length && QF_GENERIQUES.has(c[0])) c = c.slice(1); while (c.length && QF_GENERIQUES.has(c[c.length - 1])) c = c.slice(0, -1); if (c.length) garder(c); };
   const personne = (prenom, nom) => { const p = qfMots(prenom); const n = qfMots(nom); if (p.length && n.length) { garder([...p, ...n]); garder([...n, ...p]); } if (n.length) garder(n); };
-  (db.apporteurs || []).forEach((a) => { if (!a) return; societe(a.nom); if (typeof a.contact === 'string' && qfMots(a.contact).length <= 4) societe(a.contact); });
+  (db.apporteurs || []).forEach((a) => { if (!a) return; societe(a.nom); if (typeof a.contact === 'string') { const m = qfMots(a.contact); if (m.length <= 4) societe(a.contact); if (m.length > 1 && m.length <= 4 && m[m.length - 1].length >= 4) garder(m.slice(-1)); } });
   (db.operateurs || []).forEach((o) => { if (o) personne(o.prenom, o.nom); });
   (db.utilisateurs || []).forEach((u) => { const m = qfMots(u && u.nom); if (m.length > 1) { garder(m); garder(m.slice(1)); } else garder(m); });
   (db.parcelles || []).forEach((p) => { if (p && p.bailleur) societe(p.bailleur); });
@@ -125,8 +125,9 @@ function qfFiche(db, R, cible, sans, jour) {
   else if (type === 'produit') { const p = lpProduit(db, cible.domaine, id); v = p ? qfProduit(db, cible.domaine, p) : null; }
   else { const x = type === 'fini' ? (db.lotsFinis || []).find((y) => y && y.id === id) : R.lots[id] || lotById(db, id); v = x ? qfLot(db, R, type, id) : null; }
   if (!v) return null; const S = new Set(sans || []); QF_INFOS[qfFamille(type)].filter((i) => S.has(i[0])).forEach((i) => i[2].split('').forEach((k) => { delete v[k]; }));
+  // crus et appellations viennent des listes officielles : « Saint-Martin-d’Ablois » reste entier même si un opérateur s'appelle Martin
   const masques = []; const net = (k, t) => { const r = qfSansNoms(db, t); if (r.masque && !masques.includes(k)) masques.push(k); return r.texte; };
-  ['n', 'g', 's', 'z', 'k', 'm', 'r', 'e', 'q', 'u', 'w', 'p', 'H', 'E', 'C', 'S', 'U'].forEach((k) => { if (typeof v[k] === 'string' && v[k]) v[k] = net(k, v[k]); }); if (v.l) v.l = v.l.map((x) => x.map((y, i) => (i === 0 || i === 4 ? net('l', y) : y)));
+  ['n', 'g', 's', 'z', 'k', 'm', 'r', 'q', 'w', 'p', 'H', 'E', 'C', 'S', 'U'].forEach((k) => { if (typeof v[k] === 'string' && v[k]) v[k] = net(k, v[k]); }); if (v.l) v.l = v.l.map((x) => x.map((y, i) => (i === 0 ? net('l', y) : y)));
   Object.keys(v).forEach((k) => { if (v[k] === '' || v[k] === undefined || v[k] === null) delete v[k]; }); if (!qfPropre(v.n, 120)) v.n = '?';
   const F = { type, date: jour || todayISO(), v }; return { fiche: F, masques, coupes: Object.keys(v).filter((k) => qfTropLong(F, k)) };
 }
