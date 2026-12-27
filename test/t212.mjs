@@ -26,7 +26,7 @@ ok('1. fiche de Lefèvre : résumé du contrat', (await top().locator('[data-ca-
 await top().locator('[data-ca-voir]').click(); await page.waitForTimeout(800);
 // 2. Pressoir › Contrats & apports
 let m = await txt(page.locator('main'));
-ok('2. « Voir le suivi » ouvre Pressoir › Contrats & apports : deux contrats, mention', (await page.locator('[data-contrats-achat="2"]').count()) === 1 && /Document de suivi/.test(m), m.slice(0, 500));
+ok('2. « Voir le suivi » ouvre Pressoir › Contrats & apports : deux contrats, mention', (await page.locator('[data-contrats-achat="2"]').count()) === 1 && /Document préparatoire/.test(m), m.slice(0, 500));
 ok('2. pastille du sous-onglet : 2 (une échéance en retard, une livraison hors contrat)', /2/.test(await txt(page.locator('[role=tab]', { hasText: 'Contrats & apports' }))));
 const e1 = await page.locator('[data-ca-ligne] [data-ca-etat]').evaluateAll((L) => L.map((x) => x.getAttribute('data-ca-etat')));
 ok('2. Lefèvre : reste à livrer ; Marchand : au-delà de l’engagement', e1.includes('reste') && e1.includes('depasse'), e1);
@@ -62,7 +62,7 @@ ok('5. échéance en retard marquée payée', (await page.locator('[data-ca-eche
 await page.locator('[data-ca-associe]').locator('[data-ligne-menu]').click(); await page.waitForTimeout(300);
 await page.locator('[data-ca-associe-releve]').click(); await page.waitForTimeout(600);
 let r = await txt(top());
-ok('6. relevé d’apports du GAEC : pesée de 4 000 kg, total, mention', (await top().locator('[data-ca-releve]').count()) === 1 && /4 000 kg/.test(r) && /Document de suivi/.test(r), r.slice(0, 600));
+ok('6. relevé d’apports du GAEC : pesée de 4 000 kg, total, mention', (await top().locator('[data-ca-releve]').count()) === 1 && /4 000 kg/.test(r) && /Document préparatoire/.test(r), r.slice(0, 600));
 await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 await page.locator('[data-ca-associe]').locator('[data-ligne-menu]').click(); await page.waitForTimeout(300);
 await page.locator('[data-ca-associe-recap]').click(); await page.waitForTimeout(600);
@@ -74,7 +74,7 @@ await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 await page.evaluate(() => localStorage.setItem('oenotrack-langue', 'en')); await page.reload(); await page.waitForTimeout(1500); await page.evaluate(() => finEssai(true));
 await page.click('#tab-pressoir'); await page.waitForTimeout(400); await page.locator('[role=tab]', { hasText: /Contracts/ }).first().click(); await page.waitForTimeout(700);
 m = await txt(page.locator('main'));
-ok('7. anglais : écran traduit', /Tracking document/.test(m) && /Payment instalments/.test(m) && !/Document de suivi|Échéances de paiement|Livraisons hors contrat|Reste à livrer/.test(m), m.slice(0, 800));
+ok('7. anglais : écran traduit', /Preparatory document/i.test(m) && /Payment instalments/.test(m) && !/Document préparatoire|Échéances de paiement|Livraisons hors contrat|Reste à livrer/.test(m), m.slice(0, 800));
 ok('aucune erreur de la page', !errors.length, errors);
 await browser.close();
 console.log(ko ? `✗ ${ko} échec(s)` : 'TOUT PASSE'); process.exit(ko ? 1 : 0);
