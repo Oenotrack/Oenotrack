@@ -22,7 +22,7 @@ const CODIF = { regles: [{ stade: 'tirage', note: 'Proposition fictive.', brique
 const routes = async (route, u) => {
   if (!u.startsWith('https://api.anthropic.com/')) return false;
   const b = JSON.parse(route.request().postData() || '{}'); envois.push(b); const t = `${b.system || ''}\n${String(b.messages && b.messages[0] && b.messages[0].content || '')}`;
-  const val = /œnologue-conseil/.test(t) ? (/Le parcours est terminé/.test(t) ? FIN : TOUR1) : CODIF;
+  const val = /conseiller en vinification/.test(t) ? (/Le parcours est terminé/.test(t) ? FIN : TOUR1) : CODIF;
   await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(val) }], stop_reason: 'end_turn' }) });
   return true;
 };
