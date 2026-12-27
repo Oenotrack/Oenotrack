@@ -11330,7 +11330,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       t('204. droits : écriture sur la Traçabilité exigée', !L.gardeDroits(g, h, 'u_l').ok && L.gardeDroits(g, h, 'u_t').ok); }
     const tr = lireR('src/69-trace.jsx'); const cu = lireR('src/61c-cumul.jsx'); const en = lireR('src/20-engine.js');
     t('204. interface : « Écarter… » avec motif, alertes écartées et « Remettre », case des informations, pastille sans les informations ; saisie sans motif pour un cumul d’auxiliaire',
-      /function ConformiteEcartSheet/.test(tr) && /function ConformiteEcartsSec/.test(tr) && /data-conformite-ecarter/.test(tr) && /data-conformite-tout/.test(tr) && /nonConf\.filter\(\(x\) => x\.alertes\.some\(confCompte\)\)/.test(tr)
+      /function ConformiteEcartSheet/.test(tr) && /function ConformiteEcartsSec/.test(tr) && /data-conformite-ecarter/.test(tr) && /data-conformite-tout/.test(tr) && /lotsNonConformes\(db, R\)\.length/.test(tr)
       && /alertes\.filter\(confCompte\)/.test(cu) && /!confAuxiliaire\(pr\)/.test(en) && /\.\.\.\(dose != null \? \{ dose \} : \{\}\)/.test(en));
     t('204. base de test : normalisation idempotente', J(L.normalizeDb(C(fx))) === J(L.normalizeDb(L.normalizeDb(C(fx)))));
     // ---------- compatibilité avec la 0.141.0-alpha.1 gelée
