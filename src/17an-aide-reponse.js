@@ -17,7 +17,7 @@ Les extraits ont un code : G guide pas à pas, V étape de la visite, P page, E 
 
 Règles :
 1. Exactitude : n’écris que ce que les extraits montrent. Le code (E, M) l’emporte sur une note de version, surtout ancienne. Explique les conditions en mots simples ; jamais de nom de fonction, de fichier ni de code.
-2. Nom d’un bouton, d’un champ, d’un onglet ou d’une page : recopié exactement, entre « et ». N’en invente jamais. N’emploie ces guillemets pour rien d’autre.
+2. Nom d’un bouton, d’un champ, d’un onglet ou d’une page : recopié exactement, entre guillemets « et », quelle que soit la langue. N’en invente jamais. N’emploie ces guillemets pour rien d’autre.
 3. « reponse » : la réponse en une à quatre phrases simples. « etapes » : les gestes dans l’ordre, un geste par étape, seulement s’il y a quelque chose à faire. Pour chaque étape, « source » = code de l’extrait qui le dit (pour un guide, avec son numéro d’étape : G1.3), « module » et « sub » = l’écran à ouvrir, pris entre crochets dans un extrait, sinon null.
 4. « sources » : les codes des extraits utilisés. Règle chiffrée, réglementaire ou d’un label : cite sa source et dis qu’elle est à vérifier dans le texte officiel.
 5. Si les extraits ne suffisent pas, dis-le franchement dans « reponse », mets « suffisant » à false et donne dans « chercher » trois à huit mots français à chercher dans l’application. Sinon « suffisant » à true.
@@ -64,7 +64,7 @@ function aideReponseLire(valeur, o) {
   return { reponse: iarTxt(V.reponse, 3000), etapes, sources: sources.slice(0, 8), suffisant: V.suffisant !== false, chercher, donnees: V.donnees === true, liens: L };
 }
 // ce que dit un extrait à une personne : ses phrases, boutons et refus qui portent les mots cherchés, sans le code → [{ sorte, texte }]
-const AIDE_LIGNES = { R: 'Message de refus', B: 'Bouton', C: 'Champ', O: 'Onglet', T: 'Titre', A: 'Aide' };
+const AIDE_LIGNES = { R: 'Message de refus', B: 'Bouton', C: 'Champ', O: 'Onglet', T: 'Titre d’écran', A: 'Aide' };
 function aidePhrases(x, termes, max) {
   const F = (termes || []).flatMap((T) => T.formes); const L = String(x.d.texte).split('\n').map((l, i) => { const m = /^([RBCOTA]) (.*?)(?: ⟨si .*⟩)?$/.exec(l); if (!m) return null; const t = aidePlat(m[2]); const n = F.reduce((a, [k, f]) => a + (t.includes(k) ? f : 0), 0); return n ? { sorte: m[1], texte: m[2].replace(/^[\s,;:.…]+/, ''), n: n + (m[1] === 'R' || m[1] === 'A' ? 0.2 : 0), i } : null; }).filter((l) => l && l.texte.length > 3);
   return L.sort((a, b) => b.n - a.n || a.i - b.i).slice(0, max || 2).map(({ sorte, texte }) => ({ sorte, texte }));
