@@ -164,7 +164,7 @@ function IaLectureNotice({ x, libelles, titre }) {
 const iaDoute = (x, ...champs) => (x && champs.some((c) => (x.incertains || []).includes(c)) ? 'ia-doute' : undefined);
 
 /* ---------- IA03 : entrée de moûts depuis le bon de livraison ou le DAE (onglet du partenaire affiché) ---------- */
-const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de bon / DAE', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment' };
+const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de MVV ou de bon', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment' };
 // formulaire prérempli : en-tête (date, citerne), partenaire et n° de bon de l'onglet affiché, moûts de cet onglet (ses moûts vides sont
 // remplacés, les autres gardés) ; rien n'est enregistré
 function moutIaAppliquer(f0, lu, nvLigne, actif, trace) {
@@ -197,7 +197,7 @@ function MoutIaLecture({ f, setF, nvLigne, actif }) {
   };
   return (
     <div className="space-y-2" data-mout-ia="">
-      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le DAE</IaFichierBouton>{f.ia ? <IaTrace ia={f.ia} /> : null}</div>
+      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le MVV</IaFichierBouton>{f.ia ? <IaTrace ia={f.ia} /> : null}</div>
       <IaLectureNotice x={lu} libelles={MOUT_IA_LIBELLES} />
     </div>
   );

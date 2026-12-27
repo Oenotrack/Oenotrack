@@ -1,7 +1,7 @@
 /* ============ DOCUMENTS JOINTS (fichiers dans IndexedDB) · LOGO ET IDENTITÉ DE L'ENTREPRISE ============ */
 const DOC_DB = 'oenotrack-docs'; const DOC_STORE = 'fichiers'; const DOC_MAX = 40 * 1024 * 1024;
 const DOC_CATS = {
-  op: [['enregistrement', 'Fiche d’enregistrement remplie'], ['bon', 'Bon / DAE'], ['analyse', 'Bulletin d’analyse'], ['photo', 'Photo'], ['autre', 'Autre document']],
+  op: [['enregistrement', 'Fiche d’enregistrement remplie'], ['bon', 'Bon / MVV / DAE'], ['analyse', 'Bulletin d’analyse'], ['photo', 'Photo'], ['autre', 'Autre document']],
   arrivage: [['certificat', 'Certificat de conformité'], ['certificat_lot', 'Certificat d’analyse du lot'], ['controle_reception', 'Fiche de contrôle de réception'], ['fiche_technique', 'Fiche technique'], ['fds', 'Fiche de données de sécurité (FDS)'], ['bon', 'Bon de livraison'], ['autre', 'Autre document']],
   produitHygiene: [['fds', 'Fiche de données de sécurité (FDS)'], ['ft', 'Fiche technique'], ['contact', 'Déclaration de conformité (contact alimentaire)'], ['certif', 'Attestation bio, Demeter… (revendications)'], ['autre', 'Autre document']],
   produit: [['fds', 'Fiche de données de sécurité (FDS)'], ['ft', 'Fiche technique'], ['certificat', 'Certificat / attestation (bio, allergènes, OGM…)'], ['alimentarite', 'Déclaration de conformité (contact alimentaire)'], ['autre', 'Autre document']], // intrants (0.20.0-alpha.1)

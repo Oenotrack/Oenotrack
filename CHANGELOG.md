@@ -9,6 +9,8 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - « Tout vérifier » passe les fiches cochées une par une et s’arrête quand vous voulez. Au-delà de trois mois, « Ma journée » propose de revérifier. Rien ne part jamais tout seul.
 - Une certification suspendue ou arrêtée est signalée à la réception, à l’ajout d’un intrant dans un lot bio et dans la conformité des lots, sans rien bloquer. Les dossiers de contrôle et d’audit bio reprennent l’état de vos opérateurs et votre certificat.
 - Menu latéral : sur un écran d’ordinateur moyen, il se replie après « ＋ Opération » et ne cache plus la première colonne des opérations.
+- Réception de moûts et pesée : le document demandé est le MVV, qui accompagne les raisins et les moûts, et non plus le DAE. La lecture d’un document par l’IA et la fiche imprimée suivent.
+- Réception de moûts : un moût ajouté reprend aussitôt l’apporteur de son onglet, et son cru par défaut. Avant, la case restait vide jusqu’à l’enregistrement.
 
 ## 0.214.0-alpha.1 — 27/12/2026
 
