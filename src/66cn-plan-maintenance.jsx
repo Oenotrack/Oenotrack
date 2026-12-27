@@ -28,7 +28,7 @@ function MaintDialogue({ mt, onClose }) {
 
 /* ---------- plan ---------- */
 function PlanMaintenanceView() {
-  const { db, act, confirm, setTab, uid } = useApp(); const [ed, setEd] = useState(null); const [mt, setMt] = useState(null); const [imp, setImp] = useState(false); const [cal, setCal] = useState(false); const [ia, setIa] = useState(false); const [rg, setRg] = useState(false); const t = todayISO();
+  const { db, act, confirm, setTab, uid } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const [ed, setEd] = useState(null); const [mt, setMt] = useState(null); const [imp, setImp] = useState(false); const [cal, setCal] = useState(false); const [ia, setIa] = useState(false); const [rg, setRg] = useState(false); const t = todayISO();
   const P = planMaintenance(db); const J = [...(db.maintenance || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); const eqMod = maintDansEquipements(db, uid);
   const lect = niveauModule(db, uid, 'equipements') !== 'ecriture' && niveauModule(db, uid, 'hygiene') !== 'ecriture';
   const ET = useMemo(() => { const o = {}; P.forEach((e) => { o[e.id] = maintEtat(db, e, t); }); return o; }, [db, t]);
@@ -64,7 +64,7 @@ function PlanMaintenanceView() {
           { h: 'Type', r: (m) => <span className="flex flex-wrap gap-1"><Chip tone={m.type === 'curative' ? 'warn' : ''}>{hygLib(MAINT_TYPES, m.type)}</Chip>{m.statut === 'ouverte' ? <Chip tone="bad">panne en cours</Chip> : null}</span> },
           { h: 'Détail', r: (m) => <span className="text-xs">{[m.probleme, m.interventions].filter(Boolean).join(' — ')}{m.intervenant ? <span className="block text-ink2">{m.intervenant}</span> : null}</span> },
           { h: 'Résultat', r: (m) => <span className="flex flex-wrap gap-1"><Chip tone={m.resultat === 'hors_service' ? 'bad' : m.resultat === 'a_suivre' ? 'warn' : 'ok'}>{hygLib(MAINT_RESULTATS, m.resultat)}</Chip><MaintRemiseChip m={m} onOuvrir={lect ? null : () => setMt({ remise: m.id })} />{(m.ecarts || []).length ? <Chip tone="bad" title={m.ecarts.map((x) => maintEcartTexte(db, x)).join(' ; ')} data-maint-ecart={m.id}>non conforme</Chip> : null}</span> },
-          { h: '', r: (m) => (isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="maintenance" ids={[m.id]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="maintenance" ids={[m.id]} label="🖨" /><Btn size="sm" onClick={() => setMt({ id: m.id, cloturer: m.statut === 'ouverte' })}>{m.statut === 'ouverte' ? 'Clore' : 'Modifier'}</Btn><Btn size="sm" kind="danger" onClick={() => delI(m)} aria-label="Supprimer l’intervention">✕</Btn></span>) }]} />
+          { h: '', r: (m) => (isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="maintenance" ids={[m.id]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="maintenance" ids={[m.id]} label="🖨" /><Btn size="sm" onClick={() => setMt({ id: m.id, cloturer: m.statut === 'ouverte' })}>{m.statut === 'ouverte' ? 'Clore' : 'Modifier'}</Btn>{sienne('maintenance', m) ? <Btn size="sm" kind="danger" onClick={() => delI(m)} aria-label="Supprimer l’intervention">✕</Btn> : null}</span>) }]} />
       </Sec>
       {ed ? <MaintEntreeForm id={ed.id} onClose={() => setEd(null)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
@@ -175,7 +175,7 @@ function EquipUsageBloc({ e, onReleve }) {
   return (<Sec title="Usage et compteur" className="no-print mt-5" data-equip-usage={e.id} right={c && onReleve ? <Btn size="sm" kind="primary" onClick={() => onReleve(null)} data-compteur-relever="">＋ Relever le compteur</Btn> : null}>
     {n ? <p className="mb-2 flex flex-wrap gap-x-4 text-sm" data-equip-usage-an={n}><span className="text-ink2">Douze derniers mois :</span><span>{`${fmt(n)} utilisation(s)`}</span>{u('kg') ? <span className="num">{`${fmt(u('kg'))} kg`}</span> : null}{u('volume') ? <span className="num">{`${fmt(u('volume'), 0)} hL`}</span> : null}{u('flacons') ? <span>{`${fmt(u('flacons'))} flacons`}</span> : null}</p> : null}
     {c || L.length ? <Tbl rows={[...L].reverse().slice(0, 30)} empty="Aucun relevé : « ＋ Relever le compteur »." cols={[{ h: 'Date', r: (x) => <span className="num">{fmtDate(x.date)}</span> }, { h: 'Compteur', r: (x) => <span className="num">{`${maintCptTxt(x.valeur)} ${c ? c.unite : ''}`}{x.raz ? <Chip className="ml-1">remis à zéro</Chip> : null}</span> }, { h: 'Origine', r: (x) => (x.source === 'intervention' ? 'intervention' : 'relevé') }, { h: 'Notes', r: (x) => <span translate="no">{x.notes}</span> },
-      { h: '', r: (x) => (x.source === 'releve' && onReleve ? <LigneActions titre={`Relevé du ${fmtDate(x.date)}`} onModifier={() => onReleve(x.id)} onSupprimer={() => suppr(x)} /> : null) }]} /> : null}
+      { h: '', r: (x) => (x.source === 'releve' && onReleve ? <LigneActions titre={`Relevé du ${fmtDate(x.date)}`} onModifier={() => onReleve(x.id)} onSupprimer={() => suppr(x)} jour={['compteursReleves', (db.compteursReleves || []).find((y) => y && y.id === x.id)]} /> : null) }]} /> : null}
   </Sec>);
 }
 

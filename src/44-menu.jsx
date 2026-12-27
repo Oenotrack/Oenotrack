@@ -40,8 +40,9 @@ function useSupprimer() {
   };
 }
 // voir : la fiche s'ouvre en consultation ; supprLibre : retirer un élément d'une fiche ou d'une liste (le droit « Supprimer » n'est pas demandé)
-function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir }) {
-  const D = useContext(DroitCtx); const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
+// jour (0.212.0-alpha.1) : [collection, élément] — « Supprimer… » aussi pour sa propre saisie du jour (34k)
+function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, jour }) {
+  const D = useContext(DroitCtx); const sienne = useSupprJour(); const onSupprimer = D.lect || !(D.suppr || supprLibre || (jour && sienne(jour[0], jour[1]))) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>
       {avant}

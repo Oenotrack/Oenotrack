@@ -64,7 +64,7 @@ function RegulForm({ id, arrivageId0, produitId0, onClose }) {
 }
 // historique des mouvements d'un produit : réceptions, utilisations, régularisations, solde
 function MouvementsView({ produitId0, onRegul }) {
-  const { db, R, act, confirm } = useApp(); const [pid, setPid] = useState(produitId0 || ((db.produits.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))[0]) || {}).id || '');
+  const { db, R, act, confirm } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const [pid, setPid] = useState(produitId0 || ((db.produits.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))[0]) || {}).id || '');
   const pr = prodOf(db, pid); const M = useMemo(() => (pid ? intrantMouvements(db, R, { produitId: pid }) : []), [db, R, pid]);
   const del = async (m) => { if (await confirm({ title: 'Supprimer cette régularisation ?', body: `${m.libelle} — ${fmtDate(m.date)}.`, ok: 'Supprimer', danger: true })) act((d) => regulDelete(d, m.id), 'Régularisation supprimée.'); };
   return (
@@ -74,7 +74,7 @@ function MouvementsView({ produitId0, onRegul }) {
         { h: 'Date', r: (m) => <span className="num">{fmtDate(m.date)}</span> }, { h: 'Lot fournisseur', r: (m) => <span className="num" translate="no">{m.numLot}</span> },
         { h: 'Mouvement', r: (m) => <span data-mouvement={m.type}>{m.type === 'regul' ? <Chip tone="warn">±</Chip> : null} {m.libelle}</span> }, { h: 'Détail', r: (m) => <span className="text-xs" translate="no">{m.detail}</span> },
         { h: 'Quantité', cls: 'r', r: (m) => <span className={cx('num', m.qty < 0 && 'text-bad')}>{m.qty > 0 ? '+' : ''}{fmt(m.qty, 2)} {pr.unite}</span> }, { h: 'Solde', cls: 'r', r: (m) => <b className="num">{fmt(m.solde, 2)}</b> },
-        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Btn size="sm" onClick={() => onRegul({ id: m.rid })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => del({ ...m, id: m.rid })} aria-label="Supprimer la régularisation">✕</Btn></span>) }]} />
+        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Btn size="sm" onClick={() => onRegul({ id: m.rid })}>Modifier</Btn>{sienne('regulStocks', (db.regulStocks || []).find((x) => x && x.id === m.rid)) ? <Btn size="sm" kind="danger" onClick={() => del({ ...m, id: m.rid })} aria-label="Supprimer la régularisation">✕</Btn> : null}</span>) }]} />
     </div>
   );
 }
