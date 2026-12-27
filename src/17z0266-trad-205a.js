@@ -52,7 +52,7 @@ TRAD_TABLE.push(...[
   ["Enrichissement : hausse maximale", "Enrichment: maximum increase", "Enriquecimiento: aumento máximo", "Arricchimento: aumento massimo", "Anreicherung: höchste Erhöhung", "Enriquecimento: aumento máximo"],
   ["Sucre par degré en puissance", "Sugar per potential degree", "Azúcar por grado en potencia", "Zucchero per grado potenziale", "Zucker je potenziellem Grad", "Açúcar por grau em potência"],
   ["Réglages du pressoir", "Press settings", "Ajustes de la prensa", "Impostazioni del torchio", "Einstellungen der Kelter", "Definições do lagar"],
-  ["Réglages du tirage", "Tirage settings", "Ajustes del tiraje", "Impostazioni del tiraggio", "Einstellungen der Tirage", "Definições da tiragem"],
+  ["Réglages du tirage", "Tirage settings", "Ajustes del tiraje", "Impostazioni del tirage", "Einstellungen der Tirage", "Definições da tiragem"],
   ["Couleurs de l’application", "Application colours", "Colores de la aplicación", "Colori dell’applicazione", "Farben der Anwendung", "Cores da aplicação"],
   ["Titres de mouvement : expéditeur", "Movement documents: consignor", "Documentos de circulación: expedidor", "Documenti di accompagnamento: speditore", "Begleitdokumente: Versender", "Documentos de circulação: expedidor"],
   ["Seuils de suivi et rappels", "Monitoring thresholds and reminders", "Umbrales de seguimiento y recordatorios", "Soglie di controllo e promemoria", "Überwachungsschwellen und Erinnerungen", "Limiares de acompanhamento e lembretes"],

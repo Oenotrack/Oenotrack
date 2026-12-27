@@ -19,7 +19,7 @@ TRAD_TABLE.push(...[
   ['Œuf œnologique', 'Concrete egg', 'Huevo enológico', 'Uovo enologico', 'Betonei', 'Ovo enológico'],
   ['Bombonne', 'Demijohn', 'Damajuana', 'Damigiana', 'Glasballon', 'Garrafão'],
   ['Lies', 'Lees', 'Lías', 'Fecce', 'Hefe', 'Borras'],
-  ['Évaporation / ouillage', 'Evaporation / topping up', 'Evaporación / relleno', 'Evaporazione / colmatura', 'Verdunstung / Auffüllen', 'Evaporação / atesto'],
+  ['Évaporation / ouillage', 'Evaporation / topping', 'Evaporación / relleno', 'Evaporazione / colmatura', 'Verdunstung / Beifüllen', 'Evaporação / atesto'],
   ['Casse / fuite', 'Breakage / leak', 'Rotura / fuga', 'Rottura / perdita', 'Bruch / Leck', 'Quebra / fuga'],
   ['Autre', 'Other', 'Otro', 'Altro', 'Andere', 'Outro'],
   ['Terre diatomée', 'Diatomaceous earth', 'Tierra de diatomeas', 'Farina fossile', 'Kieselgur', 'Terra de diatomáceas'],
@@ -31,7 +31,7 @@ TRAD_TABLE.push(...[
   ['Filtre à plaques', 'Plate filter', 'Filtro de placas', 'Filtro a piastre', 'Schichtenfilter', 'Filtro de placas'],
   ['Filtre tangentiel', 'Crossflow filter', 'Filtro tangencial', 'Filtro tangenziale', 'Crossflow-Filter', 'Filtro tangencial'],
   ['Tireuse', 'Filling machine', 'Llenadora', 'Riempitrice', 'Füllmaschine', 'Enchedora'],
-  ['Ligne de dégorgement', 'Disgorging line', 'Línea de degüelle', 'Linea di sboccatura', 'Degorgierlinie', 'Linha de degorgement'],
+  ['Ligne de dégorgement', 'Disgorging line', 'Línea de degüelle', 'Linea di sboccatura', 'Degorgierlinie', 'Linha de dégorgement'],
   ['Bascule du pressoir', 'Press weighbridge', 'Báscula de la prensa', 'Bilancia del torchio', 'Kelterwaage', 'Báscula da prensa'],
   ['Nettoyage', 'Cleaning', 'Limpieza', 'Pulizia', 'Reinigung', 'Limpeza'],
   ['Rinçage', 'Rinsing', 'Enjuague', 'Risciacquo', 'Spülen', 'Enxaguamento'],
@@ -61,10 +61,10 @@ TRAD_TABLE.push(...[
   ['Pressée', 'Pressing', 'Prensada', 'Pressata', 'Pressung', 'Prensagem'],
   ['Fraction de presse', 'Press fraction', 'Fracción de prensa', 'Frazione di pressa', 'Pressfraktion', 'Fração de prensa'],
   ['Vin de réserve', 'Reserve wine', 'Vino de reserva', 'Vino di riserva', 'Reservewein', 'Vinho de reserva'],
-  ['Cuvée de tirage', 'Tirage cuvée', 'Cuvée de tiraje', 'Cuvée di tiraggio', 'Tirage-Cuvée', 'Cuvée de tiragem'],
+  ['Cuvée de tirage', 'Tirage cuvée', 'Cuvée de tiraje', 'Cuvée di tirage', 'Tirage-Cuvée', 'Cuvée de tiragem'],
   ['Levain levurien', 'Yeast starter', 'Levadura madre', 'Lievito madre', 'Hefe-Gärstarter', 'Fermento de leveduras'],
   ['Pied de cuve malolactique', 'Malolactic starter', 'Pie de cuba maloláctico', 'Pied de cuve malolattico', 'Malolaktischer Starter', 'Pé de cuba maloláctico'],
-  ['Liqueur de tirage', 'Tirage liqueur', 'Licor de tiraje', 'Liqueur de tirage', 'Fülldosage', 'Licor de tiragem'],
+  ['Liqueur de tirage', 'Liqueur de tirage', 'Licor de tiraje', 'Liqueur de tirage', 'Fülldosage', 'Licor de tiragem'],
   ['Liqueur d\'expédition', 'Dosage liqueur', 'Licor de expedición', 'Liqueur d’expédition', 'Versanddosage', 'Licor de expedição'],
   // ---- vue des contenants (critères, motifs)
   ['Fractions', 'Fractions', 'Fracciones', 'Frazioni', 'Fraktionen', 'Frações'],
@@ -101,8 +101,8 @@ TRAD_TABLE.push(...[
   ['Fermentation alcoolique', 'Alcoholic fermentation', 'Fermentación alcohólica', 'Fermentazione alcolica', 'Alkoholische Gärung', 'Fermentação alcoólica'],
   ['Contrôle FML', 'MLF check', 'Control FML', 'Controllo FML', 'BSA-Kontrolle', 'Controlo FML'],
   ['Fermentation malolactique', 'Malolactic fermentation', 'Fermentación maloláctica', 'Fermentazione malolattica', 'Biologischer Säureabbau', 'Fermentação maloláctica'],
-  ['Pré-tirage', 'Pre-tirage', 'Pre-tiraje', 'Pre-tiraggio', 'Vor der Tirage', 'Pré-tiragem'],
-  ['Tirage', 'Tirage', 'Tiraje', 'Tiraggio', 'Tirage', 'Tiragem'],
+  ['Pré-tirage', 'Pre-tirage', 'Pre-tiraje', 'Pre-tirage', 'Vor der Tirage', 'Pré-tiragem'],
+  ['Tirage', 'Tirage', 'Tiraje', 'Tirage', 'Tirage', 'Tiragem'],
   // ---- opérateurs (choix dans les opérations, fiche, liste)
   ['Opérateur modifié.', 'Operator updated.', 'Operario modificado.', 'Operatore modificato.', 'Mitarbeiter geändert.', 'Operador alterado.'],
   ['Nouvel opérateur', 'New operator', 'Nuevo operario', 'Nuovo operatore', 'Neuer Mitarbeiter', 'Novo operador'],
@@ -271,7 +271,7 @@ TRAD_TABLE.push(...[
 ]);
 TRAD_MOTIFS.push(...[
   ['Liqueur d\'expédition {a}', 'Dosage liqueur {a}', 'Licor de expedición {a}', 'Liqueur d’expédition {a}', 'Versanddosage {a}', 'Licor de expedição {a}'],
-  ['Liqueur de tirage {a}', 'Tirage liqueur {a}', 'Licor de tiraje {a}', 'Liqueur de tirage {a}', 'Fülldosage {a}', 'Licor de tiragem {a}'],
+  ['Liqueur de tirage {a}', 'Liqueur de tirage {a}', 'Licor de tiraje {a}', 'Liqueur de tirage {a}', 'Fülldosage {a}', 'Licor de tiragem {a}'],
   ['Levain levurien {a}', 'Yeast starter {a}', 'Levadura madre {a}', 'Lievito madre {a}', 'Hefe-Gärstarter {a}', 'Fermento de leveduras {a}'],
   ['Pied de cuve malolactique {a}', 'Malolactic starter {a}', 'Pie de cuba maloláctico {a}', 'Pied de cuve malolattico {a}', 'Malolaktischer Starter {a}', 'Pé de cuba maloláctico {a}'],
   // séparateurs les plus faibles, en dernier (listes « a, b, c », valeurs entre parenthèses)

@@ -180,10 +180,10 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
   ok('… recherche dans la langue de l’interface (« passkey »)', (await page.locator('[data-guide-ouvrir-guide="cles-acces"]').count()) === 1);
   await page.locator('[data-guides-recherche]').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);
   t = await txt(page.locator('[data-guide="liqueur"]'));
-  ok('… guide traduit (étapes, boutons)', /Prepare a tirage liqueur/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
+  ok('… guide traduit (étapes, boutons)', /Prepare a liqueur de tirage/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
   await page.locator('[data-guide-montrer-tout]').click(); await attendre(page, 0, '[data-guide]'); await page.waitForTimeout(200);
   t = await txt(page.locator('[data-visite-cote]'));
-  ok('… bulle de « Me montrer » traduite (titre du guide, étape)', /Prepare a tirage liqueur/.test(t) && /Calculate the preparation/.test(t) && /Back to the guide/.test(t), t);
+  ok('… bulle de « Me montrer » traduite (titre du guide, étape)', /Prepare a liqueur de tirage/.test(t) && /Calculate the preparation/.test(t) && /Back to the guide/.test(t), t);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); await ouvrirVisite(page); await page.locator('[data-visite-chapitre="tirage"]').click(); await attendre(page, 0, '[data-visite-sommaire]'); await page.waitForTimeout(200);
   t = await txt(page.locator('[data-visite-cote]'));
   ok('… visite en anglais : titre du chapitre et étape traduits', /Tirage · step/.test(t) && !/bottling\)/.test(t) /* 0.58.0-alpha.2 : « Tirage » seul en anglais */ && /Calculate the tirage/.test(t), t);

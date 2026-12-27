@@ -12,7 +12,7 @@ TRAD_TABLE.push(...[
     '«Desfangado en frío» oculto: es la misma operación que «Desfangado», cuyo formulario conserva la temperatura del mosto (una base donde ya se usó lo mantiene visible; se vuelve a mostrar en el catálogo).',
     '«Sfecciatura a freddo» nascosta: è la stessa operazione della «Sfecciatura», il cui modulo conserva la temperatura del mosto (una base in cui è già stata usata la mantiene visibile; si riattiva nel catalogo).',
     '„Kalte Vorklärung“ ausgeblendet: Es ist derselbe Vorgang wie „Vorklärung“, deren Formular die Mosttemperatur behält (eine Datenbank, in der sie schon verwendet wurde, zeigt sie weiter an; im Katalog wieder einblendbar).',
-    '«Desborra a frio» oculta: é a mesma operação que «Desborra», cujo formulário mantém a temperatura do mosto (uma base onde já foi usada mantém-na visível; volta a mostrar-se no catálogo).'],
+    '«Defecação a frio» oculta: é a mesma operação que «Defecação», cujo formulário mantém a temperatura do mosto (uma base onde já foi usada mantém-na visível; volta a mostrar-se no catálogo).'],
   ['Voir la suite', 'See next steps', 'Ver lo siguiente', 'Vedi il seguito', 'Nächste Schritte ansehen', 'Ver a seguir'],
   ['Ensuite ?', 'Next?', '¿Después?', 'E poi?', 'Danach?', 'A seguir?'],
   ['Ensuite, proposer', 'Next, offer', 'Después, proponer', 'Poi, proporre', 'Danach vorschlagen', 'A seguir, propor'],

@@ -118,7 +118,7 @@ const enregistrer = async (f) => { await f.locator('.sheet-f .btn-primary').last
   await page.locator('[data-selbar-op="entree_vin"]').click(); await page.waitForTimeout(600);
   const f = ov(page); await f.locator('[data-reprise-autre-ajouter]').click().catch(() => {}); await page.waitForTimeout(200);
   const tx = await f.innerText();
-  ok('5 : formulaire traduit — « ＋ Other container », « One lot per container »', /＋ Other container/.test(tx) && /One lot per container/.test(tx) && !/Autre contenant|Un lot par contenant/.test(tx), tx.slice(0, 300));
+  ok('5 : formulaire traduit — « ＋ Other vessel », « One lot per vessel »', /＋ Other vessel/.test(tx) && /One lot per vessel/.test(tx) && !/Autre contenant|Un lot par contenant/.test(tx), tx.slice(0, 300));
   ok('5 : téléphone — sans débordement horizontal', (await page.evaluate(() => document.documentElement.scrollWidth)) <= 391);
   ok('aucune erreur de page (anglais)', !errors.length, errors.join(' | '));
   await browser.close();

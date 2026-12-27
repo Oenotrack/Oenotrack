@@ -99,7 +99,7 @@ const couleurs = (page, sel) => page.evaluate((s) => { const e = document.queryS
   ok('anglais : « 👤 Who is entering? » (icône gardée, mots traduits)', /^👤 Who is entering\?$/.test(qui.trim()), qui);
   const fr = await page.evaluate(() => { const out = []; for (const e of document.querySelectorAll('.oei-l')) { const t = e.textContent; if (/[a-zà-ÿ]{4,}/i.test(t) && /\b(les|des|une|pour|avec|dans)\b/.test(t)) out.push(t.slice(0, 80)); } return out.slice(0, 5); });
   ok('anglais : aucune phrase française restée autour d’une icône', fr.length === 0, fr);
-  const voir = await page.locator('text=/See the containers/').count() + await page.locator('text=/See containers/').count();
+  const voir = await page.locator('text=/See the vessels/').count() + await page.locator('text=/See vessels/').count();
   ok('… flèche au milieu ou à la fin d’une phrase : traduite (« Voir les contenants → »)', voir > 0 || !(await page.locator('text=/Voir les contenants/').count()), voir);
   ok('anglais : aucune erreur', !errors.length, errors.slice(0, 3));
   await browser.close();
