@@ -56,6 +56,10 @@ const etF = F.ops.find((o) => o.type === 'etape' && o.date === '2026-11-10'); co
   // étiquettes QR : planche A4, grande étiquette A6 relue par OpenCV
   await page.locator('.tankcard', { hasText: cnom }).first().click(); await page.waitForTimeout(500);
   await ov().locator('button', { hasText: '🏷 Étiquette QR' }).click(); await page.waitForTimeout(500);
+  // 0.209.0-alpha.1 : une fiche lisible sans Œnotrack est écrite d'office (t324) ; ici, le QR court d'avant, toujours au choix — relu lui aussi
+  await ov().locator('button', { hasText: 'Grande étiquette A6' }).click(); await page.waitForTimeout(300); const fiche = await ov().locator('[data-qr]').first().getAttribute('data-qr');
+  await ov().locator('.etq-a6 .etq-qr').screenshot({ path: SC + '/shots/t59-qr-fiche.png' }); const luF = decoder(SC + '/shots/t59-qr-fiche.png'); ok('étiquette avec sa fiche : le QR affiché se lit (OpenCV)', new RegExp(`^https://cave\\.exemple\\.fr/oenotrack/qr\\.html#cuve=${cid}&f=1\\d+$`).test(fiche) && (luF === null || luF === fiche), [fiche, luF]);
+  await ov().locator('button', { hasText: 'Planche A4 · 24' }).click(); await ov().locator('[data-qf-contenu="court"]').click(); await page.waitForTimeout(300);
   const attendu = `https://cave.exemple.fr/oenotrack/#cuve=${cid}`;
   ok('étiquette : QR = adresse réglée + identifiant de la cuve (aucune donnée), nom, type et contenance', (await ov().locator('[data-qr]').first().getAttribute('data-qr')) === attendu && new RegExp(cnom).test(await txt(ov().locator('[data-etiquette]'))) && /hL/.test(await txt(ov().locator('[data-etiquette]'))));
   await ov().locator('select[aria-label="Première étiquette de la planche"]').selectOption('5'); await page.waitForTimeout(200);
