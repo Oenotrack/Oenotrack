@@ -138,12 +138,12 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
     const t = await txt(page.locator('[data-comment-faire]'));
     ok('Comment faire ? : sans IA, message d’invitation et guides lisibles ; huit thèmes, tous les guides', (await page.locator('[data-aide-sans-ia]').count()) === 1 && (await page.locator('[data-assistant-aide]').count()) === 0 && (await page.locator('[data-guides-theme]').count()) === 8 && (await page.locator('[data-guide-ouvrir-guide]').count()) === G.length && G.length >= 20 && /Tirage & prise de mousse/i.test(t));
     await page.screenshot({ path: `${SC}/shots/t113-guides.png` });
-    await page.getByLabel('Chercher un guide').fill('pompe doseuse'); await page.waitForTimeout(300);
+    await page.locator('[data-guides-recherche]').fill('pompe doseuse'); await page.waitForTimeout(300);
     const ids = await page.locator('[data-guide-ouvrir-guide]').evaluateAll((e) => e.map((x) => x.getAttribute('data-guide-ouvrir-guide')));
     ok('… recherche « pompe doseuse » : le guide mixtion / pompe, pas les autres', ids.includes('mixtion-pompe') && ids.length < G.length, ids);
-    await page.getByLabel('Chercher un guide').fill('zzzz'); await page.waitForTimeout(250);
+    await page.locator('[data-guides-recherche]').fill('zzzz'); await page.waitForTimeout(250);
     ok('… aucun résultat : message', (await page.locator('[data-guides-aucun]').count()) === 1);
-    await page.getByLabel('Chercher un guide').fill(''); await page.waitForTimeout(200);
+    await page.locator('[data-guides-recherche]').fill(''); await page.waitForTimeout(200);
     await page.locator('[data-guide-ouvrir-guide="levain"]').click(); await page.waitForTimeout(300);
     ok('… guide « levain » : titre, étapes numérotées, « Ouvrir l’écran » et « Me montrer »', /Préparer et propager un levain de tirage/.test(await txt(page.locator('[data-guide="levain"]'))) && (await page.locator('[data-guide-etape]').count()) === 4 && (await page.locator('[data-guide-ouvrir]').count()) === 4 && (await page.locator('[data-guide-montrer]').count()) === 4);
     await page.screenshot({ path: `${SC}/shots/t113-guide.png` });
@@ -175,7 +175,7 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
 {
   const { browser, page, errors } = await open({ init: { content: "try { if (!localStorage.getItem('oenotrack-langue')) localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" }, viewport: VP.bureau });
   await ouvrirAide(page); let t = await txt(page.locator('[data-comment-faire]'));
-  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Chercher un guide/.test(t), t.slice(0, 400));
+  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Votre question/.test(t), t.slice(0, 400));
   await page.getByLabel('Search for a guide').fill('passkey'); await page.waitForTimeout(300);
   ok('… recherche dans la langue de l’interface (« passkey »)', (await page.locator('[data-guide-ouvrir-guide="cles-acces"]').count()) === 1);
   await page.getByLabel('Search for a guide').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);

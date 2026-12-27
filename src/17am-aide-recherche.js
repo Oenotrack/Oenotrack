@@ -17,7 +17,7 @@ const AIDE_SYNONYMES = [
 ].map(([de, vers]) => [de.split(' '), vers.split(' ')]);
 const aidePlat = (s) => ` ${norm(s).replace(/₂/g, '2').replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ')} `;
 // début commun d'un mot : « enregistrer » trouve « enregistrement », « cuves » trouve « cuve » ; un mot court n'est cherché qu'entier (« lot » : ni « lotion »)
-function aideRacine(m) { const x = rechSing(m); return x.length < 5 ? x : x.slice(0, Math.max(5, Math.ceil(x.length * 0.72))); }
+function aideRacine(m) { const x = rechSing(m); if (x.length < 5) return x; const nom = /^(.{5,})ement$/.exec(x); const n = Math.max(5, Math.ceil(x.length * 0.72)); return x.slice(0, nom ? Math.min(nom[1].length, n) : n); } // « dégorgement » trouve « dégorger »
 const aideForme = (m) => { if (m.includes('+')) return [` ${m.replace(/\+/g, ' ')}`]; const r = aideRacine(m); return r.length < 5 ? [` ${r} `, ` ${r}s `, ` ${r}x `] : [` ${r}`]; };
 const AIDE_VIDES = new Set('oenotrack application appli logiciel peut dois doit savoir voudrais aimerais existe moyen facon maniere chose passe sert servir utiliser marche marcher voir ouvrir aller clique cliquer bouton depuis entre quoi pourquoi ca cela y quelqu quelque quelques elles sans peut peux on soit etc deux trois mettre dit dire noter plusieurs meme avant deja toujours jamais ici'.split(' '));
 // question → [{ m, formes: [[texte cherché, force]] }] ; `plus` = mots français trouvés par la langue ou demandés par l'assistant
@@ -115,7 +115,10 @@ function aideReduire(texte, termes, max) {
 }
 // question → extraits choisis : { extraits: [{ code: 'G1', d, texte, s }], termes, nb } ; o : { max (signes), module, sub, plus (mots français), guides (ids classés), sauf (extraits déjà envoyés) }
 function aideChercher(question, docs, o) {
-  const O = { ...(o || {}) }; const max = O.max || AIDE_MAX.distant; const X = aideRefusMots(question); const termes = aideTermes(question, [...X.plus, ...(O.plus || [])]); O.refus = X.refus; const P = {}; const sauf = new Set(O.sauf || []);
+  const O = { ...(o || {}) }; const max = O.max || AIDE_MAX.distant; const X = aideRefusMots(question); const termes = aideTermes(question, [...X.plus, ...(O.plus || [])]); O.refus = X.refus;
+  // « refusé » dit quelle sorte de ligne chercher, pas de quoi on parle : il compte moins que les autres mots
+  if (X.refus && termes.some((T) => !AIDE_REFUS_RE.test(` ${T.m} `))) termes.forEach((T) => { if (AIDE_REFUS_RE.test(` ${T.m} `)) T.formes = T.formes.map(([k, f]) => [k, f * 0.4]); });
+  const P = {}; const sauf = new Set(O.sauf || []);
   Object.keys(AIDE_POIDS).forEach((k) => { P[k] = []; }); const parSorte = {}; docs.forEach((d) => { (parSorte[d.sorte] = parSorte[d.sorte] || []).push(d); });
   // écrans, règles et textes légaux notés ensemble (un mot est rare ou non pour tout le code) ; les autres sortes chacune de leur côté
   const noter = (sortes) => { const X = aideNoter(sortes.flatMap((k) => parSorte[k] || []), termes, O); sortes.forEach((k) => { P[k] = X.filter((x) => x.d.sorte === k); }); }; noter(['E', 'M', 'L']); ['G', 'V', 'P', 'N', 'T'].forEach((k) => noter([k]));
