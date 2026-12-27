@@ -84,10 +84,10 @@ function regExJournal(db, R) {
       Object.keys(parSite).forEach((s) => { const K = cleDe(`t|${t.lotId}|${s}`); voir(K); salir(K); K.neuf = { compte: cpt, siteId: s, lotId: t.lotId, vol: (v * parSite[s]) / n, nb: (num(t.nb) * parSite[s]) / n }; }); });
     // une des portions d'une même cuve et d'un même lot partie, ou venue : la somme est refaite
     vus.forEach((K) => { if (K.k[0] === 'v' && K.avant >= 0 && K.n !== K.nAvant) { salir(K); refaire = true; } });
-    if (refaire) portions.forEach((p) => { if (!(p.vol > 0.001)) return; const K = PORT.get(p.id).K; if (K.sale !== tour || K.k !== `v|${p.lotId}|${p.contenantId}`) return; const l = Rl.lots[p.lotId] || {};
+    if (refaire) portions.forEach((p) => { if (!(p.vol > 0.001)) return; const K = PORT.get(p.id).K; if (K.sale !== tour) return; const l = Rl.lots[p.lotId] || {};
       if (K.neuf) { K.neuf.vol += p.vol; return; } K.neuf = { compte: rxCompte(rxNatureVrac(db, l), l.couleur, appSur(Rl, p.lotId)), siteId: rxSiteDuCont(C, p.contenantId), lotId: p.lotId, cid: p.contenantId, vol: p.vol, nb: 0 }; });
-    vus.forEach((K) => vivants.add(K)); if (vivants.size > vus.length) vivants.forEach((K) => { if (K.tour !== tour) { vivants.delete(K); salir(K); } });
-    const ch = []; sales.forEach((K) => { const a = K.e; const b = K.tour === tour ? K.neuf : null; K.e = b; if (!a && !b) return;
+    sales.forEach((K) => { if (!K.e) vivants.add(K); }); if (vivants.size > vus.length) vivants.forEach((K) => { if (K.tour !== tour) { vivants.delete(K); salir(K); } });
+    const ch = []; sales.forEach((K) => { const a = K.e; const b = K.tour === tour ? K.neuf : null; K.e = b; if (!b) vivants.delete(K); if (!a && !b) return;
       if (a && b && a.compte.cle === b.compte.cle && Math.abs(a.vol - b.vol) < 1e-6 && Math.abs(a.nb - b.nb) < 1e-6) return; ch.push({ k: K.k, a: a || undefined, b: b || undefined, r0: a ? (K.tour === tour ? K.avant : K.place) : Infinity, r1: K.place }); });
     return ch.sort((x, y) => (x.r0 === y.r0 ? x.r1 - y.r1 : x.r0 - y.r0));
   };
