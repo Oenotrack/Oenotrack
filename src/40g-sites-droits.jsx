@@ -40,6 +40,12 @@ function useSites() {
     };
   }, [db, uid]);
 }
+// lignes d'un tableau (Tbl site=…) : à montrer, raison de ne pas écrire ; rien à faire pour une personne sans limite
+function siteLignes(sit, site) {
+  if (!site || !sit.limite) return {}; if (typeof site === 'object' && !Array.isArray(site)) return { vu: sit.masque && site.vu, raison: site.raison };
+  const [kind, de] = Array.isArray(site) ? site : [site]; const x = de || ((r) => r); const lot = kind === 'lot'; // un lot réparti reste utilisable sur ses propres sites
+  return { vu: sit.masque ? (r) => sit.vu(kind, x(r)) : null, raison: (r) => (lot ? sit.lotRaison(typeof x(r) === 'object' && x(r) ? x(r).id : x(r)) : sit.raison(kind, x(r))) };
+}
 // bandeau discret : les sites de la personne
 function SitesBandeau() {
   const sit = useSites(); if (!sit.limite) return null;

@@ -225,7 +225,7 @@ function GroupeForm({ action: a0, contIds, gid: gidCorr, prevGid, onClose, onFai
 
 // fiche d'un groupe : ses opérations (ou opérations à réaliser), corriger, annuler, imprimer
 function GroupeSheet({ gid, onClose }) {
-  const { db, R, act, confirm, openFiche, openGroupe, camp } = useApp();
+  const { db, uid, R, act, confirm, openFiche, openGroupe, camp } = useApp(); const sit = useSites();
   const ops = opsDuGroupe(db, gid); const prevs = prevsDuGroupe(db, gid); const prevue = prevs.filter((p) => p.statut === 'prevue');
   const x0 = ops[0] || prevs[0]; if (!x0) return <Sheet title="Saisie groupée" onClose={onClose}><Empty>Ce groupe n’existe plus (opérations supprimées ou annulées).</Empty></Sheet>;
   const a = groupeActionDe(x0); const cat = opDef(db, ((a && groupeActionDef(db, a)) || {}).sousType || x0.sousType || x0.type) || {}; const label = x0.groupe && x0.groupe.inventaire ? groupeInventaireNom(x0) : cat.label || opNom(x0);
@@ -234,13 +234,16 @@ function GroupeSheet({ gid, onClose }) {
     if (!(await confirm({ title: 'Supprimer ces opérations à réaliser ?', body: `${prevs.length} opération(s) à réaliser (aucun effet sur les stocks).`, ok: 'Supprimer', danger: true }))) return;
     const r = act((d) => { prevs.forEach((p) => previsionDelete(d, p.id)); return okr(); }, 'Opérations à réaliser supprimées.'); if (r && r.ok) onClose();
   };
+  // 0.211.0-alpha.1 : ni proposé en consultation, ni sur les cuves d'un autre site
+  const ecritG = ops.length ? ops.every((o) => opModifierPermis(db, uid, o)) : droitEcrit(db, uid, 'previsions'); const annulG = ops.length ? ops.every((o) => opSupprimerPermis(db, uid, o)) : ecritG;
+  const hs = sit.limite ? [...ops.map((o) => sit.raison('op', o)), ...(ops.length ? [] : prevs.map((p) => sit.raison('prevision', p)))].find(Boolean) || '' : '';
   const fiche = () => { const src = ops.length ? ops.map((o) => ({ kind: 'op', id: o.id })) : prevs.map((p) => ({ kind: 'prev', id: p.id })); onClose(); openFiche(src); };
   const rows = ops.length ? ops.map((o) => ({ id: o.id, date: o.date, conts: opConts(o, R), lots: opLots(o, R), op: o, qui: o.operateurs, statut: null }))
     : prevs.map((p) => { const Rd = getR(db, p.date); const pp = Rd.portions[(p.f || {}).portionId]; const ch = p.type === 'etape' ? etapeContsNorm((p.f || {}).contenantsSel) : []; return { id: p.id, date: p.date, conts: ch.length ? ch : pp ? [pp.contenantId] : [], lots: pp ? [pp.lotId] : (p.f && p.f.lotId ? [p.f.lotId] : []), text: p.resume, prev: p, qui: (p.f || {}).operateurs, statut: p.statut }; });
   return (
     <Sheet wide title={`Saisie groupée — ${label}`} sub={`${rows.length} opération(s) · ${uniq(rows.flatMap((r) => r.conts)).length} contenant(s) · ${fmtDate(x0.date)}${ops.length ? '' : ' · à réaliser'}`} onClose={onClose}
-      footer={<><Btn kind="danger" className="mr-auto" onClick={annuler} disabled={camp.figee && !!ops.length}>{ops.length ? 'Annuler le groupe' : 'Supprimer'}</Btn><Btn onClick={fiche}>🖨 Fiche multi-lignes</Btn>
-        {ops.length ? (a ? <Btn kind="primary" disabled={camp.figee} onClick={() => { onClose(); openGroupe({ form: { gid } }); }}>✎ Corriger le groupe</Btn> : null) : prevue.length ? <Btn kind="primary" onClick={() => { onClose(); openGroupe({ form: { prevGid: gid } }); }}>✓ Valider le groupe…</Btn> : null}</>}>
+      footer={<>{annulG ? <Btn kind="danger" site={hs} className="mr-auto" onClick={annuler} disabled={camp.figee && !!ops.length}>{ops.length ? 'Annuler le groupe' : 'Supprimer'}</Btn> : null}<Btn onClick={fiche}>🖨 Fiche multi-lignes</Btn>
+        {!ecritG ? null : ops.length ? (a ? <Btn kind="primary" site={hs} disabled={camp.figee} onClick={() => { onClose(); openGroupe({ form: { gid } }); }}>✎ Corriger le groupe</Btn> : null) : prevue.length ? <Btn kind="primary" site={hs} onClick={() => { onClose(); openGroupe({ form: { prevGid: gid } }); }}>✓ Valider le groupe…</Btn> : null}</>}>
       <div onClickCapture={(e) => { if (e.target && e.target.closest && e.target.closest('.linkish')) onClose(); }}><Tbl rows={rows} cols={[{ h: a === 'etape' ? 'Contenants' : 'Cuve', r: (r) => <span className="flex flex-wrap gap-x-2">{r.conts.map((cid) => <ContLink key={cid} id={cid} />)}</span> }, { h: 'Lot', r: (r) => <span className="flex flex-wrap gap-x-2">{r.lots.map((l) => <LotLink key={l} id={l} />)}</span> },
         { h: 'Détail', r: (r) => (r.op ? <OpResume db={db} R={R} op={r.op} /> : r.prev ? <PrevResume p={r.prev} /> : r.text || '—') }, { h: 'Opérateur(s)', r: (r) => <OperateursChips ids={r.qui} /> }, ...(ops.length ? [] : [{ h: 'Statut', r: (r) => <Chip tone={(PREV_STATUT[r.statut] || {}).tone}>{(PREV_STATUT[r.statut] || {}).label}</Chip> }])]} /></div>
       <p className="help mt-2">{ops.length ? 'Chaque opération reste visible dans le journal et sur la fiche de sa cuve ; corrigez-la seule depuis le journal, ou toutes ensemble ici.' : 'Imprimez la fiche multi-lignes pour l’équipe (valeurs prévues en gris, valeurs à relever en cases teintées), puis validez le groupe avec les quantités réelles.'}</p>
@@ -290,15 +293,15 @@ function GroupeDeplier({ gid, ouvert, onToggle, libelle }) {
 const groupeCompteTexte = (e) => (e.filtre ? `${e.rows.length} sur ${e.total} opérations` : `${e.total} opérations`);
 // actions de la ligne d'un groupe du journal : « ✎ Corriger le groupe » et « ⋯ » (récapitulatif, fiche multi-lignes, annuler le groupe)
 function JournalGroupeActions({ gid, libelle }) {
-  const { db, uid, act, confirm, openGroupe, openFiche, camp } = useApp(); const ops = opsDuGroupe(db, gid); if (!ops.length) return null; const modif = ops.every((o) => opModifierPermis(db, uid, o)); const annul = ops.every((o) => opSupprimerPermis(db, uid, o)); // 0.206.0-alpha.1 (audit L6a-05)
-  const fige = camp.figee || ops.some((o) => isLocked(db, o.date)); const corrigeable = !fige && !!groupeActionDe(ops[0]);
+  const { db, uid, act, confirm, openGroupe, openFiche, camp } = useApp(); const sit = useSites(); const ops = opsDuGroupe(db, gid); if (!ops.length) return null; const modif = ops.every((o) => opModifierPermis(db, uid, o)); const annul = ops.every((o) => opSupprimerPermis(db, uid, o)); // 0.206.0-alpha.1 (audit L6a-05)
+  const hs = sit.limite ? ops.map((o) => sit.raison('op', o)).find(Boolean) || '' : ''; /* 0.211.0-alpha.1 */ const fige = camp.figee || ops.some((o) => isLocked(db, o.date)); const corrigeable = !fige && !!groupeActionDe(ops[0]);
   return (
     <div className="op-acts flex flex-wrap items-center gap-1" data-groupe-actions={gid}>
-      {fige ? <Chip title="Campagne figée">🔒 figée</Chip> : corrigeable && modif ? <Btn size="sm" onClick={() => openGroupe({ form: { gid } })} data-groupe-corriger={gid}>✎ Corriger le groupe</Btn> : null}
+      {fige ? <Chip title="Campagne figée">🔒 figée</Chip> : corrigeable && modif ? <Btn size="sm" site={hs} onClick={() => openGroupe({ form: { gid } })} data-groupe-corriger={gid}>✎ Corriger le groupe</Btn> : null}
       <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${libelle}`} aria-label={`Autres actions — ${libelle}`} data-groupe-menu={gid}>{(fermer) => (<>
         <MenuItem ic="⛓" onClick={() => { fermer(); openGroupe({ gid }); }} data-groupe-recap={gid}>Récapitulatif du groupe</MenuItem>
         <MenuItem ic="🖨" onClick={() => { fermer(); openFiche(ops.map((o) => ({ kind: 'op', id: o.id }))); }} data-groupe-fiche={gid}>Fiche multi-lignes</MenuItem>
-        {!fige && annul ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); groupeAnnulerDemander({ db, confirm, act }, gid); }} data-groupe-annuler={gid}>Annuler le groupe…</MenuItem> : null}
+        {!fige && annul ? <MenuItem ic="🗑" tone="bad" site={hs} onClick={() => { fermer(); groupeAnnulerDemander({ db, confirm, act }, gid); }} data-groupe-annuler={gid}>Annuler le groupe…</MenuItem> : null}
       </>)}</MenuDeroulant>
     </div>
   );
