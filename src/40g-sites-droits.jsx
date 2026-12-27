@@ -17,7 +17,7 @@ function sitesFiltrerOptions(db, options, contDe) {
      lire, ouvrir, imprimer restent possibles ; site="" ou libre sur un bouton l'en sort. */
 const SiteZoneCtx = createContext('');
 const SiteZone = ({ raison, children }) => <SiteZoneCtx.Provider value={raison || ''}>{children}</SiteZoneCtx.Provider>;
-const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage|Relevé…|Arrêt…|Mise isobarométrique|Expédier|Sans dégorgement|✎ (?:Dessiner|Modifier|Corriger)|Dessiner|Placer|📤 Marquer|👁 Vu|Écarter)/;
+const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage|Relevé…|Arrêt…|Mise isobarométrique|Expédier|Sans dégorgement|✎ (?:Dessiner|Modifier|Corriger)|Dessiner|Placer|📤 Marquer|👁 Vu|Écarter|Presser|Compléter|Écouler)/;
 const siteGeste = (texte, { droit, kind } = {}) => !!droit || kind === 'danger' || CONSULT_GESTES.test(texte) || CONSULT_ENREGISTRE.test(texte) || SITE_GESTES.test(texte);
 // raison à dire sur un bouton ('' = rien) : la sienne, sinon celle de la zone pour un geste d'écriture
 const siteGrise = (zone, site, texte, o) => (site !== undefined ? site || '' : zone && !(o && o.libre) && siteGeste(texte, o) ? zone : '');
