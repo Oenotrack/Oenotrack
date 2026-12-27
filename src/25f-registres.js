@@ -187,10 +187,12 @@ function regMentions(db, o) {
   L.push(['Registre', x.titre || '']); if (x.P && !x.sansPeriode) L.push(['Période', `${x.P.nom ? `campagne ${x.P.nom}, ` : ''}${regPeriodeTexte(x.P)}`]); if (x.asOf) L.push(['Situation au', fmtDate(x.asOf)]);
   L.push(['Site(s)', (db.sites || []).map((s) => s.nom).join(', ') || '—'], ['Édité le', fmtDate(x.aujourdhui || todayISO())]);
   // 0.209.0-alpha.1 (audit L5-05, L5-26) : mois validés et empreinte des écritures ; jeu d'exemple dit en tête
-  if (!x.court) preuveMentions(db, x.P).forEach((m) => L.push(m)); if ((db.meta || {}).exemple) L.unshift([REG_EXEMPLE, REG_EXEMPLE_TEXTE]); return L;
+  if (!x.court) preuveMentions(db, x.P).forEach((m) => L.push(m)); if ((db.meta || {}).exemple) L.splice(1, 0, [REG_EXEMPLE, REG_EXEMPLE_TEXTE]); return L;
 }
 
 // mentions écrites en phrases (traduites à l'écran et à l'impression) ; les autres sont des données de l'exploitation
+// sur un papier, l'en-tête dit déjà que c'est le jeu d'exemple (70-report) : pas une seconde fois dans le tableau
+const regMentionsPapier = (L) => (L || []).filter(([k]) => k !== REG_EXEMPLE);
 const regMentionTraduite = (k) => k === REG_EXEMPLE || Object.values(PREUVE_CLES).includes(k);
 
 /* ---------- n° de contrat d'achat de chaque livraison (0.204.0-alpha.1, audit L5-35) ---------- */
