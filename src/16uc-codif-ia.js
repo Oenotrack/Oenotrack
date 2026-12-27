@@ -58,7 +58,7 @@ function codifPropositionControle(db, prop, tables) {
 // enregistre les propositions acceptées (tout ou rien) : tables utilisées créées ou reprises, une version datée par stade
 function codifPropositionsAppliquer(db, o) {
   const P = ((o && o.propositions) || []).filter(Boolean); if (!P.length) return fail('Aucune règle acceptée.');
-  const des = (o && o.des) || todayISO(); if (!isoValide(des)) return fail('Date d’effet invalide.');
+  const des = (o && o.des) || todayISO(); if (!isoValide(des)) return fail('Date d’effet invalide.', { champ: 'des' });
   if (new Set(P.map((p) => p.stade)).size !== P.length) return fail('Deux règles proposées pour le même stade : n’en gardez qu’une.');
   const x = clone({ meta: db.meta, codifTables: db.codifTables || [], codifRegles: db.codifRegles || [] }); const w = { ...db, ...x };
   const cles = uniq(P.flatMap((p) => codifPropTablesUtilisees(p.briques)));

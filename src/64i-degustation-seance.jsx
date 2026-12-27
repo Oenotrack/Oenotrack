@@ -184,7 +184,7 @@ function DegPapier({ d, quoi, onClose }) {
 }
 /* ---------- une dégustation ---------- */
 function DegSheet({ id, onClose }) {
-  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const d = degDe(db, id); const mode = useDgMode(); const sit = useSites(); const hsSuppr = d && sit.limite ? (d.echantillons || []).map((e) => sit.raison('degEch', e)).find(Boolean) || '' : ''; // 0.211.0-alpha.1
+  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const d = degDe(db, id); const mode = useDgMode(); const sit = useSites(); const hsSuppr = d && sit.limite ? (d.echantillons || []).map((e) => sit.raison('degEch', e)).find(Boolean) || '' : ''; // 0.211.0-alpha.1
   const [saisie, setSaisie] = useState(null); const [guidee, setGuidee] = useState(null); const [accueil, setAccueil] = useState(false); const [form, setForm] = useState(false); const [papier, setPapier] = useState(null); const [voir0, setVoir] = useState(false); const [concl, setConcl] = useState(null); const [tour, setTour] = useState(false); const [autre, setAutre] = useState(''); // 0.120.0-alpha.1 : tour suivant, autre tour ouvert
   if (!d) return <Sheet title="Dégustation introuvable" onClose={onClose}><Empty>Cette dégustation n’existe plus.</Empty></Sheet>;
   // 0.119.0-alpha.1 : rôle dans la séance — l'animateur voit et règle tout ; un dégustateur voit sa fiche, puis les résultats une fois la séance clôturée
@@ -211,7 +211,7 @@ function DegSheet({ id, onClose }) {
           {close && !lectM && d.genre === 'fiche' && d.echantillons.length > 1 && !(d.tourSuivantId && degDe(db, d.tourSuivantId)) && dgDroit(db, uid, 'animer') ? <Btn size="sm" onClick={() => setTour(true)} data-dg-tour-suivant="">{`➜ Tour ${degTourN(d) + 1}…`}</Btn> : null}
           {!lect && d.genre === 'fiche' ? <Btn size="sm" onClick={() => setAccueil(true)} data-dg-accueil-ouvrir="">👥 Accueil des dégustateurs</Btn> : null}
           <Btn size="sm" onClick={() => setPapier('fiches')} data-dg-papier="">🖨 Fiches à remplir</Btn><Btn size="sm" onClick={() => setPapier('resultats')} data-dg-imprimer-resultats="">🖨 Résultats</Btn>
-          {lectM ? null : close ? <Btn size="sm" onClick={() => act((b) => degRouvrir(b, d.id), 'Dégustation rouverte.')} data-dg-rouvrir="">Rouvrir</Btn> : <><Btn size="sm" onClick={() => setForm(true)} data-dg-modifier="">✎ Modifier</Btn><Btn site={hsSuppr} size="sm" kind="ghost" className="text-bad" onClick={suppr} data-dg-supprimer="">Supprimer…</Btn></>}
+          {lectM ? null : close ? <Btn size="sm" onClick={() => act((b) => degRouvrir(b, d.id), 'Dégustation rouverte.')} data-dg-rouvrir="">Rouvrir</Btn> : <><Btn size="sm" onClick={() => setForm(true)} data-dg-modifier="">✎ Modifier</Btn>{sienne('degustations', d) ? <Btn site={hsSuppr} size="sm" kind="ghost" className="text-bad" onClick={suppr} data-dg-supprimer="">Supprimer…</Btn> : null}</>}
         </span> : acc.resultats ? <span className="ml-auto"><Btn size="sm" onClick={() => setPapier('resultats')} data-dg-imprimer-resultats="">🖨 Résultats</Btn></span> : null}
       </div>
       {d.notes ? <p className="help mb-2" translate="no">{d.notes}</p> : null}

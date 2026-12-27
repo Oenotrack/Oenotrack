@@ -2,7 +2,7 @@
    0.74.0-alpha.1 : « 🖨 Fiche à remplir » (encuvage, écoulage, pressurage des marcs).
    Encuvage depuis les pesées (volume estimé par le rendement de chaque cépage), écoulage (vin de goutte mesuré), pressurage des marcs
    (vin de presse mesuré), recalage tracé, bilan (rendement réel). Moteur : 16wc-vinif-rouge.js. */
-const rougeOptsCuves = (db) => (db.contenants || []).filter((c) => !c.archive).map((c) => ({ value: c.id, label: contName(db, c.id) }));
+const rougeOptsCuves = (db, garder) => (db.contenants || []).filter((c) => (c.statut !== 'archive' && !c.archive) || c.id === garder).map((c) => ({ value: c.id, label: contName(db, c.id) }));
 function VinifRougeView() {
   const { db, R, uid, act, camp, showLot, confirm } = useApp(); const lect = useLectureSeule('pressoir');
   const [form, setForm] = useState(null);
@@ -59,7 +59,8 @@ function EncuvageForm({ editId, onClose, reprise }) {
       footer={<><FicheBrouillonBtn save={(d) => encuvageSave(d, { ...f, couleur, charges, rendements: rend }, editId, { forcer: true })} editId={editId} partiel={{ type: 'pressurage', sousType: 'encuvage', date: f.date, operateurs: f.operateurs }} /><Btn onClick={fermer}>Annuler</Btn><Btn kind="primary" onClick={async () => { if (!FP.verifier()) return; const r = await enregistrer(); if (r && r.ok) { onClose(); FP.ensuite(r); } }} data-encuvage-ok="">Valider</Btn></>}>
       <FormCfgCtx.Provider value={FP.cfgv}><div className="space-y-3" data-encuvage-form="">{FP.barre}{FP.debut}
         <G><CF k="date" label="Date"><DI value={f.date} onChange={(v) => set('date', v)} /></CF><CF k="heure" label="Heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" /></CF>
-          <CF k="contenantId" label="Cuve de vendange"><SI value={f.contenantId} onChange={(v) => set('contenantId', v)} options={rougeOptsCuves(db)} aria-label="Cuve de vendange" /><ChoixSeulNote on={cuveOffice} texte="Seule cuve vide à cette date : choisie d’office, à changer si besoin." /></CF></G>
+          <CF k="contenantId" label="Cuve de vendange"><SI value={f.contenantId} onChange={(v) => set('contenantId', v)} options={rougeOptsCuves(db, f.contenantId)} aria-label="Cuve de vendange" /><ChoixSeulNote on={cuveOffice} texte="Seule cuve vide à cette date : choisie d’office, à changer si besoin." /></CF></G>
+        <CsDejaFait forme="encuvage" date={f.date} conts={[f.contenantId]} sauf={editId} />{/* 0.212.0-alpha.1 */}
         <CF k="charges" group label="Pesées mises en cuve">
           {apports.length ? <div className="space-y-1" data-encuvage-apports="">{apports.map((r) => (<div key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
             <Check checked={f.charges[r.id] != null} onChange={(v) => setF((x) => { const c = { ...x.charges }; if (v) c[r.id] = String(Math.round(r.kg - r.used)); else delete c[r.id]; return { ...x, charges: c }; })} label={`${fmtDate(r.date)} · ${apportCepageTexte(db, r)}${r.parcelleId ? ` · ${parcelleName(db, r.parcelleId)}` : ''} · ${fmt(r.kg - r.used)} kg disponibles`} />
@@ -101,7 +102,8 @@ function RougeSortieForm({ sousType, portionId, editId, onClose, reprise }) {
         <G><CF k="date" label="Date"><DI value={f.date} onChange={(v2) => set('date', v2)} /></CF><CF k="heure" label="Heure"><TI value={f.heure} onChange={(v2) => set('heure', v2)} placeholder="hh:mm" /></CF></G>
         <CF k="portionId" label="Cuve de vendange"><SI value={f.portionId} onChange={(v2) => set('portionId', v2)} options={opts} aria-label="Cuve de vendange" /><ChoixSeulNote on={vendOffice} texte="Seule vendange en cuve : choisie d’office." /></CF>
         <G><CF k="volL" label={goutte ? 'Vin de goutte mesuré (hL)' : 'Vin de presse mesuré (hL)'}><NI value={f.volHL} onChange={(v2) => set('volHL', v2)} aria-label="Volume mesuré (hL)" /></CF>
-          <CF k="destId" label="Cuve de destination"><SI value={f.destId} onChange={(v2) => set('destId', v2)} options={rougeOptsCuves(db).filter((o) => !p || o.value !== p.contenantId)} aria-label="Cuve de destination" /><ChoixSeulNote on={destOffice} texte="Seule cuve vide à cette date : choisie d’office, à changer si besoin." /></CF></G>
+          <CF k="destId" label="Cuve de destination"><SI value={f.destId} onChange={(v2) => set('destId', v2)} options={rougeOptsCuves(db, f.destId).filter((o) => !p || o.value !== p.contenantId)} aria-label="Cuve de destination" /><ChoixSeulNote on={destOffice} texte="Seule cuve vide à cette date : choisie d’office, à changer si besoin." /></CF></G>
+        <CsDejaFait forme={goutte ? 'ecoulage' : 'presse'} date={f.date} conts={[(p || {}).contenantId]} sauf={editId} />{/* 0.212.0-alpha.1 */}
         {p && v > 0 ? <VinAttenduNotices Rd={R0} type="assemblage" f={{ date: f.date, sources: [{ portionId: f.portionId, volL: goutte ? v : p.vol }] }} /> : null}{/* 0.196.0-alpha.1 */}
         {(() => { const al = rougeSortieVraisemblance(db, R0, { portionId: f.portionId, volL: v }, editId); return al ? <div data-rouge-vraisemblance=""><Notice tone="warn">{al.msg}</Notice></div> : null; })()}{/* 0.204.0-alpha.1 (audit L4-11) : jamais un refus */}
         {recale ? <div data-rouge-recalage=""><Notice tone="info" title="Recalage de l’estimation"><span>{`Volume en cuve estimé ${fmtL(p.vol)}, mesuré ${fmtL(v)} : un jaugeage de recalage est enregistré avec l’opération (écart d’estimation, pas une perte).`}</span></Notice></div> : null}

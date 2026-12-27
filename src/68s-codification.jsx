@@ -56,11 +56,11 @@ function CodifCondEditeur({ db, si, set, autres, toujours, label = 'Seulement si
   </div>);
 }
 // table de correspondance : liste, « ＋ Créer une table » sur place (fiche) et lien vers l'onglet des tables
-function CodifTableChoix({ db, value, onChange, source = 'libre', aria, label = 'Table' }) {
+function CodifTableChoix({ db, value, onChange, source = 'libre', aria, label = 'Table', champ }) {
   const nav = useContext(CodifNav); const [cree, setCree] = useState(false);
   const T = codifTables(db).filter((t) => (source === 'libre' ? t.source === 'libre' : true));
   return (<div className="grid gap-1" data-codif-table-choix="">
-    <Field label={label}><SI plain value={value || ''} onChange={onChange} options={[{ value: '', label: T.length ? 'Table…' : 'Aucune table pour l’instant' }, ...T.map((t) => ({ value: t.id, label: t.nom, donnee: true }))]} aria-label={aria || 'Table'} /></Field>
+    <Field label={label} champ={champ}><SI plain value={value || ''} onChange={onChange} options={[{ value: '', label: T.length ? 'Table…' : 'Aucune table pour l’instant' }, ...T.map((t) => ({ value: t.id, label: t.nom, donnee: true }))]} aria-label={aria || 'Table'} /></Field>
     <div className="flex flex-wrap gap-2 text-sm"><button type="button" className="linkish" onClick={() => setCree(true)} data-codif-table-creer="">＋ Créer une table</button>
       {nav.allerTables ? <button type="button" className="linkish" onClick={nav.allerTables} data-codif-tables-lien="">Voir les tables de correspondance ↗</button> : null}</div>
     {cree ? <Sheet title="Nouvelle table de correspondance" sub="Elle est reliée à cet élément dès son enregistrement." onClose={() => setCree(false)}>
@@ -71,12 +71,12 @@ function CodifTableChoix({ db, value, onChange, source = 'libre', aria, label = 
 
 /* ---------- réglages d'un élément ---------- */
 // mise en forme commune (repliée) : largeur, remplissage, alignement, casse, caractères gardés, accents, lettres et chiffres seulement
-function CodifBriqueForme({ b, set }) {
+function CodifBriqueForme({ b, set, champ }) {
   const n = [b.largeur, b.casse, b.garder, b.sansAccents, b.alnum].filter((x) => x && x !== '0').length;
   return (<details className="rounded-md border border-line p-2" data-codif-forme=""><summary className="cursor-pointer text-sm font-semibold">Mise en forme{n ? ` · ${n}` : ''}</summary>
     <div className="mt-2 grid gap-2">
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))' }}>
-        <Field label="Largeur fixe"><NI value={b.largeur || ''} onChange={(v) => set({ largeur: v })} placeholder="libre" aria-label="Largeur fixe" /></Field>
+        <Field label="Largeur fixe" champ={champ}><NI value={b.largeur || ''} onChange={(v) => set({ largeur: v })} placeholder="libre" aria-label="Largeur fixe" /></Field>
         <Field label="Compléter avec"><TI value={b.remplir === undefined ? '' : b.remplir} onChange={(v) => set({ remplir: v.slice(0, 1) })} placeholder="espace" maxLength={1} aria-label="Caractère de remplissage" /></Field>
         <Field label="Alignement"><SI plain value={b.aligne || 'gauche'} onChange={(v) => set({ aligne: v })} options={[{ value: 'gauche', label: 'À gauche' }, { value: 'droite', label: 'À droite' }]} aria-label="Alignement" /></Field>
         <Field label="Casse"><SI plain value={b.casse || ''} onChange={(v) => set({ casse: v })} options={[{ value: '', label: 'Inchangée' }, { value: 'maj', label: 'MAJUSCULES' }, { value: 'min', label: 'minuscules' }]} aria-label="Casse" /></Field>
@@ -97,35 +97,36 @@ function CodifBriqueCondition({ db, b, set, autres }) {
       {si.variable && num(b.largeur) > 0 ? <Check checked={b.reserver} onChange={(v) => set({ reserver: v })} label="Si la condition n’est pas remplie, réserver la place (caractères de remplissage)" /> : null}
     </div></details>);
 }
-function CodifBriqueEditeur({ db, stade, b, set, autres, interne }) {
+function CodifBriqueEditeur({ db, stade, b, set, autres, interne, rang }) {
+  const ch = (k) => (interne || rang === undefined ? undefined : `briques.${rang}.${k}`); // 0.212.0-alpha.1 : refus sous le réglage nommé par le moteur
   const def = CODIF_VARS.find((v) => v.id === b.variable) || {}; const parties = uniq(CODIF_STADES.flatMap((s) => codifParties(db, s.id)));
   const typeLabel = (CODIF_BRIQUES.find((x) => x.id === b.type) || {}).label || b.type;
   return (<div className="grid gap-3 rounded-md border border-line p-3" style={{ borderLeft: `4px solid hsl(${CODIF_TEINTES[b.type] || 0} 60% 50%)` }} {...(interne ? { 'data-codif-brique-int': '' } : { 'data-codif-brique-ed': '' })}>
     {interne ? null : <div className="flex flex-wrap items-baseline gap-2"><b>{CODIF_ICONES[b.type] || ''} {typeLabel}</b><span className="help">{CODIF_BRIQUES_AIDE[b.type] || ''}</span></div>}
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
-      {interne ? null : <Field label="Nom de la partie" help="Facultatif : pour la reprendre à l’étape suivante, ou dans une condition."><TI value={b.nom || ''} onChange={(v) => set({ nom: v })} placeholder="ex. cuvée" aria-label="Nom de la partie" /></Field>}
-      {b.type === 'texte' || b.type === 'sep' ? <Field label={b.type === 'sep' ? 'Séparateur' : 'Texte'}><TI value={b.valeur || ''} onChange={(v) => set({ valeur: v })} aria-label="Texte de la brique" /></Field> : null}
-      {b.type === 'date' ? <><Field label="Élément"><SI plain value={b.champ || 'annee'} onChange={(v) => set({ champ: v, chiffres: (CODIF_DATES.find((x) => x.id === v) || {}).chiffres })} options={CODIF_DATES.map((x) => ({ value: x.id, label: x.label }))} aria-label="Élément de date" /></Field>
+      {interne ? null : <Field label="Nom de la partie" champ={ch('nom')} help="Facultatif : pour la reprendre à l’étape suivante, ou dans une condition."><TI value={b.nom || ''} onChange={(v) => set({ nom: v })} placeholder="ex. cuvée" aria-label="Nom de la partie" /></Field>}
+      {b.type === 'texte' || b.type === 'sep' ? <Field label={b.type === 'sep' ? 'Séparateur' : 'Texte'} champ={ch('valeur')}><TI value={b.valeur || ''} onChange={(v) => set({ valeur: v })} aria-label="Texte de la brique" /></Field> : null}
+      {b.type === 'date' ? <><Field label="Élément" champ={ch('champ')}><SI plain value={b.champ || 'annee'} onChange={(v) => set({ champ: v, chiffres: (CODIF_DATES.find((x) => x.id === v) || {}).chiffres })} options={CODIF_DATES.map((x) => ({ value: x.id, label: x.label }))} aria-label="Élément de date" /></Field>
         <Field label="Écriture"><SI plain value={b.encodage || 'chiffres'} onChange={(v) => set({ encodage: v })} options={CODIF_ENCODAGES} aria-label="Écriture" /></Field>
-        {b.encodage === 'table' ? <CodifTableChoix db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source="date" /> : b.encodage !== 'lettres' ? <Field label="Chiffres">{b.champ === 'annee' ? <SI plain value={String(b.chiffres || 2)} onChange={(v) => set({ chiffres: +v })} options={[{ value: '1', label: '1 (6)' }, { value: '2', label: '2 (26)' }, { value: '4', label: '4 (2026)' }]} aria-label="Chiffres" /> : <NI value={b.chiffres || ''} onChange={(v) => set({ chiffres: v })} aria-label="Chiffres" />}</Field> : null}</> : null}
+        {b.encodage === 'table' ? <CodifTableChoix champ={ch('tableId')} db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source="date" /> : b.encodage !== 'lettres' ? <Field label="Chiffres">{b.champ === 'annee' ? <SI plain value={String(b.chiffres || 2)} onChange={(v) => set({ chiffres: +v })} options={[{ value: '1', label: '1 (6)' }, { value: '2', label: '2 (26)' }, { value: '4', label: '4 (2026)' }]} aria-label="Chiffres" /> : <NI value={b.chiffres || ''} onChange={(v) => set({ chiffres: v })} aria-label="Chiffres" />}</Field> : null}</> : null}
       {b.type === 'millesime' ? <><Field label="Chiffres"><SI plain value={String(b.chiffres || 2)} onChange={(v) => set({ chiffres: +v })} options={[{ value: '1', label: '1' }, { value: '2', label: '2' }, { value: '4', label: '4' }]} aria-label="Chiffres du millésime" /></Field>
         <Field label="Écriture"><SI plain value={b.encodage || 'chiffres'} onChange={(v) => set({ encodage: v })} options={CODIF_ENCODAGES} aria-label="Écriture du millésime" /></Field>
-        {b.encodage === 'table' ? <CodifTableChoix db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source="date" /> : null}
+        {b.encodage === 'table' ? <CodifTableChoix champ={ch('tableId')} db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source="date" /> : null}
         <Field label="Plusieurs millésimes"><SI plain value={b.mode || 'tous'} onChange={(v) => set({ mode: v })} options={[{ value: 'tous', label: 'Tous (19/20)' }, { value: 'majoritaire', label: 'Le majoritaire' }, { value: 'premier', label: 'Le plus ancien' }, { value: 'dernier', label: 'Le plus récent' }]} aria-label="Plusieurs millésimes" /></Field>
         <Field label="Entre deux millésimes"><TI value={b.sep === undefined ? '/' : b.sep} onChange={(v) => set({ sep: v })} aria-label="Séparateur des millésimes" /></Field>
         <Field label="Sans millésime"><TI value={b.nv === undefined ? 'NV' : b.nv} onChange={(v) => set({ nv: v })} aria-label="Texte sans millésime" /></Field></> : null}
       {b.type === 'compteur' ? <><Field label="Écriture"><SI plain value={b.alphabet || 'num'} onChange={(v) => set({ alphabet: v })} options={[{ value: 'num', label: 'Chiffres (01, 02…)' }, { value: 'alpha', label: 'Lettres (A, B… Z, AA)' }, { value: 'alphaInv', label: 'Lettres à rebours (Z, Y, X…)' }, { value: 'perso', label: 'Alphabet personnalisé' }]} aria-label="Écriture du compteur" /></Field>
-        {b.alphabet === 'perso' ? <Field label="Caractères, dans l’ordre"><TI value={b.caracteres || ''} onChange={(v) => set({ caracteres: v })} placeholder="ABCDEFGHJKLMNPRSTUVWXYZ" aria-label="Alphabet personnalisé" /></Field> : null}
+        {b.alphabet === 'perso' ? <Field label="Caractères, dans l’ordre" champ={ch('caracteres')}><TI value={b.caracteres || ''} onChange={(v) => set({ caracteres: v })} placeholder="ABCDEFGHJKLMNPRSTUVWXYZ" aria-label="Alphabet personnalisé" /></Field> : null}
         <Field label="Longueur minimale"><NI value={b.chiffres || ''} onChange={(v) => set({ chiffres: v })} aria-label="Longueur du compteur" /></Field>
         <Field label="Départ"><NI value={b.depart === undefined ? '' : b.depart} onChange={(v) => set({ depart: v })} placeholder="1" aria-label="Départ du compteur" /></Field>
         <Field label="Pas"><NI value={b.pas || ''} onChange={(v) => set({ pas: v })} placeholder="1" aria-label="Pas du compteur" /></Field>
         <Field label="Remise à zéro"><SI plain value={b.raz || 'jamais'} onChange={(v) => set({ raz: v })} options={CODIF_RAZ.map((x) => ({ value: x.id, label: x.label }))} aria-label="Remise à zéro" /></Field></> : null}
-      {b.type === 'variable' ? <><Field label="Donnée"><CodifVarSelect db={db} value={b.variable || ''} onChange={(v) => set({ variable: v, ...((CODIF_VARS.find((x) => x.id === v) || {}).liste ? {} : { rendu: b.rendu === 'table' ? 'table' : 'valeur' }) })} aria-label="Donnée du lot" /></Field>
+      {b.type === 'variable' ? <><Field label="Donnée" champ={ch('variable')}><CodifVarSelect db={db} value={b.variable || ''} onChange={(v) => set({ variable: v, ...((CODIF_VARS.find((x) => x.id === v) || {}).liste ? {} : { rendu: b.rendu === 'table' ? 'table' : 'valeur' }) })} aria-label="Donnée du lot" /></Field>
         <Field label="Écrite comme"><SI plain value={b.rendu || 'valeur'} onChange={(v) => set({ rendu: v })} options={[{ value: 'valeur', label: def.liste ? 'Libellé' : 'Valeur' }, ...(def.liste ? [{ value: 'court', label: 'Code court de la liste' }] : []), { value: 'table', label: 'Table de correspondance' }]} aria-label="Écriture de la donnée" /></Field>
-        {b.rendu === 'table' ? <CodifTableChoix db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source={def.liste || ['dosage', 'format', 'marc'].includes(b.variable) ? b.variable : 'libre'} aria="Table de la donnée" /> : null}
+        {b.rendu === 'table' ? <CodifTableChoix champ={ch('tableId')} db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} source={def.liste || ['dosage', 'format', 'marc'].includes(b.variable) ? b.variable : 'libre'} aria="Table de la donnée" /> : null}
         {def.ensemble ? <Field label="Entre deux valeurs"><TI value={b.sep || ''} onChange={(v) => set({ sep: v })} placeholder="(rien)" aria-label="Entre deux valeurs" /></Field> : null}
         <Field label="Si inconnue"><TI value={b.defaut || ''} onChange={(v) => set({ defaut: v })} placeholder="(rien)" aria-label="Valeur si inconnue" /></Field></> : null}
-      {b.type === 'choix' ? <><CodifTableChoix db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} aria="Table à choisir" label="Table (valeur choisie à la saisie)" />
+      {b.type === 'choix' ? <><CodifTableChoix champ={ch('tableId')} db={db} value={b.tableId} onChange={(v) => set({ tableId: v })} aria="Table à choisir" label="Table (valeur choisie à la saisie)" />
         <Field label="Si rien n’est choisi"><TI value={b.defaut || ''} onChange={(v) => set({ defaut: v })} placeholder="(rien)" aria-label="Si rien n’est choisi" /></Field></> : null}
       {b.type === 'herite' ? <><Field label="Reprendre"><SI plain value={b.mode || 'tout'} onChange={(v) => set({ mode: v })} options={[{ value: 'tout', label: 'Le code entier' }, { value: 'partie', label: 'Une partie nommée' }, { value: 'position', label: 'Des caractères (position)' }]} aria-label="Reprise du code" /></Field>
         {b.mode === 'partie' ? <Field label="Partie"><SI plain value={b.partie || ''} onChange={(v) => set({ partie: v })} options={[{ value: '', label: parties.length ? 'Partie…' : 'Aucune partie nommée' }, ...uniq([...parties, ...(b.partie ? [b.partie] : [])]).map((p) => ({ value: p, label: p, donnee: true }))]} aria-label="Partie reprise" /></Field> : null}
@@ -135,8 +136,8 @@ function CodifBriqueEditeur({ db, stade, b, set, autres, interne }) {
     {b.type === 'selon' ? <CodifSelonEditeur db={db} stade={stade} b={b} set={set} autres={autres} /> : null}
     {b.type === 'compteur' && autres.length ? <Group label="Un compteur distinct pour chaque combinaison de" help="ex. marque + cuvée + format : chaque combinaison a sa propre suite de numéros."><div className="flex flex-wrap gap-3">{autres.map((n) => <Check key={n} checked={(b.razParties || []).includes(n)} onChange={(v) => set({ razParties: v ? uniq([...(b.razParties || []), n]) : (b.razParties || []).filter((x) => x !== n) })} label={<span translate="no">{n}</span>} />)}</div></Group> : null}
     {b.type === 'herite' && !(codifStadeDef(stade) || {}).parent ? <Notice tone="warn">Ce stade n’a pas d’étape précédente : rien à reprendre.</Notice> : null}
-    {b.type === 'selon' ? null : <CodifBriqueForme b={b} set={set} />}
-    {b.type === 'selon' || interne ? null : <CodifBriqueCondition db={db} b={b} set={set} autres={autres} />}
+    {b.type === 'selon' ? null : <CodifBriqueForme b={b} set={set} champ={ch('largeur')} />}
+    {b.type === 'selon' || interne ? null : <div data-champ={ch('si')}><CodifBriqueCondition db={db} b={b} set={set} autres={autres} /></div>}
   </div>);
 }
 // liste d'éléments d'un cas (ou du « sinon ») : petits éléments simples, réglés sur place
@@ -368,10 +369,11 @@ function CodifAtelier({ db, R, stade, ed, setEd, onEnregistrer, onAnnuler, libel
   const retirer = (i) => { setEd((e) => ({ ...e, briques: e.briques.filter((x, k) => k !== i) })); setSel((s) => (s >= i ? Math.max(-1, s - 1) : s)); };
   const dupliquer = (i) => setEd((e) => { const B = [...e.briques]; B.splice(i + 1, 0, { ...clone(B[i]), nom: '' }); setSel(i + 1); return { ...e, briques: B }; });
   const b = ed.briques[sel];
+  useChampRefuse((k) => { const m = /^briques\.(\d+)/.exec(k); if (m) setSel(Number(m[1])); }); // 0.212.0-alpha.1 : l'élément refusé est choisi, son message s'affiche sous lui
   const autresTous = ed.briques.filter((x, k) => k !== sel).map((x) => codifNomBrique(x, ed.briques.indexOf(x)));
   return (<div className="card grid gap-4 p-3" data-codif-editeur="">
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
-      <Field label="S’applique à partir du" help={<>Les lots déjà créés gardent leur code. Les opérations datées d’avant (vendanges saisies après coup…) reçoivent le code d’Œnotrack.{codifDesCampagne(db) && ed.des !== codifDesCampagne(db) ? <>{' '}<button type="button" className="linkish" onClick={() => setEd({ ...ed, des: codifDesCampagne(db) })} data-codif-des-campagne="">{`Depuis le début de la campagne (${fmtDate(codifDesCampagne(db))})`}</button></> : null}</>}><DI value={ed.des} onChange={(v) => setEd({ ...ed, des: v })} aria-label="Date d’effet" /></Field>
+      <Field label="S’applique à partir du" champ="des" help={<>Les lots déjà créés gardent leur code. Les opérations datées d’avant (vendanges saisies après coup…) reçoivent le code d’Œnotrack.{codifDesCampagne(db) && ed.des !== codifDesCampagne(db) ? <>{' '}<button type="button" className="linkish" onClick={() => setEd({ ...ed, des: codifDesCampagne(db) })} data-codif-des-campagne="">{`Depuis le début de la campagne (${fmtDate(codifDesCampagne(db))})`}</button></> : null}</>}><DI value={ed.des} onChange={(v) => setEd({ ...ed, des: v })} aria-label="Date d’effet" /></Field>
       <Field label="Note"><TI value={ed.note} onChange={(v) => setEd({ ...ed, note: v })} placeholder="ex. nouvelle étiquette 2027" aria-label="Note de la version" /></Field>
     </div>
     {ed.ia ? <Notice tone="info" title="Éléments proposés par l’IA">Vérifiez chaque élément et l’aperçu : la règle n’est enregistrée que par « Enregistrer la règle ».</Notice> : null}
@@ -380,12 +382,12 @@ function CodifAtelier({ db, R, stade, ed, setEd, onEnregistrer, onAnnuler, libel
       {ed.briques.length ? <CodifSegments db={db} briques={ed.briques} g={g} sel={sel} setSel={setSel} deplacer={deplacer} /> : <Empty>Aucun élément : ajoutez-en un ci-dessous, ou partez de l’assistant ou d’un modèle.</Empty>}
       {ed.briques.length ? <p className="text-sm" data-codif-phrase=""><span className="text-ink2">En clair : </span><span translate="no">{codifRegleResume(db, ed.briques, T)}</span></p> : null}
     </div>
-    <div className="grid gap-2"><div className="lbl">2. Ajouter un élément{sel >= 0 ? ' (après l’élément choisi)' : ''}</div><CodifPalette stade={stade} onAjouter={ajouter} /></div>
+    <div className="grid gap-2"><div className="lbl">2. Ajouter un élément{sel >= 0 ? ' (après l’élément choisi)' : ''}</div><div data-champ="briques"><CodifPalette stade={stade} onAjouter={ajouter} /></div></div>
     {ed.briques.length ? <div className="grid gap-4 lg:grid-cols-2">
       <div className="grid content-start gap-2"><div className="lbl">3. Régler l’élément choisi</div>
         {b ? <><div className="flex flex-wrap gap-1" data-codif-brique-actions=""><Btn size="sm" onClick={() => deplacer(sel, sel - 1)} disabled={sel <= 0} aria-label={`Monter la brique ${sel + 1}`}>← Avant</Btn><Btn size="sm" onClick={() => deplacer(sel, sel + 1)} disabled={sel >= ed.briques.length - 1} aria-label={`Descendre la brique ${sel + 1}`}>Après →</Btn>
           <Btn size="sm" onClick={() => dupliquer(sel)}>Dupliquer</Btn><Btn size="sm" kind="ghost" onClick={() => retirer(sel)} aria-label={`Retirer la brique ${sel + 1}`}>✕ Retirer</Btn></div>
-          <CodifBriqueEditeur key={sel} db={db} stade={stade} b={b} set={(p) => setB(sel, p)} autres={autresTous} /></> : <p className="help">Cliquez sur un élément du code pour le régler.</p>}
+          <div data-champ={`briques.${sel}`}><CodifBriqueEditeur key={sel} rang={sel} db={db} stade={stade} b={b} set={(p) => setB(sel, p)} autres={autresTous} /></div></> : <p className="help">Cliquez sur un élément du code pour le régler.</p>}
       </div>
       <div className="grid content-start gap-2"><div className="lbl">Diagramme (si… alors… sinon)</div><CodifDiagrammeVue db={db} briques={ed.briques} sel={sel} setSel={setSel} /></div>
     </div> : null}
@@ -431,7 +433,7 @@ function CodifStadeEditeur({ stade, lect }) {
       </div>
       {vNow ? <div><Btn onClick={defaut}>↺ Revenir au code d’Œnotrack</Btn></div> : null}
     </div> : null}
-    {ed ? <CodifAtelier db={db} R={R} stade={stade} ed={ed} setEd={setEd} onEnregistrer={enregistrer} onAnnuler={() => setEd(null)} /> : null}
+    {ed ? <RefusZone><CodifAtelier db={db} R={R} stade={stade} ed={ed} setEd={setEd} onEnregistrer={enregistrer} onAnnuler={() => setEd(null)} /></RefusZone> : null}
     {fen === 'assistant' ? <CodifAssistantSheet db={db} R={R} stade={stade} onClose={() => setFen('')} onBriques={(B) => charger(B)} /> : null}
     {fen === 'ia' ? <CodifIaStadeSheet stade={stade} onClose={() => setFen('')} /> : null}
     {fen === 'modeles' ? <CodifModelesSheet stade={stade} onClose={() => setFen('')} onBriques={(B, t, mo) => charger(B, { tablesCreees: t, ...(mo ? { modele: mo } : {}) })} /> : null}
@@ -490,7 +492,9 @@ function CodifEnsemble({ onStade }) {
   </div>);
 }
 
-function CodifTableEditeur({ db, t, onFin }) {
+// 0.212.0-alpha.1 : hors d'une fiche (page « Tables de correspondance »), les refus s'affichent aussi sous leur champ
+const CodifTableEditeur = (p) => <RefusZone><CodifTableEditeurCorps {...p} /></RefusZone>;
+function CodifTableEditeurCorps({ db, t, onFin }) {
   const { act, uid } = useApp(); const [x, setX] = useState(() => clone(t)); const lies = x.source && x.source !== 'libre' && x.source !== 'date' ? codifElementsListe(db, x.source) : [];
   const ligneDe = (cle) => (x.lignes || []).find((l) => String(l.cle) === String(cle));
   const setLigneCle = (e, code) => setX((y) => { const L = [...(y.lignes || [])]; const i = L.findIndex((l) => String(l.cle) === String(e.cle)); if (i >= 0) L[i] = { ...L[i], code }; else L.push({ cle: e.cle, libelle: e.libelle, code }); return { ...y, lignes: L }; });
@@ -499,14 +503,14 @@ function CodifTableEditeur({ db, t, onFin }) {
   const def = CODIF_VARS.find((v) => v.id === x.source) || {};
   return (<div className="card grid gap-3 p-3" data-codif-table-ed="">
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
-      <Field label="Nom de la table"><TI value={x.nom || ''} onChange={(v) => setX({ ...x, nom: v })} placeholder="ex. Cuvée, Marque, Format" aria-label="Nom de la table" /></Field>
+      <Field label="Nom de la table" champ="nom"><TI value={x.nom || ''} onChange={(v) => setX({ ...x, nom: v })} placeholder="ex. Cuvée, Marque, Format" aria-label="Nom de la table" /></Field>
       <Field label="Valeurs" help={x.source === 'libre' ? 'Choisies à la saisie de l’opération (marque, cuvée, bouchon…).' : 'Lues dans la base, traduites en codes.'}><SI plain value={x.source || 'libre'} onChange={(v) => setX({ ...x, source: v, lignes: [] })} options={[{ value: 'libre', label: 'À choisir à la saisie' }, { value: 'date', label: 'Années, mois ou jours (date)' }, ...CODIF_VARS.filter((v) => v.liste || ['dosage', 'format', 'marc'].includes(v.id)).map((v) => ({ value: v.id, label: `Donnée : ${v.label}` }))]} aria-label="Source des valeurs" /></Field>
     </div>
     {lies.length ? <div className="tblwrap"><table className="tbl"><thead><tr><th>Valeur de la base</th><th>Code</th></tr></thead><tbody>{lies.map((e) => <tr key={e.cle}><td translate="no">{e.libelle}</td><td><TI value={(ligneDe(e.cle) || {}).code || ''} onChange={(v) => setLigneCle(e, v)} placeholder={e.court || ''} aria-label={`Code de ${e.libelle}`} /></td></tr>)}</tbody></table></div> : null}
     {def.ensemble ? <p className="help">Pour une combinaison (ex. Chardonnay + Pinot noir → CP), ajoutez une ligne dont la valeur est la liste des identifiants séparés par « + » ; à défaut, les codes de chaque valeur se suivent.</p> : null}
     <div className="grid gap-2">
       {autres.length ? <div className="lbl">{x.source === 'libre' ? 'Valeurs proposées à la saisie' : lies.length ? 'Autres valeurs (combinaisons…)' : 'Correspondances'}</div> : null}
-      {autres.map(({ l, i }) => (<div key={i} className="flex flex-wrap items-end gap-2">
+      {autres.map(({ l, i }) => (<div key={i} className="flex flex-wrap items-end gap-2" data-champ={`lignes.${i}`}>
         {x.source !== 'libre' ? <Field label="Valeur"><TI value={l.cle || ''} onChange={(v) => setL(i, { cle: v })} placeholder={x.source === 'date' ? 'ex. 2026' : 'ex. chard+pn'} aria-label="Valeur d’origine" /></Field> : null}
         <Field label="Libellé"><TI value={l.libelle || ''} onChange={(v) => setL(i, { libelle: v })} placeholder="ex. Brut Gold" aria-label="Libellé" /></Field>
         <Field label="Code"><TI value={l.code || ''} onChange={(v) => setL(i, { code: v })} placeholder="ex. GO" aria-label="Code" /></Field>
@@ -533,10 +537,10 @@ function CodifImportExport({ lect }) {
   const exporter = async () => { const nom = `codification-lots-${todayISO()}.json`; const r = await saveFile(nom, new Blob([JSON.stringify(codifExporter(db), null, 2)], { type: 'application/json' }), 'application/json'); if (r && r.ok) toast(`Codification exportée : ${nom}.`); };
   const onFile = async (e) => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; if (!f0) return; const [f] = await verifier([f0], 'codification'); if (!f) return; let t; try { t = await lectureFichier(f); } catch (er) { toast('Lecture du fichier impossible.', 'bad'); return; }
     const r = act((d) => codifImporter(d, t, { des, par: uid }), null); if (r && r.ok) toast(`Codification importée : ${r.regles} règle(s), ${r.tables} table(s), à partir du ${fmtDate(des)}.${(r.avert || []).length ? ` ${r.avert.join(' ')}` : ''}`); };
-  return (<div className="flex flex-wrap items-end gap-2" data-codif-import="">
+  return (<RefusZone className="flex flex-wrap items-end gap-2" data-codif-import="">
     <Btn onClick={exporter}>⬇ Exporter la codification</Btn>
-    {lect ? null : <><Field label="Règles importées valables à partir du"><DI value={des} onChange={setDes} aria-label="Date d’effet de l’import" /></Field><Btn onClick={() => ref.current && ref.current.click()}>⬆ Importer une codification…</Btn><input ref={ref} type="file" accept=".json,application/json" className="hidden" onChange={onFile} aria-label="Fichier de codification" /></>}
-  </div>);
+    {lect ? null : <><Field label="Règles importées valables à partir du" champ="des"><DI value={des} onChange={setDes} aria-label="Date d’effet de l’import" /></Field><Btn onClick={() => ref.current && ref.current.click()}>⬆ Importer une codification…</Btn><input ref={ref} type="file" accept=".json,application/json" className="hidden" onChange={onFile} aria-label="Fichier de codification" /></>}
+  </RefusZone>);
 }
 
 

@@ -152,6 +152,8 @@ function syncChampsDetail(b, l, r, o) {
   for (const k of new Set([...Object.keys(l), ...Object.keys(r), ...Object.keys(B0)])) {
     if (SYNC_CLES_PIEGE.includes(k)) continue;
     if ((k === 'modifLe' || k === 'modifieLe' || k === 'maj') && typeof l[k] === 'string' && typeof r[k] === 'string') { out[k] = l[k] > r[k] ? l[k] : r[k]; continue; }
+    // 0.212.0-alpha.1 : « corrigé par » suit la correction la plus récente (hors opérations, gardées entières en cas de conflit)
+    if (k === 'modifiePar' && o.gagnant && typeof l[k] === 'string' && typeof r[k] === 'string') { const d = (x) => `${x.modifieLe || ''}|${x[k]}`; out[k] = d(l) > d(r) ? l[k] : r[k]; continue; }
     if (k === 'maj' && syncEstObj(l[k]) && syncEstObj(r[k]) && typeof l[k].le === 'string' && typeof r[k].le === 'string') { out[k] = l[k].le >= r[k].le ? l[k] : r[k]; continue; } // date de la dernière modification : la plus récente
     const enBase = aBase && k in B0; const x = syncValeur(enBase, B0[k], l[k], r[k]);
     if (x.k !== 'conflit') { if (x.v !== undefined) out[k] = x.v; continue; }
