@@ -2,6 +2,14 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.215.0-alpha.1 — 27/12/2026
+
+- Certification bio : sur la fiche d’un fournisseur, d’un partenaire ou de votre exploitation, « Vérifier la certification bio » interroge l’annuaire public de l’Agence Bio. L’état, l’organisme et la date de la vérification sont gardés.
+- « Lire le certificat officiel » va chercher le certificat bio dans la base européenne TRACES d’après son numéro. Le fichier est joint à la fiche et ses dates sont proposées, à relire avant d’enregistrer.
+- « Tout vérifier » passe les fiches cochées une par une et s’arrête quand vous voulez. Au-delà de trois mois, « Ma journée » propose de revérifier. Rien ne part jamais tout seul.
+- Une certification suspendue ou arrêtée est signalée à la réception, à l’ajout d’un intrant dans un lot bio et dans la conformité des lots, sans rien bloquer. Les dossiers de contrôle et d’audit bio reprennent l’état de vos opérateurs et votre certificat.
+- Menu latéral : sur un écran d’ordinateur moyen, il se replie après « ＋ Opération » et ne cache plus la première colonne des opérations.
+
 ## 0.214.0-alpha.1 — 27/12/2026
 
 - Autres langues : les écrans et les messages de l’application sont maintenant entièrement traduits en anglais, espagnol, italien, allemand et portugais, y compris les règles et les textes cités du référentiel réglementaire.
