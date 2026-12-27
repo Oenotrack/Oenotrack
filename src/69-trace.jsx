@@ -115,7 +115,7 @@ const DOCS_IMPRIMABLES = [
     { id: 'degustations', titre: '🥂 Dégustations', txt: 'Fiches à remplir (à codes, à l’aveugle) et résultats d’une dégustation : boutons « 🖨 » de la dégustation.', tab: 'degustation', sub: 'seances' }, // 0.97.0-alpha.1
   ]],
   ['Intrants, hygiène et équipements', [
-    { id: 'recap', titre: '🧪 Fiche récapitulative des intrants', txt: 'Stocks, lots fournisseurs, allergènes et revendications, colonnes au choix.', tab: 'intrants', sub: 'stocks' },
+    { id: 'liste-intrants', titre: '🧪 Liste des intrants', txt: 'Tableau, affiche murale, vignettes ou liste par rubrique : stock, lots, allergènes, revendications, sécurité et QR code au choix ; aussi en PDF, Excel ou CSV, et en fiche récapitulative.', tab: 'intrants', sub: 'stocks' }, // 0.208.0-alpha.1 (avant : fiche récapitulative)
     { id: 'hygiene', titre: '🧽 Journal d’hygiène', txt: 'Nettoyages, désinfections et contrôles : « 🖨 Imprimer / PDF ».', tab: 'hygiene', sub: 'journal' },
     { id: 'nettoyage', titre: '🧹 Plan de nettoyage', txt: 'Tâches, produits, fréquences et contrôles.', tab: 'hygiene', sub: 'plan' },
     { id: 'liste-hygiene', titre: '🧽 Liste des produits d’hygiène', txt: 'Tableau, affiche murale, vignettes ou liste par rubrique, données au choix ; aussi en PDF, Excel ou CSV.', tab: 'hygiene', sub: 'produits' }, // 0.167.0-alpha.1

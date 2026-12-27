@@ -13,6 +13,8 @@ const LpPictos = ({ p, size }) => <span className="lp-pictos">{(p.pictos || []).
 const LpEpi = ({ p, size }) => <span className="lp-pictos">{(p.epi || []).map((k) => <EpiIcone key={k} id={k} size={size} />)}</span>;
 const LpMention = ({ p }) => (p.mention ? <b className={cx('lp-mention', p.mention === 'danger' && 'danger')}>{hygLib(HYG_MENTIONS, p.mention)}</b> : null);
 function LpQr({ dom, p }) { const { db } = useApp(); return <QrImage texte={lpQrTexte(db, dom, p.id, qrBaseDefaut())} titre={`QR ${p.nom}`} className="lp-qr" />; }
+// 0.208.0-alpha.1 : QR codes sans adresse (fichier ouvert hors du site, ou réglage « code seul ») : l'appareil photo du téléphone ne les ouvre pas
+function LpQrCodeSeul() { const { db } = useApp(); return qrAdresseEtat(qrReglages(db), qrBaseDefaut()).mode === 'lien' ? null : <p className="help no-print mt-3" data-lp-qr-code-seul="">Ces QR codes se lisent seulement avec le lecteur d’Œnotrack (« 📷 Scanner » dans la Cuverie). Pour qu’ils s’ouvrent aussi avec l’appareil photo du téléphone, réglez l’adresse d’Œnotrack en ligne dans « ⚙ Réglages des QR codes » (étiquettes des cuves).</p>; }
 // une donnée dans une case : pictogrammes, protections, mention, QR, sinon texte
 function LpDonnee({ c, l, dom, taille = 22 }) {
   if (c.nature === 'pictos') return (l.p.pictos || []).length ? <LpPictos p={l.p} size={taille} /> : null;
@@ -82,7 +84,7 @@ function LpDonnees({ dom, r, set }) {
     <div><div className="lbl mb-1">Imprimées, dans cet ordre</div><ul className="lp-ordre" data-lp-champs={r.champs.join(',')}>{choisis.map((c, i) => (<li key={c.id} data-lp-champ={c.id}>
       <span className="min-w-0 flex-1"><Check checked onChange={() => set({ champs: r.champs.filter((x) => x !== c.id) })} disabled={c.id === 'nom'} label={c.label} /></span>
       <Btn size="sm" disabled={i === 0} onClick={() => bouger(i, -1)} aria-label={`Monter : ${c.label}`} data-lp-monter={c.id}>↑</Btn><Btn size="sm" disabled={i === choisis.length - 1} onClick={() => bouger(i, 1)} aria-label={`Descendre : ${c.label}`} data-lp-descendre={c.id}>↓</Btn></li>))}</ul></div>
-    <div><div className="lbl mb-1">À ajouter</div>{reste.length ? <div className="flex flex-wrap gap-1.5">{reste.map((c) => <Btn key={c[0]} size="sm" onClick={() => set({ champs: [...r.champs, c[0]] })} data-lp-ajouter={c[0]}><span>＋</span> <span>{c[1]}</span></Btn>)}</div> : <p className="help">Toutes les données sont imprimées.</p>}</div>
+    <div><div className="lbl mb-1">À ajouter</div>{reste.length ? <div className="flex flex-wrap gap-1.5">{reste.map((c) => <Btn key={c[0]} size="sm" libre onClick={() => set({ champs: [...r.champs, c[0]] })} data-lp-ajouter={c[0]}><span>＋</span> <span>{c[1]}</span></Btn>)}</div> : <p className="help">Toutes les données sont imprimées.</p>}</div>
   </div>);
 }
 function LpProduitsChoix({ dom, r, set }) {
@@ -127,7 +129,7 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
   // textes de l'application traduits dans le fichier, données laissées telles quelles
   const table = () => { const X = lpTable(db, dom, r); return { ...X, headers: X.headers.map((h) => traduire(h)), rows: X.rows.map((l) => l.map((c, i) => (X.natures[i] === 'd' ? c : traduireAffiche(String(c), LANGUE)))) }; };
   const csv = async () => { const X = table(); const x = await saveFile(`${fichier}.csv`, toCSV([X.headers, ...X.rows]), 'text/csv'); if (x.ok) toast('Fichier CSV enregistré.'); else if (!x.declined) toast(failMsg(x), 'bad'); };
-  const [planche, setPlanche] = useState(false);
+  const [planche, setPlanche] = useState(false); const [recap, setRecap] = useState(false);
   const excel = async () => { const X = table();
     // 0.182.0-alpha.1 : couleurs de la liste gardées dans le fichier (fond de la ligne, ou de la seule colonne du nom)
     if (r.couleur.param && (X.fonds.some(Boolean) || (X.bandes || []).some(Boolean))) { const F = [{ nom: traduire('Liste'), titres: X.headers, lignes: X.rows, fonds: X.fonds, ...(X.bandeau ? { colonne: X.colNom } : {}), ...(X.bandes ? { bandes: X.bandes, colonneBande: X.colNom } : {}) }, ...X.legendes.map((g) => ({ nom: traduire(X.legendes.length > 1 ? (g.role === 'bandeau' ? 'Couleurs du bandeau' : 'Couleurs du fond') : 'Couleurs'), titres: [traduire(g.titre)], lignes: g.valeurs.map((v) => [traduire(v.label)]), fonds: g.valeurs.map((v) => (g.role === 'bandeau' ? v.couleur : cpFond(v.couleur))) })), { nom: traduire('Informations'), titres: [traduire('Information'), traduire('Valeur')], lignes: lpInfos(dom, r, X.n).map(([a, b]) => [traduire(a), b]) }]; const x = await saveFile(`${fichier}.xlsx`, xlsxCouleurs(F), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); if (x.ok) toast('Fichier Excel enregistré, avec ses couleurs.'); else if (!x.declined) toast(failMsg(x), 'bad'); return undefined; }
@@ -161,7 +163,9 @@ function ListeProduitsSheet({ dom, filtres, onClose }) {
           <Check checked={r.logo} onChange={(v) => set({ logo: v })} label="Logo en tête de la liste" /></div></LpSec>
       <MiseEnPagePanneau mp={mp} />
       <div className="fiche-scroll" ref={boite}><div className="imp-apercu" data-imp-apercu=""><div ref={ref} className={cx('report', 'lp', ...mp.classes)} style={mp.style} data-lp-rapport={vue.forme}><LpRapport T={T} noir={mp.noir} /></div><MiseEnPageReperes calc={mp.calc} /></div></div>
-      {lpA(T, 'qr') ? <QrAdresse className="mt-3" /> : null}
+      {lpA(T, 'qr') ? <><QrAdresse className="mt-3" /><LpQrCodeSeul /></> : null}
+      {dom === 'intrants' ? <p className="help mt-3"><button type="button" className="linkish" onClick={() => setRecap(true)} data-recap-ouvrir="">Fiche récapitulative simple (colonnes à cocher)…</button></p> : null}
+      {recap ? <RecapIntrantsSheet onClose={() => setRecap(false)} /> : null}
       {planche ? <LpPlancheSheet T={T} r={r} set={set} fichier={fichier} onClose={() => setPlanche(false)} /> : null}
       {nomme ? <LpModeleSheet dom={dom} courant={cour} reglage={r} onClose={() => setNomme(false)} onFait={(id) => { setMid(id); lpPrefEcrire(dom, id); }} /> : null}
     </Sheet>

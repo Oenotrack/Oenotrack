@@ -1,5 +1,6 @@
 {
   "limiteMio": 25,
   "alerteMio": 22,
-  "arretMio": 24.5
+  "arretMio": 24.5,
+  "budgetsMio": { "page": 1, "moteur": 7, "interface": 7, "donnees": 2, "langue": 2 }
 }

@@ -28,7 +28,7 @@ function planVinifRevendicationAjouter(db, qualifId, copieDe, uid, o) {
     const k2 = (k) => { const x = String(k).split('|'); return x.length >= 2 && x[1] === src.id ? [x[0], qualifId, ...x.slice(2)].join('|') : null; };
     (p.lignes || []).forEach((l) => {
       if (!l || l.etendue === 'groupe') return;
-      ['valeurs', 'doses'].forEach((c) => { const V = l[c]; if (!V || typeof V !== 'object') return; Object.keys(V).forEach((k) => { const n = k2(k); if (n && V[n] === undefined) V[n] = Array.isArray(V[k]) ? V[k].map((d) => ({ ...d })) : V[k]; }); });
+      ['valeurs', 'doses', 'exclus'].forEach((c) => { const V = l[c]; if (!V || typeof V !== 'object') return; Object.keys(V).forEach((k) => { const n = k2(k); if (n && V[n] === undefined) V[n] = Array.isArray(V[k]) ? V[k].map((d) => ({ ...d })) : V[k] && typeof V[k] === 'object' ? { ...V[k] } : V[k]; }); });
     });
     p.aVerifier = true; delete p.verifiePar; delete p.verifieLe;
     p.revendicationsAjoutees = [...(Array.isArray(p.revendicationsAjoutees) ? p.revendicationsAjoutees : []), { id: qualifId, copieDe: src.id, le, par: uid || '' }];
@@ -42,7 +42,7 @@ function plansVinifRevendicationsCompleter(db) {
   const Q = ((db.lists && db.lists.qualifs) || []).filter((q) => q && q.id && q.planCopieDe && q.planLe); if (!Q.length) return okr({ n: 0 });
   // 0.58.0-alpha.2 : plans copiés avant d'être complétés (normalizeDb ne modifie pas la base reçue)
   db.plansVinif = db.plansVinif.map((p) => (p && typeof p === 'object' ? { ...p, ...(Array.isArray(p.revendications) ? { revendications: p.revendications.slice() } : {}),
-    ...(Array.isArray(p.lignes) ? { lignes: p.lignes.map((l) => (l && typeof l === 'object' ? { ...l, ...(l.valeurs && typeof l.valeurs === 'object' ? { valeurs: { ...l.valeurs } } : {}), ...(l.doses && typeof l.doses === 'object' ? { doses: { ...l.doses } } : {}) } : l)) } : {}) } : p));
+    ...(Array.isArray(p.lignes) ? { lignes: p.lignes.map((l) => (l && typeof l === 'object' ? { ...l, ...(l.valeurs && typeof l.valeurs === 'object' ? { valeurs: { ...l.valeurs } } : {}), ...(l.doses && typeof l.doses === 'object' ? { doses: { ...l.doses } } : {}), ...(l.exclus && typeof l.exclus === 'object' ? { exclus: { ...l.exclus } } : {}) } : l)) } : {}) } : p));
   Q.forEach((q) => { const r = planVinifRevendicationAjouter(db, q.id, q.planCopieDe, '', { sansExemple: true, avant: isoOK(q.planJour) ? q.planJour : String(q.planLe).slice(0, 10), le: q.planLe }); if (r.ok) n += r.plans.length; });
   return okr({ n });
 }

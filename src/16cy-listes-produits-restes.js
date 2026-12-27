@@ -14,7 +14,29 @@ function lpIntrantsIndex(db, jour) {
 }
 function lpValeursIntrant(db, p, jour) {
   const v = lpIntrantsIndex(db, jour)[p.id] || {}; const vide = (s) => (s === '—' ? '' : s || '');
-  return { ...v, nature: v.famille || '', famille: v.categorie || '', fournisseur: vide(v.fournisseur), pictos: (p.pictos || []).map((c) => hygLib(HYG_PICTOS, c)).join(', '), epi: lpEpiTexte(p) };
+  // 0.208.0-alpha.1 : revendications autorisées ou non, dose maximale de chacune, déclaration de contact alimentaire, DDM de chaque lot
+  const X = lpReglesIntrant(db, p); const alim = prodDocs(db, p.id, 'alimentarite'); const dAlim = derniereRevision(alim); const R = getR(db);
+  const lots = (db.arrivages || []).filter((a) => a && a.produitId === p.id && arrivalRest(R, a) > 0.0001).sort((a, b) => String(a.dluo || '9').localeCompare(String(b.dluo || '9')));
+  return { ...v, revendications: p.categorie === 'sec' ? '' : X.oui.map((q) => qualifAffiche(q.def)).join(', ') || '—', interdites: X.non.map((q) => qualifAffiche(q.def)).join(', '),
+    doseMax: X.oui.filter((q) => hasNum(q.regle.doseMax)).map((q) => `${qualifAffiche(q.def)} : ${lpDoseTexte(p, q.regle)}`).join('\n'),
+    contactAlimentaire: alim.length ? (dAlim ? `Déclaration du ${fmtDate(dAlim)}` : 'Déclaration jointe') : '', unite: p.unite || '',
+    lots: lots.map((a) => `${a.numLot || '?'} : ${fmt(arrivalRest(R, a), 2)} ${p.unite || ''}${a.dluo ? ` — ${fmtDate(a.dluo)}` : ''}`).join('\n'),
+    nature: v.famille || '', famille: v.categorie || '', fournisseur: vide(v.fournisseur), pictos: (p.pictos || []).map((c) => hygLib(HYG_PICTOS, c)).join(', '), epi: lpEpiTexte(p) };
+}
+// revendications de l'exploitation pour un intrant : { oui, non } = [{ def, regle }] ; une matière sèche n'a pas de règle
+function lpReglesIntrant(db, p) {
+  if (!p || p.categorie === 'sec') return { oui: [], non: [] };
+  const L = qualifList(db).filter((q) => !q.masque).map((def) => ({ def, regle: regleEffective(db, p, def.id) })).filter((x) => x.regle);
+  return { oui: L.filter((x) => x.regle.autorise), non: L.filter((x) => !x.regle.autorise) };
+}
+const lpDoseTexte = (p, r) => (r && hasNum(r.doseMax) ? `${fmt(num(r.doseMax), 2).replace(/,00$/, '')} ${doseUnit(p.unite)}${r.aVerifier ? ' *' : ''}` : '');
+// sous une revendication : sa seule dose maximale
+const lpValeursRubrique = (db, dom, groupe, p, v, cle) => (lpDomaine(dom) === 'intrants' && groupe === 'revendication' ? { ...v, doseMax: cle.startsWith('~') ? '' : lpDoseTexte(p, regleEffective(db, p, cle)) } : v);
+// rubriques « par revendication » : un intrant figure sous chaque revendication qui l'autorise
+function lpGroupesRevendication(db, p) {
+  if (p.categorie === 'sec') return [['~sec', 'Matières sèches (sans règle de revendication)', 9999]];
+  const Q = qualifList(db).map((q) => q.id); const L = lpReglesIntrant(db, p).oui.map((x) => [x.def.id, qualifAffiche(x.def), Q.indexOf(x.def.id)]);
+  return L.length ? L : [['~', 'Aucune revendication autorisée', 9998]];
 }
 const lpStockIntrant = (db, id) => { const R = getR(db); return sum((db.arrivages || []).filter((a) => a && a.produitId === id), (a) => Math.max(0, arrivalRest(R, a))); };
 // revendication : pour un intrant, sa règle (autorisé ou non) ; une matière sèche n'en a pas

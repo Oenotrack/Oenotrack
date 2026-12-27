@@ -1,5 +1,5 @@
 # Page publiée = sources ? — 0.205.0-alpha.1 (audit L3a-07).
-# Le site sert les fichiers de la racine du dépôt (index.html de 20 Mo, sw.js, vendor/…), recopiés à chaque livraison. Ce contrôle les
+# Le site sert les fichiers de la racine du dépôt (index.html, app/ — programme, données et langues —, sw.js, vendor/…), recopiés à chaque livraison. Ce contrôle les
 # reconstruit depuis les sources et les compare octet par octet : à chaque demande de fusion, et après chaque envoi sur la branche principale
 # (un envoi direct, sans demande de fusion, est ainsi signalé par un e-mail de GitHub). Lecture seule, aucun secret, environ cinq minutes.
 # En cas d'échec : livraison oubliée (recopier dist/web/oenotrack-web/ à la racine), ou fichier de la racine changé à la main (ne pas publier).

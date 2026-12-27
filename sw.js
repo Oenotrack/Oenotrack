@@ -1,5 +1,5 @@
 // Œnotrack — service worker : l'application s'ouvre même sans réseau (cave, vignes)
-// Modèle rempli par tools/paquet-web.py (valeurs __…__) → sw.js du site. Essais : test/t38.mjs, t73.mjs, t119.mjs, t301.mjs.
+// Modèle rempli par tools/paquet-web.py (valeurs __…__) → sw.js du site. Essais : test/t38.mjs, t73.mjs, t119.mjs, t301.mjs, t315.mjs.
 // 0.58.0-alpha.2 : mise à jour silencieuse au démarrage — une nouvelle version se télécharge en arrière-plan et attend : elle ne prend
 // jamais le contrôle en pleine session ; la page la fait appliquer au démarrage suivant (message SKIP_WAITING, un seul rechargement,
 // 68j-installation.jsx). L'ancienne copie hors ligne reste tant que la nouvelle n'est pas complète : installation ratée = annulée,
@@ -9,11 +9,14 @@
 // - la copie de l'application n'est écrite qu'ici, à l'installation, après contrôle (marque du site et empreinte SHA-256 de la page) :
 //   une page d'erreur, un 404 ou la page de quelqu'un d'autre à la même adresse ne la remplace jamais ;
 // - la page est prise une seule fois : celle que le navigateur vient de recevoir est reprise de son cache quand l'empreinte correspond.
-const VERSION = 'oenotrack-0.207.0-alpha.1-2d69d8cf';
+// 0.208.0-alpha.1 (audit L8-02, L8-05) : le programme, les données de référence et les langues sont des fichiers à part (app/), nommés par leur
+// empreinte et rangés avec React dans LIBS_COEUR — installation tout ou rien : la page et tous ses fichiers, ou l'ancienne version. Un fichier
+// déjà gardé par la version précédente et resté le même est repris de sa copie, après contrôle : seuls les fichiers changés sont téléchargés.
+const VERSION = 'oenotrack-0.208.0-alpha.1-a53aa56d';
 // page de l'application : une seule adresse demandée (« ./ »), une seule copie (« ./index.html »)
 const PAGE_ADRESSE = './';
 const PAGE_CLE = './index.html';
-const PAGE_EMPREINTE = 'j00J8L/DzBN2CSHBnSfxCxp0yZyxnYbGapO8TlIjmMg='; // SHA-256 (base64) des octets entre les deux repères
+const PAGE_EMPREINTE = 'hv6nb74T1Suw4eW7zvwvnSNt2UKQhBT+uiDsnJB3xyY='; // SHA-256 (base64) des octets entre les deux repères
 const PAGE_MARQUE = '<meta name="oenotrack-bibliotheques"';
 const PAGE_DEBUT = '<!--oenotrack:debut-->';
 const PAGE_FIN = '<!--oenotrack:fin-->';
@@ -23,7 +26,7 @@ const PAGES = ["./mentions-legales.html", "./confidentialite.html", "./cgu.html"
 // 0.38.0-alpha.1 : bibliothèques et polices servies par le site (vendor/) : mises en cache dès l'installation ; aucun CDN
 // 0.38.0-alpha.3 : seules les polices de la charte par défaut sont mises en cache à l'installation (les autres le sont à leur premier
 // usage, et gardées d'une version à l'autre). 0.203.0-alpha.1 : chaque fichier avec son empreinte ; LIBS_COEUR : sans eux rien ne s'ouvre
-const LIBS_COEUR = [["./vendor/react.production.min.js", "sha256-2Unxw2h67a3O2shSYYZfKbF80nOZfn9rK/xTsvnUxN0="], ["./vendor/react-dom.production.min.js", "sha256-NfT5dPSyvNRNpzljNH+JUuNB+DkJ5EmCJ9Tia5j2bw0="]];
+const LIBS_COEUR = [["./vendor/react.production.min.js", "sha256-2Unxw2h67a3O2shSYYZfKbF80nOZfn9rK/xTsvnUxN0="], ["./vendor/react-dom.production.min.js", "sha256-NfT5dPSyvNRNpzljNH+JUuNB+DkJ5EmCJ9Tia5j2bw0="], ["./app/cahiers-9a645b8fc9cb.js", "sha256-mmRbj8nL9REUVPX9yves1mLIQ4gxeD3EDvx02YSpcOw="], ["./app/communes-ed02379a5014.js", "sha256-7QI3mlAUC+cF2tfqthhF4biZWTlbiPdCE//n5WpJoTw="], ["./app/appellations-c12e4bd23457.js", "sha256-wS5L0jRX+f9lt/o8fEVUdq6YWMJtSs5eO8g5HihZFAI="], ["./app/douane-6e8b2cdb519d.js", "sha256-boss21Gdc6hP6NLLRGPd+1DQqtTNx9nr0P3upFPkeag="], ["./app/catalogues-3dc177ceac57.js", "sha256-PcF3zqxXw4CFhYSTwpCYLUhTRUNZsJRxumqlu1rMFVA="], ["./app/icones-172bc5896310.js", "sha256-FyvFiWMQIe8DJlYJc4ImGxB+N9XbCi5nqh5NwPZm3mg="], ["./app/exemple-7b1826ce8f43.js", "sha256-exgmzo9D2WmIVhIghPZQhUSFezB6BxJz3Lf/EtCpQJo="], ["./app/moteur-a21e9ad25f97.js", "sha256-oh6a0l+XSxMmRXfTp/tuty9wgZxUcUiUP7cApoGl68Q="], ["./app/interface-b9ab1498f67e.js", "sha256-uasUmPZ+I8ONzhpJlPzAM63L+/u+U9Ea3Gy/UBztjiI="], ["./app/langue-cles-1-868c2eb11461.js", "sha256-howusRRh/s0fOlrMAFa/9WtOHYECXKsrsp7AkTTG/CI="], ["./app/langue-cles-2-d37a040f62bc.js", "sha256-03oED2K8dlqlaST8EwqngvFEJi15T21TeNv/P6sg5qI="], ["./app/langue-cles-3-e49cbf2728a6.js", "sha256-5Jy/Jyimw9LLjDqyMbq/9uwDom6M+lgYoaLLunB7Fnc="], ["./app/langue-cles-4-ea143768e6d4.js", "sha256-6hQ3aObUW6BT78WYIYWZx5+6DozY3hGKmd1Fil0DA5o="], ["./app/langue-cles-5-59df69e29a2e.js", "sha256-Wd9p4pouFleer3333PjajaF9qqtk45wrXBihQcHcaSg="], ["./app/langue-en-1-6a3040ba3391.js", "sha256-ajBAujORhDi+c6+MaV0B4ZSeN+u37MSJVuy8N39obvY="], ["./app/langue-en-2-7b5c6abb74ae.js", "sha256-e1xqu3SuWznrs12gzkVAigfCEwE+3Zo+6if9GuWuv8k="], ["./app/langue-en-3-d81de480da7e.js", "sha256-2B3kgNp+DuYah4P40hEHnJE1EOrMl+D+ayDcTg+r0p4="], ["./app/langue-en-4-a80a240ebcbd.js", "sha256-qAokDry9ZtnFllHSBWiofRImXi3VvE8yBLeIdHYafA0="], ["./app/langue-en-5-d76b41fb1930.js", "sha256-12tB+xkwnu/jFzkCslL0KdX93fWXxffvWsiKljHt0Ws="], ["./app/langue-es-1-827d930e71a3.js", "sha256-gn2TDnGjqTMq75fAsJkKkr4G4mUejlRKOA6qTZ9fT3w="], ["./app/langue-es-2-309aede46ac8.js", "sha256-MJrt5GrI/zlBASexNrG6Cia58ZjQXuxq7vxO8ffLfnU="], ["./app/langue-es-3-174227f78dcc.js", "sha256-F0In943MgiRKSa9f8W6/UJWxXmMot9TeBR0xilL6udg="], ["./app/langue-es-4-696c3d514b5f.js", "sha256-aWw9UUtfW6eFCaDySqrwcgmFC4B13/huU8JC9hvbYIs="], ["./app/langue-es-5-0c6aa3aea509.js", "sha256-DGqjrqUJ/BhbxpFA7BUyxCnJjy/xZrbTn47CZ6vaAX4="], ["./app/langue-it-1-acdb83e7f9c1.js", "sha256-rNuD5/nBPUGSNsujhbP1oQ49yM7qSGTs+hHSxrW+Gxw="], ["./app/langue-it-2-ba3661e7e265.js", "sha256-ujZh5+JlxDArecxPa9qAUd2Tgkt3miRXw1/ozR4FP4Y="], ["./app/langue-it-3-8b7463e3296d.js", "sha256-i3Rj4yltnc0bhswoIjbj1wFk+d58HblXUmRpIE6m0qs="], ["./app/langue-it-4-dcf626a742b7.js", "sha256-3PYmp0K3Sm1armnPm4HPaifnXHjbs33LBrhuuj30PEE="], ["./app/langue-it-5-10444fc882bb.js", "sha256-EERPyIK7BitU3RYBf7OzcMT3tCUJEmV8MvK33mWBzLk="], ["./app/langue-de-1-9ed7be4e6b98.js", "sha256-nte+TmuYc1FgxIq4c6bCD1Gv2CWlqLvMFIgT1Vh1Nak="], ["./app/langue-de-2-d55efc84db8a.js", "sha256-1V78hNuKXUcknAUV2WImJND+gq0kiM05MD3LLpRpMhc="], ["./app/langue-de-3-39772b9aaeb8.js", "sha256-OXcrmq64KM1zMfql+HkieFdecxhoxxv3bwE94A24cGs="], ["./app/langue-de-4-fae10c860d29.js", "sha256-+uEMhg0psgp3E9bgqSiAWBaDj8xReqOJsAqb13pkA1w="], ["./app/langue-de-5-c7e033cd150e.js", "sha256-x+AzzRUO+vhTfw3MqajyXV+4VL1FOV7BywkTGxuLINk="], ["./app/langue-pt-1-a1a566e28850.js", "sha256-oaVm4ohQexQX0r8C4FaekKz/Hrs/Rxq8x/SVHn0emzE="], ["./app/langue-pt-2-5998aea39d44.js", "sha256-WZiuo51EXp0XoQKI+hHVXED9YMmikzvBGu9GXyRIrPA="], ["./app/langue-pt-3-ab6de218e076.js", "sha256-q23iGOB28JAd84YBOwcE9YrK+nXL4CIVDMqOsVy3HA8="], ["./app/langue-pt-4-c41ad3dd98eb.js", "sha256-xBrT3ZjrcdRAtt6vP9U2Btv4+Xn90G1s8EnkS65x8GM="], ["./app/langue-pt-5-4f2753451132.js", "sha256-TydTRREyCyxEh6DguYJ4vBGkGix1Mknr51wkNe5h1fg="]];
 const LIBS = [["./vendor/pdf-lib.min.js", "sha256-D5pcrQeUHwgmWGyU4InYm5GMRuXBfPLVo8b2ZuO8aU8="], ["./vendor/pdfjs/build/pdf.min.mjs", "sha256-4L44Y8I8ivIwWxZUj+vVjn+IdKRgJTMX13cc3bwcD20="], ["./vendor/pdfjs/build/pdf.worker.min.mjs", "sha256-BhP0FJDdaqzu16k/u9OMhebWqmBHS2WIxudwnPvhjLM="], ["./vendor/pdfjs/wasm/jbig2.wasm", "sha256-5r7mdySntUNv6BYmOONwjPyNUrY0LbaaSXFeMP8nz9w="], ["./vendor/pdfjs/wasm/openjpeg.wasm", "sha256-AEoOYtuTC6n/KiIhL0VU0LtXoGNagofK9w+YEXzuFLo="], ["./vendor/pdfjs/wasm/qcms_bg.wasm", "sha256-Zj2GEm1fX8scYUkPlDU+KoN1ZguMVJirPrq1o0sIgA4="], ["./vendor/pdfjs/wasm/quickjs-eval.wasm", "sha256-e8rMnyLKz36bI4ZtKm0WOWk9QMfxROQbfGntN7qcvo8="], ["./vendor/polices/barlow-latin-400-normal.woff2", "sha256-sKitN6xF9fsiztRhV223LkTilRB6rXqcinpLrXKP0Ds="], ["./vendor/polices/barlow-latin-500-normal.woff2", "sha256-zXWd+O+e/Jj+4UMHtOtbon8Isfjy860ockMuJciZB6g="], ["./vendor/polices/barlow-latin-600-normal.woff2", "sha256-S1Ld1INrWS3w5IMrgoaVaIPNxlGwFRJr3RjxhLf5DMM="], ["./vendor/polices/barlow-latin-ext-400-normal.woff2", "sha256-EiskvCqQsKvhifUil2i/LpumQTJP4kWbSIUAeWJZNPE="], ["./vendor/polices/barlow-latin-ext-500-normal.woff2", "sha256-P6zfZrYHeMfmRpMBO+d5nmaGskiNrWVSW0A24hGrA+A="], ["./vendor/polices/barlow-latin-ext-600-normal.woff2", "sha256-t/CZxCGWi1g3NLxjHmcGv/j8I5CBEqIZ9fDjf1mwOzI="], ["./vendor/polices/inter-latin-400-normal.woff2", "sha256-iQmQSrbIcuuZQJNIKoiijsos2VkS17b+zXIQOw3Aftw="], ["./vendor/polices/inter-latin-500-normal.woff2", "sha256-83efHvzMS9zfnAoCq5W/a9CS7QnEjAjO3HJYie3R0Z8="], ["./vendor/polices/inter-latin-600-normal.woff2", "sha256-+aBuec06KiCVHA8OKPZt0ObT/ac5EdZAohJcj8t48ho="], ["./vendor/polices/inter-latin-700-normal.woff2", "sha256-b1ZAn9PWS7hffQcLziB0nbLWa21jzsWGzCLRx2G+JJE="], ["./vendor/polices/inter-latin-ext-400-normal.woff2", "sha256-Z0Sn9QnrxqsiCmzU6nfomK3wFPA9iNzaXUXYqf7vtOk="], ["./vendor/polices/inter-latin-ext-500-normal.woff2", "sha256-LG+8QtMVUovrBsEJbfRUh79BhsS3i4ER0SyclR+KzKI="], ["./vendor/polices/inter-latin-ext-600-normal.woff2", "sha256-5L32ewzRXKnhhFCSdb6V25QhldPMKxf2oEUvKt910L8="], ["./vendor/polices/inter-latin-ext-700-normal.woff2", "sha256-FD+VBPE3cBKqPjnJDENU70KcsElLmsDhQ38ageVBIjY="], ["./vendor/polices/playfair-display-latin-600-normal.woff2", "sha256-XSKGlBprAqKTh++pSAmgZPiRdZjq+me5OCYc8Tu4h80="], ["./vendor/polices/playfair-display-latin-700-normal.woff2", "sha256-KEU4UuoWXEe1qUG+AOQYQC4UBwAu2HUH8GKh4xYyj+Y="], ["./vendor/polices/playfair-display-latin-ext-600-normal.woff2", "sha256-z5aFYjdezu2Dtm8rVEWqTs3E1TAN6Ukw2gZDOHepdaE="], ["./vendor/polices/playfair-display-latin-ext-700-normal.woff2", "sha256-7bn12HmzDGF2mLzCiGksM51aCiRkpUdvAAJRleXK0WY="], ["./vendor/polices/polices.css", "sha256-Ef5lw5bwqNXNC0t8/U6aIV74DdEDaTdAjx/csPAqQos="], ["./vendor/xlsx.full.min.js", "sha256-yVBhl8r4CaB1tt7h2g02+xnacVj/6KiOewyWxdhiPJk="]];
 const DELAI_RESEAU_MS = 3000; // réglages du site et pages fixes : le réseau d'abord, mais jamais plus de 3 secondes si une copie existe
 
@@ -33,7 +36,7 @@ const estHtml = (rep) => /^text\/html/.test(typeDe(rep));
 const saine = (rep) => !!rep && rep.ok && rep.status === 200 && rep.type !== 'opaque';
 // réponse rangée telle quelle, mais sans trace de redirection (une réponse redirigée ne peut pas servir à ouvrir une page)
 const copieDe = (rep, corps) => { const h = new Headers(rep.headers); ['content-encoding', 'content-length', 'transfer-encoding'].forEach((k) => h.delete(k)); return new Response(corps, { status: 200, headers: h }); };
-// place d'un texte simple dans des octets (sans décoder les 20 Mo de la page) ; aLaFin : la dernière
+// place d'un texte simple dans des octets (sans décoder la page) ; aLaFin : la dernière
 function place(u, texte, aLaFin) {
   const m = new TextEncoder().encode(texte); const n = u.length - m.length;
   const ici = (i) => { for (let k = 0; k < m.length; k += 1) if (u[i + k] !== m[k]) return false; return true; };
@@ -54,8 +57,21 @@ async function prendrePage() {
   }
   throw new Error('page de l’application absente ou différente de celle de cette version');
 }
+// même fichier déjà gardé par une autre version de cet appareil : repris de sa copie, seulement si son empreinte est celle attendue
+async function dejaLa(adresse, empreinte) {
+  if (!/^sha256-/.test(empreinte || '')) return null;
+  try {
+    for (const k of await caches.keys()) {
+      if (!k.startsWith('oenotrack-') || k === VERSION) continue;
+      const rep = await (await caches.open(k)).match(adresse); if (!rep || estHtml(rep)) continue; const corps = await rep.arrayBuffer();
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', corps)); if (`sha256-${btoa(String.fromCharCode(...h))}` === empreinte) return copieDe(rep, corps);
+    }
+  } catch (e) { /* copie illisible : le réseau */ }
+  return null;
+}
 // fichier du site : jamais une page à la place d'une image ou d'un script ; empreinte contrôlée par le navigateur quand elle est connue
 async function prendre(adresse, empreinte) {
+  const garde = await dejaLa(adresse, empreinte); if (garde) return garde;
   const o = empreinte ? { integrity: empreinte } : {}; let err = null;
   for (const cache of empreinte ? ['default', 'reload'] : ['no-cache']) {
     try { const rep = await fetch(adresse, { ...o, cache }); if (!saine(rep) || estHtml(rep)) throw new Error(`fichier refusé : ${adresse}`); return copieDe(rep, await rep.arrayBuffer()); } catch (e) { err = e; }
@@ -111,6 +127,9 @@ self.addEventListener('fetch', (e) => {
   // page fixe, avec ou sans « .html » (certains hébergeurs le retirent de l'adresse)
   const fixe = PAGES.find((p) => p === `./${ch}` || p === `./${ch}.html`); if (fixe) { e.respondWith(reseauPuisCopie(r, fixe, fixeEstBonne)); return; }
   if (r.mode === 'navigate') return;
+  // fichier du cœur absent de la copie (effacé par le navigateur) : repris du réseau avec son empreinte, et rangé de nouveau ; jamais celui d'une autre version
+  const coeur = LIBS_COEUR.find(([x]) => x === `./${ch}`);
+  if (coeur) { e.respondWith(copie(r).then((x) => x || prendre(coeur[0], coeur[1]).then((rep) => { ranger(r, rep.clone()); return rep; }, () => Response.error()))); return; }
   // autres fichiers (vendor/, icônes) : la copie d'abord ; rangés à leur premier usage, jamais une page à la place d'un fichier
   e.respondWith(copie(r).then((x) => x || fetch(r).then((rep) => { if (saine(rep) && !estHtml(rep)) ranger(r, rep.clone()); return rep; })));
 });

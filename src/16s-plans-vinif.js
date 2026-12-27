@@ -7,7 +7,8 @@
      { id, nom, reference (ex. OE-INS-01), version (ex. V1.2), sousTitre, note, actif,
        groupes: [{ id, label, cepages: [ids] }], revendications: [{ id (revendication de la liste, sinon libre), label }],
        fractions: [{ id, label, fractions: [ids de la liste des fractions] }],
-       lignes: [{ id, type: 'etape' | 'section' | 'note', etape, produit, etendue: 'colonne' | 'revendication' | 'groupe', valeurs: { clé: texte } }],
+       lignes: [{ id, type: 'etape' | 'section' | 'note', etape, produit, etendue: 'colonne' | 'revendication' | 'groupe', valeurs: { clé: texte },
+         exclus: { clé: { type: 'non_autorise' | 'non_souhaite', motif } } (0.208.0-alpha.1, 16sc) }],
        aVerifier, verifiePar, verifieLe, exemple, cree, maj: { par, le } }
    Colonnes = groupes × revendications × fractions. Clé d'une valeur selon l'étendue de la ligne : « g|r|f » (une colonne),
    « g|r » (cuvée et tailles d'une revendication réunies), « g » (tout le groupe de cépages).
@@ -82,7 +83,7 @@ function planVinifNet(db, s) {
     const type = PLANV_TYPES.includes(l.type) ? l.type : 'etape'; const etendue = PLANV_ETENDUES.includes(l.etendue) ? l.etendue : 'colonne';
     const valeurs = {}; Object.keys(l.valeurs || {}).forEach((k) => { const v = planVinifTexte(l.valeurs[k], 120); if (v) valeurs[String(k).slice(0, 100)] = v; });
     return { ...l, id, type, etape: planVinifTexte(l.etape, 160), produit: type === 'etape' ? planVinifTexte(l.produit, 160) : '', etendue, valeurs: type === 'etape' ? valeurs : {} };
-  }).filter((l) => l.etape || l.produit || Object.keys(l.valeurs).length).slice(0, 300);
+  }).filter((l) => l.etape || l.produit || Object.keys(l.valeurs).length).slice(0, 300).map(planVinifExclusNet); /* 0.208.0-alpha.1 : « non autorisé », « non souhaité » reconnus */
   const cond = planVinifConditionsNet(s.conditions);
   return { nom: planVinifTexte(s.nom, 100), reference: planVinifTexte(s.reference, 40), version: planVinifTexte(s.version, 20), sousTitre: planVinifTexte(s.sousTitre, 200), note: planVinifTexte(s.note, 400), actif: s.actif !== false, groupes: G, revendications: Rv, fractions: F, lignes, ...(cond ? { conditions: cond } : {}) };
 }
@@ -202,9 +203,10 @@ function planVinifDepuisFeuille(db, rows0, merges0, o) {
 }
 // changement d'étendue d'une ligne : valeurs reprises (la 1re colonne de chaque ensemble ; une valeur réunie recopiée dans chaque colonne)
 function planVinifChangerEtendue(p, l, e) {
-  const nouv = PLANV_ETENDUES.includes(e) ? e : 'colonne'; const v = {};
-  planVinifColonnes(p).forEach((c) => { const k = planVinifCle(nouv, c); if (v[k] == null) { const x = planVinifValeur(l, c); if (x) v[k] = x; } });
-  return { ...l, etendue: nouv, valeurs: v };
+  const nouv = PLANV_ETENDUES.includes(e) ? e : 'colonne'; const v = {}; const ex = {};
+  /* 0.208.0-alpha.1 : l'exclusion d'une case suit son texte */
+  planVinifColonnes(p).forEach((c) => { const k = planVinifCle(nouv, c); if (v[k] == null) { const x = planVinifValeur(l, c); if (x) { v[k] = x; const y = (l.exclus || {})[planVinifCle(l.etendue, c)]; if (y) ex[k] = { ...y }; } } });
+  const o = { ...l, etendue: nouv, valeurs: v }; if (Object.keys(ex).length) o.exclus = ex; else delete o.exclus; return o;
 }
 // colonnes d'une ligne à saisir selon son étendue : [{ key, label }]
 function planVinifCasesSaisie(p, etendue) {
@@ -260,7 +262,7 @@ function planVinifEtapes(db, R, p, col, volL) {
   if (!p || !col) return []; let section = ''; const out = [];
   (p.lignes || []).forEach((l) => {
     if (l.type === 'section') { section = l.etape; return; } if (l.type !== 'etape') return;
-    const v = planVinifValeur(l, col); if (!v) return; const opId = planVinifOpDe(db, l); const def = opId ? opDef(db, opId) : null;
+    const v = planVinifValeur(l, col); if (!v || planVinifExclu(l, planVinifCle(l.etendue, col))) return; const opId = planVinifOpDe(db, l); const def = opId ? opDef(db, opId) : null;
     // 0.51.0-alpha.1 : doses structurées de la case (produit choisi, famille du produit)
     const doses = typeof planVinifDosesDe === 'function' ? planVinifDosesDe(l, planVinifCle(l.etendue, col)) : []; const p0 = doses[0] ? (db.produits || []).find((x) => x.id === doses[0].produitId) : null;
     out.push({ ligne: l, section, valeur: v, opId, def, base: def ? def.base : '', quantite: planVinifQuantite(v, volL), doses, famille: (p0 && p0.famille) || (typeof catFamilleDevine === 'function' ? catFamilleDevine(`${l.produit || ''} ${l.etape || ''}`) || '' : ''), retenue: !!def, rang: out.length + 1 });
@@ -293,7 +295,10 @@ function planVinifCellule(db, id, ligneId, cle, valeur, uid) {
   const l = (p.lignes || []).find((x) => x.id === ligneId); if (!l) return fail('Ligne du plan introuvable.');
   const v = planVinifTexte(valeur, cle === 'etape' || cle === 'produit' ? 160 : 120);
   if (cle === 'etape') l.etape = v; else if (cle === 'produit') l.produit = v;
-  else { if (!/^[\w-]+(\|[\w-]+){0,2}$/.test(String(cle))) return fail('Case du plan inconnue.'); l.valeurs = { ...(l.valeurs || {}) }; if (v) l.valeurs[cle] = v; else delete l.valeurs[cle];
+  else { if (!/^[\w-]+(\|[\w-]+){0,2}$/.test(String(cle))) return fail('Case du plan inconnue.'); l.valeurs = { ...(l.valeurs || {}) };
+    /* 0.208.0-alpha.1 : « non autorisé » ou « non souhaité » tapé dans la case ; un autre texte retire l'exclusion */
+    const ex = planVinifExcluTape(v); if (ex) { const g = planVinifExclu(l, cle); planVinifExcluPoser(l, cle, { type: ex.type, motif: ex.motif || (g && g.type === ex.type ? g.motif : ''), source: g && g.type === ex.type ? g.source : '', par: uid || '', le: new Date().toISOString() }); delete p.exemple; p.maj = { par: uid || '', le: new Date().toISOString() }; return okr({ exclu: ex.type }); }
+    planVinifCleRetirer(l, 'exclus', cle); if (v) l.valeurs[cle] = v; else delete l.valeurs[cle];
     // 0.51.0-alpha.1 : texte retapé à la main → les doses structurées de la case ne correspondent plus, elles sont retirées
     if (l.doses && l.doses[cle] && (!v || v !== planVinifTexte(planVinifDosesTexte(db, l.doses[cle]), 120))) { l.doses = { ...l.doses }; delete l.doses[cle]; if (!Object.keys(l.doses).length) delete l.doses; } }
   delete p.exemple; p.maj = { par: uid || '', le: new Date().toISOString() }; return okr();
@@ -312,7 +317,7 @@ function planVinifLigne(db, id, ligneId, action, val, uid) {
   const l = L[i];
   if (action === 'monter' || action === 'descendre') { const j = action === 'monter' ? i - 1 : i + 1; if (j < 0 || j >= L.length) return okr(); [L[i], L[j]] = [L[j], L[i]]; }
   else if (action === 'retirer') { if (L.length < 2) return fail('Un plan garde au moins une ligne.'); L.splice(i, 1); }
-  else if (action === 'type') { if (!PLANV_TYPES.includes(val)) return fail('Type de ligne inconnu.'); l.type = val; if (val !== 'etape') { l.produit = ''; l.valeurs = {}; } }
+  else if (action === 'type') { if (!PLANV_TYPES.includes(val)) return fail('Type de ligne inconnu.'); l.type = val; if (val !== 'etape') { l.produit = ''; l.valeurs = {}; delete l.exclus; } }
   else if (action === 'etendue') { if (!PLANV_ETENDUES.includes(val)) return fail('Étendue inconnue.'); Object.assign(l, planVinifChangerEtendue(p, l, val)); }
   else if (action === 'operation') { if (val && !opDef(db, val)) return fail('Opération inconnue.'); if (val) l.opId = val; else delete l.opId; }
   else return fail('Action inconnue.');

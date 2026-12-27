@@ -22,19 +22,19 @@ function planConditionsTexte(db, p) {
 }
 
 // case modifiable : valeur locale, enregistrée en quittant la case (une seule modification de la base par case)
-function PlanCellule({ valeur, onCommit, lect, label, className, multi }) {
+function PlanCellule({ valeur, onCommit, lect, label, className, multi, exclu }) {
   const [v, setV] = useState(valeur || ''); const ed = useRef(false);
   useEffect(() => { if (!ed.current) setV(valeur || ''); }, [valeur]);
   if (lect) return <span className={className}>{valeur}</span>;
   const P = { className: cx('planv-inp', multi && 'planv-multi', className), value: v, 'aria-label': label, onFocus: () => { ed.current = true; }, onChange: (e) => setV(e.target.value),
-    onBlur: () => { ed.current = false; if (v.trim() !== String(valeur || '').trim()) onCommit(v); },
+    onBlur: () => { ed.current = false; if (v.trim() !== String(valeur || '').trim()) { onCommit(v); if (exclu && planVinifExcluTape(v)) setV(valeur || ''); } },
     onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { setV(valeur || ''); ed.current = false; setTimeout(() => e.target.blur(), 0); } } };
   return multi ? <textarea rows={2} {...P} /> : <input {...P} />;
 }
 
 // tableau modifiable (écran) ; l'impression garde PlanVinifRapport
 function PlanVinifTableauEdit({ plan, lect }) {
-  const { db, act, uid } = useApp(); const [outils, setOutils] = useState(null);
+  const { db, act, uid } = useApp(); const [outils, setOutils] = useState(null); const lg = useLangue();
   const cols = planVinifColonnes(plan); const G = planVinifListe(plan.groupes); const Rv = planVinifListe(plan.revendications); const F = planVinifListe(plan.fractions);
   const n = cols.length + 2; const id = plan.id;
   const cel = (ligneId, cle, v) => act((d) => planVinifCellule(d, id, ligneId, cle, v, uid));
@@ -54,11 +54,13 @@ function PlanVinifTableauEdit({ plan, lect }) {
           return (<tr key={l.id} data-planv-ligne={l.id}>{outil}
             <td className="planv-e"><PlanCellule multi valeur={l.etape} lect={lect} label={`Libellé de l’étape : ${l.etape || ''}`} onCommit={(v) => cel(l.id, 'etape', v)} /><div className="planv-op no-print">{def ? <span>{`→ ${def.label}`}</span> : <span className="text-ink2">sans opération</span>}</div></td>
             <td className="planv-p"><PlanCellule multi valeur={l.produit} lect={lect} label={`Produit de l’étape : ${l.etape || ''}`} onCommit={(v) => cel(l.id, 'produit', v)} /></td>
-            {planVinifCellules(plan, l).map((c) => <td key={c.key} colSpan={c.span} className={cx(!c.valeur && 'planv-vide')} data-planv-case={`${l.id}|${c.key}`}><PlanCellule valeur={c.valeur} lect={lect} label={`${l.etape || 'Étape'} · ${c.col.g.label} · ${c.col.r.label}${c.span === 1 ? ` · ${c.col.f.label}` : ''}`} onCommit={(v) => cel(l.id, c.key, v)} /></td>)}
+            {planVinifCellules(plan, l).map((c) => ({ ...c, ex: planVinifExclu(l, c.key) })).map((c) => <td key={c.key} colSpan={c.span} {...planvExcluAttrs(c.ex)} className={cx(!c.valeur && 'planv-vide', planvExcluCls(c.ex))} data-planv-case={`${l.id}|${c.key}`}><PlanCellule exclu multi={!!c.ex} valeur={c.ex ? traduire(c.ex.label, lg) : c.valeur} lect={lect} label={`${l.etape || 'Étape'} · ${c.col.g.label} · ${c.col.r.label}${c.span === 1 ? ` · ${c.col.f.label}` : ''}`} onCommit={(v) => cel(l.id, c.key, v)} />{c.ex ? <span className="planv-ex-m"><span aria-hidden="true">{c.ex.icone}</span>{c.ex.motif ? <span translate="no">{` ${c.ex.motif}`}</span> : null}</span> : null}</td>)}
           </tr>);
         })}
       </tbody>
     </table>
+    <PlanExclusLegende plan={plan} />
+    {lect ? null : <p className="help no-print mt-1" data-planv-exclu-aide="">Tapez « non autorisé » ou « non souhaité » dans une case (avec un motif après deux-points si vous voulez) pour dire que l’étape ne se fait pas dans cette colonne.</p>}
     {lect ? null : <div className="mt-2 flex flex-wrap gap-2 no-print"><Btn size="sm" onClick={() => act((d) => planVinifLigne(d, id, '', 'inserer', 'etape', uid))}>＋ Étape</Btn><Btn size="sm" onClick={() => act((d) => planVinifLigne(d, id, '', 'inserer', 'section', uid))}>＋ Titre de section</Btn><Btn size="sm" onClick={() => act((d) => planVinifLigne(d, id, '', 'inserer', 'note', uid))}>＋ Note</Btn></div>}
     {outils ? <PlanLigneOutils plan={plan} ligneId={outils} onClose={() => setOutils(null)} /> : null}
   </>);
@@ -158,6 +160,7 @@ function PlanFeuille({ lotIds: ids0, opId, auto, onClose }) {
           { h: 'Opération', r: (e) => <SI plain value={e.opId || ''} onChange={(v) => setOpSel((s) => ({ ...s, [e.k]: v }))} options={[{ value: '', label: 'Aucune' }, ...opList(db).filter((o) => ['intrant', 'suivi', 'froid', 'filtration', 'debourbage', 'soutirage', 'etape'].includes(o.base)).map((o) => ({ value: o.id, label: o.label }))]} aria-label={`Opération de l’étape ${e.ligne.etape}`} /> },
           { h: 'Produit et quantité', r: (e) => (e.produits.length ? <span className="flex flex-wrap items-center gap-1"><SI plain value={e.produitId} onChange={(v) => setProds((s) => ({ ...s, [e.k]: v }))} options={[{ value: '', label: '—' }, ...e.produits.map((y) => ({ value: y.id, label: y.nom, donnee: true }))]} aria-label={`Produit de l’étape ${e.ligne.etape}`} />{e.qty != null ? <span className="num text-sm" translate="no">{`${fmt(e.qty, 2)} ${e.produit.unite}`}</span> : null}</span> : e.quantite ? <span className="num text-sm" translate="no">{`${fmt(e.quantite.qte, 2)} ${e.quantite.unite}`}</span> : <span className="text-ink2">—</span>) },
         ]} />)}
+      {p.plan && p.col ? <PlanExclusColonne plan={p.plan} col={p.col} /> : null}
     </div>))}</div>
   </Sheet>);
 }

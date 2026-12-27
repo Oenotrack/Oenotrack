@@ -18,8 +18,10 @@ function PlanVinifTableau({ plan, colKey }) {
   // étape répétée sur des lignes qui se suivent (un produit par ligne) : une seule cellule, comme dans le tableur ; sans produit, l'étape
   // prend aussi la colonne des produits
   const grp = []; lignes.forEach((l, i) => { const prec = grp[i - 1]; if (l.type === 'etape' && l.etape && prec && prec.etape === l.etape && lignes[i - 1].type === 'etape') { grp.push({ ...prec, debut: false }); prec.racine.n += 1; if (l.produit) prec.racine.prod = true; } else { const r = { n: 1, prod: !!l.produit }; grp.push({ etape: l.type === 'etape' ? l.etape : null, debut: true, racine: r }); } });
+  /* 0.208.0-alpha.1 : cases exclues voisines de même motif réunies (les doses restent case par case, comme avant) */
+  const casesT = (l) => { const out = []; planVinifCellules(plan, l).forEach((c) => { const ex = planVinifExclu(l, c.key); const d = out[out.length - 1]; if (ex && d && d.ex && planVinifExcluTexte(d.ex) === planVinifExcluTexte(ex) && !colKey) { d.span += c.span; d.cles.push(c.key); } else out.push({ ...c, ex, cles: [c.key] }); }); return out; };
   const enLot = (c, etendue) => !!colKey && cols.some((x) => x.key === colKey && planVinifCle(etendue, x) === c.key);
-  return (
+  return (<>
     <table className="planv" data-planv-tableau="">
       <thead>
         <tr><th rowSpan={3} colSpan={2} className="planv-coin">{plan.sousTitre ? <span className="planv-st">{plan.sousTitre}</span> : null}</th>{G.map((g) => <th key={g.id} colSpan={Rv.length * F.length} className="planv-g">{g.label}</th>)}</tr>
@@ -31,11 +33,12 @@ function PlanVinifTableau({ plan, colKey }) {
           <tr key={l.id} data-planv-ligne={l.id}>
             {grp[i].debut ? <td rowSpan={grp[i].racine.n} colSpan={grp[i].racine.prod ? 1 : 2} className="planv-e">{l.etape}</td> : null}
             {grp[i].racine.prod ? <td className="planv-p" translate="no">{l.produit}</td> : null}
-            {planVinifCellules(plan, l).map((c) => <td key={c.key} colSpan={c.span} className={cx(!c.valeur && 'planv-vide', enLot(c, l.etendue) && 'planv-lot')}>{c.valeur}</td>)}
+            {casesT(l).map((c) => <td key={c.key} colSpan={c.span} {...planvExcluAttrs(c.ex)} className={cx(!c.valeur && 'planv-vide', c.cles.some((k) => enLot({ key: k }, l.etendue)) && 'planv-lot', planvExcluCls(c.ex))}>{c.ex ? <PlanExclu ex={c.ex} /> : c.valeur}</td>)}
           </tr>)))}
       </tbody>
     </table>
-  );
+    <PlanExclusLegende plan={plan} />
+  </>);
 }
 // page imprimable : en-tête de l'entreprise, référence du document, tableau
 function PlanVinifRapport({ plan, colKey, refEl }) {
@@ -44,7 +47,7 @@ function PlanVinifRapport({ plan, colKey, refEl }) {
     <div ref={refEl} className="report" data-planv-rapport="">
       <ReportHead title={plan.nom} sub={`Plan de vinification${t ? ` · ${t}` : ''}`} />
       <PlanVinifTableau plan={plan} colKey={colKey} />
-      {plan.note ? <p className="muted" style={{ fontSize: 11 }}>{plan.note}</p> : null}
+      {plan.note ? <p className="muted" style={{ fontSize: 11 }}>{planVinifNote(plan)}</p> : null}
       {plan.aVerifier ? <p className="muted" style={{ fontSize: 10.5 }}>Doses à vérifier sur la fiche technique des produits.</p> : plan.verifieLe ? <p className="muted" style={{ fontSize: 10.5 }}>{`Vérifié le ${fmtDate(plan.verifieLe)}`}</p> : null}
     </div>
   );
@@ -53,14 +56,14 @@ function PlanVinifRapport({ plan, colKey, refEl }) {
 const PLANV_IMP_FORMES = [{ id: 'graphique', label: '🎨 Graphique' }, { id: 'tableau', label: '▦ Tableau' }, { id: 'colonnes', label: '🗂 Fiche par qualité' }];
 function PlanVinifFichesColonnes({ plan }) {
   const { db } = useApp(); const cols = planVinifColonnes(plan);
-  return <div className="planv-fiches" data-planv-fiches="">{cols.map((c) => { const E = (plan.lignes || []).filter((l) => l.type === 'etape').map((l) => ({ l, v: (l.valeurs || {})[planVinifCle(l.etendue, c)] || '', d: planVinifDosesDe(l, planVinifCle(l.etendue, c)) })).filter((x) => x.v || x.d.length);
+  return <><div className="planv-fiches" data-planv-fiches="">{cols.map((c) => { const E = (plan.lignes || []).filter((l) => l.type === 'etape').map((l) => ({ l, v: (l.valeurs || {})[planVinifCle(l.etendue, c)] || '', d: planVinifDosesDe(l, planVinifCle(l.etendue, c)), ex: planVinifExclu(l, planVinifCle(l.etendue, c)) })).filter((x) => x.v || x.d.length);
     return (<div key={c.key} className="planv-fiche" data-planv-fiche={c.key}><div className="planv-fiche-t" translate="no">{[c.g && c.g.label, c.r && c.r.label, c.f && c.f.label].filter(Boolean).join(' · ')}</div>
-      {E.length ? <ol className="planv-fiche-l">{E.map(({ l, v, d }) => <li key={l.id}><b>{l.etape}</b>{' : '}{d.length ? d.map((x, i) => <span key={i}>{i ? ' + ' : ''}<span translate="no">{(planVinifProd(db, x.produitId) || {}).nom || '?'}</span>{` ${planVinifNb(x.dose)} ${x.unite}`}</span>) : <span translate="no">{v}</span>}</li>)}</ol> : <p className="muted">Aucune étape renseignée.</p>}</div>); })}</div>;
+      {E.length ? <ol className="planv-fiche-l">{E.map(({ l, v, d, ex }) => <li key={l.id}><b>{l.etape}</b>{' : '}{ex ? <span {...planvExcluAttrs(ex)} className={cx('planv-ex-l', planvExcluCls(ex))}><PlanExclu ex={ex} /></span> : d.length ? d.map((x, i) => <span key={i}>{i ? ' + ' : ''}<span translate="no">{(planVinifProd(db, x.produitId) || {}).nom || '?'}</span>{` ${planVinifNb(x.dose)} ${x.unite}`}</span>) : <span translate="no">{v}</span>}</li>)}</ol> : <p className="muted">Aucune étape renseignée.</p>}</div>); })}</div><PlanExclusLegende plan={plan} /></>;
 }
 function PlanVinifImpression({ plan, onClose }) {
   const t = planVinifTitre(plan);
   const rendu = (forme) => (<>{forme === 'tableau' ? <PlanVinifTableau plan={plan} /> : forme === 'colonnes' ? <PlanVinifFichesColonnes plan={plan} /> : <PlanVinifGraphique plan={plan} lect />}
-    {plan.note ? <p className="muted" style={{ fontSize: 11 }}>{plan.note}</p> : null}
+    {plan.note ? <p className="muted" style={{ fontSize: 11 }}>{planVinifNote(plan)}</p> : null}
     {plan.aVerifier ? <p className="muted" style={{ fontSize: 10.5 }}>Doses à vérifier sur la fiche technique des produits.</p> : plan.verifieLe ? <p className="muted" style={{ fontSize: 10.5 }}>{`Vérifié le ${fmtDate(plan.verifieLe)}`}</p> : null}</>);
   return <ImpressionVisuelle cle="plan-vinif" formes={PLANV_IMP_FORMES} formeDefaut="graphique" paysage={['graphique', 'tableau']} titre={plan.nom} sous={`Plan de vinification${t ? ` · ${t}` : ''}`} nomFichier={`plan-vinification-${slug(plan.nom)}`} onClose={onClose} attrs={{ 'data-planv-rapport': '' }} plan="vinif" rendu={rendu} />;
 }
@@ -117,7 +120,7 @@ function PlanProtocoleIa({ onPlan }) {
 const planVinifIdNeuf = (L, p) => { let k = L.length + 1; while (L.some((x) => x.id === `${p}${k}`)) k += 1; return `${p}${k}`; };
 function PlanVinifForm({ id, base, onClose }) {
   const { db, act, uid } = useApp(); const p0 = id ? plansVinifDe(db).find((x) => x.id === id) : base;
-  const [f, set, setF] = useDraft(() => { const c = clone(p0 || PLANV_EXEMPLE()[0]); if (!p0) { c.nom = ''; delete c.exemple; } return { ...c, verifie: !c.aVerifier }; });
+  const [f, set, setF] = useDraft(() => { const c = clone(p0 || PLANV_EXEMPLE()[0]); if (!p0) { c.nom = ''; delete c.exemple; } return { ...c, note: planVinifNote(c), verifie: !c.aVerifier }; });
   const [voir, setVoir] = useState(false);
   const cepages = (db.lists.cepages || []); const qualifs = (db.lists.qualifs || DEFAULT_QUALIFS()); const fracs = fracList(db);
   const liste = (k, i, patch) => set(k, f[k].map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -168,10 +171,11 @@ function PlanVinifForm({ id, base, onClose }) {
                   {l.type === 'etape' ? <Field label="Doses" className="w-56"><ListeSelect className="inp" value={l.etendue} onChange={(e) => ligne(i, planVinifChangerEtendue(f, l, e.target.value))} aria-label="Étendue des doses">{Object.keys(PLANV_ETENDUES_LIB).map((k) => <option key={k} value={k}>{PLANV_ETENDUES_LIB[k]}</option>)}</ListeSelect></Field> : null}
                   <span className="flex gap-1"><Btn size="sm" kind="ghost" onClick={() => bouge(i, -1)} aria-label="Monter">↑</Btn><Btn size="sm" kind="ghost" onClick={() => bouge(i, 1)} aria-label="Descendre">↓</Btn><Btn size="sm" kind="ghost" onClick={() => ajouter('etape', i)} aria-label="Insérer une ligne après">＋</Btn><Btn size="sm" kind="ghost" onClick={() => set('lignes', f.lignes.filter((x, j) => j !== i))} aria-label="Retirer la ligne">✕</Btn></span>
                 </div>
-                {l.type === 'etape' ? <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))' }}>{cases.map((c) => <label key={c.key} className="text-xs"><span className="text-ink2">{c.label}</span><input className="inp" value={(l.valeurs || {})[c.key] || ''} onChange={(e) => valeur(i, c.key, e.target.value)} aria-label={`${l.etape || 'Étape'} — ${c.label}`} data-planv-case={c.key} /></label>)}</div> : null}
+                {l.type === 'etape' ? <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))' }}>{cases.map((c) => <label key={c.key} className="text-xs"><span className="text-ink2">{c.label}</span><input className={cx('inp', planvExcluCls(planVinifExcluTape((l.valeurs || {})[c.key])))} value={(l.valeurs || {})[c.key] || ''} onChange={(e) => valeur(i, c.key, e.target.value)} aria-label={`${l.etape || 'Étape'} — ${c.label}`} data-planv-case={c.key} /></label>)}</div> : null}
               </div>); })}
             <div className="flex flex-wrap gap-2"><Btn size="sm" onClick={() => ajouter('etape')}>＋ Étape</Btn><Btn size="sm" onClick={() => ajouter('section')}>＋ Titre de section</Btn><Btn size="sm" onClick={() => ajouter('note')}>＋ Note</Btn></div>
             <p className="help">Doses écrites comme dans votre document (« 4,3 cL/hL », « 10 g/hL », « 22 g/L », « 18 °C »…) : celles en g, cL ou mL par hL ou par L donnent une quantité calculée pour le volume d’un lot.</p>
+            <p className="help">« non autorisé » ou « non souhaité », avec un motif après deux-points si vous voulez, dit que l’étape ne se fait pas pour cette colonne.</p>
           </div>
         </Group>
         <Field label="Note"><TI value={f.note} onChange={(v) => set('note', v)} placeholder="ex. validé le 12 septembre" /></Field>
@@ -220,7 +224,7 @@ function PlanVinifVue() {
       <div className="mb-2" data-planv-proposer=""><Check checked={schemasReglage(db).proposer} disabled={lect} onChange={(v) => act((d) => { d.settings.schemas = { ...((d.settings && d.settings.schemas) || {}), proposer: v }; return okr(); }, v ? 'Les étapes du plan seront proposées à la création des lots.' : 'Plus de proposition à la création des lots.')} label="Proposer les étapes du plan à la création d’un lot (pressurage, marc validé, entrée de moûts)" /></div>
       {sel ? <p className="mb-2 text-sm" data-planv-conditions-texte="">{ct ? <><b>Variante</b> — <span translate="no">{ct}</span></> : <span className="text-ink2">Plan général : tous les lots qui ne remplissent les conditions d’aucune variante.</span>}</p> : null}
       {sel && sel.aVerifier && (sel.revendicationsAjoutees || []).length ? <div data-planv-rev-ajoutees=""><Notice tone="warn" title="Revendication ajoutée au plan">{sel.revendicationsAjoutees.slice(-3).map((x) => `« ${qLabel(x.id) || x.id} » : doses copiées de « ${(planVinifListe(sel.revendications).find((r) => r.id === x.copieDe) || { label: x.copieDe }).label} », à vérifier.`).join(' ')}</Notice></div> : null}
-      {sel ? <div className="overflow-x-auto"><div className="report"><ReportHead title={sel.nom} sub={`Plan de vinification${planVinifTitre(sel) ? ` · ${planVinifTitre(sel)}` : ''}`} />{vue === 'graphique' ? <PlanVinifGraphique plan={sel} lect={lect} /> : <PlanVinifTableauEdit plan={sel} lect={lect} />}{sel.note ? <p className="muted" style={{ fontSize: 11 }}>{sel.note}</p> : null}</div></div> : <Empty>Aucun plan de vinification : créez-en un ou importez votre tableur.</Empty>}
+      {sel ? <div className="overflow-x-auto"><div className="report"><ReportHead title={sel.nom} sub={`Plan de vinification${planVinifTitre(sel) ? ` · ${planVinifTitre(sel)}` : ''}`} />{vue === 'graphique' ? <PlanVinifGraphique plan={sel} lect={lect} /> : <PlanVinifTableauEdit plan={sel} lect={lect} />}{sel.note ? <p className="muted" style={{ fontSize: 11 }}>{planVinifNote(sel)}</p> : null}</div></div> : <Empty>Aucun plan de vinification : créez-en un ou importez votre tableur.</Empty>}
       {cond && sel ? <PlanConditionsForm plan={sel} onClose={() => setCond(false)} /> : null}
       {nouveauType ? <PlanNouveauType onClose={() => setNouveauType(false)} onCree={(id) => setSel(id)} /> : null}
       {form ? <PlanVinifForm id={form.id} base={form.base} onClose={() => setForm(null)} /> : null}
@@ -241,7 +245,7 @@ function PlanVinifLot() {
   const choix = (k) => force[k] || (res && res[k === 'g' ? 'groupe' : k === 'r' ? 'revendication' : 'fraction'] ? res[k === 'g' ? 'groupe' : k === 'r' ? 'revendication' : 'fraction'].id : '');
   const col = plan && res ? planVinifColonnes(plan).find((c) => c.g.id === choix('g') && c.r.id === choix('r') && c.f.id === choix('f')) || null : null;
   const volL = res ? res.volL : 0;
-  const lignes = plan && col ? (plan.lignes || []).map((l) => { const v = l.type === 'etape' ? planVinifValeur(l, col) : ''; return { ligne: l, valeur: v, quantite: v ? planVinifQuantite(v, volL) : null }; }) : [];
+  const lignes = plan && col ? (plan.lignes || []).map((l) => { const v = l.type === 'etape' ? planVinifValeur(l, col) : ''; return { ligne: l, valeur: v, quantite: v ? planVinifQuantite(v, volL) : null, ex: planVinifExclu(l, planVinifCle(l.etendue, col)) }; }) : [];
   if (!L.length) return <Empty>Aucun plan de vinification actif.</Empty>;
   const sel = (k, opts, label) => <Field label={label}><ListeSelect className="inp" value={choix(k)} onChange={(e) => setForce((x) => ({ ...x, [k]: e.target.value }))} aria-label={label}><option value="">— à choisir —</option>{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</ListeSelect></Field>;
   return (
@@ -259,8 +263,8 @@ function PlanVinifLot() {
             <ReportHead title={`${plan.nom} — lot ${(R.lots[lotId] || {}).code || ''}`} sub={`Plan de vinification${planVinifTitre(plan) ? ` · ${planVinifTitre(plan)}` : ''}`} />
             <p style={{ fontSize: 12, margin: '0 0 6px' }}><b translate="no">{(R.lots[lotId] || {}).code}</b>{(R.lots[lotId] || {}).designation ? <span translate="no">{` — ${(R.lots[lotId] || {}).designation}`}</span> : null}{` · ${fmtL(volL)} · ${col.g.label} · ${col.r.label} · ${col.f.label}`}</p>
             <table><thead><tr><th>Étape</th><th>Produit</th><th>Dose</th><th>Quantité pour le lot</th><th>Fait le / par</th></tr></thead>
-              <tbody>{lignes.map(({ ligne: l, valeur, quantite }) => (l.type !== 'etape' ? <tr key={l.id}><td colSpan={5} style={{ fontWeight: l.type === 'section' ? 700 : 400, fontStyle: l.type === 'note' ? 'italic' : 'normal', background: l.type === 'section' ? '#EEE9DB' : undefined }}>{l.etape}</td></tr>
-                : <tr key={l.id} data-planv-lot-ligne={l.id} style={valeur ? undefined : { color: '#999' }}><td>{l.etape}</td><td translate="no">{l.produit}</td><td>{valeur || '—'}</td><td className="num">{quantite ? `${fmt(quantite.qte, quantite.qte < 10 ? 2 : 1)} ${quantite.unite}` : ''}</td><td /></tr>))}</tbody></table>
+              <tbody>{lignes.map(({ ligne: l, valeur, quantite, ex }) => (l.type !== 'etape' ? <tr key={l.id}><td colSpan={5} style={{ fontWeight: l.type === 'section' ? 700 : 400, fontStyle: l.type === 'note' ? 'italic' : 'normal', background: l.type === 'section' ? '#EEE9DB' : undefined }}>{l.etape}</td></tr>
+                : <tr key={l.id} data-planv-lot-ligne={l.id} style={valeur ? undefined : { color: '#999' }}><td>{l.etape}</td><td translate="no">{l.produit}</td><td {...planvExcluAttrs(ex)} className={planvExcluCls(ex) || undefined}>{ex ? <PlanExclu ex={ex} /> : valeur || '—'}</td><td className="num">{quantite ? `${fmt(quantite.qte, quantite.qte < 10 ? 2 : 1)} ${quantite.unite}` : ''}</td><td /></tr>))}</tbody></table>
             <p className="muted" style={{ fontSize: 10.5 }}>Quantités calculées sur le volume indiqué, à ajuster selon les analyses du lot et la fiche technique des produits.</p>
           </div>
         </div>

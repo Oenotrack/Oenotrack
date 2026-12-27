@@ -2,6 +2,19 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.208.0-alpha.1 — 27/12/2026
+
+- Le site s’ouvre environ deux fois plus vite. À la première visite, une barre montre où en est le chargement ; ensuite, tout est sur votre appareil, même sans réseau, les six langues comprises.
+- Nouvelle version : seuls les fichiers qui ont changé sont téléchargés, soit environ moitié moins de données qu’avant.
+- S’il manque une partie de l’application, Œnotrack ne s’ouvre pas à moitié : un écran le dit, avec « Réessayer ». Vos données ne sont pas touchées.
+- Langue : à la première visite, Œnotrack prend celle de votre appareil, ou l’anglais s’il ne la connaît pas. Un appareil qui utilisait déjà Œnotrack garde la sienne.
+- Liste des intrants : « 🖨 Imprimer ou télécharger la liste » est maintenant aussi dans Stocks & arrivages, avec les mêmes choix que pour les produits d’hygiène : forme, données, produits, regroupement, couleurs, modèles de l’équipe, mise en page, PDF, Excel, CSV et QR code de chaque fiche.
+- Nouvelles données : dose maximale et revendications non autorisées, DDM de chaque lot en stock, déclaration de contact alimentaire. Nouveaux regroupements : revendication autorisée et forme. Deux modèles prêts : « Intrants autorisés par revendication » et « Fiche de sécurité des intrants ».
+- Plan de vinification : une case peut dire « Non autorisé » (règle, cahier des charges, label) ou « Non souhaité » (choix de la maison), avec un motif si vous voulez.
+- La mention se pose sur la case, sur toutes les colonnes d’une revendication ou sur toute la ligne. En vue Texte, tapez-la simplement.
+- L’étape n’est plus proposée aux nouveaux lots de ces colonnes. Si quelqu’un saisit l’opération, un rappel s’affiche, sans la bloquer.
+- Une case vide que vos règles excluent vous est signalée avec le texte de la règle : vous confirmez d’un geste.
+
 ## 0.207.0-alpha.1 — 27/12/2026
 
 - Thèmes : neuf thèmes, un par type d’utilisateur. Œnotrack et Terroirs restent ; Domaine, Nature, Cave et Inox remplacent « Terroir & Millésime », « Vert Biodynamie », « Chai Nocturne » et « Inox & Précision » ; Négoce (bureau), Quai (plein soleil, gants) et Lisible (vue fatiguée, daltonisme) sont nouveaux. Bordeaux, Cyber-Chai Néon et Nuit du Domaine disparaissent : qui les utilisait voit Terroirs ou Cave.

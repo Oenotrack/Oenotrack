@@ -98,20 +98,31 @@ const Traducteur = (() => {
   function appliquer() { try { document.documentElement.lang = LANGUE; } catch (e) { /* ignoré */ } demarrer(); parcourir(document.body); if (LANGUE === 'fr') arreter(); }
   return { demarrer, appliquer, actif: () => !!obs };
 })();
-function langueChanger(id) {
-  if (!langueConnue(id)) return; LANGUE = id;
+const langueAnnoncer = () => { try { window.dispatchEvent(new Event('oenotrack-langue')); } catch (e) { /* ignoré */ } };
+// 0.208.0-alpha.1 : sur le site, une langue pas encore chargée arrive d'abord (LANGUE_ATTENTE = { id, etat: 'charge' | 'echec' }) ; l'écran
+// garde sa langue jusque-là, et la garde si elle n'arrive pas. Un second choix fait entre-temps l'emporte.
+let LANGUE_ATTENTE = null;
+function langueAppliquer(id) {
+  LANGUE_ATTENTE = null; LANGUE = id;
   try { window.localStorage.setItem(LANGUE_KEY, id); } catch (e) { /* stockage indisponible : choix gardé pour la séance */ }
-  Traducteur.appliquer(); try { window.dispatchEvent(new Event('oenotrack-langue')); } catch (e) { /* ignoré */ }
+  Traducteur.appliquer(); langueAnnoncer();
+}
+function langueChanger(id) {
+  if (!langueConnue(id)) return;
+  if (tradLangueDispo(id)) { langueAppliquer(id); return; }
+  const S = tradSite(); const A = LANGUE_ATTENTE = { id, etat: 'charge' }; langueAnnoncer();
+  (S ? S.chargerLangue(id) : Promise.reject(new Error('langue absente'))).then(() => { if (LANGUE_ATTENTE === A) langueAppliquer(id); }, () => { if (LANGUE_ATTENTE === A) { A.etat = 'echec'; langueAnnoncer(); } });
 }
 // au chargement : langue de l'appareil (ou du navigateur à la toute première ouverture), observateur lancé avant le premier affichage
 (() => {
   let stockee = null; let base = false; let nav = ['fr'];
   try { stockee = window.localStorage.getItem(LANGUE_KEY); base = !!window.localStorage.getItem(STORAGE_KEY) || OLD_STORAGE_KEYS.some((k) => !!window.localStorage.getItem(k)); } catch (e) { /* ignoré */ }
   try { nav = navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : [navigator.language]; } catch (e) { /* ignoré */ }
-  LANGUE = langueInitiale({ stockee, base, navigateur: nav });
-  try { if (!langueConnue(stockee)) window.localStorage.setItem(LANGUE_KEY, LANGUE); } catch (e) { /* ignoré */ }
+  const voulue = langueInitiale({ stockee, base, navigateur: nav });
+  LANGUE = tradLangueDispo(voulue) ? voulue : 'fr';
+  try { if (!langueConnue(stockee)) window.localStorage.setItem(LANGUE_KEY, voulue); } catch (e) { /* ignoré */ }
   try { document.documentElement.lang = LANGUE; } catch (e) { /* ignoré */ }
-  Traducteur.demarrer();
+  Traducteur.demarrer(); if (LANGUE !== voulue) langueChanger(voulue);
 })();
 // langue courante, pour un composant qui compose lui-même un texte d'une zone non traduite automatiquement (translate="no")
 function useLangue() {
@@ -121,14 +132,15 @@ function useLangue() {
 }
 // choix de la langue : noms des langues jamais traduits
 function LangueChoix({ compact, className }) {
-  const [lg, setLg] = useState(LANGUE);
-  useEffect(() => { const f = () => setLg(LANGUE); window.addEventListener('oenotrack-langue', f); return () => window.removeEventListener('oenotrack-langue', f); }, []);
+  const [, maj] = useState(0); const A = LANGUE_ATTENTE;
+  useEffect(() => { const f = () => maj((n) => n + 1); window.addEventListener('oenotrack-langue', f); return () => window.removeEventListener('oenotrack-langue', f); }, []);
   return (
     <label className={cx('langue-choix', compact && 'langue-compacte', className)} translate="no" title="Langue · Language · Idioma · Lingua · Sprache · Língua">
       <span aria-hidden="true">🌐</span>
-      <ListeSelect className="inp" value={lg} onChange={(e) => langueChanger(e.target.value)} aria-label="Langue / Language" data-langue="">
+      <ListeSelect className="inp" value={A && A.etat === 'charge' ? A.id : LANGUE} onChange={(e) => langueChanger(e.target.value)} aria-label="Langue / Language" data-langue="">
         {LANGUES.map((l) => <option key={l.id} value={l.id}>{l.nom}</option>)}
       </ListeSelect>
+      {A ? <span role="status" className="text-xs" style={{ maxWidth: 280 }} data-langue-etat={A.etat}>{traduireAffiche(A.etat === 'charge' ? 'Cette langue arrive…' : 'Cette langue n’est pas encore sur cet appareil : reconnectez-vous à Internet, puis choisissez-la de nouveau.', LANGUE)}</span> : null}
     </label>
   );
 }

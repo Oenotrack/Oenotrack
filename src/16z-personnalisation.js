@@ -325,6 +325,7 @@ const VISITE_CHAPITRES = [
     { cible: '[data-planv-edit] thead || [data-planv-tableau] thead || [data-planv-edit], [data-planv-tableau]', titre: 'Le plan', texte: 'Étapes, produits et doses par groupe de cépages, revendication et fraction ; chaque case se modifie sur place.', sub: 'plan' },
     { cible: '[data-planv-nouveau-type]', titre: 'Un plan par type de vin', texte: 'Créé depuis le Vignoble : cépages, fractions et revendications en colonnes ; un clic sur une case choisit les intrants et leur dose, qui préremplissent ensuite les opérations sur les cuves.' }, // 0.51.0-alpha.1
     { cible: '[data-planv-focus]', titre: 'Parcours d’une qualité', texte: 'Choisissez une colonne : les autres s’effacent ; une case hors règles (label, dose maximale, cahier des charges) est surlignée avec son motif.' },
+    { cible: '[data-planv-tableau] tbody tr:nth-child(3) || [data-planv-edit] tbody tr:nth-child(3) || [data-planv-tableau], [data-planv-edit]', titre: 'Étape exclue', texte: 'Une case peut dire « Non autorisé » ou « Non souhaité », avec son motif : l’étape n’est alors pas proposée aux lots de cette colonne.' }, // 0.208.0-alpha.1
     { cible: '[data-planv-variante]', titre: 'Variantes', texte: 'Un plan adapté à des partenaires, crus, échelles, revendications ou cépages ; la variante la plus précise s’applique.' },
     { cible: '[data-planv-importer]', titre: 'Import d’un tableur', texte: 'Reprenez votre plan Excel tel quel.' },
     { cible: '[data-planv-proposer]', titre: 'À la création d’un lot', texte: 'Les étapes du plan sont proposées, dans l’ordre, comme opérations à réaliser.' },
@@ -387,7 +388,8 @@ const VISITE_CHAPITRES = [
     { cible: '[data-dg-reglages]', titre: 'Options de la fiche', texte: 'Décochez les étapes, les critères et les familles d’arômes dont vous ne vous servez pas ; choisissez la notation.', sub: 'reglages' },
   ] },
   { id: 'intrants', titre: 'Intrants & stocks', module: 'intrants', etapes: [
-    { cible: '[data-recap-ouvrir]', titre: 'Stocks et arrivages', texte: 'Chaque lot fournisseur, son restant et ses utilisations ; fiche récapitulative imprimable.', clic: 0 },
+    { cible: '[data-regul-ouvrir]', titre: 'Stocks et arrivages', texte: 'Chaque lot fournisseur, son restant, sa DDM et ses utilisations.', clic: 0 },
+    { cible: '[data-liste-produits]', titre: 'Liste des intrants', texte: '« 🖨 Imprimer ou télécharger la liste » : tableau, affiche murale, vignettes ou liste par rubrique, avec le stock, les lots, les revendications, la sécurité ou un QR code qui ouvre la fiche ; aussi en PDF, Excel ou CSV.', clic: 0 }, // 0.208.0-alpha.1
     { cible: '[data-regul-ouvrir]', titre: 'Régularisations', texte: 'Inventaire, casse, perte, péremption : tracées avec leur motif.' },
     { cible: '@onglets', titre: 'Produits, fiches et catalogues', texte: 'Règles par revendication, FT et FDS, catalogues des fournisseurs, labels et cahiers des charges, fournisseurs.' },
     { cible: '[data-labels] [role=tablist] || [data-labels]', titre: 'Labels & cahiers des charges', texte: 'Le référentiel réglementaire par label (UE, AOC Champagne, bio, Demeter…) : composés autorisés, doses, teneurs et SO₂ total, chacun avec son texte source ; vos corrections sont tracées et les alertes de conformité en découlent.', clic: 4 },
