@@ -41,38 +41,39 @@ function CtrlTableaux({ id, T }) {
 function CtrlPiece({ piece, a }) { const { db, R } = useApp(); const T = useMemo(() => { const pub = ctrlPublic(a.public); return ctrlTables(db, R, piece, { debut: a.debut, fin: a.fin, cible: pub && pub.cible ? ctrlCible(db, R, pub, (a.cible || {}).id) : null }) || []; }, [db, R, piece, a]); return <div className="reg-ecran overflow-x-auto" data-ctrl-piece={piece}><CtrlTableaux id={piece} T={T} /></div>; }
 /* ---------- dossier à imprimer ---------- */
 const ctrlCourt = (pub) => !!pub.cible;
-function CtrlDossierPapier({ D, a, regs, sign, demandeur }) {
-  const { db, R } = useApp(); const m = ctrlModele(db, a); const court = ctrlCourt(D.pub); const fin = D.pieces.length; const M = regMentions(db, { titre: D.titre }).filter(([k]) => k !== 'Registre');
+function CtrlDossierPapier({ D, a, regs, sign, demandeur, manques }) {
+  const { db, R } = useApp(); const m = ctrlModele(db, a); const court = ctrlCourt(D.pub); const fin = D.pieces.length; const M = ctrlEntete(db, D);
   const abrev = useMemo(() => ctrlAbreviations(D.pieces.map((p) => { const r = (regs || []).find((x) => x && x.id === p.id); const T = ctrlTables(db, R, p.id, D.o); return `${p.nom} ${JSON.stringify(T ? T.map((t) => [t.titres, t.lignes]) : r ? [r.headers, r.rows] : '')}`; }).join(' ')), [db, R, D, regs]);
   const corps = (p) => (ctrlPropre(p.id) ? <CtrlTableaux id={p.id} T={ctrlTables(db, R, p.id, D.o) || []} /> : p.id === 'tracabilite' ? <RegTableau id="tracabilite" titres={['Lot recherché', 'Date', 'Temps']} lignes={ctrlExercices(db)} tout vide="Aucun exercice de traçabilité enregistré." /> : <AuditPiece piece={p.id} a={a} m={m} regs={regs} imprime />);
   // 0.199.0-alpha.1 (audit n° 2, I-12) : les pièces sans aucune ligne sont réunies en fin de dossier au lieu d'une feuille blanche chacune
-  const vide = (p) => { if (court) return false; if (ctrlPropre(p.id)) { const T = ctrlTables(db, R, p.id, D.o) || []; return T.every((t) => !(t.lignes || []).length); } if (p.id === 'tracabilite') return !ctrlExercices(db).length; const r = (regs || []).find((x) => x && x.id === p.id); return !!(r && Array.isArray(r.rows) && !r.rows.length); };
-  const vides = D.pieces.filter(vide); const num = (p) => D.pieces.indexOf(p) + 1;
+  // 0.209.0-alpha.1 (audit L5-11) : « rien d'enregistré » n'est pas « rien sur la période »
+  const V = useMemo(() => ctrlVides(db, R, D, regs), [db, R, D, regs]); const vides = { includes: (p) => V.some((v) => v.id === p.id) }; const VR = V.filter((v) => v.rien); const VP = V.filter((v) => !v.rien);
   return (<div data-ctrl-dossier={D.pub.id}>
     <div style={{ position: 'relative' }}><ReportHead title={D.titre} sub={<span translate="no">{D.sous}</span>} />{D.exp ? <p className="muted" data-ctrl-exp-dossier="">🧪 <span>{CTRL_EXP_MENTION}</span></p> : null}
-      <table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate="no">{v}</td></tr>)}{!D.pub.cible ? <tr><th>Période</th><td>{D.sous}</td></tr> : null}{demandeur ? <tr><th>Remis à</th><td translate="no">{demandeur}</td></tr> : null}</tbody></table>
-      {court ? null : <><h3>Sommaire</h3><table className="reg-garde" data-ctrl-sommaire={fin}><tbody>{D.pieces.map((p, i) => <tr key={p.id}><td className="reg-n">{i + 1}</td><td>{p.nom}{p.exp && !D.exp ? <> — <span>expérimental, à vérifier</span></> : null}{vides.includes(p) ? <> — <span>rien sur la période</span></> : null}</td></tr>)}</tbody></table></>}
+      <table className="reg-garde"><tbody>{M.map(([k, v]) => <tr key={k}><th>{k}</th><td translate={regMentionTraduite(k) ? undefined : 'no'}>{v}</td></tr>)}{!D.pub.cible ? <tr><th>Période</th><td>{D.sous}</td></tr> : null}{demandeur ? <tr><th>Remis à</th><td translate="no">{demandeur}</td></tr> : null}</tbody></table>
+      {court ? null : <><h3>Sommaire</h3><table className="reg-garde" data-ctrl-sommaire={fin}><tbody>{D.pieces.map((p, i) => <tr key={p.id}><td className="reg-n">{i + 1}</td><td>{p.nom}{p.exp && !D.exp ? <> — <span>expérimental, à vérifier</span></> : null}{vides.includes(p) ? <> — <span>{(V.find((v) => v.id === p.id) || {}).texte}</span></> : null}</td></tr>)}</tbody></table></>}
       </div>{D.exp ? <CtrlFiligraneDossier /> : null}
     {D.pieces.map((p, i) => (vides.includes(p) ? null : <div key={p.id} className={court ? 'rpt-section' : 'rpt-section pdf-break'} style={{ position: 'relative', ...(court ? {} : { breakBefore: 'page' }) }} data-ctrl-chapitre={p.id}><h3>{court ? null : `${i + 1}. `}<span>{p.nom}</span></h3>{p.exp ? <p className="muted" data-ctrl-exp-piece="">🧪 <span>{CTRL_EXP_MENTION}</span></p> : null}{corps(p)}{p.exp && !D.exp ? <CtrlFiligranes dep={regs} /> : null}</div>))}
-    {vides.length ? <div className="rpt-section" data-ctrl-vides={vides.length}><h3>Rien sur la période</h3><ul>{vides.map((p) => <li key={p.id}>{`${num(p)}. `}<span>{p.nom}</span></li>)}</ul></div> : null}
+    {V.length ? <div className="rpt-section" data-ctrl-vides={V.length}>{[['periode', 'Rien sur la période', VP], ['rien', 'Rien d’enregistré', VR]].map(([k, t, L]) => (L.length ? <div key={k} data-ctrl-vides-genre={k}><h3>{t}</h3><ul>{L.map((p) => <li key={p.id}>{`${p.n}. `}<span>{p.nom}</span>{p.texte === CTRL_VIDE || p.rien ? null : <> — <span>{p.texte}</span></>}</li>)}</ul></div> : null))}</div> : null}
+    {manques ? <div className={court ? 'rpt-section' : 'rpt-section pdf-break'} style={court ? undefined : { breakBefore: 'page' }} data-ctrl-manques-page={D.manques.length}><h3>{CTRL_MANQUES_TITRE}</h3><p className="muted">{ctrlManquesDit(D)}</p>{D.manques.length ? <ol>{D.manques.map((x) => <li key={x.id}>{x.texte}</li>)}</ol> : null}</div> : null}
     {abrev.length ? <div data-ctrl-abreviations={abrev.length}><h3>Abréviations</h3><p className="muted">{abrev.map(([k, v], i) => <React.Fragment key={k}>{i ? ' ; ' : ''}<b translate="no">{k}</b> : <span>{v}</span></React.Fragment>)}</p></div> : null}
     {D.exp || D.pieces.some((p) => p.exp) ? <p className="muted reg-mention" data-reg-mention="">{REG_MENTION}</p> : null}
     {sign ? <RegSignatures /> : null}
   </div>);
 }
-function CtrlDossierSheet({ s, a, regs, D, auto, onClose }) {
+function CtrlDossierSheet({ s, a, regs, D, auto, manques, onClose }) {
   const ref = useRef(null); const [sign, setSign] = useState(!ctrlCourt(D.pub)); const base = `dossier-${D.pub.id}-${todayISO()}`; const fic = D.exp ? docExpNomFichier(ctrlExpId(), base) : base;
   const out = useReportOutput(ref, fic, { orientation: ctrlCourt(D.pub) ? 'portrait' : 'paysage', numeros: true }); const fait = useRef(false);
   useEffect(() => { if (!auto || fait.current) return; fait.current = true; const h = setTimeout(() => out.pdf(), 400); return () => clearTimeout(h); }, []);
   return (<Sheet wide title={D.titre} sub="Aperçu à imprimer ou à enregistrer en PDF" onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn><BoutonsSortie out={out} html={false} /></>}>
     {D.exp ? <DocExpBandeau id={ctrlExpId()} /> : null}<div className="no-print mb-3"><Check checked={sign} onChange={setSign} label="Place pour les signatures" /></div>
-    <div className="fiche-scroll"><div ref={ref} className="report"><CtrlDossierPapier D={D} a={a} regs={regs} sign={sign} demandeur={[s.personne, s.organisme].filter(Boolean).join(' · ')} /></div></div>
+    <div className="fiche-scroll"><div ref={ref} className="report"><CtrlDossierPapier D={D} a={a} regs={regs} sign={sign} manques={manques} demandeur={[s.personne, s.organisme].filter(Boolean).join(' · ')} /></div></div>
   </Sheet>);
 }
-async function ctrlExporterExcel(db, R, D, regs, toast) {
+async function ctrlExporterExcel(db, R, D, regs, toast, o) {
   try { await loadXlsx(); } catch (e) { /* message ci-dessous */ } if (!window.XLSX) { toast('Export Excel indisponible (bibliothèque non chargée, hors ligne ?).', 'bad'); return; }
   const plus = (id) => (id === 'bilan' ? bilanTables(db, { debut: D.o.debut, fin: D.o.fin, nom: '' }, bilanOf(db, { debut: D.o.debut, fin: D.o.fin, nom: '' })) : null); const wb = window.XLSX.utils.book_new();
-  ctrlFeuilles(db, R, D, regs, plus).forEach((f) => { const ws = window.XLSX.utils.aoa_to_sheet(f.lignes); const n = Math.max(1, ...f.lignes.map((l) => l.length)); ws['!cols'] = Array.from({ length: n }, (_, i) => ({ wch: clamp(Math.max(...f.lignes.slice(0, 80).map((l) => String(l[i] ?? '').length)) + 2, 8, 48) })); window.XLSX.utils.book_append_sheet(wb, ws, f.nom); });
+  ctrlFeuilles(db, R, D, regs, plus, o).forEach((f) => { const ws = window.XLSX.utils.aoa_to_sheet(f.lignes); const n = Math.max(1, ...f.lignes.map((l) => l.length)); ws['!cols'] = Array.from({ length: n }, (_, i) => ({ wch: clamp(Math.max(...f.lignes.slice(0, 80).map((l) => String(l[i] ?? '').length)) + 2, 8, 48) })); window.XLSX.utils.book_append_sheet(wb, ws, f.nom); });
   const nom = `dossier-${D.pub.id}-${todayISO()}.xlsx`; const octets = window.XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
   const r = await saveFile(D.exp ? docExpNomFichier(ctrlExpId(), nom) : nom, new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); if (r.ok) toast('Tableur enregistré.'); else if (!r.declined) toast(failMsg(r), 'bad');
 }
@@ -85,8 +86,8 @@ function ControleSheet({ publicId, audit, onClose, onAudit }) {
   const cibles = useMemo(() => (pub.cible ? ctrlCiblesDe(db, R, pub.cible).map((x) => ({ value: x.id, label: x.texte })) : []), [db, R, publicId]); const okPer = isoValide(s.debut) && isoValide(s.fin) && s.debut <= s.fin; const pret = okPer && (!pub.cible || !!s.cible);
   const regs = useAuditRegistres(pret ? ctrlRegsPour(s, pub) : null); const D = useMemo(() => (pret ? ctrlDossier(db, R, s, regs) : null), [db, R, s.debut, s.fin, s.cible, regs, pret]);
   const aa = useMemo(() => ({ ...(audit || {}), nom: pub.nom, public: publicId, debut: s.debut, fin: s.fin, tests: [], ...(pub.cible ? { cible: { type: pub.cible, id: s.cible } } : {}) }), [audit, publicId, s.debut, s.fin, s.cible]);
-  const [vue, setVue] = useState(null); const [place, setPlace] = useState(false); const [distance, setDistance] = useState(''); const [occupe, setOccupe] = useState(false); const montrerCible = pub.cible;
-  const envoyer = () => { const r = act((d) => ctrlOuvrir(d, R, s, { uid, reprendre: true })); if (r && r.ok) setDistance(r.id); }; const tableur = async () => { setOccupe(true); try { await ctrlExporterExcel(db, R, D, regs, toast); } finally { setOccupe(false); } };
+  const [vue, setVue] = useState(null); const [place, setPlace] = useState(false); const [distance, setDistance] = useState(''); const [occupe, setOccupe] = useState(false); const [joindre, setJoindre] = useState(false); const montrerCible = pub.cible;
+  const envoyer = () => { const r = act((d) => ctrlOuvrir(d, R, s, { uid, reprendre: true })); if (r && r.ok) setDistance(r.id); }; const tableur = async () => { setOccupe(true); try { await ctrlExporterExcel(db, R, D, regs, toast, { manques: joindre }); } finally { setOccupe(false); } };
   return (<Sheet wide title={<><span aria-hidden="true">{pub.icone}</span> <span>{pub.nom}</span></>} sub={pub.aide} onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}>
     <div className="space-y-4" data-controle={publicId}>
       {pub.exp ? <DocExpBandeau id={ctrlExpId()} /> : null}
@@ -96,11 +97,11 @@ function ControleSheet({ publicId, audit, onClose, onAudit }) {
       {!okPer ? <p className="help text-bad">Période invalide.</p> : null}
       {D ? <>
         <div className="flex flex-wrap gap-2"><Btn kind="primary" onClick={() => setVue('pdf')} data-ctrl-pdf="">⬇ Dossier PDF</Btn><Btn onClick={() => setVue('apercu')} data-ctrl-apercu="">👁 Aperçu</Btn><Btn onClick={tableur} disabled={occupe} data-ctrl-excel="">⬇ Tableur</Btn>{!lect ? <><Btn onClick={envoyer} data-ctrl-distance="">🔗 Envoyer à distance…</Btn><Btn onClick={() => setPlace(true)} data-ctrl-place="">🔎 Ouvrir sur place…</Btn></> : null}</div>
-        {D.manques.length ? <div className="card p-3" data-ctrl-manques={D.manques.length}><b>{`À compléter ou à vérifier (${D.manques.length})`}</b><ul className="mt-1 space-y-1 text-sm">{D.manques.map((x) => <li key={x.id} data-ctrl-manque={x.id}>⚠ <span>{x.texte}</span> {x.tab ? <button type="button" className="linkish" onClick={() => { onClose(); setTab(x.tab, x.sub); }}>Ouvrir</button> : null}</li>)}</ul><p className="help mt-1">Affiché seulement ici : rien de ceci n’est écrit dans le dossier.</p></div> : <div data-ctrl-manques="0"><Notice tone="ok" title="Rien à compléter n’a été repéré">Vérifiez quand même la liste des pièces avec la personne qui les demande.</Notice></div>}
+        {D.manques.length ? <div className="card p-3" data-ctrl-manques={D.manques.length}><b>{`À compléter ou à vérifier (${D.manques.length})`}</b><ul className="mt-1 space-y-1 text-sm">{D.manques.map((x) => <li key={x.id} data-ctrl-manque={x.id}>⚠ <span>{x.texte}</span> {x.tab ? <button type="button" className="linkish" onClick={() => { onClose(); setTab(x.tab, x.sub); }}>Ouvrir</button> : null}</li>)}</ul><div className="mt-2" data-ctrl-joindre-manques={joindre ? 'oui' : 'non'}><Check checked={joindre} onChange={setJoindre} label="Joindre cette liste au dossier (PDF et tableur)" /></div><p className="help mt-1">{joindre ? 'Le dossier se termine par la page « Ce qui manque ou reste à vérifier ».' : 'Sans cette case, rien de ceci n’est écrit dans le dossier : il peut paraître complet alors qu’il ne l’est pas.'}</p></div> : <div data-ctrl-manques="0"><Notice tone="ok" title="Rien à compléter n’a été repéré">Vérifiez quand même la liste des pièces avec la personne qui les demande.</Notice></div>}
         <Sec title={`Pièces du dossier (${D.pieces.length})`}><div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,260px),1fr))' }}>{D.pieces.map((p, i) => <button key={p.id} type="button" className="card p-3 text-left text-sm" onClick={() => setVue(p.id)} data-ctrl-voir={p.id}><span className="text-ink2 num">{i + 1}.</span> <span>{p.nom}</span> {p.exp && !D.exp ? <CtrlExpChip /> : null}</button>)}</div></Sec>
       </> : montrerCible && cibles.length ? <p className="help">Choisissez de quoi il s’agit : le dossier se limite à ce qui concerne cette personne.</p> : null}
     </div>
-    {D && (vue === 'pdf' || vue === 'apercu') ? <CtrlDossierSheet s={s} a={aa} regs={regs} D={D} auto={vue === 'pdf'} onClose={() => setVue(null)} /> : D && vue ? <CtrlPieceSheet p={D.pieces.find((x) => x.id === vue)} a={aa} regs={regs} onClose={() => setVue(null)} /> : null}
+    {D && (vue === 'pdf' || vue === 'apercu') ? <CtrlDossierSheet s={s} a={aa} regs={regs} D={D} manques={joindre} auto={vue === 'pdf'} onClose={() => setVue(null)} /> : D && vue ? <CtrlPieceSheet p={D.pieces.find((x) => x.id === vue)} a={aa} regs={regs} onClose={() => setVue(null)} /> : null}
     {place ? <ControlePlaceSheet s={s} onClose={() => setPlace(false)} /> : null}
     {distance ? <ControleDistanceSheet id={distance} onClose={() => setDistance('')} /> : null}
   </Sheet>);
