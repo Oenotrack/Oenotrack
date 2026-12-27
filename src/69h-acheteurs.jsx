@@ -62,7 +62,7 @@ function AcheteurVue({ pid0 }) {
 function AcheteursPrevenir({ kind, id, onClose }) { const { db, R } = useApp(); const E = useMemo(() => rappelEtat(db, R, { type: kind, id }), [db, R, kind, id]); return E ? <RappelFeuille E={E} onClose={onClose} /> : null; }
 function AcheteursPrevenirBtn({ kind, id }) {
   const { db, uid } = useApp(); const [ouvert, setOuvert] = useState(false); if (!unLisible(db, uid, ACHETEURS_DROITS)) return null;
-  return <><Btn size="sm" kind="ghost" onClick={(e) => { e.stopPropagation(); setOuvert(true); }} title="Acheteurs et destinataires livrés de ce lot, des lots qui en viennent et de leurs cartons" data-acheteurs-prevenir={id}>📣 Acheteurs à prévenir</Btn>{ouvert ? <AcheteursPrevenir kind={kind} id={id} onClose={() => setOuvert(false)} /> : null}</>;
+  return <><Btn size="sm" kind="ghost" onClick={(e) => { e.stopPropagation(); setOuvert(true); }} title="Acheteurs et destinataires livrés de ce lot, des lots qui en viennent et de leurs cartons" data-acheteurs-prevenir={id}>🔔 Acheteurs à prévenir</Btn>{ouvert ? <AcheteursPrevenir kind={kind} id={id} onClose={() => setOuvert(false)} /> : null}</>;
 }
 
 /* ---------- CAF individuelle : livraisons et lots d'un partenaire, colonne de l'eDR ---------- */

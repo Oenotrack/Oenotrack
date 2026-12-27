@@ -175,7 +175,7 @@ function ApporteursView() {
   };
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2"><p className="mr-auto text-sm text-ink2">Viticulteurs, coopératives ou négociants : <b>apporteurs</b> de raisins ou de moûts (apports, entrées de moûts, plusieurs par compartiment) et <b>vendeurs de vins</b> (entrées de vin), <b>acheteurs</b> de moûts, de vins clairs ou de flacons. Des crus par défaut peuvent être proposés à la saisie.</p><ImportNombreBtn sorte="partenaires" /><Btn kind="primary" onClick={() => setForm({})}>＋ Partenaire</Btn></div>
+      <div className="mb-3 flex flex-wrap items-center gap-2"><p className="mr-auto text-sm text-ink2">Viticulteurs, coopératives ou négociants : <b>apporteurs</b> de raisins ou de moûts (apports, entrées de moûts, plusieurs par compartiment) et <b>vendeurs de vins</b> (entrées de vin), <b>acheteurs</b> de moûts, de vins clairs ou de flacons. Des crus par défaut peuvent être proposés à la saisie.</p><ImportNombreBtn sorte="partenaires" /><Btn kind="primary" onClick={() => setForm({})} data-partenaire-nouveau="">＋ Partenaire</Btn></div>
       {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent */}
       {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
       {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
