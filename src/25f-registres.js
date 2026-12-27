@@ -12,6 +12,8 @@
    Une expédition de cartons est comptée une seule fois, à sa date : ni l'habillage ni la mise en carton ne sortent rien par eux-mêmes. */
 const REG_STOCKS = { lattes: 'Flacons sur lattes', finis: 'Flacons finis' };
 // ce que sont ces registres, dit à l'écran et sur chaque impression (choix de l'exploitation : « outil de préparation, dit clairement »)
+// 0.209.0-alpha.1 (audit L5-31) : durées relevées (règlement d'exécution (UE) 2018/274, art. 35 ; livre des procédures fiscales), à vérifier
+const REG_CONSERVATION = 'À conserver : registres, au moins 5 ans après la clôture des comptes ; documents d’accompagnement, 5 ans après la fin de l’année ; pièces fiscales, 6 ans. Durées à vérifier avec votre comptable.';
 const REG_MENTION = 'Œnotrack prépare vos registres : il ne remplace pas une comptabilité matières informatisée déclarée à la douane.';
 // registres qui servent à la douane : expérimentaux tant que l'approbation n'est pas dans le code (16yb, « registresDouaniers »)
 const REG_EXP_ID = 'registresDouaniers';

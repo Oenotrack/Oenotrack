@@ -352,14 +352,18 @@ async function gardeAnalyser(b, nom0, usage, outils) {
       const a2 = await gardePdfAnalyser(r.octets, o.inflate); let reste = a2.horsFlux;
       if (!reste.length) { try { reste = await pdfActifsStructure(r.octets, L); } catch (e) { reste = ['illisible']; } }
       if (reste.length) return refus(`PDF avec contenu actif (${lib}) : le désarmement n’a pas tout retiré`);
+      // 0.209.0-alpha.1 (audit L5-34) : l'original n'est pas gardé ; son empreinte et sa taille le sont, pour le reconnaître s'il est présenté
+      v.original = { taille: b.length, sha256: await sauvEmpreinte(b) };
       v.statut = 'nettoye'; v.octets = r.octets; v.raisons.push(`PDF désarmé : ${lib} retiré`); v.taille = r.octets.length;
     } else if (a.chiffre && a.illisibles) v.avertissements.push('PDF protégé par chiffrement : vérification partielle');
     else if (a.illisibles) v.avertissements.push('PDF en partie illisible : vérification partielle');
   }
   return v;
 }
+// original d'un PDF désarmé, en clair (« 24 512 octets, SHA-256 … »)
+const gardeOriginalTexte = (o) => (o && o.taille > 0 ? `Original non gardé : ${fmt(o.taille)} octets${o.sha256 ? `, empreinte SHA-256 ${o.sha256}` : ''}` : '');
 // résumé gardé avec le document (base) : ce qui a été vérifié et quand
-const gardeResume = (v, le) => (v ? { statut: v.statut === 'refuse' ? 'suspect' : v.statut, le: le || todayISO(), famille: v.famille || '', ...(v.raisons.length || v.avertissements.length ? { notes: [...v.raisons, ...v.avertissements].slice(0, 4).map((x) => String(x).slice(0, 160)) } : {}) } : null);
+const gardeResume = (v, le) => (v ? { statut: v.statut === 'refuse' ? 'suspect' : v.statut, le: le || todayISO(), famille: v.famille || '', ...(v.raisons.length || v.avertissements.length ? { notes: [...v.raisons, ...v.avertissements].slice(0, 4).map((x) => String(x).slice(0, 160)) } : {}), ...(v.original && v.original.taille ? { original: v.original } : {}) } : null);
 
 /* ---------- données JSON importées ---------- */
 const GARDE_CLES_PIEGE = new Set(['__proto__', 'constructor', 'prototype']);
@@ -435,7 +439,7 @@ function gardeDocsNoter(db, verdicts, tailles) {
   let n = 0;
   (db.docs || []).forEach((d) => {
     const v = verdicts && verdicts[d.id]; if (!v) return; n += 1;
-    if (!(v.statut === 'ok' && d.garde && d.garde.statut === 'nettoye')) d.garde = v;
+    if (!(v.statut === 'ok' && d.garde && d.garde.statut === 'nettoye')) d.garde = d.garde && d.garde.original ? { ...v, original: d.garde.original } : v; // le premier original reste la référence
     const t = tailles && tailles[d.id]; if (t > 0) d.taille = t;
   });
   return okr({ n });

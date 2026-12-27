@@ -31,7 +31,7 @@ function RegTableau({ id, titres, lignes, totaux, vide, tout }) {
 }
 function RegGarde({ mentions, titre, noir, seule, exp }) {
   return (<div data-reg-garde=""><ReportHead title={titre} sub={exp ? 'Registre expérimental' : 'Registre'} noir={noir} /><table className="reg-garde"><tbody>{mentions.map(([k, v]) => <tr key={k}><th>{k}</th><td>{k === 'Période' ? <span>{v}</span> : <span translate={k === 'Édité le' || k === 'Registre' || regMentionTraduite(k) ? undefined : 'no'}>{v}</span>}</td></tr>)}</tbody></table>
-    <p className="muted reg-mention" data-reg-mention=""><span>{REG_MENTION}</span>{exp ? <b data-reg-mention-exp=""> <span>{REG_MENTION_EXP}</span></b> : null}</p>{seule ? <div className="pdf-break reg-saut" /> : null}</div>);
+    <p className="muted reg-mention" data-reg-mention=""><span>{REG_MENTION}</span>{exp ? <b data-reg-mention-exp=""> <span>{REG_MENTION_EXP}</span></b> : null}</p><p className="muted reg-mention" data-reg-conservation="">{REG_CONSERVATION}</p>{seule ? <div className="pdf-break reg-saut" /> : null}</div>);
 }
 const RegSignatures = () => <table className="reg-signatures" data-reg-signatures=""><thead><tr><th>Établi par</th><th>Vérifié par</th></tr></thead><tbody><tr><td><span>Nom, date et signature</span></td><td><span>Nom, date et signature</span></td></tr></tbody></table>;
 // aperçu puis impression d'un registre ou du bilan ; tables : [{ id, titre?, titres, lignes, totaux?, tout? }]
