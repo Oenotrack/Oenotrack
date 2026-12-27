@@ -158,9 +158,9 @@ function DistBonMenuItem({ op, fermer }) {
 
 /* ---------- fiches ---------- */
 function LiesActions({ contId, portionId, volL }) {
-  const { db, camp, openEnvoiDist, openOp, uid, secu } = useApp(); if (camp.figee || (secu && niveauModule(db, uid, 'ops') !== 'ecriture')) return null; const op = opDef(db, FILTR_BOURBES);
-  return (<div className="no-print flex flex-wrap gap-2"><Btn kind="primary" onClick={() => openEnvoiDist({ contIds: [contId] })} data-lies-envoyer={contId}>⚗ Envoyer en distillerie</Btn>
-    {op && !op.masque ? <Btn onClick={() => openOp(FILTR_BOURBES, { sources: [{ portionId, volL: String(r2(volL)) }] })} data-lies-filtrer={contId}>Filtrer les bourbes</Btn> : null}</div>);
+  const { db, camp, openEnvoiDist, openOp, uid, secu } = useApp(); const hs = useSites().raison('contenant', contId); if (camp.figee || (secu && niveauModule(db, uid, 'ops') !== 'ecriture')) return null; const op = opDef(db, FILTR_BOURBES);
+  return (<div className="no-print flex flex-wrap gap-2"><Btn site={hs} kind="primary" onClick={() => openEnvoiDist({ contIds: [contId] })} data-lies-envoyer={contId}>⚗ Envoyer en distillerie</Btn>
+    {op && !op.masque ? <Btn site={hs} onClick={() => openOp(FILTR_BOURBES, { sources: [{ portionId, volL: String(r2(volL)) }] })} data-lies-filtrer={contId}>Filtrer les bourbes</Btn> : null}</div>);
 }
 function LiesCuveBloc({ contId }) {
   const { db, R } = useApp(); const c = liesCuveDe(db, R, contId); if (!c) return null;

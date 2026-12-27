@@ -43,7 +43,7 @@ function EchEnvoiSheet({ ids, onClose }) {
 
 // fiche d'un échantillon : étiquette lue par le scanner, ou code touché dans la liste
 function EchantillonFiche({ id, onClose }) {
-  const { db, R, camp, showCont } = useApp(); const lecture = useLectureSeule('analyses') || camp.figee; const [ed, setEd] = useState(false); const [etiq, setEtiq] = useState(false); const [envoi, setEnvoi] = useState(false); const [saisie, setSaisie] = useState(false); const { openOp } = useApp(); const e = echDe(db, id); const mout = e ? echMoutDe(db, id) : null; // 0.196.0-alpha.1
+  const { db, R, camp, showCont } = useApp(); const lecture = useLectureSeule('analyses') || camp.figee; const [ed, setEd] = useState(false); const [etiq, setEtiq] = useState(false); const [envoi, setEnvoi] = useState(false); const [saisie, setSaisie] = useState(false); const { openOp } = useApp(); const e = echDe(db, id); const mout = e ? echMoutDe(db, id) : null; /* 0.196.0-alpha.1 */ const hs = useSites().raison('echantillon', e); // 0.211.0-alpha.1
   if (!e) return <Sheet title="Échantillon introuvable" onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}><Empty>Cet échantillon n’est plus dans la liste.</Empty></Sheet>;
   const st = echStatut(db, e); const s = echStatutDef(st); const A = echAnalyses(db, e.id).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const L = [['Prélevé le', <span className="num">{`${fmtDate(e.date)}${e.heure ? ` ${e.heure}` : ''}`}</span>], ['Cuve, lot ou préparation', <span translate="no">{echCibleTexte(db, R, e)}</span>], e.commande ? ['N° de commande', <span translate="no" data-ech-fiche-commande="">{e.commande}</span>] : null, e.labo ? ['Laboratoire', <span translate="no">{e.labo}</span>] : null, e.demandes ? ['Analyses demandées', <span translate="no">{e.demandes}</span>] : null,
@@ -51,10 +51,10 @@ function EchantillonFiche({ id, onClose }) {
   return (
     <Sheet title={`Échantillon ${e.code}`} sub="Fiche de l’échantillon" onClose={onClose} footer={<>
       <Btn onClick={() => setEtiq(true)} className="mr-auto">🏷 Étiquette QR</Btn>{e.contenantId && (db.contenants || []).some((c) => c.id === e.contenantId) ? <Btn onClick={() => { onClose(); showCont(e.contenantId); }} data-ech-fiche-cuve="">Ouvrir la cuve</Btn> : null}
-      {!lecture && st !== 'recu' ? <Btn onClick={() => setEd(true)} data-ech-fiche-modifier="">Modifier</Btn> : null}
-      {!lecture && st === 'envoye' ? <Btn onClick={() => setEnvoi(true)} data-ech-fiche-envoi="">Modifier l’envoi</Btn> : null}
-      {!lecture && st !== 'annule' ? <Btn kind={st === 'envoye' ? 'primary' : undefined} onClick={() => setSaisie(true)} data-ech-fiche-saisir="">＋ Saisir les résultats</Btn> : null}
-      {!lecture && st === 'preleve' ? <Btn kind="primary" onClick={() => setEnvoi(true)} data-ech-fiche-envoyer="">📤 Marquer envoyé</Btn> : <Btn onClick={onClose}>Fermer</Btn>}</>}>
+      {!lecture && st !== 'recu' ? <Btn site={hs} onClick={() => setEd(true)} data-ech-fiche-modifier="">Modifier</Btn> : null}
+      {!lecture && st === 'envoye' ? <Btn site={hs} onClick={() => setEnvoi(true)} data-ech-fiche-envoi="">Modifier l’envoi</Btn> : null}
+      {!lecture && st !== 'annule' ? <Btn site={hs} kind={st === 'envoye' ? 'primary' : undefined} onClick={() => setSaisie(true)} data-ech-fiche-saisir="">＋ Saisir les résultats</Btn> : null}
+      {!lecture && st === 'preleve' ? <Btn site={hs} kind="primary" onClick={() => setEnvoi(true)} data-ech-fiche-envoyer="">📤 Marquer envoyé</Btn> : <Btn onClick={onClose}>Fermer</Btn>}</>}>
       <div data-ech-fiche={e.code}>
         <div className="mb-3 flex flex-wrap items-center gap-2"><span data-ech-fiche-statut={st}><Chip tone={s[2] === 'neutre' ? undefined : s[2]}>{s[1]}</Chip></span></div>
         <dl className="space-y-1 text-sm">{L.map(([k, v]) => <div key={k} className="flex flex-wrap gap-x-2"><dt className="text-ink2">{k}</dt><dd className="min-w-0 font-medium">{v}</dd></div>)}</dl>

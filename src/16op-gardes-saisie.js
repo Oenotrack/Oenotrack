@@ -9,7 +9,7 @@
 // cuves vides où verser une vendange ou un vin en fermentation : ni archivées, ni cadres à compartiments, ni en bois, ni remplies de liqueur
 function cuvesVidesPour(db, R, sauf) {
   const S = Array.isArray(sauf) ? sauf : [sauf];
-  return ((db && db.contenants) || []).filter((c) => c && !c.archive && !S.includes(c.id) && !contEstCadre(db, c) && !contEstBois(db, c)
+  return ((db && db.contenants) || []).filter((c) => c && c.statut !== 'archive' && !c.archive && !S.includes(c.id) && !contEstCadre(db, c) && !contEstBois(db, c)
     && !contParts(R, c.id).some((p) => p.vol > 0.005) && !liqEnContenant(R, c.id)).map((c) => c.id);
 }
 const cuveVideSeule = (db, R, sauf) => { const L = cuvesVidesPour(db, R, sauf); return L.length === 1 ? L[0] : ''; };

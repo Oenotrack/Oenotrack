@@ -4,7 +4,7 @@ const EQUIP_TONS = { reforme: '', panne: 'bad', arret: 'warn', controle: 'warn',
 const EquipEtatChip = ({ k }) => <Chip tone={EQUIP_TONS[k]}>{EQUIP_ETAT_TXT[k] || k}</Chip>;
 const VERIF_TXT = { ok: 'valide', bientot: 'à renouveler', retard: 'échue', inconnue: 'date à saisir', aucune: '' };
 function VerifChip({ v }) { if (!v || v.k === 'aucune') return null; return <Chip tone={v.k === 'ok' ? 'ok' : v.k === 'bientot' ? 'warn' : v.k === 'retard' ? 'bad' : ''}>{v.valideJusquau ? `${VERIF_TXT[v.k]} · ${fmtDate(v.valideJusquau)}` : VERIF_TXT[v.k]}</Chip>; }
-function useEquipTaches() { const { db } = useApp(); return useMemo(() => tachesNonVues(db, equipTaches(db, todayISO(), { memo: true })), [db]); }
+function useEquipTaches() { const { db } = useApp(); const sit = useSites(); return useMemo(() => tachesNonVues(db, equipTaches(db, todayISO(), { memo: true })).filter((x) => sit.vu('tache', x)), [db, sit]); }
 
 // fiche modifiable d'un équipement (identité, état, vérification périodique, champs à vous)
 function EquipForm({ id, onClose, onSaved }) {
@@ -48,18 +48,19 @@ function EquipForm({ id, onClose, onSaved }) {
 
 // fiche d'un équipement : état, maintenance, historique, documents ; imprimable
 function EquipFiche({ id, onClose }) {
-  const { db, act, confirm, uid } = useApp(); const ref = useRef(null); const [ed, setEd] = useState(false); const [mt, setMt] = useState(null); const [pm, setPm] = useState(null); const [pmEd, setPmEd] = useState(null); const [pmMv, setPmMv] = useState(null); const t = todayISO();
+  const { db, act, confirm, uid } = useApp(); const hs = useSites().raison('equipement', id); /* 0.211.0-alpha.1 */ const ref = useRef(null); const [ed, setEd] = useState(false); const [mt, setMt] = useState(null); const [pm, setPm] = useState(null); const [pmEd, setPmEd] = useState(null); const [pmMv, setPmMv] = useState(null); const t = todayISO();
   const e = equipementsDe(db).find((x) => x.id === id); const out = useReportOutput(ref, `fiche-equipement-${e ? slug(e.label) : ''}`);
   if (!e) return null;
   const S = equipEtat(db, e, t); const H = equipHistorique(db, e.id); const site = (db.sites || []).find((x) => x.id === e.siteId);
   const suppr = async () => { if (await confirm({ title: `Supprimer « ${e.label} » ?`, body: 'Possible seulement pour un matériel jamais utilisé ; sinon passez-le en « Réformé ».', ok: 'Supprimer', danger: true })) { const r = act((d) => equipementSupprimer(d, e.id), 'Équipement supprimé.'); if (r && r.ok) onClose(); } };
   const ligne = (k, v) => (v ? <tr><th style={{ width: '34%' }}>{k}</th><td translate="no">{v}</td></tr> : null); // données saisies : jamais traduites
   return (
-    <Sheet wide title={e.label} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} onClose={onClose}
-      footer={<><Btn kind="danger" className="mr-auto" onClick={suppr}>Supprimer</Btn><BoutonsSortie out={out} html={false} /></>}>
+    <SiteZone raison={hs}><Sheet wide title={e.label} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} onClose={onClose}
+      footer={<><Btn droit="equipements technique" kind="danger" className="mr-auto" onClick={suppr}>Supprimer</Btn><BoutonsSortie out={out} html={false} /></>}>
+      <SitesHorsNotice kind="equipement" x={hs ? e : null} />
       <div className="no-print mb-3 flex flex-wrap items-center gap-2" data-equip-fiche={e.id}>
         <EquipEtatChip k={S.k} /><VerifChip v={S.verif} /><IaTrace ia={e.ia} />{e.aVerifier ? <><Chip tone="warn" data-equip-a-verifier={e.id}>proposé par l’IA, à vérifier</Chip><Btn size="sm" onClick={() => act((d) => iaMdVerifie(d, 'materiel', e.id, uid), 'Fiche du matériel vérifiée.')} data-equip-verifie="">✓ Vérifié</Btn></> : null}
-        <span className="ml-auto flex flex-wrap gap-1"><Btn size="sm" onClick={() => setEd(true)}>Modifier la fiche</Btn><Btn size="sm" kind="primary" onClick={() => setMt({ preset: { equipementId: e.id, type: 'curative', statut: 'ouverte' } })}>⚠ Signaler une panne</Btn><Btn size="sm" onClick={() => setMt({ preset: { equipementId: e.id, entreeId: S.plan.length === 1 ? S.plan[0].e.id : '', type: 'preventive' } })} droit="hygiene equipements">＋ Intervention</Btn>{S.remise ? <Btn size="sm" onClick={() => setMt({ remise: S.remise.id })} data-equip-remise={S.remise.id}>✓ Contrôler la remise en service</Btn> : null}{equipCompteur(e) ? <Btn size="sm" onClick={() => setMt({ compteur: e.id })} data-equip-compteur="">Relever le compteur</Btn> : null}<DocsButton cible={{ type: 'equipement', id: e.id }} kind="equipement" title={e.label} /></span>
+        <span className="ml-auto flex flex-wrap gap-1"><Btn droit="equipements technique" size="sm" onClick={() => setEd(true)} data-equip-modifier="">Modifier la fiche</Btn><Btn droit="hygiene equipements" size="sm" kind="primary" onClick={() => setMt({ preset: { equipementId: e.id, type: 'curative', statut: 'ouverte' } })}>⚠ Signaler une panne</Btn><Btn size="sm" onClick={() => setMt({ preset: { equipementId: e.id, entreeId: S.plan.length === 1 ? S.plan[0].e.id : '', type: 'preventive' } })} droit="hygiene equipements">＋ Intervention</Btn>{S.remise ? <Btn droit="hygiene equipements" size="sm" onClick={() => setMt({ remise: S.remise.id })} data-equip-remise={S.remise.id}>✓ Contrôler la remise en service</Btn> : null}{equipCompteur(e) ? <Btn droit="hygiene equipements" size="sm" onClick={() => setMt({ compteur: e.id })} data-equip-compteur="">Relever le compteur</Btn> : null}<DocsButton cible={{ type: 'equipement', id: e.id }} kind="equipement" title={e.label} /></span>
       </div>
       <div ref={ref} className="report">
         <ReportHead title={`Fiche équipement — ${e.label}`} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} />
@@ -88,14 +89,14 @@ function EquipFiche({ id, onClose }) {
       <Sec title="📎 Documents de l’équipement" className="no-print mt-5" data-equip-docs={e.id}><DocsMateriel cible={{ type: 'equipement', id: e.id }} kind="equipement" titre={e.label} /><NoticesRechercheBtn e={e} />{/* 0.197.0-alpha.1 */}</Sec>
       {ed ? <EquipForm id={e.id} onClose={() => setEd(false)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
-    </Sheet>
+    </Sheet></SiteZone>
   );
 }
 
 // parc : cartes par catégorie, filtres, indicateurs
 function EquipParc() {
   const { db } = useApp(); const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [etat, setEtat] = useState(''); const [site, setSite] = useState(''); const [fiche, setFiche] = useState(null); const [nouveau, setNouveau] = useState(false);
-  const t = todayISO(); const L = useMemo(() => equipementsListe(db, t), [db, t]);
+  const sit = useSites(); const t = todayISO(); const L = useMemo(() => equipementsListe(db, t).filter((x) => sit.vu('equipement', x.e)), [db, t, sit]); // 0.211.0-alpha.1 : sans le matériel d'un site masqué
   const vus = L.filter((x) => (!cat || x.cat === cat) && (!site || x.e.siteId === site) && (etat ? x.k === etat : x.k !== 'reforme') && (!q || norm(`${x.e.label} ${x.e.marque || ''} ${x.e.modele || ''} ${x.e.numSerie || ''} ${x.e.emplacement || ''}`).includes(norm(q))));
   const n = (k) => L.filter((x) => x.k === k).length; const nRetard = L.filter((x) => x.k !== 'reforme' && x.retard.length).length; const nBientot = L.filter((x) => x.k !== 'reforme' && !x.retard.length && x.bientot.length).length; const nVerif = L.filter((x) => x.k !== 'reforme' && ['retard', 'bientot', 'inconnue'].includes(x.verif.k)).length;
   const cats = EQUIP_CATEGORIES.filter(([c]) => vus.some((x) => x.cat === c));
@@ -109,7 +110,7 @@ function EquipParc() {
       </div>
       <Sec title={`Parc de matériel (${vus.length})`} right={<><input className="inp" style={{ width: 180 }} value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher…" aria-label="Rechercher un équipement" />
         <SI plain value={cat} onChange={setCat} style={{ width: 'auto' }} options={[{ value: '', label: 'Toutes catégories' }, ...hygOpts(EQUIP_CATEGORIES, cat)]} aria-label="Catégorie" />
-        {(db.sites || []).length > 1 ? <SI plain value={site} onChange={setSite} style={{ width: 'auto' }} options={[{ value: '', label: 'Tous les sites' }, ...db.sites.map((s) => ({ value: s.id, label: s.nom }))]} aria-label="Site" /> : null}
+        {(db.sites || []).length > 1 ? <SI plain value={site} onChange={setSite} style={{ width: 'auto' }} options={[{ value: '', label: 'Tous les sites' }, ...db.sites.filter((s) => sit.siteVu(s.id)).map((s) => ({ value: s.id, label: s.nom }))]} aria-label="Site" /> : null}
         <SI plain value={etat} onChange={setEtat} style={{ width: 'auto' }} options={[{ value: '', label: 'En usage' }, ...Object.keys(EQUIP_ETAT_TXT).map((k) => ({ value: k, label: EQUIP_ETAT_TXT[k] }))]} aria-label="État" />
         <Btn kind="primary" onClick={() => setNouveau(true)} data-equip-nouveau="">＋ Nouvel équipement</Btn></>}>
         {!vus.length ? <Empty>{L.length ? 'Aucun équipement pour ces critères.' : 'Aucun équipement : « + Nouvel équipement ».'}</Empty> : null}
@@ -135,19 +136,19 @@ function EquipParc() {
 
 // vérifications périodiques : bascules, balances, instruments, matériel réglementaire
 function EquipVerifications() {
-  const { db } = useApp(); const [ed, setEd] = useState(null); const t = todayISO();
-  const L = equipementsListe(db, t).filter((x) => x.k !== 'reforme' && x.verif.k !== 'aucune').sort((a, b) => String(a.verif.valideJusquau || '0').localeCompare(String(b.verif.valideJusquau || '0')));
-  const autres = equipementsListe(db, t).filter((x) => x.k !== 'reforme' && x.verif.k === 'aucune' && ['mesure', 'securite', 'levage'].includes(x.cat));
+  const { db } = useApp(); const sit = useSites(); const [ed, setEd] = useState(null); const t = todayISO();
+  const L = equipementsListe(db, t).filter((x) => sit.vu('equipement', x.e) && x.k !== 'reforme' && x.verif.k !== 'aucune').sort((a, b) => String(a.verif.valideJusquau || '0').localeCompare(String(b.verif.valideJusquau || '0')));
+  const autres = equipementsListe(db, t).filter((x) => sit.vu('equipement', x.e) && x.k !== 'reforme' && x.verif.k === 'aucune' && ['mesure', 'securite', 'levage'].includes(x.cat));
   return (
     <div>
       <Notice tone="info" title="Vérifications périodiques">Bascules et balances (vérification par un organisme agréé : vignette), instruments de mesure (étalonnage), extincteurs, appareils de levage… Indiquez sur la fiche la périodicité et la date de validité : les échéances apparaissent dans « À faire » un mois avant.</Notice>
       <Sec title={`Matériel vérifié (${L.length})`}>
-        <Tbl rows={L} empty="Aucune vérification suivie : renseignez-la sur la fiche du matériel." cols={[
+        <Tbl site={['equipement', (x) => x.e]} rows={L} empty="Aucune vérification suivie : renseignez-la sur la fiche du matériel." cols={[
           { h: 'Matériel', r: (x) => <b>{x.e.label}</b> }, { h: 'Périodicité', cls: 'hm', r: (x) => (x.verif.periodeMois ? `${x.verif.periodeMois} mois` : '—') },
           { h: 'Dernière', r: (x) => <span className="num">{x.verif.derniere ? fmtDate(x.verif.derniere) : '—'}</span> }, { h: 'Organisme', cls: 'hm', r: (x) => x.verif.organisme || '—' },
           { h: 'Validité', r: (x) => <VerifChip v={x.verif} /> }, { h: '', r: (x) => <Btn size="sm" onClick={() => setEd(x.e.id)}>Mettre à jour</Btn> }]} />
       </Sec>
-      {autres.length ? <Sec title={`Sans vérification renseignée (${autres.length})`}><div className="flex flex-wrap gap-2">{autres.map((x) => <Btn key={x.e.id} size="sm" onClick={() => setEd(x.e.id)}>{x.e.label}</Btn>)}</div></Sec> : null}
+      {autres.length ? <Sec title={`Sans vérification renseignée (${autres.length})`}><div className="flex flex-wrap gap-2">{autres.map((x) => <Btn key={x.e.id} site={sit.raison('equipement', x.e)} size="sm" onClick={() => setEd(x.e.id)}>{x.e.label}</Btn>)}</div></Sec> : null}
       {ed ? <EquipForm id={ed} onClose={() => setEd(null)} /> : null}
     </div>
   );

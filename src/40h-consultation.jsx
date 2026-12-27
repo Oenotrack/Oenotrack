@@ -19,13 +19,21 @@ function ModuleDroits({ mod, lectOp, droit, children }) {
 // premier texte d'un bouton (les icônes et les fragments compris)
 const consultTexte = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(consultTexte).join('') : x && x.props ? consultTexte(x.props.children) : '');
 // gestes d'une page qui écrivent dans la base sans « ＋ » (libellés de la règle du projet) ; dans une fiche, voir CONSULT_ENREGISTRE
-const CONSULT_GESTES = /^\s*(?:＋|±|📁|(?:Dégorger|Remuage|Réception|Enregistrer|Intervention|Rétablir|Dupliquer|Ajouter|Supprimer)(?![a-zà-ÿ]))/;
+const CONSULT_GESTES = /^\s*(?:＋|±|📁|✓|⬆|📍 (?:Ranger|Changer)|⚠ Signaler|📋 Charger|🤖 Proposer|🙈 Masquer du plan|👁 Remettre|(?:Clore|Autre étape|Mettre à jour|Remettre en cours|Prêté|Changer|Dégorger|Remuage|Réception|Enregistrer|Intervention|Rétablir|Dupliquer|Ajouter|Supprimer)(?![a-zà-ÿ]))/;
 // ce qu'un bouton devient : ses enfants, ou null = pas montré
-function consultBouton(D, children, droit, libre) {
+// 0.211.0-alpha.1 : une croix nommée « Retirer … » ou « Supprimer … » (aria) est aussi un geste d'écriture
+function consultBouton(D, children, droit, libre, aria) {
   if (droit) return D.ecrit(droit) ? children : null;
   if (!D.lect || libre) return children;
   if (children === 'Modifier') return 'Voir';
-  return CONSULT_GESTES.test(consultTexte(children)) ? null : children;
+  const t = consultTexte(children); return CONSULT_GESTES.test(t) || (t.trim() === '✕' && /^(?:Retirer|Supprimer)(?![a-zà-ÿ])/.test(aria || '')) ? null : children;
+}
+// 0.211.0-alpha.1 : entrées d'un menu « ⋯ » qui écrivent dans la base, sans « ＋ » ni droit propre ; menu d'une ligne qui n'en a pas d'autres = pas montré
+const CONSULT_MENU = /^\s*(?:＋|Retirer|Supprimer|Ranger|Masquer|Réafficher|Changer|Modifier|Dupliquer|Sous-emplacement|Plusieurs sous|Annuler|Remettre|Réétiqueter|Déplacer|Proposer un plan|Charger un plan|Joindre|Renommer)(?![a-zà-ÿ])/;
+const consultMenuCache = (D, p) => (p.droit ? !D.ecrit(p.droit) : D.lect && !p.libre && CONSULT_MENU.test(consultTexte(p.children)));
+function consultMenuVide(D, x) {
+  if (!D.lect) return false; if (x === null || x === undefined || typeof x === 'boolean') return true; if (Array.isArray(x)) return x.every((y) => consultMenuVide(D, y));
+  if (x.type === Fragment) return consultMenuVide(D, x.props.children); return x.type === MenuItem ? consultMenuCache(D, x.props) : false;
 }
 // boutons d'une fiche qui écrivent dans la base (libellés de la règle du projet)
 const CONSULT_ENREGISTRE = /^\s*(?:✓|＋|📋 Planifier|💾|Enregistrer|Créer|Ajouter|Valider|Appliquer|Supprimer|Retirer|Archiver|Désarchiver|Réactiver|Remettre|Clôturer|Clore|Rattacher|Ranger|Importer|Joindre)/;
@@ -38,6 +46,8 @@ function useConsultFiche(footer, droit, libre, onClose) {
   const reste = L.filter((c) => !consultEnregistre(c) && !(c && c.props && c.props.onClick === onClose && consultTexte(c.props.children) === 'Annuler'));
   return { on: true, D, lect, footer: <>{reste}{reste.some((c) => c && c.props && consultTexte(c.props.children) === 'Fermer') ? null : <Btn kind="primary" onClick={onClose}>Fermer</Btn>}</> };
 }
+// 0.211.0-alpha.1 : titre d'une fiche ouverte en consultation — « Voir … » au lieu de « Modifier … » (texte simple, ou premier morceau du titre)
+const consultTitre = (t) => (typeof t === 'string' ? t.replace(/^(?:Modifier|Corriger)(?=[  ])/, 'Voir') : t && t.type === Fragment && t.props ? <>{React.Children.map(t.props.children, (c, i) => (i ? c : consultTitre(c)))}</> : t && t.type === 'span' && t.props && typeof t.props.children === 'string' ? React.cloneElement(t, {}, consultTitre(t.props.children)) : t);
 // champs d'une fiche en consultation : non modifiables ; documents, liens et onglets restent utilisables
 function consultFigerChamps(root) {
   if (!root) return; root.querySelectorAll('.sheet-b input:not([type="hidden"]),.sheet-b select,.sheet-b textarea').forEach((e) => { if (!e.disabled && !e.closest('[data-consultation-libre],[role="tablist"]')) { e.disabled = true; e.setAttribute('data-consultation-fige', ''); } });

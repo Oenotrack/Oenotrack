@@ -23,13 +23,13 @@ function planConditionsTexte(db, p) {
 
 // case modifiable : valeur locale, enregistrée en quittant la case (une seule modification de la base par case)
 function PlanCellule({ valeur, onCommit, lect, label, className, multi, exclu }) {
-  const [v, setV] = useState(valeur || ''); const ed = useRef(false);
+  const [v, setV] = useState(valeur || ''); const ed = useRef(false); const [refus, setRefus] = useState(''); // 0.212.0-alpha.1 : case refusée — le message reste sous elle, la valeur d'avant revient
   useEffect(() => { if (!ed.current) setV(valeur || ''); }, [valeur]);
   if (lect) return <span className={className}>{valeur}</span>;
-  const P = { className: cx('planv-inp', multi && 'planv-multi', className), value: v, 'aria-label': label, onFocus: () => { ed.current = true; }, onChange: (e) => setV(e.target.value),
-    onBlur: () => { ed.current = false; if (v.trim() !== String(valeur || '').trim()) { onCommit(v); if (exclu && planVinifExcluTape(v)) setV(valeur || ''); } },
+  const P = { className: cx('planv-inp', multi && 'planv-multi', className), value: v, 'aria-label': label, 'aria-invalid': refus ? 'true' : undefined, onFocus: () => { ed.current = true; }, onChange: (e) => { setV(e.target.value); setRefus(''); },
+    onBlur: () => { ed.current = false; if (v.trim() !== String(valeur || '').trim()) { const r = onCommit(v); const non = !!r && r.ok === false; setRefus(non ? r.msg : ''); if (non || (exclu && planVinifExcluTape(v))) setV(valeur || ''); } },
     onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.blur(); } else if (e.key === 'Escape') { setV(valeur || ''); ed.current = false; setTimeout(() => e.target.blur(), 0); } } };
-  return multi ? <textarea rows={2} {...P} /> : <input {...P} />;
+  return <>{multi ? <textarea rows={2} {...P} /> : <input {...P} />}{refus ? <span className="champ-erreur no-print" style={{ textTransform: 'none' }} role="alert" data-planv-refus="">{refus}</span> : null}</>;
 }
 
 // tableau modifiable (écran) ; l'impression garde PlanVinifRapport

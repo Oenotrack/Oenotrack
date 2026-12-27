@@ -101,6 +101,7 @@ function ecrValeurTexte(db, k, v, R) {
   else if (base === 'operateurs' || /^operateurs/.test(String(k).split('.')[0])) t = operateurNom(db, v) || v;
   else if (base === 'cruId') { const c = (db.crus || []).find((x) => x.id === v); t = c ? c.nom : v; }
   else if (base === 'prepId') { const p = (db.ops || []).find((x) => x.prepId === v && x.type === 'preparation'); t = p ? p.code : v; }
+  else if (/^valeurs\./.test(String(k)) && typeof v === 'number') t = String(Math.round(v * 1000) / 1000).replace('.', ','); // 0.212.0-alpha.1 : pH 3,06 → 3,33 (avant : 3 → 3)
   else if (base === 'valeur' && typeof v !== 'string') t = Array.isArray(v) ? v.join(', ') : String(v);
   else t = syncValeurTexte(db, base, v);
   t = String(t); return t.length > ECR_TEXTE_MAX ? `${t.slice(0, ECR_TEXTE_MAX - 1)}…` : t;
@@ -244,7 +245,7 @@ function ecrNoter(avant, d, o) {
   const opt = { ...o, maintenant: (o && o.maintenant) || new Date().toISOString(), apres: d };
   // journal et chaîne en ajout seul : une entrée d'avant ne se modifie ni ne se retire
   ['ecritures', 'ecrituresChaine', 'ecrituresAvant' /* 0.209.0-alpha.1 */].forEach((k) => { const A = avant[k]; if (!Array.isArray(A) || !A.length) return; const ids = new Set(A.map((x) => x && x.id)); const N = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && !ids.has(x.id)); d[k] = N.length ? [...A, ...N] : A; });
-  const C = ecrChangements(avant, d); if (!C.length) return okr({ n: 0 });
+  const C = ecrChangements(avant, d); if (!C.length) { ECR_MOTIFS.delete('*'); return okr({ n: 0 }); }
   // date de la saisie et de la correction, aussi sans identifiants (elles servent aux délais et au départage des appareils)
   C.forEach((c) => { if (c.kind === 'hab' || c.kind === 'exp' || c.suivi || !c.b) return; if (!c.a) { if (!c.b.saisiLe) c.b.saisiLe = opt.maintenant; } else if (!ecrEnCours(c)) c.b.modifieLe = opt.maintenant; });
   const E = ecrEtat(d); const chaine = E.mois.size > 0; const I = chaine ? ecrIndex(d) : null; const cle = (c) => `${ecrLettre(c.kind)}|${c.id}`;

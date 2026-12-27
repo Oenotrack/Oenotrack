@@ -66,7 +66,9 @@ function AppEchellesSec() {
 function ListCard(p) { return <ModuleDroits droit={listeDroits(p.meta.key)}><ListCarteCorps {...p} /></ModuleDroits>; }
 function ListCarteCorps({ meta, q, replie, onBasculer }) {
   const D = useContext(DroitCtx);
-  const { db, act } = useApp(); const [nv, setNv] = useState(''); const [ed, setEd] = useState(null); const tous = db.lists[meta.key] || []; const items = q ? tous.filter((it) => norm(it.label).includes(q) || norm(meta.title).includes(q)) : tous;
+  // 0.211.0-alpha.1 : équipements et locaux d'un autre site — non montrés ou grisés, comme sur leurs propres écrans
+  const sit = useSites(); const kS = { equipements: 'equipement', locaux: 'local' }[meta.key]; const hs = (it) => (kS ? sit.raison(kS, it.id) : '');
+  const { db, act } = useApp(); const [nv, setNv] = useState(''); const [ed, setEd] = useState(null); const tous = (db.lists[meta.key] || []).filter((it) => !kS || sit.vu(kS, it.id)); const items = q ? tous.filter((it) => norm(it.label).includes(q) || norm(meta.title).includes(q)) : tous;
   const add = () => { const r = act((d) => listAdd(d, meta.key, nv), 'Élément ajouté.'); if (r.ok) setNv(''); };
   const ren = () => { const r = act((d) => listRename(d, meta.key, ed.id, ed.label), 'Élément renommé.'); if (r.ok) setEd(null); };
   return (
@@ -74,7 +76,7 @@ function ListCarteCorps({ meta, q, replie, onBasculer }) {
       {replie ? null : <>
       <ul className="mt-2 space-y-1">{items.map((it) => { const n = usageMemo(db, meta.key, it.id); return (
         <li key={it.id} className="flex items-center gap-2">{ed && ed.id === it.id ? <><TI value={ed.label} onChange={(v) => setEd({ ...ed, label: v })} autoFocus onKeyDown={(e) => { if (e.key === 'Enter') ren(); if (e.key === 'Escape') setEd(null); }} /><Btn size="sm" kind="primary" onClick={ren}>OK</Btn><Btn size="sm" onClick={() => setEd(null)}>✕</Btn></>
-          : <><span className="min-w-0 flex-1 truncate">{it.label}</span>{n ? <Chip title="Nombre d’utilisations">{n}×</Chip> : null}{D.lect ? null : <><Btn size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label })}>Renommer</Btn><Btn size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? 'Utilisé : renommez plutôt que supprimer' : 'Supprimer'} onClick={() => act((d) => listRemove(d, meta.key, it.id), 'Élément supprimé.')}>Supprimer</Btn></>}</>}</li>); })}</ul>
+          : <><span className="min-w-0 flex-1 truncate">{it.label}</span>{n ? <Chip title="Nombre d’utilisations">{n}×</Chip> : null}{D.lect ? null : <><Btn site={hs(it)} size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label })}>Renommer</Btn><Btn site={hs(it)} size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? 'Utilisé : renommez plutôt que supprimer' : 'Supprimer'} onClick={() => act((d) => listRemove(d, meta.key, it.id), 'Élément supprimé.')}>Supprimer</Btn></>}</>}</li>); })}</ul>
       {D.lect ? null : <div className="mt-3 flex gap-2"><TI value={nv} onChange={setNv} placeholder="Nouvel élément…" onKeyDown={(e) => { if (e.key === 'Enter') add(); }} aria-label={`Ajouter à ${meta.title}`} /><Btn onClick={add}>Ajouter</Btn></div>}
       </>}
     </div>

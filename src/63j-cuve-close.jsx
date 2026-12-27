@@ -23,6 +23,7 @@ function CuveCloseForm({ etape: e0, editId, preset, onClose, reprise }) {
       <FormCfgCtx.Provider value={FP.cfgv}><div className="space-y-3" data-cuve-close-form={etape}>{FP.barre}{FP.debut}
         <G><CF k="date" label="Date"><DI value={f.date} onChange={(v) => set('date', v)} /></CF><CF k="heure" label="Heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" /></CF></G>
         <CF k="portionId" label="Cuve close"><SI value={f.portionId} onChange={(v) => set('portionId', v)} options={portionOptions(db, Rd)} placeholder="Choisir la cuve…" aria-label="Cuve close" /></CF>
+        <CsDejaFait forme="cuve_close" sousType={catC} date={f.date} conts={[(Rd.portions[f.portionId] || {}).contenantId]} sauf={editId} />{/* 0.212.0-alpha.1 */}
         {autres ? <div className="rounded-md border border-line p-3" data-cuve-close-sous-lot={f.sousLot ? 'oui' : 'non'}>
           <p className="text-sm">{`Le lot ${lotP.code || ''} est aussi dans ${autres.length} autre(s) contenant(s) : seule cette cuve devient un vin mousseux.`}</p>
           <Check checked={f.sousLot !== false} onChange={(v) => set('sousLot', v)} label="Donner son propre n° de lot au vin de la cuve close" />
@@ -41,11 +42,11 @@ function CuveCloseForm({ etape: e0, editId, preset, onClose, reprise }) {
 // module Mise en bouteille › Mettre : cuves en prise de mousse
 function CuvesClosesSec({ onMise }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('mise'); const [form, setForm] = useState(null);
-  const C = useMemo(() => cuvesCloses(db, R), [db, R]); const pv = (db.settings && db.settings.profilViticole) || {};
+  const sit = useSites(); const C = useMemo(() => cuvesCloses(db, R).filter((x) => (x.portion ? sit.vu('contenant', x.portion.contenantId) : sit.vu('lot', x.lotId))), [db, R, sit]); const pv = (db.settings && db.settings.profilViticole) || {};
   if (!C.length && !(pv.types || []).includes('cuve_close')) return null;
   return (
     <Sec title="Cuves closes" data-cuves-closes="" right={lect || camp.figee ? null : <Btn onClick={() => setForm({ etape: 'prise' })} data-cuve-close-nouvelle="">＋ Prise de mousse en cuve close</Btn>}>
-      <Tbl rows={C} empty="Aucune cuve en prise de mousse." cols={[
+      <Tbl site={['contenant', (x) => (x.portion ? x.portion.contenantId : '')]} rows={C} empty="Aucune cuve en prise de mousse." cols={[
         { h: 'Cuve', r: (x) => <b translate="no">{x.portion ? contName(db, x.portion.contenantId) : '—'}</b> }, { h: 'Lot', r: (x) => <><span translate="no">{(x.lot || {}).code || ''}</span>{x.partiel ? <span className="block text-xs text-warn" data-cuve-close-partiel={x.lotId}>Ce n° de lot est aussi dans une autre cuve</span> : null}</> },
         { h: 'Prise de mousse', r: (x) => fmtDate(x.prise.date) }, { h: 'Pression', cls: 'r', r: (x) => (x.pression !== null ? <span className="num">{`${fmt(x.pression, 1)} bar`}</span> : '—') },
         { h: 'Visée', cls: 'r', r: (x) => (x.pressionVisee !== null ? <span className="num">{`${fmt(x.pressionVisee, 1)} bar`}</span> : '—') }, { h: 'État', r: (x) => (x.arretee ? <Chip tone="ok">arrêtée</Chip> : <Chip tone="info">en cours</Chip>) },

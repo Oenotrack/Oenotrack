@@ -204,8 +204,8 @@ function OpActions({ r, onEdit, onDel }) {
       {(op.amont || []).length ? <Btn size="sm" kind="ghost" onClick={() => openTrace({ k: 'amont', opId: op.id })} title="Traçabilité amont (fichier de l’expéditeur)" aria-label="Traçabilité amont" data-trace-amont-btn={op.id}>📥</Btn> : null}
       {nDocs ? <DocsButton cible={{ type: 'op', id: op.id }} kind="op" title={titre} /> : null}
       {r.locked ? <Chip title="Campagne figée">🔒 figée</Chip> : op.type !== 'declassement' || estRepli(op) ? (r.horsSites ? <Btn size="sm" disabled title={r.horsSites} data-op-hors-sites={op.id}>Modifier</Btn> : <Btn size="sm" onClick={onEdit}>{liee || !modif ? 'Voir' : 'Modifier'}</Btn>) : null}
-      {!nDocs || fiche || suppr ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre}`} aria-label={`Autres actions — ${titre}`} data-op-menu={op.id}>{(fermer) => (<>
-        {!nDocs ? <MenuItem ic="📎" onClick={() => { fermer(); openDocs({ type: 'op', id: op.id }, 'op', titre); }} aria-label={`Documents — ${titre}`}>Joindre des documents</MenuItem> : null}
+      {(!nDocs && modif) || fiche || suppr ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre}`} aria-label={`Autres actions — ${titre}`} data-op-menu={op.id}>{(fermer) => (<>
+        {!nDocs && modif ? <MenuItem ic="📎" site={r.horsSites || ''} onClick={() => { fermer(); openDocs({ type: 'op', id: op.id }, 'op', titre); }} aria-label={`Documents — ${titre}`}>Joindre des documents</MenuItem> : null}
         {fiche ? <MenuItem ic="🖨" onClick={() => { fermer(); openFiche([{ kind: 'op', id: op.id }]); }} aria-label="Fiche d’enregistrement" title="Fiche d’enregistrement à imprimer">Fiche d’enregistrement</MenuItem> : null}
         <TitreMenuOp op={op} fermer={fermer} />
         <DistBonMenuItem op={op} fermer={fermer} />{/* 0.170.0-alpha.1 */}
@@ -221,7 +221,7 @@ const NOUVELLE_OP_DEMANDE = { le: 0 };
 function TabOps() {
   const { db, R, camp, act, confirm, setTab, uid, secu } = useApp(); const sit = useSites(); // 0.201.0-alpha.1 : droits limités à un site
   // déclassements (0.27.0-alpha.2) : sous-onglet de « Opérations & Assemblages » (module activable, droits gardés)
-  const voirDeclass = moduleActif(db, 'declass') && moduleAutorise(db, uid, 'declass'); const nDeclass = db.alertes.filter((a) => a.statut === 'attente').length;
+  const voirDeclass = moduleActif(db, 'declass') && moduleAutorise(db, uid, 'declass'); const pastilles = sitesPastilles(db, uid, R, camp); const nDeclass = pastilles.alertes;
   // 0.39.0-alpha.1 : catalogue des opérations (avant : Paramètres › Opérations), avec les droits des paramètres
   const voirCatalogue = !secu || niveauModule(db, uid, 'params') !== 'aucun';
   // 0.48.0-alpha.1 : le sous-onglet du journal s'appelle « Journal » (identifiant « journal » inchangé)
@@ -243,7 +243,7 @@ function TabOps() {
   // 0.38.0-alpha.3 : liste recalculée quand la base ou un filtre change (plus à chaque rendu : toasts, synchronisation, menus)
   const rows0 = useMemo(() => [...db.ops].filter((o) => tabDateDans(o.date, Tj.P) && quiOK(o) && sit.vu('op', o) && (!typeF || kOf(o) === typeF || (typeF.startsWith('g:') && (opDef(db, kOf(o)) || {}).groupe === typeF.slice(2))) && (!verifF || ((R.warn[o.id] || []).length && !o.verifie)))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.seq || 0) - (a.seq || 0)))
-    .map((op) => ({ id: op.id, op, lots: opLots(op, R), conts: opConts(op, R).filter((c) => sit.vu('contenant', c)), text: opSummary(db, R, op), vol: opVolume(op), warns: R.warn[op.id] || [], locked: isLocked(db, op.date), horsSites: sit.limite ? sit.raison('op', op) : '' }))
+    .map((op) => ({ id: op.id, op, lots: opLots(op, R), conts: opConts(op, R).filter((c) => sit.vu('contenant', c)), text: opSummaryEcran(db, R, op, 'fr'), vol: opVolume(op), warns: R.warn[op.id] || [], locked: isLocked(db, op.date), horsSites: sit.limite ? sit.raison('op', op) : '' }))
     .filter((r) => !q || norm(`${opNom(r.op)} ${r.text} ${r.op.notes || ''} ${r.lots.map((l) => lotCode(db, R, l)).join(' ')} ${r.conts.map((c) => contName(db, c)).join(' ')} ${operateursNoms(db, r.op.operateurs, ' ')}`).includes(norm(q))), [db, R, Tj.P.du, Tj.P.au, oprF, typeF, q, verifF, sit]);
   const texteJ = (r, k) => journalTexte(db, R, r, k);
   const rows = useMemo(() => tabTraiter(rows0, { texte: texteJ, filtres: Tj.filtres, tri: Tj.tri, traduire: tabTraduire }), [rows0, JSON.stringify(Tj.filtres), JSON.stringify(Tj.tri)]);
@@ -256,8 +256,8 @@ function TabOps() {
   const { groupes, cachees, horsModules } = useMemo(() => { const c = []; const h = []; const essentiel = structureNiveau(db, uid) === 'essentiel';
     const G = groupesT.map((g) => ({ ...g, items: g.items.filter((id) => { if (horsModule(id)) { (essentiel ? c : h).push(id); return false; } if (!structureOpVisible(db, uid, id)) { c.push(id); return false; } return true; }) })).filter((g) => g.items.length); return { groupes: G, cachees: c, horsModules: h }; }, [groupesT, db, uid]);
   const oprs = operateursTries(db, true);
-  const nCamp = db.ops.filter(inCamp).length; const nPlan = (db.previsions || []).filter((p) => p.statut === 'prevue').length; const toCheck = db.ops.filter((o) => inCamp(o) && (R.warn[o.id] || []).length && !o.verifie).length;
-  const pending = db.alertes.filter((a) => a.statut === 'attente').length;
+  const nCamp = db.ops.filter(inCamp).length; const nPlan = (db.previsions || []).filter((p) => p.statut === 'prevue' && sit.vu('prevision', p)).length; const toCheck = pastilles.verifier;
+  const pending = nDeclass;
   // 0.53.0-alpha.1 : écoulage / pressurage des marcs avec leur recalage ; 0.58.0-alpha.2 : éléments rattachés aux lots listés et confirmés (44d)
   const del = (op) => opSupprimerDemander({ db, confirm, act }, op, { corps: `${opNom(op)} du ${fmtDate(op.date)} — ${opSummaryEcran(db, R, op)}. Les stocks seront recalculés.`, fn: (d, o) => opAvecLieesSupprimer(d, op.id, o), msg: 'Opération supprimée.' });
   const acts = (r) => <OpActions r={r} onEdit={() => setForm({ editId: r.op.id })} onDel={() => del(r.op)} />;
@@ -367,10 +367,10 @@ TABS_REG.ops = TabOps;
 
 /* ---------- alertes de déclassement : sous-onglet « Déclassements » d'Opérations & Assemblages (onglet dédié jusqu'à 0.27.0-alpha.1) ---------- */
 function TabDeclass() {
-  const { db, R, act, camp, defaultDate, showLot, moi, uid } = useApp(); const decide = droitEcrit(db, uid, 'declass') && peut(db, uid, 'declasser'); // 0.206.0-alpha.1 (audit L6a-02)
+  const { db, R, act, camp, defaultDate, showLot, moi, uid } = useApp(); const sit = useSites(); const alVue = (a) => !a.lotId || sit.vu('lot', a.lotId); /* 0.211.0-alpha.1 */ const decide = droitEcrit(db, uid, 'declass') && peut(db, uid, 'declasser'); // 0.206.0-alpha.1 (audit L6a-02)
   const [dates, setDates] = useState({}); const [qui, setQui] = useState({});
   const quiOf = (a) => qui[a.id] || (moi ? [moi] : []);
-  const pending = db.alertes.filter((a) => a.statut === 'attente'); const done = db.alertes.filter((a) => a.statut !== 'attente').sort((a, b) => ((a.decidedOn || '') < (b.decidedOn || '') ? 1 : -1));
+  const pending = db.alertes.filter((a) => a.statut === 'attente' && alVue(a)); const done = db.alertes.filter((a) => a.statut !== 'attente' && alVue(a)).sort((a, b) => ((a.decidedOn || '') < (b.decidedOn || '') ? 1 : -1));
   const dateOf = (a) => dates[a.id] || defaultDate;
   return (
     <div data-vg="declass">
@@ -384,8 +384,8 @@ function TabDeclass() {
             {!decide ? <p className="help" data-declass-lecture="">La décision revient à une personne qui a le droit de déclasser.</p> : null}
             {decide && operateursTries(db, false).length ? <div className="mt-3"><OperateursPicker value={quiOf(a)} onChange={(v) => setQui((s) => ({ ...s, [a.id]: v }))} label="Décision prise par" allowAdd={false} /></div> : null}
             {decide ? <><div className="mt-3 flex flex-wrap items-end gap-2"><Field label="Date de la décision" className="w-44"><DI value={dateOf(a)} onChange={(v) => setDates((s) => ({ ...s, [a.id]: v }))} /></Field>
-              <Btn kind="primary" onClick={() => act((d) => alertValidate(d, a.id, dateOf(a), quiOf(a)), `Lot ${lot.code} déclassé en ${qLabel(a.to)}.`)}>Valider le déclassement en {qLabel(a.to)}</Btn>
-              <Btn onClick={() => act((d) => alertRefuse(d, a.id, quiOf(a)), 'Alerte refusée : la revendication est inchangée.')}>Refuser (garder {qLabel(a.from)})</Btn></div>
+              <Btn kind="primary" site={sit.raison('lot', a.lotId)} onClick={() => act((d) => alertValidate(d, a.id, dateOf(a), quiOf(a)), `Lot ${lot.code} déclassé en ${qLabel(a.to)}.`)}>Valider le déclassement en {qLabel(a.to)}</Btn>
+              <Btn site={sit.raison('lot', a.lotId)} onClick={() => act((d) => alertRefuse(d, a.id, quiOf(a)), 'Alerte refusée : la revendication est inchangée.')}>Refuser (garder {qLabel(a.from)})</Btn></div>
             <p className="help">Refuser conserve la revendication actuelle ; l’avertissement reste visible dans le journal de l’opération. {camp.figee ? ' La campagne active est figée : choisissez une date dans une campagne ouverte.' : ''}</p></> : null}
           </div>); })}</div>}
       </Sec>

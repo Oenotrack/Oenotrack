@@ -177,7 +177,7 @@ function DeclRemiseSheet({ id, onClose }) {
 /* ---------- Cave › Remise en cercle : remises réalisées et déclarations ---------- */
 function RemisesSec({ onForm }) {
   const { db, R, camp } = useApp(); const lect = useLectureSeule('cave'); const [form, setForm] = useState(null); const [ouv, setOuv] = useState(null);
-  const ops = (db.ops || []).filter(estRemise).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); const expOk = docExpActif(db, 'remiseCercle');
+  const sit = useSites(); const ops = (db.ops || []).filter((o) => estRemise(o) && sit.vu('op', o)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)); const expOk = docExpActif(db, 'remiseCercle');
   const D = declRemises(db).slice().sort((a, b) => String(b.dateOperation).localeCompare(String(a.dateOperation))); const sans = expOk ? remisesSansDeclaration(db) : [];
   return (<div data-remises="">
     <Aide id="remise-cercle" resume="Remise en cercle : des flacons redeviennent du vin en cuve">

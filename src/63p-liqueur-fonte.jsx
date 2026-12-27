@@ -138,7 +138,7 @@ function LiqueursTable({ ptype, module, onEdit, empty }) {
   const opDe = (p) => (db.ops || []).find((x) => x.id === p.opId) || (db.ops || []).find((x) => x.prepId === p.id && x.type === 'preparation');
   const titre = (p) => { const fo = liqFonteDe(opDe(p)); if (!(num(fo.titreGL) > 0)) return '—'; const b = ptype === 'liqueur_exp' ? (fo.base === 'mcr' ? 'MCR' : 'saccharose') : ptype === 'liqueur_chaptal' ? (fo.methode === 'liqueur_vin' ? 'de vin' : 'de moût') : ''; return `${fmt(fo.titreGL, num(fo.titreGL) % 1 ? 1 : 0)} g/L${b ? ` · ${b}` : ''}`; };
   return (<>
-    <TblCartes rows={Q} empty={empty} cols={[{ h: 'Liqueur', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Date', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
+    <TblCartes site="prep" rows={Q} empty={empty} cols={[{ h: 'Liqueur', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Date', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
       { h: 'Titre', r: (p) => <span data-liqueur-titre-liste={p.id}>{titre(p)}</span> },
       ...(ptype === 'liqueur_exp' ? [{ h: 'TAV · SO₂', r: (p) => { const fo = liqFonteDe(opDe(p)); const so = liqSo2Prep(db, R, p.id); return <span className="text-xs" data-liqueur-tav-so2={p.id}>{[hasNum(fo.tavLiqueur) ? `${fmt(fo.tavLiqueur, 2)} % vol` : '', so ? `SO₂ ${fmt(so.v, 0)} mg/L${so.source === 'analyse' ? ' (analyse)' : ''}` : ''].filter(Boolean).join(' · ') || '—'}</span>; } }] : []),
       { h: 'Préparé', cls: 'r', r: (p) => <span className="num">{litres(p.vol)}</span> }, { h: 'Reste', cls: 'r', r: (p) => <b className={cx('num', p.remaining < -0.01 && 'text-bad')}>{litres(p.remaining)}</b> },

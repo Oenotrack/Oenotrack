@@ -190,19 +190,19 @@ function LevainSheet({ prepId, onClose }) {
   </Sheet>);
 }
 function TiragePreparer({ onForm }) {
-  const { db, R } = useApp(); const [lev, setLev] = useState(null); const [liqCuve, setLiqCuve] = useState(null); const [fiche, setFiche] = useState(null); const lectT = useLectureSeule('tirage');
+  const { db, R } = useApp(); const [lev, setLev] = useState(null); const sit = useSites(); const [liqCuve, setLiqCuve] = useState(null); const [fiche, setFiche] = useState(null); const lectT = useLectureSeule('tirage');
   const L = Object.values(R.preps).filter((p) => p.ptype === 'levain').sort(desc_); const Q = Object.values(R.preps).filter((p) => p.ptype === 'liqueur_tirage').sort(desc_);
   const M = Object.values(R.preps).filter((p) => piedEstType(p.ptype)); // 0.69.0-alpha.1 : pieds de cuve (FA, FML) saisis en Vinification
   const opDe = (p) => (db.ops || []).find((x) => x.id === p.opId) || (db.ops || []).find((x) => x.prepId === p.id && x.type === 'preparation');
   return (<div data-tirage-preparer="">
     <Sec title="Calculer"><TirageCalculateur onPreparer={onForm} /></Sec>
     <Sec title="Levains de tirage" data-vg="levains" right={<Btn kind="primary" onClick={() => onForm({ type: 'preparation', preset: { ptype: 'levain' } })}>＋ Levain</Btn>}>
-      <TblCartes rows={L} empty="Aucun levain : partez du calculateur ou créez-en un." onRow={(p) => setLev(p.id)} cols={[{ h: 'Levain', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Préparé le', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
+      <TblCartes site="prep" rows={L} empty="Aucun levain : partez du calculateur ou créez-en un." onRow={(p) => setLev(p.id)} cols={[{ h: 'Levain', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Préparé le', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
         { h: 'Disponible', cls: 'r', r: (p) => <b className={cx('num', p.remaining < -0.01 && 'text-bad')}>{litres(p.remaining)}</b> }, { h: 'Lots servis', r: (p) => <span className="flex flex-wrap gap-x-2">{uniq(R.prepUse.filter((u) => u.prepId === p.id).map((u) => u.lotId).filter(Boolean)).map((id) => <LotLink key={id} id={id} />)}</span> },
         { h: 'Suivi', r: (p) => `${levainSuivi(db, p.id).length} étape(s)` }, { h: '', r: (p) => <Btn size="sm" onClick={(e) => { e.stopPropagation(); setLev(p.id); }}>Ouvrir</Btn> }]} />
     </Sec>
     <Sec title="Liqueurs de tirage" data-liqueurs-tirage="" right={<Btn onClick={() => onForm({ type: 'preparation', preset: { ptype: 'liqueur_tirage' } })}>＋ Fonte de liqueur</Btn>}>
-      <TblCartes rows={Q} empty="Aucune liqueur de tirage." cols={[{ h: 'Liqueur', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Date', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
+      <TblCartes site="prep" rows={Q} empty="Aucune liqueur de tirage." cols={[{ h: 'Liqueur', r: (p) => <b translate="no">{p.code}</b> }, { h: 'Revendication', r: (p) => <QChip id={p.qualif} /> }, { h: 'Date', r: (p) => <span className="num">{fmtDate(p.date)}</span> },
         { h: 'Titre', r: (p) => { const o = (db.ops || []).find((x) => x.prepId === p.id && x.type === 'preparation') || {}; return o.fonte && o.fonte.titreGL ? `${fmt(o.fonte.titreGL)} g/L${o.fonte.sucreKg ? ` · ${fmt(o.fonte.sucreKg, 1)} kg` : ''}` : '—'; } },
         { h: 'Préparé', cls: 'r', r: (p) => <span className="num">{litres(p.vol)}</span> }, { h: 'Reste', cls: 'r', r: (p) => <b className="num">{litres(p.remaining)}</b> },
         { h: 'Cuve', r: (p) => { const c = p.contenantId && p.remaining > LIQ_RESTE_MIN_L ? (db.contenants || []).find((x) => x.id === p.contenantId) : null; return c ? <span className="flex flex-wrap items-center gap-1" data-liqueur-en-cuve={p.id}><span translate="no">{c.nom}</span>{!lectT ? <Btn size="sm" onClick={(e) => { e.stopPropagation(); setLiqCuve(p.id); }} data-liqueur-cuve-ouvrir={p.id}>Vider / transférer…</Btn> : null}</span> : '—'; } }, // 0.109.0-alpha.1
@@ -210,7 +210,7 @@ function TiragePreparer({ onForm }) {
         { h: '', r: (p) => (opDe(p) ? <span className="flex flex-wrap gap-1"><FicheFonteBtn prepId={p.id} onOpen={setFiche} /><OpBtns op={opDe(p)} onEdit={(id) => onForm({ editId: id })} /></span> : null) }]} />
     </Sec>
     {M.length ? <p className="help" data-pieds-cuve-lien="">{`${M.length} pied(s) de cuve : Vinification › Opérations & Assemblages › 🧫 Pieds de cuve.`}</p> : null}
-    {lev ? <LevainSheet prepId={lev} onClose={() => setLev(null)} /> : null}
+    {lev ? <SiteZone raison={sit.raison('op', sit.prepOp((R.preps || {})[lev]))}><LevainSheet prepId={lev} onClose={() => setLev(null)} /></SiteZone> : null}
     {liqCuve ? <LiqueurCuveSheet prepId={liqCuve} onClose={() => setLiqCuve(null)} /> : null}
     {fiche ? <FicheFonteSheet prepId={fiche} onClose={() => setFiche(null)} /> : null}
   </div>);

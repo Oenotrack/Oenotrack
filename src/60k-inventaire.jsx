@@ -3,9 +3,11 @@
    de chaque contenant ; seuls les contenants dont le volume mesuré diffère de l'attendu (au-delà de 0,5 L) reçoivent un jaugeage, réunis
    en une saisie groupée « Inventaire de cave ». Une ligne laissée vide n'est pas comptée. Feuille d'inventaire à imprimer pour le chai.
    Moteur : 16jd-operations-multi.js (inventaireLignes, inventaireEcarts, inventaireEnregistrer). */
-function InventaireSheet({ siteId, contIds, onClose, onFait }) {
+function InventaireSheet({ siteId, contIds: contIds0, onClose, onFait }) {
+  const sit = useSites(); // 0.211.0-alpha.1 : « tous les sites » = ceux de la personne
   const { db, defaultDate, moi, uid } = useApp(); const act = useActFiche();
   const site = siteId && siteId !== 'all' ? siteId : '';
+  const contIds = useMemo(() => contIds0 || (sit.limite && !site ? db.contenants.filter((c) => sit.sitePermis(c.siteId)).map((c) => c.id) : undefined), [contIds0, sit, site, db]);
   const [date, setDate] = useState(defaultDate); const [mes, setMes] = useState({}); const [operateurs, setOperateurs] = useState(moi ? [moi] : []); const [notes, setNotes] = useState('');
   const [typeId, setTypeId] = useState(() => ((db.lists.typesPerte || []).some((t) => t.id === 'ecart') ? 'ecart' : ((db.lists.typesPerte || [])[0] || {}).id || ''));
   const Rd = useRd(db, date, null);
@@ -22,7 +24,7 @@ function InventaireSheet({ siteId, contIds, onClose, onFait }) {
   const sections = () => [{ head: ['Contenant', 'Lot(s)', 'Volume attendu (hL)', 'Volume mesuré (hL)', 'Hauteur ou creux (cm)', 'Observations'],
     rows: L.map((l) => [l.nom, l.portions.map((p) => p.code).join(', '), fmt(l.attenduL / 100, 2), '', '', '']), vide: 'Aucun contenant avec du vin à cette date.' }];
   return (
-    <FormSheet droit="ops" wide title="Inventaire de cave" sub={contIds ? `${L.length} contenant(s) sélectionné(s)` : siteNom ? `Site : ${siteNom}` : 'Tous les sites'} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.ecarts.length})`}
+    <FormSheet droit="ops" wide title="Inventaire de cave" sub={contIds0 ? `${L.length} contenant(s) sélectionné(s)` : siteNom ? `Site : ${siteNom}` : sit.limite ? 'Tous vos sites' : 'Tous les sites'} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.ecarts.length})`}
       extraFooter={<span className="mr-auto"><ImprimerListe nom="inventaire" titre="Feuille d’inventaire de cave" sub={`${siteNom || 'Cave'} · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></span>}>
       <div data-inventaire={L.length} className="grid gap-3">
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))' }}>

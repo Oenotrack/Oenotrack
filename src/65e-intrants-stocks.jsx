@@ -64,17 +64,20 @@ function RegulForm({ id, arrivageId0, produitId0, onClose }) {
 }
 // historique des mouvements d'un produit : réceptions, utilisations, régularisations, solde
 function MouvementsView({ produitId0, onRegul }) {
-  const { db, R, act, confirm } = useApp(); const [pid, setPid] = useState(produitId0 || ((db.produits.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))[0]) || {}).id || '');
-  const pr = prodOf(db, pid); const M = useMemo(() => (pid ? intrantMouvements(db, R, { produitId: pid }) : []), [db, R, pid]);
+  const { db, R, act, confirm } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const [pid, setPid] = useState(produitId0 || ((db.produits.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))[0]) || {}).id || '');
+  // 0.211.0-alpha.1 : le stock est commun à tous les sites ; les utilisations d'un site masqué ne sont pas listées, le solde reste celui du stock
+  const sit = useSites(); const vuM = (m) => { const o = m.opId && db.ops.find((x) => x.id === m.opId); return !o || sit.vu('op', o); };
+  const pr = prodOf(db, pid); const M0 = useMemo(() => (pid ? intrantMouvements(db, R, { produitId: pid }) : []), [db, R, pid]); const M = sit.masque ? M0.filter(vuM) : M0;
   const del = async (m) => { if (await confirm({ title: 'Supprimer cette régularisation ?', body: `${m.libelle} — ${fmtDate(m.date)}.`, ok: 'Supprimer', danger: true })) act((d) => regulDelete(d, m.id), 'Régularisation supprimée.'); };
   return (
     <div data-mouvements="">
       <div className="mb-3 flex flex-wrap items-center gap-2"><SI value={pid} onChange={setPid} style={{ minWidth: 260 }} options={db.produits.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((p) => ({ value: p.id, label: p.nom }))} aria-label="Produit de l’historique" /><span className="ml-auto" /><Btn kind="primary" disabled={!pid} onClick={() => onRegul({ produitId: pid })}>± Régulariser le stock</Btn></div>
+      {M.length < M0.length ? <p className="help mb-2" data-mouvements-sites={M0.length - M.length}>Le stock est commun à tous les sites : les utilisations des autres sites ne sont pas listées, le solde les compte.</p> : null}
       <Tbl rows={M.map((m, i) => ({ ...m, rid: m.id, id: `${m.type}-${m.id || m.opId}-${i}` }))} id="mouvements-produit" dates={(m) => m.date} periodeDefaut="tout" empty="Aucun mouvement pour ce produit." cols={[
         { h: 'Date', r: (m) => <span className="num">{fmtDate(m.date)}</span> }, { h: 'Lot fournisseur', r: (m) => <span className="num" translate="no">{m.numLot}</span> },
         { h: 'Mouvement', r: (m) => <span data-mouvement={m.type}>{m.type === 'regul' ? <Chip tone="warn">±</Chip> : null} {m.libelle}</span> }, { h: 'Détail', r: (m) => <span className="text-xs" translate="no">{m.detail}</span> },
         { h: 'Quantité', cls: 'r', r: (m) => <span className={cx('num', m.qty < 0 && 'text-bad')}>{m.qty > 0 ? '+' : ''}{fmt(m.qty, 2)} {pr.unite}</span> }, { h: 'Solde', cls: 'r', r: (m) => <b className="num">{fmt(m.solde, 2)}</b> },
-        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Btn size="sm" onClick={() => onRegul({ id: m.rid })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => del({ ...m, id: m.rid })} aria-label="Supprimer la régularisation">✕</Btn></span>) }]} />
+        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Btn size="sm" onClick={() => onRegul({ id: m.rid })}>Modifier</Btn>{sienne('regulStocks', (db.regulStocks || []).find((x) => x && x.id === m.rid)) ? <Btn size="sm" kind="danger" onClick={() => del({ ...m, id: m.rid })} aria-label="Supprimer la régularisation">✕</Btn> : null}</span>) }]} />
     </div>
   );
 }

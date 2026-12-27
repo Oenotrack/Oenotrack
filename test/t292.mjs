@@ -105,11 +105,9 @@ const comptes = async (page) => { await page.click('#tab-params'); await page.wa
   await page.screenshot({ path: `${SC}/shots/t292-fiche-lecture.png` });
   // saisie quand même tentée (hygiène depuis la fiche)
   const avant = (await base(page)).hygiene.length;
-  await fc.locator('section, div').filter({ hasText: /^Hygiène/ }).locator('button', { hasText: /Ajouter/ }).first().click().catch(() => null); await page.waitForTimeout(500);
-  const fh = ov(page); const estHyg = /entrée d’hygiène/i.test(await txt(fh));
-  // 0.206.0-alpha.1 : dit dans la fiche avant d'enregistrer, bouton inactif (avant : refus après le clic)
-  const inactif = estHyg && await fh.locator('button.btn-primary').last().isDisabled(); const refus = await txt(fh);
-  ok('3 : entrée d’hygiène sur cette cuve — dite hors de ses sites avec le nom du site, rien à enregistrer', inactif && /site « Chai de Vertus », hors de vos sites/.test(refus) && (await base(page)).hygiene.length === avant, refus.slice(-400));
+  // 0.211.0-alpha.1 : le bouton est grisé dès la fiche de la cuve (avant : il ouvrait une fiche d'hygiène qui ne s'enregistrait pas)
+  const bh = fc.locator('section, div').filter({ hasText: /^Hygiène/ }).locator('button', { hasText: /Ajouter/ }).first();
+  ok('3 : entrée d’hygiène sur cette cuve — bouton grisé, raison avec le nom du site', (await bh.count()) === 1 && await bh.isDisabled() && /site « Chai de Vertus », hors de vos sites/.test(await bh.getAttribute('title')) && (await base(page)).hygiene.length === avant, (await bh.count()) ? await bh.getAttribute('title') : 'absent');
   for (let k = 0; k < 3 && (await page.locator('.overlay').count()); k += 1) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
   await page.locator('main [role=tablist] [role=tab]').filter({ hasText: /Plan de cave/ }).first().click(); await page.waitForTimeout(500);
   await page.evaluate((id) => { const b = document.querySelector(`[data-plan-menu="${id}"]`) || document.querySelector(`[data-carte-menu="${id}"]`); if (b) b.click(); }, cid); await page.waitForTimeout(400);

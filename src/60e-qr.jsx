@@ -41,16 +41,18 @@ function EtiqGabaritChamps({ perso, onChange, contour, onContour }) {
 }
 // 0.182.0-alpha.1 : aussi les lieux (lieux = clés, 16cx) : même planche, le QR ouvre la fiche du lieu
 // 0.209.0-alpha.1 : lots = [{ type: lot | fini, id }] ; contenu du QR au choix pour les cuves et les lots (QfChoix)
-function EtiquettesSheet({ contIds, lieux, lots, onClose }) {
+// 0.212.0-alpha.1 : produits = [{ type: 'produit', domaine, id }] ; plusieurs lots et lots finis cochés dans leur liste (useEtiqLots, 52x)
+function EtiquettesSheet({ contIds, lieux, lots: lots0, produits, onClose }) {
+  const lots = produits || lots0;
   const { db, act, niveau, secu } = useApp(); const q = qrReglages(db); const defaut = qrBaseDefaut();
   const [o, setO] = useState(() => { let x = {}; try { x = JSON.parse(window.localStorage.getItem(ETIQ_KEY) || '{}') || {}; } catch (e) { x = {}; } return { format: ['a6', 'perso'].includes(x.format) ? x.format : 'a4', debut: 1, type: x.type !== false, site: x.site !== false, entreprise: !!x.entreprise, perso: etiqPersoNorm(x.perso), contour: !!x.contour }; });
   useEffect(() => { try { window.localStorage.setItem(ETIQ_KEY, JSON.stringify({ format: o.format, type: o.type, site: o.site, entreprise: o.entreprise, perso: o.perso, contour: o.contour })); } catch (e) { /* ignoré */ } }, [o.format, o.type, o.site, o.entreprise, o.perso, o.contour]);
   const P = etiqPersoMise(o.perso); const perso = o.format === 'perso'; const parPage = perso ? P.parPage : 24;
   const [reg, setReg] = useState(false); const [base, setBase] = useState(q.base || defaut); const [mode, setMode] = useState(q.mode);
   const peut = !secu || niveau('technique') === 'ecriture';
-  const Q = useQf(lieux ? '' : lots ? 'lot' : 'cuve'); const fiche = Q.contenu === 'fiche';
-  const conts = lots ? lots.map((l) => { const x = qfElement(db, l); return x ? { id: x.id, nom: x.code, cible: l, sous: qfSansNoms(db, x.designation).texte } : null; }).filter(Boolean) : lieux ? lieux.map((k) => { const x = lieuInfos(db, k); return x ? { id: k, nom: x.nom, lieu: x } : null; }).filter(Boolean) : contIds.map((id) => db.contenants.find((c) => c.id === id)).filter(Boolean).map((c) => ({ ...c, cible: { type: 'cuve', id: c.id } }));
-  const ref = useRef(null); const out = useReportOutput(ref, `etiquettes-qr-${lieux ? 'lieux-' : lots ? 'lots-' : ''}${todayISO()}`, { format: o.format === 'a6' ? 'etiq-a6' : 'etiq-a4', units: (root) => Array.from(root.querySelectorAll('.etq-page')).map((el) => ({ el, orientation: 'portrait', fit: 'page', format: o.format === 'a6' ? 'A6' : 'A4', marge: 0, svgScale: 4 })) });
+  const Q = useQf(lieux ? '' : produits ? 'produit' : lots ? 'lot' : 'cuve'); const fiche = Q.contenu === 'fiche';
+  const conts = lots ? lots.map((l) => { const x = qfElement(db, l); return !x ? null : produits ? { id: x.id, nom: qfNomDe(db, l, x), cible: l, sous: qfSansNoms(db, x.fabricant || x.reference || '').texte } : { id: x.id, nom: x.code, cible: l, sous: qfSansNoms(db, x.designation).texte }; }).filter(Boolean) : lieux ? lieux.map((k) => { const x = lieuInfos(db, k); return x ? { id: k, nom: x.nom, lieu: x } : null; }).filter(Boolean) : contIds.map((id) => db.contenants.find((c) => c.id === id)).filter(Boolean).map((c) => ({ ...c, cible: { type: 'cuve', id: c.id } }));
+  const ref = useRef(null); const out = useReportOutput(ref, `etiquettes-qr-${lieux ? 'lieux-' : produits ? 'produits-' : lots ? 'lots-' : ''}${todayISO()}`, { format: o.format === 'a6' ? 'etiq-a6' : 'etiq-a4', units: (root) => Array.from(root.querySelectorAll('.etq-page')).map((el) => ({ el, orientation: 'portrait', fit: 'page', format: o.format === 'a6' ? 'A6' : 'A4', marge: 0, svgScale: 4 })) });
   const lien = q.mode === 'lien' && qrBaseValide(q.base || defaut);
   const nomE = String((db.entreprise || {}).nom || '').trim();
   const persoStyle = { padding: `${P.pad}mm`, '--etq-k': P.echelle, '--etq-qr': `${P.qr}mm` };
@@ -62,21 +64,21 @@ function EtiquettesSheet({ contIds, lieux, lots, onClose }) {
         {c.lieu ? (o.type && c.lieu.zone ? <div className="etq-sub">{hygLieuNom(c.lieu.zone)}</div> : null) : lots ? (o.type && c.sous ? <div className="etq-sub" translate="no">{c.sous}</div> : null) : o.type ? <div className="etq-sub" translate="no">{lbl(db, 'typesContenant', c.type)} · {fmtL(c.volMax)}</div> : null}
         {!lots && o.site && db.sites.length > 1 ? <div className="etq-sub" translate="no">{c.lieu ? c.lieu.site : siteName(db, c.siteId)}</div> : null}
         {o.entreprise && nomE ? <div className="etq-ent" translate="no">{nomE}</div> : null}
-        <div className="etq-pied">{lien ? (c.lieu ? 'Scannez : fiche du lieu' : lots ? 'Scannez : fiche du lot' : 'Scannez : fiche de la cuve') : 'Scanner Œnotrack'}</div></div>
+        <div className="etq-pied">{lien ? (c.lieu ? 'Scannez : fiche du lieu' : produits ? 'Scannez : fiche du produit' : lots ? 'Scannez : fiche du lot' : 'Scannez : fiche de la cuve') : 'Scanner Œnotrack'}</div></div>
     </div>);
   const pages = []; if (o.format !== 'a6') { const vides = Math.max(0, Math.min(parPage - 1, num(o.debut) - 1)); const cases = [...Array(vides).fill(null), ...conts]; for (let i = 0; i < cases.length; i += parPage) pages.push(cases.slice(i, i + parPage)); } else conts.forEach((c) => pages.push([c]));
   const enregistrer = () => { const r = act((d) => qrReglageSet(d, { mode, base }), 'Réglages des QR codes enregistrés (pour toute l’équipe).'); if (r && r.ok) setReg(false); };
   return (
-    <Sheet wide title={lieux ? 'Étiquettes QR des lieux' : lots ? 'Étiquettes QR des lots' : 'Étiquettes QR'} sub={lieux ? `${conts.length} lieu(x)` : lots ? `${conts.length} lot(s)` : `${conts.length} contenant(s)`} onClose={onClose} footer={<><Btn onClick={() => setReg(!reg)} className="mr-auto">⚙ Réglages des QR codes</Btn><BoutonsSortie out={out} html={false} /></>}>
+    <Sheet wide title={lieux ? 'Étiquettes QR des lieux' : produits ? 'Étiquette QR du produit' : lots ? 'Étiquettes QR des lots' : 'Étiquettes QR'} sub={lieux ? `${conts.length} lieu(x)` : produits ? `${conts.length} produit(s)` : lots ? `${conts.length} lot(s)` : `${conts.length} contenant(s)`} onClose={onClose} footer={<><Btn onClick={() => setReg(!reg)} className="mr-auto">⚙ Réglages des QR codes</Btn><BoutonsSortie out={out} html={false} /></>}>
       <div className="no-print mb-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Format">
           <Btn size="sm" kind={o.format === 'a4' ? 'primary' : undefined} aria-pressed={o.format === 'a4'} onClick={() => setO({ ...o, format: 'a4' })}>Planche A4 · 24 étiquettes 70 × 37 mm</Btn>
-          <Btn size="sm" kind={o.format === 'a6' ? 'primary' : undefined} aria-pressed={o.format === 'a6'} onClick={() => setO({ ...o, format: 'a6' })}>{lieux ? 'Grande étiquette A6 (une par lieu)' : lots ? 'Grande étiquette A6 (une par lot)' : 'Grande étiquette A6 (une par cuve)'}</Btn>
+          <Btn size="sm" kind={o.format === 'a6' ? 'primary' : undefined} aria-pressed={o.format === 'a6'} onClick={() => setO({ ...o, format: 'a6' })}>{lieux ? 'Grande étiquette A6 (une par lieu)' : produits ? 'Grande étiquette A6 (une par produit)' : lots ? 'Grande étiquette A6 (une par lot)' : 'Grande étiquette A6 (une par cuve)'}</Btn>
           <Btn size="sm" kind={perso ? 'primary' : undefined} aria-pressed={perso} onClick={() => setO({ ...o, format: 'perso', debut: 1 })} data-etiq-perso-bouton="">Planche A4 personnalisée</Btn>
           {o.format !== 'a6' ? <label className="flex items-center gap-2 text-sm">Commencer à l’étiquette n° <ListeSelect className="inp" style={{ width: 'auto' }} value={Math.min(o.debut, parPage)} onChange={(e) => setO({ ...o, debut: num(e.target.value) })} aria-label="Première étiquette de la planche">{Array.from({ length: parPage }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</ListeSelect></label> : null}
         </div>
         {perso ? <EtiqGabaritChamps perso={o.perso} onChange={(v) => setO((x) => ({ ...x, perso: v, debut: 1 }))} contour={o.contour} onContour={(v) => setO((x) => ({ ...x, contour: v }))} /> : null}
-        <div className="flex flex-wrap gap-4"><Check checked={o.type} onChange={(v) => setO({ ...o, type: v })} label={lieux ? 'Type de zone' : lots ? 'Désignation' : 'Type et contenance'} />{lots ? null : <Check checked={o.site} onChange={(v) => setO({ ...o, site: v })} label="Site" />}{nomE ? <Check checked={o.entreprise} onChange={(v) => setO({ ...o, entreprise: v })} label="Nom de l’entreprise" /> : null}</div>
+        <div className="flex flex-wrap gap-4"><Check checked={o.type} onChange={(v) => setO({ ...o, type: v })} label={lieux ? 'Type de zone' : produits ? 'Fabricant ou référence' : lots ? 'Désignation' : 'Type et contenance'} />{lots ? null : <Check checked={o.site} onChange={(v) => setO({ ...o, site: v })} label="Site" />}{nomE ? <Check checked={o.entreprise} onChange={(v) => setO({ ...o, entreprise: v })} label="Nom de l’entreprise" /> : null}</div>
         {!lieux && conts.length ? <QfChoix Q={Q} cibles={conts.map((c) => c.cible)} mm={o.format === 'a6' ? 72 : perso ? P.qr : 29} /> : null}
         {lien ? (lieux ? <p className="help">Le QR code contient l’adresse d’Œnotrack en ligne et l’identifiant du lieu (aucune donnée de la cave) : l’appareil photo du téléphone ouvre directement la fiche.</p> : null)
           : <Notice tone="info" title="QR codes lus par le scanner d’Œnotrack">{q.mode === 'code' ? 'Mode « code » : seul le scanner d’Œnotrack (bouton 📷 Scanner de la cuverie) lit ces étiquettes.' : 'Indiquez l’adresse d’Œnotrack en ligne (⚙ Réglages des QR codes) pour que l’appareil photo du téléphone ouvre directement la fiche ; en attendant, le scanner d’Œnotrack lit ces étiquettes.'}</Notice>}
@@ -118,7 +120,8 @@ function ScannerSheet({ onClose, onSuite, pour }) {
     else if (r.deja) toast(`${nomDe(id)} est déjà dans la liste.`);
     return false; // la lecture continue
   };
-  const montrerElement = (f) => { if (f.type === 'cuve') showCont(f.id); else if (f.type === 'lot') showLot(f.id); else if (f.type === 'fini') showFini(f.id); else return showProduit(f.domaine, f.id); return true; };
+  const montrerElement = (f) => { if (f.type === 'cuve') csEtiquetteLue(f);
+    if (f.type === 'cuve') showCont(f.id); else if (f.type === 'lot') showLot(f.id); else if (f.type === 'fini') showFini(f.id); else return showProduit(f.domaine, f.id); return true; };
   const ouvrir = (texte) => {
     if (luRef.current || (vuRef.current.t === texte && Date.now() - vuRef.current.le < 4000)) return false; const f = qfQrLire(texte);
     if (f && f.erreur === 'abime') { toast('Ce QR code est abîmé : sa fiche ne peut pas être lue. Scannez-le de nouveau, bien à plat.', 'bad'); return false; }
@@ -145,6 +148,7 @@ function ScannerSheet({ onClose, onSuite, pour }) {
     }
     if (!db.contenants.some((c) => c.id === x.cuve)) { toast('Cette étiquette ne correspond à aucun contenant de cette base (autre exploitation, ou contenant supprimé).', 'bad'); return false; }
     if (suiteRef.current) return ajouter(x.cuve);
+    if (f && f.type === 'cuve' && f.id === x.cuve) csEtiquetteLue(f); // 0.212.0-alpha.1 : la fiche de la cuve dira si l'étiquette n'est plus à jour
     onClose(); showCont(x.cuve); return true;
   };
   useEffect(() => {

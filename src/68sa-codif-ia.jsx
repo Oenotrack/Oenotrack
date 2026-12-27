@@ -104,7 +104,7 @@ function codifRevueFusion(revue, x) {
   return { tables: T, propositions: P };
 }
 function CodifRevue({ revue, setRevue, onFini }) {
-  const { db, R, act, uid, toast } = useApp(); const ia = useIaUsage();
+  const { db, R, act, uid, toast } = useApp(); const ia = useIaUsage(); const erreur = useErreurFiche();
   const sim = useMemo(() => codifPropositionsSimuler(db, revue.tables), [db, revue.tables]);
   const [etats, setEtats] = useState({}); const [des, setDes] = useState(todayISO()); const [aj, setAj] = useState(null);
   const acceptees = revue.propositions.filter((p, i) => etats[i] === 'accepte');
@@ -120,7 +120,7 @@ function CodifRevue({ revue, setRevue, onFini }) {
   const finAjuster = () => {
     const inv = Object.fromEntries(Object.entries(sim.ren).map(([c, id]) => [id, c])); const nouv = revue.tables.map((t) => t.cle);
     const B = codifBriquesMap(aj.ed.briques, (b) => ({ ...b, ...(b.tableId && inv[b.tableId] && nouv.includes(inv[b.tableId]) && !codifTable(db, b.tableId) ? { tableId: `@${inv[b.tableId]}` } : {}), ...(b.si && String(b.si.variable || '').startsWith('choix:') && inv[b.si.variable.slice(6)] && !codifTable(db, b.si.variable.slice(6)) ? { si: { ...b.si, variable: `choix:@${inv[b.si.variable.slice(6)]}` } } : {}) }));
-    const c = codifValider(sim.db, revue.propositions[aj.i].stade, aj.ed.briques); if (!c.ok) { toast(c.msg, 'bad'); return; }
+    const c = codifValider(sim.db, revue.propositions[aj.i].stade, aj.ed.briques); if (!c.ok) { erreur(c.msg, c.champ); return; }
     setRevue({ ...revue, propositions: revue.propositions.map((y, k) => (k === aj.i ? { ...y, briques: B, note: aj.ed.note } : y)) }); setEtats({ ...etats, [aj.i]: 'accepte' }); setAj(null);
   };
   return (<div className="grid gap-4" data-codif-revue="">
@@ -134,7 +134,7 @@ function CodifRevue({ revue, setRevue, onFini }) {
     </div>
     {!revue.propositions.length ? <Empty>Aucune règle proposée.</Empty> : null}
     <div className="card flex flex-wrap items-end gap-3 p-3" data-codif-revue-pied="">
-      <Field label="Règles valables à partir du"><DI value={des} onChange={setDes} aria-label="Date d’effet des règles acceptées" /></Field>
+      <RefusZone><Field label="Règles valables à partir du" champ="des"><DI value={des} onChange={setDes} aria-label="Date d’effet des règles acceptées" /></Field></RefusZone>
       <Btn kind="primary" disabled={!acceptees.length} onClick={enregistrer} data-codif-revue-enregistrer="">{`Enregistrer les règles acceptées (${acceptees.length})`}</Btn>
       <Btn onClick={onFini}>Abandonner</Btn></div>
     {aj ? <Sheet wide title={`Ajuster : ${(codifStadeDef(revue.propositions[aj.i].stade) || {}).label}`} onClose={() => setAj(null)}>
