@@ -8,7 +8,7 @@
 // après une retouche : node tools/textes-legaux.cjs --dater (un essai du moteur refuse un texte changé sans nouvelle date)
 const LEGAL_TEXTES = {
   mentions: { maj: '2026-12-06', empreinte: '371dcf0e1131bbcc' },
-  confidentialite: { maj: '2026-12-27', empreinte: '62c0f3ee12877795' },
+  confidentialite: { maj: '2026-12-27', empreinte: '73f69effce5b35e3' },
   cgu: { maj: '2026-12-25', empreinte: '33ad6ea088157ca1' },
   licence: { maj: '2026-12-06', empreinte: 'd7de5a44cecc29f1' },
   reglementation: { maj: '2026-12-03', empreinte: '065f38f83d3d3067' },

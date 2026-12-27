@@ -653,7 +653,7 @@ function App() {
       {docsDlg ? <DocsSheet key={docsDlg.k} cible={docsDlg.cible} kind={docsDlg.kind} title={docsDlg.title} onClose={() => setDocsDlg(null)} /> : null}
       {ficheDlg ? <FicheDialog key={ficheDlg.k} sources={ficheDlg.sources} onClose={() => setFicheDlg(null)} /> : null}
       {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
-      {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} onFin={visite.guide ? () => { setVisite(false); setAide({ guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
+      {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} retour={visite.guide && visite.guide.reponse ? 'Revenir à la réponse' : undefined} onFin={visite.guide ? () => { setVisite(false); setAide(visite.guide.reponse ? true : { guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
       {aide ? <AssistantAide guide0={aide.guide} onClose={() => setAide(false)} /> : null}
       {schemaDlg ? <PlanFeuille key={schemaDlg.k} lotIds={schemaDlg.lotIds} opId={schemaDlg.opId} auto={!!schemaDlg.auto} onClose={() => setSchemaDlg(null)} /> : null}
       {groupeDlg && groupeDlg.gid ? <GroupeSheet key={groupeDlg.k} gid={groupeDlg.gid} onClose={() => setGroupeDlg(null)} /> : null}
