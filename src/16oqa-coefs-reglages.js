@@ -22,7 +22,7 @@ function coefEtat(db, k) {
 }
 // message de refus ('' = valeur possible)
 function coefRefus(k, v) {
-  const d = coefDef(k); if (!d) return 'Réglage inconnu.'; if (!hasNum(v)) return `${d.nom} : nombre attendu.`; const n = num(v);
+  const d = coefDef(k); if (!d) return 'Réglage inconnu.'; if (!hasNum(v)) return 'Nombre attendu.'; const n = num(v);
   return n < d.min || n > d.max ? `${d.nom} : entre ${coefTexte(d.min)} et ${coefTexte(d.max, d.unite)}.` : '';
 }
 // faut-il confirmer ? vrai quand un coefficient s'éloigne de sa valeur d'origine

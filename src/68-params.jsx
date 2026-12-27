@@ -107,6 +107,7 @@ function ListesView() {
   const S = Object.fromEntries(sections.map((x) => [x.id, x])); const vis = sections.filter(trouve);
   const sec = (id, children, p) => (trouve(S[id]) ? <ListeSection id={id} titre={S[id].titre} n={S[id].labels.length} replie={replie(id)} onBasculer={() => basculer(id)} {...p}>{children}</ListeSection> : null);
   return (<div>
+    <PorteeReglage p="equipe" className="mb-2" />
     <p className="mb-3 text-sm text-ink2">Ces listes alimentent les formulaires. Un élément déjà utilisé peut être renommé ou masqué (l’historique suit) mais pas supprimé.</p>
     <VignobleEchellesLien /><LieuxLien />
     <div className="liste-outils mb-4 flex flex-wrap items-center gap-2" data-listes-outils="">
@@ -122,12 +123,7 @@ function ListesView() {
   </div>);
 }
 
-function Setting({ label, help, k, step, defaut, zero }) {
-  const { db, act } = useApp(); const lect = useLectureSeule('technique'); const cur = db.settings[k] != null ? db.settings[k] : defaut; const txt = cur != null ? String(cur).replace('.', ',') : '';
-  const [v, setV] = useState(txt); useEffect(() => setV(txt), [cur]);
-  const commit = () => { const n = num(v); if ((n > 0 || (zero && hasNum(v) && n === 0)) && n !== cur) act((d) => { d.settings[k] = n; return okr(); }, 'Paramètre enregistré.'); else setV(txt); };
-  return <Field label={label} help={help}><NI value={v} disabled={lect} onChange={(saisi) => setV(saisi)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></Field>;
-}
+// 0.209.0-alpha.1 (audit L6b-03) : les coefficients de calcul passent par CoefReglage (68ua) : bornes, confirmation, valeur d’origine, trace
 // 0.65.0-alpha.1 : « Réduire les animations » — réglage de cet appareil (choix validé) : coupe le logo animé et les transitions de l'application
 function AnimationsReglage() {
   const [v, setV] = useState(animationsReglage); const sys = animationsSysteme();
@@ -174,14 +170,15 @@ function CalculsView() {
   const { db, setTab, uid } = useApp();
   return (
     <div className="space-y-6" data-params-calculs="">
+      <PorteeReglage p="equipe" />
       <Sec title="Paramètres de calcul" right={moduleActif(db, 'tirage') && moduleAutorise(db, uid, 'tirage') ? <Btn size="sm" kind="ghost" onClick={() => setTab('tirage')}>🍾 Onglet Tirages</Btn> : null}><div className="card p-4"><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
-        <Setting label="Sucre : g/L par point de densité" k="coefSucre" defaut={COEF_SUCRE_DEFAUT} help="Un seul coefficient : sucre de la mixtion = (densité mixtion − densité base) × 1000 × ce coefficient ; la correction du point de tirage en déduit les points de densité par g/L (1 ÷ coefficient). 2,5 par défaut (0,4 point par g/L), à vérifier." /><Setting label="Volume d’un flacon (L)" k="volBouteilleL" /></div></div></Sec>
+        <CoefReglage label="Sucre : g/L par point de densité" k="coefSucre" help="Un seul coefficient : sucre de la mixtion = (densité mixtion − densité base) × 1000 × ce coefficient ; la correction du point de tirage en déduit les points de densité par g/L (1 ÷ coefficient). 2,5 par défaut (0,4 point par g/L), à vérifier." /><CoefReglage label="Volume d’un flacon (L)" k="volBouteilleL" /></div></div></Sec>
       {/* 0.93.0-alpha.1 (audit E-M8) : un seul endroit — le profil de tirage se règle dans Tirages › ⚙ Réglages quand le module est affiché */}
       <Sec title="Tirage : levain, liqueur et calculateur">{paramsDeplaceOk(db, uid, 'reglages-tirage') ? <div className="card p-4" data-calculs-tirage-lien=""><p className="text-sm">Le profil de tirage (levain, liqueur, calculateur, étapes et propagation) se règle dans son module.</p><div className="mt-2"><Btn onClick={() => setTab('tirage', 'reglages')}>Tirages › ⚙ Réglages →</Btn></div></div> : <TirageProfilCard />}</Sec>
       <Sec title="Enrichissement des moûts (saccharose, MCR)" data-enrich-reglages=""><div className="card p-4"><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
-        <Setting label="TAV visé après enrichissement (% vol)" k="chaptalTAV" defaut={10.5} help="Valeur proposée par défaut (10,5) ; modifiable sur chaque fiche de cuve." />
-        <Setting label="Glucose-fructose pour 1 % vol (g/L)" k="sucresTapCoef" defaut={16.83} help="16,83 g/L (OIV, MA-AS2-02) : TAP des analyses et calcul de l’enrichissement (tables du Comité Champagne)." />
-        <Setting label="Enrichissement maximal (% vol)" k="chaptalMax" defaut={2} zero help="Avertissement au-delà ; 0 = pas de contrôle. À adapter à la réglementation de la campagne." /></div>
+        <CoefReglage label="TAV visé après enrichissement (% vol)" k="chaptalTAV" help="Valeur proposée par défaut (10,5) ; modifiable sur chaque fiche de cuve." />
+        <CoefReglage label="Glucose-fructose pour 1 % vol (g/L)" k="sucresTapCoef" help="16,83 g/L (OIV, MA-AS2-02) : TAP des analyses et calcul de l’enrichissement (tables du Comité Champagne)." />
+        <CoefReglage label="Enrichissement maximal (% vol)" k="chaptalMax" help="Avertissement au-delà ; 0 = pas de contrôle. À adapter à la réglementation de la campagne." /></div>
         <p className="help mt-2" data-chaptal-civc="">Enrichissement calculé avec les formules des tables de chaptalisation du Comité Champagne : saccharose (kg/hL) = (sucres visés − sucres du moût) ÷ (1 − sucres visés × augmentation de volume du saccharose) × 0,94 × 0,1 ; liqueur dans du vin (653 g/L pour 500, 764 pour 613,5), MCR (844 g/L) ou liqueur dans du moût (600, 700 g/L) : L/hL = 100 × (sucres visés − sucres du moût) ÷ (teneur − sucres visés). Sucres visés = TAV visé × 16,83 ; sucres du moût d’après les analyses (TAP, sucres) ou la masse volumique à 20 °C.</p></div></Sec>
       <Sec title="Rendement d’encuvage des vendanges rouges (L / 100 kg)"><RendementsEncuvageCard /></Sec>
       <LiqueursReglagesCard />{/* 0.111.0-alpha.1 */}

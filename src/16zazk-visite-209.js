@@ -45,11 +45,28 @@ const accueilNb = (db, uid) => ((db && db.audit) || []).filter((x) => x && x.uid
  */
 function accueilAProposer(db, uid, vus) {
   if (!uid || !securiteActive(db) || (vus && vus[uid])) return false; const u = utilisateurDe(db, uid); if (!u || u.actif === false || u.audit) return false;
-  if (accueilNb(db, uid) > 1 || ((db.audit) || []).some((x) => x && x.uid === uid && /^Identifiants (activés|réactivés)/.test(String(x.resume || '')))) return false;
+  if (accueilNb(db, uid) > 1 || ((db.audit) || []).some((x) => x && x.uid === uid && /^(Identifiants (activés|réactivés)|Base réinitialisée)/.test(String(x.resume || '')))) return false;
   return true;
 }
 // ce que la personne peut faire : { profil, description, saisit [modules], consulte [modules] } — modules affichés seulement
 function accueilRole(db, uid, modules) {
   const u = utilisateurDe(db, uid) || {}; const p = profilDe(db, u.profilId) || {}; const L = modules || modulesVisibles(db); const n = (m) => niveauModule(db, uid, m);
   return { prenom: String(u.nom || u.identifiant || '').trim(), profil: String(p.nom || ''), description: profilDescAffiche(p), saisit: L.filter((m) => m !== 'params' && n(m) === 'ecriture'), consulte: L.filter((m) => m !== 'params' && n(m) === 'lecture') };
+}
+
+
+/* ---------- configuration à finir (audit L6b-01) ----------
+   Réponses du questionnaire gardées sur cet appareil tant qu'elles ne sont pas appliquées : jamais le compte ni le mot de passe, jamais dans
+   la base. Rangées dans le coffre de l'appareil quand il existe (68ua). { mode, rep, i, le, vide? } */
+const CONFIG_BROUILLON_CLE = 'oenotrack-config-brouillon';
+const CONFIG_BROUILLON_SECRET = 'configBrouillon';
+function configBrouillonNorm(x) {
+  if (!x || typeof x !== 'object' || !x.rep || typeof x.rep !== 'object' || Array.isArray(x.rep) || !PERSO_MODES.some((m) => m.id === x.mode)) return null;
+  const rep = JSON.parse(JSON.stringify(x.rep)); delete rep.compte; const i = Math.max(0, Math.floor(num(x.i)) || 0);
+  return { mode: x.mode, rep, i, le: /^\d{4}-\d{2}-\d{2}/.test(String(x.le || '')) ? String(x.le) : '' };
+}
+// réponses d'une base sur le point d'être remise à vide (null : la configuration guidée n'y a jamais servi)
+function configBrouillonDeBase(db, maintenant) {
+  const p = (db && db.settings && db.settings.personnalisation) || null; if (!p || !p.mode || (db.meta && db.meta.exemple)) return null;
+  const rep = { ...persoDefauts(db, { premiere: false }), donnees: 'vide' }; return configBrouillonNorm({ mode: p.mode, rep, i: 999, le: maintenant || new Date().toISOString() });
 }
