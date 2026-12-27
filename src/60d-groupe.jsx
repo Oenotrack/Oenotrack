@@ -20,11 +20,11 @@ function SelectionBar({ sel, setSel, conts, onAction, onEtiquettes, onZone, onPl
       <div className="wrap">
         <div className="mb-1 flex flex-wrap items-center gap-2 text-sm"><b><span className="num">{sel.length}</span> <span>cuve(s) sélectionnée(s)</span></b><span className="num text-ink2">{fmtL(vol)}</span>{vides ? <Chip><span className="num">{vides}</span> <span>vide(s)</span></Chip> : null}</div>
         <div className="flex items-center gap-1">
-          <Btn site={hs} size="sm" kind="primary" disabled={!sel.length || camp.figee} onClick={() => onAction('sulfitage')}>{actLabel('sulfitage')}</Btn><Btn site={hs} size="sm" disabled={!sel.length || camp.figee} onClick={() => onAction('suivi')} title={actLabel('suivi')}>Relevé</Btn>
+          <Btn site={hs} droit="ops" size="sm" kind="primary" disabled={!sel.length || camp.figee} onClick={() => onAction('sulfitage')}>{actLabel('sulfitage')}</Btn><Btn site={hs} droit="ops" size="sm" disabled={!sel.length || camp.figee} onClick={() => onAction('suivi')} title={actLabel('suivi')}>Relevé</Btn>
           <SelectionAutres hs={hs} sel={sel} autresOps={autresOps} onAction={onAction} plus={(go) => (<>
             <MenuItem ic="☑" onClick={go(toutSel)} data-selbar-tout="">Tout sélectionner</MenuItem><MenuItem ic="✕" disabled={!sel.length} onClick={go(() => setSel([]))} data-selbar-vider="">Vider la sélection</MenuItem>
             <div className="ms">Saisie groupée{camp.figee ? ' (campagne figée)' : ''}</div>
-            {['levurage', 'collage', 'intrant', 'etape'].map((a) => <MenuItem site={hs} key={a} ic={a === 'etape' ? '→' : opIcone(db, a)} disabled={!sel.length || camp.figee} onClick={go(() => onAction(a))} data-selbar-act={a}>{actLabel(a)}</MenuItem>)}
+            {['levurage', 'collage', 'intrant', 'etape'].map((a) => <MenuItem site={hs} droit="ops" key={a} ic={a === 'etape' ? '→' : opIcone(db, a)} disabled={!sel.length || camp.figee} onClick={go(() => onAction(a))} data-selbar-act={a}>{actLabel(a)}</MenuItem>)}
             <div className="ms">Ranger</div>
             <MenuItem ic="🏷" disabled={!sel.length} onClick={go(onEtiquettes)}>Étiquettes QR</MenuItem>
             {onZone ? <MenuItem site={hs} ic="📍" disabled={!sel.length} onClick={go(onZone)} data-selbar-zone="">Ranger dans une zone</MenuItem> : null}
@@ -39,7 +39,7 @@ function SelectionBar({ sel, setSel, conts, onAction, onEtiquettes, onZone, onPl
     <div className="selbar" role="region" aria-label="Cuves sélectionnées" data-selbar="">
       <div className="wrap flex flex-wrap items-center gap-2">
         <b><span className="num">{sel.length}</span> <span>cuve(s) sélectionnée(s)</span></b><span className="num text-sm text-ink2">{fmtL(vol)}</span>{vides ? <Chip><span className="num">{vides}</span> <span>vide(s)</span></Chip> : null}
-        <span className="flex flex-wrap gap-1">{acts.map((a) => <Btn site={hs} key={a} size="sm" kind={a === 'sulfitage' ? 'primary' : undefined} disabled={!sel.length || camp.figee} onClick={() => onAction(a)}>{actLabel(a)}</Btn>)}</span>
+        <span className="flex flex-wrap gap-1">{acts.map((a) => <Btn site={hs} droit="ops" key={a} size="sm" kind={a === 'sulfitage' ? 'primary' : undefined} disabled={!sel.length || camp.figee} onClick={() => onAction(a)}>{actLabel(a)}</Btn>)}</span>
         <Btn size="sm" disabled={!sel.length} onClick={onEtiquettes}>🏷 Étiquettes QR</Btn>
         {onZone ? <Btn site={hs} size="sm" disabled={!sel.length} onClick={onZone} data-selbar-zone="">📍 Ranger dans une zone</Btn> : null}
         {onPlan ? <Btn site={hs} size="sm" disabled={!sel.length} onClick={() => onPlan(!masquesTous)} data-selbar-plan={masquesTous ? 'remettre' : 'masquer'}>{masquesTous ? '👁 Remettre sur le plan' : '🙈 Masquer du plan'}</Btn> : null}
@@ -54,26 +54,26 @@ function SelectionBar({ sel, setSel, conts, onAction, onEtiquettes, onZone, onPl
 // (un seul lot réparti, ou un lot par contenant), entrée de moûts (une ligne par contenant), hygiène (une entrée, plusieurs cuves),
 // rapport imprimable, et en saisie groupée toute opération du catalogue à base « ajout d'intrant » ou « relevé »
 function SelectionAutres({ sel, autresOps, onAction, plus, hs }) { // plus (0.198.0-alpha.1) : au téléphone, reste de la barre en tête du menu « ⋯ »
-  const { db, camp, openOp, openHyg, openReport, openEch, openEnvoiDist, R } = useApp(); const lock = camp.figee; const n = sel.length; const nLies = liesCuves(db, R).filter((x) => sel.includes(x.contenantId)).length; // 0.170.0-alpha.1
+  const { db, camp, openOp, openHyg, openReport, openEch, openEnvoiDist, R } = useApp(); const lock = camp.figee; const n = sel.length; const ecrO = useContext(DroitCtx).ecrit('ops'); /* 0.211.0-alpha.1 : consultation */ const nLies = liesCuves(db, R).filter((x) => sel.includes(x.contenantId)).length; // 0.170.0-alpha.1
   const remplir = (cat) => openOp(cat, { kind: 'vin', contenantId: sel[0] || '', autres: sel.slice(1).map((cid) => ({ contenantId: cid, volL: '', code: '' })) });
   return (
     <MenuDeroulant label={plus ? '⋯' : '⋯ Autres opérations'} aria-label={plus ? 'Autres opérations' : undefined} menuLabel="Autres opérations sur les cuves sélectionnées" disabled={!n && !plus} data-selbar-autres="">
       {(fermer) => { const go = (fn) => () => { fermer(); fn(); }; return (<>
       {plus ? plus(go) : null}
-      <div className="ms">Remplir ces contenants{lock ? ' (campagne figée)' : ''}</div>
-      <MenuItem site={hs} ic={opIcone(db, 'entree_vin')} disabled={lock || !n} onClick={go(() => remplir('entree_vin'))} data-selbar-op="entree_vin">Réception de vin</MenuItem>
-      <MenuItem site={hs} ic="🫗" disabled={lock || !n} onClick={go(() => openOp('entree_mout', { entrees: sel.map((cid) => moutLine(db, cid)) }))} data-selbar-op="entree_mout">Réception de moûts</MenuItem>
-      <MenuItem site={hs} ic="⇊" disabled={lock || n < 2} onClick={go(() => onAction('mouv:vers'))} data-selbar-op="mouv-vers">Transfert vers ces contenants (mise en fût, relogement)</MenuItem>
-      <div className="ms">Vider ces contenants{lock ? ' (campagne figée)' : ''}</div>
-      <MenuItem site={hs} ic="⤓" disabled={lock || n < 2} onClick={go(() => onAction('mouv:depuis'))} data-selbar-op="mouv-depuis">Soutirage de ces contenants vers une cuve</MenuItem>
-      <MenuItem site={hs} ic="⚗" disabled={lock || !nLies} onClick={go(() => openEnvoiDist({ contIds: sel.slice() }))} data-selbar-op="distillerie-lies">{`Envoyer en distillerie : cuves à lies (${nLies})`}</MenuItem>
+      {ecrO ? <div className="ms">Remplir ces contenants{lock ? ' (campagne figée)' : ''}</div> : null}
+      <MenuItem site={hs} droit="ops" ic={opIcone(db, 'entree_vin')} disabled={lock || !n} onClick={go(() => remplir('entree_vin'))} data-selbar-op="entree_vin">Réception de vin</MenuItem>
+      <MenuItem site={hs} droit="ops" ic="🫗" disabled={lock || !n} onClick={go(() => openOp('entree_mout', { entrees: sel.map((cid) => moutLine(db, cid)) }))} data-selbar-op="entree_mout">Réception de moûts</MenuItem>
+      <MenuItem site={hs} droit="ops" ic="⇊" disabled={lock || n < 2} onClick={go(() => onAction('mouv:vers'))} data-selbar-op="mouv-vers">Transfert vers ces contenants (mise en fût, relogement)</MenuItem>
+      {ecrO ? <div className="ms">Vider ces contenants{lock ? ' (campagne figée)' : ''}</div> : null}
+      <MenuItem site={hs} droit="ops" ic="⤓" disabled={lock || n < 2} onClick={go(() => onAction('mouv:depuis'))} data-selbar-op="mouv-depuis">Soutirage de ces contenants vers une cuve</MenuItem>
+      <MenuItem site={hs} droit="ops" ic="⚗" disabled={lock || !nLies} onClick={go(() => openEnvoiDist({ contIds: sel.slice() }))} data-selbar-op="distillerie-lies">{`Envoyer en distillerie : cuves à lies (${nLies})`}</MenuItem>
       <div className="ms">Ces contenants</div>
-      <MenuItem site={hs} ic="🧽" disabled={!n} onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: sel[0], cibles: sel.slice(1).map((id) => ({ type: 'contenant', id })) }))} data-selbar-op="hygiene">Hygiène (une entrée pour toutes)</MenuItem>
-      <MenuItem site={hs} ic="🧪" disabled={lock || !n} onClick={go(() => openEch({ lignes: sel.map((cid) => ({ contenantId: cid })) }))} data-selbar-op="echantillons">Prélever des échantillons</MenuItem>{/* 0.108.0-alpha.1 */}
+      <MenuItem site={hs} droit="hygiene" ic="🧽" disabled={!n} onClick={go(() => openHyg({ cibleType: 'contenant', cibleId: sel[0], cibles: sel.slice(1).map((id) => ({ type: 'contenant', id })) }))} data-selbar-op="hygiene">Hygiène (une entrée pour toutes)</MenuItem>
+      <MenuItem site={hs} droit="analyses" ic="🧪" disabled={lock || !n} onClick={go(() => openEch({ lignes: sel.map((cid) => ({ contenantId: cid })) }))} data-selbar-op="echantillons">Prélever des échantillons</MenuItem>{/* 0.108.0-alpha.1 */}
       <MenuItem ic="🖨" disabled={!n} onClick={go(() => openReport({ kind: 'cont', ids: sel.slice() }))} data-selbar-op="rapport">Rapport imprimable…</MenuItem>
-      <MenuItem site={hs} ic="📋" disabled={lock || !n} onClick={go(() => onAction('inventaire'))} data-selbar-op="inventaire">Inventaire de ces contenants</MenuItem>
-      {autresOps.length ? <><div className="ms">Saisie groupée (même opération dans chaque cuve){lock ? ' (campagne figée)' : ''}</div>
-        {autresOps.map((x) => <MenuItem site={hs} key={x.id} ic={x.icone || '•'} disabled={lock || !n} onClick={go(() => onAction(x.id))} data-selbar-op={x.id}>{x.label}</MenuItem>)}</> : null}
+      <MenuItem site={hs} droit="ops" ic="📋" disabled={lock || !n} onClick={go(() => onAction('inventaire'))} data-selbar-op="inventaire">Inventaire de ces contenants</MenuItem>
+      {autresOps.length && ecrO ? <><div className="ms">Saisie groupée (même opération dans chaque cuve){lock ? ' (campagne figée)' : ''}</div>
+        {autresOps.map((x) => <MenuItem site={hs} droit="ops" key={x.id} ic={x.icone || '•'} disabled={lock || !n} onClick={go(() => onAction(x.id))} data-selbar-op={x.id}>{x.label}</MenuItem>)}</> : null}
       </>); }}
     </MenuDeroulant>
   );
