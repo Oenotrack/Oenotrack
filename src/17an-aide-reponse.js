@@ -81,9 +81,9 @@ function aideVocabulaire(docs, plus, lg) {
   if (lg && lg !== 'fr' && typeof tradColonnes === 'function') { const C = tradColonnes(lg); if (C) tr = `|${[...C.table, ...C.motifs].map(([, x]) => aidePlat(x)).join('|')}|`; }
   _aideVocab = { cle: docs, lg, t, tr }; return { ..._aideVocab, plus: aidePlat((plus || []).join(' | ')) };
 }
-// « Valider (3) », « Supprimer… » : sans nombre ni signe ; « A › B » : chaque partie
+// « Valider (3) », « Supprimer… », « ✎ Jours et taux » : sans nombre ni signe, ni l'espace double qu'un signe laisse ; « A › B » : chaque partie
 function aideLibelleConnu(nom, voc) {
-  const un = (s) => { const p = aidePlat(s); if (!/[a-z]/.test(p)) return true; const q = aidePlat(s.replace(/\([^)]*\)|\d+/g, ' ')); return [p, q].some((k) => k.trim() && (voc.t.includes(k) || voc.plus.includes(k) || (voc.tr && voc.tr.includes(k)))); };
+  const serre = (s) => aidePlat(s).replace(/ +/g, ' '); const un = (s) => { const p = serre(s); if (!/[a-z]/.test(p)) return true; const q = serre(s.replace(/\([^)]*\)|\d+/g, ' ')); return [p, q].some((k) => k.trim() && (voc.t.includes(k) || voc.plus.includes(k) || (voc.tr && voc.tr.includes(k)))); };
   return un(nom) || (/[›>]/.test(nom) && nom.split(/[›>]/).every((p) => un(p)));
 }
 function aideLibellesInconnus(rep, voc, question) { const Q = aidePlat(question || ''); return aideCites([rep.reponse, ...(rep.etapes || []).map((e) => e.texte)].join('\n')).filter((n) => !aideLibelleConnu(n, voc) && !Q.includes(aidePlat(n))); }
