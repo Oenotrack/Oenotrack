@@ -172,7 +172,7 @@ const visiteVisible = (sel) => { try { const el = document.querySelector(sel); r
 function visiteRefermer(ref) { const sel = ref.current; ref.current = null; const b = sel ? visiteVisible(sel) : null; if (b && b.getAttribute('aria-expanded') === 'true') b.click(); }
 // 0.158.0-alpha.1 : cible rangée dans un repli fermé (filtres au téléphone) : le repli est ouvert le temps de l'étape, puis refermé
 const visiteReplier = (ref) => { const d = ref.current; ref.current = null; if (d && d.open && document.body.contains(d)) { const s = d.querySelector(':scope > summary'); if (s) s.click(); else d.open = false; } };
-function VisiteGuidee({ onClose, parcours, onFin }) {
+function VisiteGuidee({ onClose, parcours, onFin, retour }) {
   const { db, nav, setTab, niveau, uid } = useApp(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
   useRetourCouche(true, onClose); // 0.152.0-alpha.1
   useEffect(() => () => { visiteRefermer(ouvertRef); visiteReplier(replRef); }, []);
@@ -239,7 +239,7 @@ function VisiteGuidee({ onClose, parcours, onFin }) {
     {pret ? <div ref={bulleRef} className={cx('visite-bulle card', P.feuille && 'visite-feuille', P.enHaut && 'visite-feuille-haut')} style={P.feuille ? undefined : { top: P.top, left: P.left, width: W }} data-visite-cote={P.cote}>
       <div className="text-xs text-ink2"><span>{ch.titre}</span>{` · étape ${rangE} / ${total}`}</div>
       <div className="font-semibold">{et.titre}</div><p className="text-sm">{et.texteTel && vw <= 900 ? et.texteTel : et.texte}</p>
-      <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">Revenir au guide</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
+      <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">{retour || 'Revenir au guide'}</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
     </div> : null}
   </div>, document.body);
 }
