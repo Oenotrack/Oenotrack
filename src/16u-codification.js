@@ -154,15 +154,17 @@ function codifElementsListe(db, v) {
   }
 }
 function codifTableSet(db, t, opts) {
-  opts = opts || {}; const nom = String((t && t.nom) || '').trim(); if (!nom) return fail('Donnez un nom à la table.');
+  opts = opts || {}; const nom = String((t && t.nom) || '').trim(); if (!nom) return fail('Donnez un nom à la table.', { champ: 'nom' });
   if (!Array.isArray(db.codifTables)) db.codifTables = [];
-  const id = (t && t.id) || nid(db, 'ctab'); if (db.codifTables.some((x) => x && x.id !== id && norm(x.nom).trim() === norm(nom))) return fail(`Une table « ${nom} » existe déjà.`);
+  const id = (t && t.id) || nid(db, 'ctab'); if (db.codifTables.some((x) => x && x.id !== id && norm(x.nom).trim() === norm(nom))) return fail(`Une table « ${nom} » existe déjà.`, { champ: 'nom' });
   const src = t.source && (t.source === 'libre' || CODIF_VARS.some((v) => v.id === t.source) || t.source === 'date') ? t.source : 'libre';
   const lignes = (Array.isArray(t.lignes) ? t.lignes : []).filter((l) => l && (String(l.cle || '').trim() || String(l.libelle || '').trim() || String(l.code || '').trim()))
     .map((l) => ({ ...l, id: l.id || nid(db, 'cl'), cle: String(l.cle === undefined || l.cle === null || l.cle === '' ? (src === 'libre' ? (l.id || '') : '') : l.cle).trim(), libelle: String(l.libelle || '').trim(), code: String(l.code || '') }));
   lignes.forEach((l) => { if (src === 'libre' && !l.cle) l.cle = l.id; });
-  const cles = lignes.map((l) => l.cle).filter(Boolean); if (new Set(cles).size !== cles.length) return fail('Deux lignes de la table ont la même valeur d’origine.');
-  if (src === 'libre' && lignes.some((l) => !l.libelle)) return fail('Chaque ligne de la table doit avoir un libellé (ce qui est choisi à la saisie).');
+  // 0.212.0-alpha.1 : la ligne refusée est nommée (rang dans la liste reçue) — le message s'affiche sous elle
+  const rang = (l) => { const R = (t.lignes || []).map((y, i) => ({ y, i })).filter(({ y }) => y && (String(y.cle || '').trim() || String(y.libelle || '').trim() || String(y.code || '').trim())); const x = R[lignes.indexOf(l)]; return x ? `lignes.${x.i}` : 'lignes'; };
+  const cles = lignes.map((l) => l.cle).filter(Boolean); if (new Set(cles).size !== cles.length) return fail('Deux lignes de la table ont la même valeur d’origine.', { champ: rang(lignes.find((l, i) => l.cle && lignes.findIndex((y) => y.cle === l.cle) < i)) });
+  if (src === 'libre' && lignes.some((l) => !l.libelle)) return fail('Chaque ligne de la table doit avoir un libellé (ce qui est choisi à la saisie).', { champ: rang(lignes.find((l) => !l.libelle)) });
   const x = { ...(codifTable(db, id) || {}), ...t, id, nom, source: src, lignes, maj: opts.le || new Date().toISOString(), ...(opts.par ? { par: opts.par } : {}) };
   const i = db.codifTables.findIndex((y) => y && y.id === id); if (i >= 0) db.codifTables[i] = x; else db.codifTables.push(x);
   return okr({ id });
@@ -203,36 +205,36 @@ function codifCodePris(db, stade, code, exclure) {
   return codifEnregistrements(db, stade).some((r) => norm(r.code).trim() === c && !ex.includes(r.id));
 }
 
-// contrôle d'une composition
+// contrôle d'une composition ; 0.212.0-alpha.1 : champ = 'briques' ou 'briques.<rang>[.<réglage>]' (élément à corriger)
 function codifValider(db, stade, briques) {
-  const B = (Array.isArray(briques) ? briques : []).filter(Boolean); if (!B.length) return fail('Ajoutez au moins une brique au code.');
-  const st = codifStadeDef(stade); if (!st) return fail('Stade inconnu.');
-  if (B.filter((b) => b.type === 'compteur').length > 1) return fail('Un seul compteur par code.');
+  const B0 = Array.isArray(briques) ? briques : []; const B = B0.filter(Boolean); if (!B.length) return fail('Ajoutez au moins une brique au code.', { champ: 'briques' });
+  const st = codifStadeDef(stade); if (!st) return fail('Stade inconnu.'); const refus = (b, msg, k) => fail(msg, { champ: `briques.${B0.indexOf(b)}${k ? `.${k}` : ''}` });
+  const cpt = B.filter((b) => b.type === 'compteur'); if (cpt.length > 1) return refus(cpt[1], 'Un seul compteur par code.');
   for (const b of B) {
-    if (!CODIF_BRIQUES.some((x) => x.id === b.type)) return fail(`Brique inconnue (${b.type}).`);
-    if ((b.type === 'texte' || b.type === 'sep') && !String(b.valeur || '').length) return fail('Une brique de texte ou un séparateur est vide.');
-    if (b.type === 'date' && !CODIF_DATES.some((x) => x.id === b.champ)) return fail('Choisissez l’élément de date (année, mois, jour…).');
-    if (b.type === 'variable' && !CODIF_VARS.some((x) => x.id === b.variable)) return fail('Choisissez la donnée du lot.');
-    if ((b.type === 'choix' || b.rendu === 'table' || b.encodage === 'table') && !codifTable(db, b.tableId)) return fail('Choisissez la table de correspondance.');
-    if (b.type === 'herite' && !st.parent) return fail('Ce stade n’a pas d’étape précédente : la reprise du code est impossible.');
-    if (b.type === 'compteur' && (b.alphabet === 'perso' && uniq(String(b.caracteres || '').split('')).length < 2)) return fail('Un alphabet personnalisé demande au moins deux caractères.');
-    if (num(b.largeur) > 40) return fail('Largeur fixe limitée à 40 caractères.');
-    if (b.si && b.si.variable && !CODIF_TESTS.some((x) => x.id === b.si.test)) return fail('Condition incomplète.');
-    if (b.type === 'selon') { const r = codifSelonValider(db, st, b); if (!r.ok) return r; }
+    if (!CODIF_BRIQUES.some((x) => x.id === b.type)) return refus(b, `Brique inconnue (${b.type}).`);
+    if ((b.type === 'texte' || b.type === 'sep') && !String(b.valeur || '').length) return refus(b, 'Une brique de texte ou un séparateur est vide.', 'valeur');
+    if (b.type === 'date' && !CODIF_DATES.some((x) => x.id === b.champ)) return refus(b, 'Choisissez l’élément de date (année, mois, jour…).', 'champ');
+    if (b.type === 'variable' && !CODIF_VARS.some((x) => x.id === b.variable)) return refus(b, 'Choisissez la donnée du lot.', 'variable');
+    if ((b.type === 'choix' || b.rendu === 'table' || b.encodage === 'table') && !codifTable(db, b.tableId)) return refus(b, 'Choisissez la table de correspondance.', 'tableId');
+    if (b.type === 'herite' && !st.parent) return refus(b, 'Ce stade n’a pas d’étape précédente : la reprise du code est impossible.');
+    if (b.type === 'compteur' && (b.alphabet === 'perso' && uniq(String(b.caracteres || '').split('')).length < 2)) return refus(b, 'Un alphabet personnalisé demande au moins deux caractères.', 'caracteres');
+    if (num(b.largeur) > 40) return refus(b, 'Largeur fixe limitée à 40 caractères.', 'largeur');
+    if (b.si && b.si.variable && !CODIF_TESTS.some((x) => x.id === b.si.test)) return refus(b, 'Condition incomplète.', 'si');
+    if (b.type === 'selon') { const r = codifSelonValider(db, st, b); if (!r.ok) return refus(b, r.msg); }
   }
-  const noms = B.map((b) => String(b.nom || '').trim()).filter(Boolean); if (new Set(noms.map(norm)).size !== noms.length) return fail('Deux briques portent le même nom.');
+  const noms = B.map((b) => norm(String(b.nom || '').trim())); const k = noms.findIndex((n, i) => n && noms.indexOf(n) < i); if (k >= 0) return refus(B[k], 'Deux briques portent le même nom.', 'nom');
   return okr();
 }
 function codifVersionSet(db, stade, v, opts) {
   opts = opts || {}; if (!codifStadeDef(stade)) return fail('Stade inconnu.');
-  const des = v && v.des ? String(v.des) : ''; if (des && !isoValide(des)) return fail('Date d’effet invalide.');
+  const des = v && v.des ? String(v.des) : ''; if (des && !isoValide(des)) return fail('Date d’effet invalide.', { champ: 'des' });
   if (!(v && v.defaut)) { const c = codifValider(db, stade, v && v.briques); if (!c.ok) return c; }
   if (!Array.isArray(db.codifRegles)) db.codifRegles = [];
   let r = codifRegleDe(db, stade); if (!r) { r = { id: stade, unicite: 'refus', versions: [] }; db.codifRegles.push(r); }
   if (!Array.isArray(r.versions)) r.versions = [];
   const id = v.id || nid(db, 'cv'); const ex = r.versions.find((x) => x && x.id === id);
   if (ex && codifUsage(db, stade, id)) return fail('Cette version a déjà servi à coder des lots : créez une nouvelle version à partir d’une date (les lots déjà codés ne changent pas).');
-  if (r.versions.some((x) => x && x.id !== id && String(x.des || '') === des)) return fail(des ? `Une version commence déjà le ${fmtDate(des)}.` : 'Une version sans date d’effet existe déjà : donnez une date à la nouvelle version.');
+  if (r.versions.some((x) => x && x.id !== id && String(x.des || '') === des)) return fail(des ? `Une version commence déjà le ${fmtDate(des)}.` : 'Une version sans date d’effet existe déjà : donnez une date à la nouvelle version.', { champ: 'des' });
   const x = { id, des, ...(v.defaut ? { defaut: true, briques: [] } : { briques: clone(v.briques).map((b) => ({ ...b, id: b.id || nid(db, 'cb') })) }), note: String(v.note || '').trim(), par: opts.par || v.par || '', le: opts.le || new Date().toISOString(),
     ...(v.ia && typeof iaTraceNorm === 'function' && iaTraceNorm(v.ia) ? { ia: iaTraceNorm(v.ia) } : {}), ...(v.modele && typeof v.modele === 'string' ? { modele: v.modele.slice(0, 40) } : {}) }; // 0.60.0-alpha.1 : trace de l'IA ou de la chaîne type
   if (ex) r.versions[r.versions.indexOf(ex)] = x; else r.versions.push(x);
@@ -485,11 +487,11 @@ function codifCodeDansOp(db, kind, id, code) {
 const codifCollection = (db, kind) => (kind === 'fini' ? (db.lotsFinis = db.lotsFinis || []) : kind === 'habillage' ? (db.habillages = db.habillages || []) : db.lots);
 function lotRenommer(db, kind, id, code, motif, par) {
   const x = codifCollection(db, kind).find((y) => y && y.id === id); if (!x) return fail('Lot introuvable.');
-  const c = String(code || '').trim(); if (!c) return fail('Indiquez le nouveau code.'); if (c === x.code) return fail('Le code est inchangé.');
-  if (!String(motif || '').trim()) return fail('Indiquez le motif du changement de code (réétiquetage, erreur de saisie…).');
+  const c = String(code || '').trim(); if (!c) return fail('Indiquez le nouveau code.', { champ: 'code' }); if (c === x.code) return fail('Le code est inchangé.', { champ: 'code' });
+  if (!String(motif || '').trim()) return fail('Indiquez le motif du changement de code (réétiquetage, erreur de saisie…).', { champ: 'motif' });
   const d = kind === 'lot' ? (x.date || todayISO()) : (x.date || todayISO()); if (isLocked(db, d)) return fail('Ce lot appartient à une campagne figée.');
   const stade = (x.codif && x.codif.stade) || (kind === 'fini' ? 'degorgement' : kind === 'habillage' ? (x.type === 'carton' ? 'expedition' : 'habillage') : 'vinification');
-  if (codifUnicite(db, stade, todayISO()) === 'refus' && (kind === 'lot' ? codePrisEtape(db, codeEtapeLot(db, x), c, [id]) : codifCodePris(db, stade, c, [id]))) return fail(`Le code « ${c} » existe déjà.`);
+  if (codifUnicite(db, stade, todayISO()) === 'refus' && (kind === 'lot' ? codePrisEtape(db, codeEtapeLot(db, x), c, [id]) : codifCodePris(db, stade, c, [id]))) return fail(`Le code « ${c} » existe déjà.`, { champ: 'code' });
   x.codesPrecedents = [...(x.codesPrecedents || []), { code: x.code, jusquau: todayISO(), motif: String(motif).trim(), par: par || '', le: new Date().toISOString() }];
   x.code = c; if (x.codif) x.codif = { ...x.codif, manuel: true }; codifCodeDansOp(db, kind, id, c);
   return okr();
@@ -588,7 +590,7 @@ function codifExporter(db) {
 function codifImporter(db, data, opts) {
   opts = opts || {}; let x = data; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return fail('Fichier illisible (JSON attendu).'); } }
   if (!x || x.format !== 'oenotrack-codification' || !Array.isArray(x.regles) || !Array.isArray(x.tables)) return fail('Ce fichier n’est pas une codification d’Œnotrack.');
-  const des = opts.des || todayISO(); if (!isoValide(des)) return fail('Date d’effet invalide.');
+  const des = opts.des || todayISO(); if (!isoValide(des)) return fail('Date d’effet invalide.', { champ: 'des' });
   if (!Array.isArray(db.codifTables)) db.codifTables = []; if (!Array.isArray(db.codifRegles)) db.codifRegles = [];
   const ren = {}; let nt = 0; let nr = 0; const avert = [];
   x.tables.filter((t) => t && t.id && t.nom).forEach((t) => {

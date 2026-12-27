@@ -9,8 +9,8 @@
 function RenommerLot({ kind, id, code, onFin }) {
   const { act, uid } = useApp(); const [c, setC] = useState(code || ''); const [m, setM] = useState('');
   return (<FormSheet title={`Changer le code — ${code}`} sub="L’ancien code est gardé et reste cherchable en traçabilité." onClose={onFin} onSave={() => { const r = act((d) => lotRenommer(d, kind, id, c, m, uid), 'Code du lot changé.'); if (r && r.ok) onFin(); }}>
-    <Field label="Nouveau code"><TI value={c} onChange={setC} aria-label="Nouveau code" /></Field>
-    <Field label="Motif"><TI value={m} onChange={setM} placeholder="ex. réétiquetage, erreur de saisie" aria-label="Motif du changement de code" /></Field>
+    <Field label="Nouveau code" champ="code"><TI value={c} onChange={setC} aria-label="Nouveau code" /></Field>
+    <Field label="Motif" champ="motif"><TI value={m} onChange={setM} placeholder="ex. réétiquetage, erreur de saisie" aria-label="Motif du changement de code" /></Field>
   </FormSheet>);
 }
 const habSourceNom = (db, s) => { const x = habillageSource(db, s); return x ? x.code : '—'; };

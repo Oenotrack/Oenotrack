@@ -93,7 +93,7 @@ function codifModeleExplSupprimer(db, id) {
 }
 // règles en vigueur à une date → nouveau modèle (tables utilisées copiées, référencées par « @<id de table> »)
 function codifModeleExplDepuisRegles(db, nom, opts) {
-  opts = opts || {}; const n = String(nom || '').trim(); if (!n) return fail('Donnez un nom au modèle.'); const date = isoOK(opts.date) ? opts.date : todayISO();
+  opts = opts || {}; const n = String(nom || '').trim(); if (!n) return fail('Donnez un nom au modèle.', { champ: 'nom' }); const date = isoOK(opts.date) ? opts.date : todayISO();
   const regles = []; const ids = new Set();
   CODIF_STADES.forEach((st) => { const v = codifVersion(db, st.id, date); if (!v) return; const B = codifBriquesMap(clone(v.briques), (b) => { const x = { ...b }; if (x.tableId) { ids.add(x.tableId); x.tableId = `@${x.tableId}`; } if (x.si && String(x.si.variable || '').startsWith('choix:')) { const t = x.si.variable.slice(6); ids.add(t); x.si = { ...x.si, variable: `choix:@${t}` }; } return x; });
     regles.push({ stade: st.id, briques: B, unicite: (codifRegleDe(db, st.id) || {}).unicite || 'refus', note: v.note || '' }); });

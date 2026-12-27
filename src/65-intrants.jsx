@@ -67,7 +67,7 @@ function ProduitForm({ id, onClose, categorie0, nom0, onSaved }) { // nom0, onSa
   const lienOk = lienNorm(f.lien); const foNom = (db.fournisseurs.find((x) => x.id === f.fournisseurId) || {}).nom || '';
   const fds = p ? prodFdsEtat(db, { ...p, categorie: f.categorie, fdsNonRequise: f.fdsNonRequise }) : null;
   return (
-    <FormSheet wide={!!id} title={id ? 'Modifier le produit' : 'Nouveau produit'} onClose={onClose} onSave={save}>
+    <FormSheet wide={!!id} title={id ? 'Modifier le produit' : 'Nouveau produit'} onClose={onClose} onSave={save} extraFooter={p ? <span className="mr-auto"><ProduitEtiquette domaine="intrants" id={p.id} /></span> : null}>
       <Field label="Nom" champ="nom" help={f.nom.trim() && nameTaken(db.produits, id ? f.nom : nomCasse, id) ? '⚠ Ce produit existe déjà.' : !id && f.nom.trim() && nomCasse !== f.nom.trim() ? `Enregistré sous « ${nomCasse} »` : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus /></Field>
       <G><Field label="Catégorie"><SI value={f.categorie} onChange={(v) => set('categorie', v)} options={Object.keys(CATEGORIES).map((k) => ({ value: k, label: CATEGORIES[k] }))} /></Field><Field label="Unité de stock"><SI value={f.unite} onChange={(v) => set('unite', v)} options={UNITES.map((u) => ({ value: u, label: u === 'u' ? 'u (pièces)' : u }))} /></Field></G>
       <G><Field label="Fournisseur habituel"><SI value={f.fournisseurId} onChange={(v) => set('fournisseurId', v)} placeholder="—" options={fdChoixFournisseurs(db, 'intrants', f.fournisseurId).map((x) => ({ value: x.id, label: x.nom }))} /></Field><Field label="Référence (code article du fournisseur)"><TI value={f.reference} onChange={(v) => set('reference', v)} placeholder="ex. 30210" /></Field></G>

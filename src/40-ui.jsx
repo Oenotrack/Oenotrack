@@ -139,6 +139,7 @@ const SubNav = ({ value, onChange, items: tous, module: mod }) => {
 
 /* ---------- fiches (Sheet) : focus, clavier, page inerte, erreurs de validation, téléphone (0.48.0-alpha.1) ---------- */
 const SHEET_DEFIL = { avant: '' }; // défilement de la page avant la première fiche
+const REFUS_ZONES = []; // 0.212.0-alpha.1 : formulaires posés dans la page, sans fiche (atelier de codification…)
 const SHEETS = []; // feuilles ouvertes (la dernière est au premier plan : seule elle réagit à Échap, retient le focus et affiche les erreurs)
 /* 0.206.0-alpha.1 : retour de fenêtre — en revenant d'une autre fenêtre (choix d'un fichier, fichier glissé, autre application), le navigateur
    redonne le focus au champ qui l'avait : une liste ne s'ouvre pas pour autant (avant, joindre un document ouvrait la liste « Produit »).
@@ -185,7 +186,7 @@ function ficheChampTrouver(root, champ) {
 function ficheErreur(r) {
   if (r && typeof r === 'object' && r.ok === false && nombresRefusMontrer()) r = fail(NOMBRE_REFUS_ENREGISTRER);
   if (r && typeof r === 'object' && r.ok === false && r.champ && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('oenotrack-champ-refuse', { detail: r.champ })); // 0.203.0-alpha.1 : champ masqué refusé = montré (useMontreMasques, 52a)
-  const s = SHEETS[SHEETS.length - 1]; if (s && s.erreur && r && typeof r === 'object') s.erreur(r.ok === false ? r : null); return r;
+  const s = SHEETS[SHEETS.length - 1] || (r && r.champ && [...REFUS_ZONES].reverse().find((z) => z.contient(r.champ))); if (s && s.erreur && r && typeof r === 'object') s.erreur(r.ok === false ? r : null); return r;
 }
 // act de l'application, avec l'erreur affichée sous le champ de la fiche ouverte (le message habituel reste)
 function useActFiche() { const { act } = useApp(); return useCallback((fn, msg, opts) => ficheErreur(act(fn, msg, opts)), [act]); }
@@ -222,6 +223,22 @@ function SheetPiedTel({ footer, onClose }) {
   </>);
 }
 const TOUCHE_VALIDER = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '') ? '⌘ + Entrée' : 'Ctrl + Entrée';
+// erreur de validation : message sous le champ, aria-invalid, focus sur le champ (sinon message seul au-dessus du pied) ; fiches et zones de page (RefusZone, 52x)
+function useErreurSousChamp(ov, marque, err, errId) {
+  useEffect(() => {
+    const m0 = marque.current;
+    if (m0) { if (m0.noeud.parentNode) m0.noeud.parentNode.removeChild(m0.noeud); m0.el.classList.remove('champ-en-erreur'); if (m0.ctl) { m0.ctl.removeAttribute('aria-invalid'); if (m0.desc) m0.ctl.setAttribute('aria-describedby', m0.desc); else m0.ctl.removeAttribute('aria-describedby'); } marque.current = null; }
+    if (!err || !err.champ || !ov.current) return;
+    const el = ficheChampTrouver(ov.current, err.champ); if (!el) return;
+    for (let d = el; d && d !== ov.current; d = d.parentElement) if (d.tagName === 'DETAILS' && !d.open) d.open = true; // champ replié : ouvert
+    const ctl = (el.matches(CHAMP_CTRL) ? el : null) || [...el.querySelectorAll(CHAMP_CTRL)].find((x) => visibleEl(x) && !x.disabled) || null;
+    const noeud = document.createElement('span'); noeud.className = 'champ-erreur'; noeud.id = `${errId}c`; noeud.setAttribute('data-champ-erreur', ''); noeud.textContent = err.msg;
+    if (el.matches(CHAMP_CTRL)) el.insertAdjacentElement('afterend', noeud); else el.appendChild(noeud);
+    el.classList.add('champ-en-erreur'); const m = { el, noeud, ctl, desc: ctl ? ctl.getAttribute('aria-describedby') : null }; marque.current = m;
+    if (ctl) { ctl.setAttribute('aria-invalid', 'true'); if (!(el.tagName === 'LABEL' && el.contains(ctl))) ctl.setAttribute('aria-describedby', [m.desc, noeud.id].filter(Boolean).join(' ')); focusDoux(ctl, { preventScroll: true }); }
+    try { (ctl || el).scrollIntoView({ block: 'center' }); } catch (e) { /* ignoré */ }
+  }, [err]);
+}
 function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, footer: footer0, wide, avis, droit, libre, lecture, raccourci }) { // 0.198.0-alpha.1 (audit E-C2) : avis = avertissements montrés au-dessus des boutons
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
   const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
@@ -267,20 +284,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
       if (perdu && declencheur && declencheur !== document.body && declencheur.isConnected && !declencheur.closest('[inert]')) { try { focusDoux(declencheur, { preventScroll: true }); } catch (e) { /* ignoré */ } }
     };
   }, []);
-  // erreur de validation : message sous le champ, aria-invalid, focus sur le champ (sinon message seul au-dessus du pied)
-  useEffect(() => {
-    const m0 = marque.current;
-    if (m0) { if (m0.noeud.parentNode) m0.noeud.parentNode.removeChild(m0.noeud); m0.el.classList.remove('champ-en-erreur'); if (m0.ctl) { m0.ctl.removeAttribute('aria-invalid'); if (m0.desc) m0.ctl.setAttribute('aria-describedby', m0.desc); else m0.ctl.removeAttribute('aria-describedby'); } marque.current = null; }
-    if (!err || !err.champ || !ov.current) return;
-    const el = ficheChampTrouver(ov.current, err.champ); if (!el) return;
-    for (let d = el; d && d !== ov.current; d = d.parentElement) if (d.tagName === 'DETAILS' && !d.open) d.open = true; // champ replié : ouvert
-    const ctl = (el.matches(CHAMP_CTRL) ? el : null) || [...el.querySelectorAll(CHAMP_CTRL)].find((x) => visibleEl(x) && !x.disabled) || null;
-    const noeud = document.createElement('span'); noeud.className = 'champ-erreur'; noeud.id = `${errId}c`; noeud.setAttribute('data-champ-erreur', ''); noeud.textContent = err.msg;
-    if (el.matches(CHAMP_CTRL)) el.insertAdjacentElement('afterend', noeud); else el.appendChild(noeud);
-    el.classList.add('champ-en-erreur'); const m = { el, noeud, ctl, desc: ctl ? ctl.getAttribute('aria-describedby') : null }; marque.current = m;
-    if (ctl) { ctl.setAttribute('aria-invalid', 'true'); if (!(el.tagName === 'LABEL' && el.contains(ctl))) ctl.setAttribute('aria-describedby', [m.desc, noeud.id].filter(Boolean).join(' ')); focusDoux(ctl, { preventScroll: true }); }
-    try { (ctl || el).scrollIntoView({ block: 'center' }); } catch (e) { /* ignoré */ }
-  }, [err]);
+  useErreurSousChamp(ov, marque, err, errId);
   // le champ en erreur est modifié : son message disparaît
   const saisie = (e) => { const m = marque.current; if (err && m && m.el.contains(e.target)) setErr(null); };
   const alerte = err ? <div className="sheet-erreur" role="alert" data-sheet-erreur="">{err.msg}</div> : null;

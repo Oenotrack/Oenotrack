@@ -88,10 +88,10 @@ function planVinifNet(db, s) {
   return { nom: planVinifTexte(s.nom, 100), reference: planVinifTexte(s.reference, 40), version: planVinifTexte(s.version, 20), sousTitre: planVinifTexte(s.sousTitre, 200), note: planVinifTexte(s.note, 400), actif: s.actif !== false, groupes: G, revendications: Rv, fractions: F, lignes, ...(cond ? { conditions: cond } : {}) };
 }
 function planVinifSave(db, s, id, uid) {
-  s = s || {}; const x = planVinifNet(db, s); if (!x) return fail('Indiquez au moins un groupe de cépages, une revendication et une fraction.');
-  if (!x.nom) return fail('Nom du plan de vinification requis.'); if (!x.lignes.length) return fail('Ajoutez au moins une ligne au plan.');
+  s = s || {}; const x = planVinifNet(db, s); if (!x) return fail('Indiquez au moins un groupe de cépages, une revendication et une fraction.', { champ: 'colonnes' });
+  if (!x.nom) return fail('Nom du plan de vinification requis.', { champ: 'nom' }); if (!x.lignes.length) return fail('Ajoutez au moins une ligne au plan.', { champ: 'lignes' });
   const L = plansVinifMaterialiser(db); const old = id ? L.find((p) => p && p.id === id) : null; if (id && !old) return fail('Plan de vinification introuvable.');
-  if (L.some((p) => p && p.id !== id && !p.exemple && norm(p.nom) === norm(x.nom) && norm(p.version) === norm(x.version))) return fail('Un plan porte déjà ce nom et cette version.');
+  if (L.some((p) => p && p.id !== id && !p.exemple && norm(p.nom) === norm(x.nom) && norm(p.version) === norm(x.version))) return fail('Un plan porte déjà ce nom et cette version.', { champ: 'nom' });
   const verifie = s.aVerifier === false ? { aVerifier: false, verifiePar: (old && old.aVerifier === false && old.verifiePar) || uid || '', verifieLe: (old && old.aVerifier === false && old.verifieLe) || todayISO() } : { aVerifier: true };
   const maj = { par: uid || '', le: new Date().toISOString() };
   if (old) { PLANV_CHAMPS.forEach((k) => { delete old[k]; }); if (!verifie.verifiePar) { delete old.verifiePar; delete old.verifieLe; } Object.assign(old, x, verifie, { maj }); return okr({ id: old.id }); }

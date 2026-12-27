@@ -183,3 +183,14 @@ function csDejaFait(db, R, s) {
   });
   return out.sort((a, b) => (a.heure < b.heure ? 1 : a.heure > b.heure ? -1 : num(b.op.seq) - num(a.op.seq)));
 }
+
+/* ---------- étiquette d'une cuve lue par le scanner d'Œnotrack ----------
+   La date d'impression n'est écrite nulle part dans la base : elle n'est connue que par l'étiquette elle-même. Une étiquette « fiche » lue ici est
+   retenue en mémoire (jamais écrite) et la fiche de la cuve dit si les lots ont changé depuis. */
+const CS_ETIQUETTES = new Map();
+function csEtiquetteLue(f) { if (!f || f.type !== 'cuve' || !f.id) return; if (f.fiche && f.fiche.v && Array.isArray(f.fiche.v.l)) CS_ETIQUETTES.set(f.id, { date: f.fiche.date, l: f.fiche.v.l }); else CS_ETIQUETTES.delete(f.id); }
+// → date de l'étiquette quand ses lots ne sont plus ceux de la cuve, '' sinon (étiquette non lue, sans contenu, ou toujours juste)
+function csEtiquettePerimee(db, R, contId) {
+  const e = CS_ETIQUETTES.get(contId); if (!e || !isoValide(String(e.date || ''))) return ''; const ici = qfFiche(db, R, { type: 'cuve', id: contId }, []); if (!ici || !ici.fiche.v.l) return '';
+  const codes = (l) => l.map((x) => norm(String((x && x[0]) || ''))).sort().join('|'); return codes(e.l) === codes(ici.fiche.v.l) ? '' : e.date;
+}
