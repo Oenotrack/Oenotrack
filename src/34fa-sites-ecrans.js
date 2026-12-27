@@ -70,3 +70,13 @@ function peseeSiteExige(db, uid, s, old) {
 }
 // site d'une nouvelle pesée : son seul site, sinon le site proposé s'il est permis, sinon à choisir
 function peseeSiteDepart(db, uid, propose) { const L = sitesLimiteDe(db, uid); if (!L) return propose || ''; if (L.ids.length === 1) return L.ids[0]; return propose && L.permis.has(propose) ? propose : ''; }
+
+/* ---------- flacons d'un site masqué ---------- */
+// état rejoué sans les flacons des sites masqués (compteurs de la Cave) ; un lot réparti ne garde que les tas des sites de la personne
+function sitesRFlacons(db, uid, R) {
+  const L = sitesLimiteDe(db, uid); if (!L || !L.masque) return R; const tir = {};
+  Object.keys(R.tir || {}).forEach((id) => { const t = R.tir[id]; if (!siteElementVisible(db, L, 'lot', id, R)) return; const tas = (t.tas || []).filter((x) => x && (!x.place || siteElementVisible(db, L, 'emplacement', x.place))); tir[id] = { ...t, tas, nb: t.tas ? sum(tas, (x) => num(x.nb)) : t.nb }; });
+  return { ...R, tir };
+}
+// flacons en cave de ces lots : tous, et sans emplacement précisé
+function sitesFlaconsNb(R) { const T = Object.values(R.tir || {}); return { tot: sum(T, (t) => Math.max(0, num(t.nb))), sans: sum(T, (t) => sum((t.tas || []).filter((x) => x && !x.place), (x) => num(x.nb))) }; }

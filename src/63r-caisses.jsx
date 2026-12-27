@@ -64,7 +64,8 @@ function CaissesVue({ onForm }) {
   const creerLieu = useCreerLieu(); const ouvrirEmp = (d) => { if (!creerLieu.ouvrir({ quoi: d.serie ? 'serie' : 'emp', id: d.id, preset: d.preset })) setEmp(d); }; // 0.162.0-alpha.1 : Paramètres › Lieux
   const [refForm, setRefForm] = useState(null); const [mouv, setMouv] = useState(null); const [inv, setInv] = useState(false); const [emp, setEmp] = useState(null);
   const suivi = caissesActif(db); const today = todayISO();
-  const rang = useMemo(() => caveRangements(db, R), [db, R]); const pup = useMemo(() => pupitresEtat(db, R), [db, R]);
+  const sit = useSites(); const Rv = useMemo(() => sitesRFlacons(db, sit.L, R), [db, R, sit]); // 0.211.0-alpha.1 : sans les flacons ni les pupitres d'un site masqué
+  const rang = useMemo(() => caveRangements(db, Rv), [db, Rv]); const pup = useMemo(() => { const x = pupitresEtat(db, Rv); return sit.masque ? { ...x, pupitres: x.pupitres.filter((y) => sit.vu('emplacement', y.e)) } : x; }, [db, Rv, sit]);
   const etat = useMemo(() => (suivi ? caissesEtat(db, R, today) : []), [db, R, suivi, today]); const manque = etat.filter((x) => x.libres < 0);
   const mouvs = useMemo(() => caisseMouvs(db).slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [db]);
   const nbCaisses = sum(Object.values(rang.caisses), (x) => x.caisses);
@@ -77,7 +78,7 @@ function CaissesVue({ onForm }) {
     </div>
     <Sec title="Ranger les flacons" data-vg="caisses-saisir" right={camp.figee ? <Chip tone="bad">Campagne figée : saisie impossible</Chip> : null}>
       <div className="flex flex-wrap gap-2">
-        {['mise_pupitre', 'mise_caisse', 'mise_gyropalette'].map((id) => { const d = opDef(db, id); if (!d || d.masque) return null; return <Btn key={id} disabled={lect || camp.figee} onClick={() => saisir(id)} data-caisses-op={id}>{d.icone ? `${d.icone} ` : ''}{d.label}</Btn>; })}
+        {['mise_pupitre', 'mise_caisse', 'mise_gyropalette'].map((id) => { const d = opDef(db, id); if (!d || d.masque) return null; if (lect) return null; return <Btn key={id} disabled={camp.figee} onClick={() => saisir(id)} data-caisses-op={id}>{d.icone ? `${d.icone} ` : ''}{d.label}</Btn>; })}
       </div>
       <p className="help">Le tirage, le remuage et les autres étapes de cave proposent aussi le rangement des flacons (sur pupitre, en caisses).</p>
       {Object.keys(rang.caisses).length ? <div className="mt-2 flex flex-wrap gap-1" data-caisses-types="">{Object.entries(rang.caisses).map(([k, x]) => <Chip key={k} data-caisses-type={k}><span>📦 </span><span className="num">{fmt(x.caisses)}</span>{' × '}<span>{caisseTypeNom(k)}</span>{' : '}<span className="num">{fmt(x.nb)}</span><span> flacons</span></Chip>)}</div> : null}
@@ -86,7 +87,7 @@ function CaissesVue({ onForm }) {
       <Btn size="sm" onClick={() => ouvrirEmp({ preset: { genre: 'pupitre' } })} data-pupitre-nouveau="">＋ Pupitre</Btn>
       <Btn size="sm" onClick={() => ouvrirEmp({ serie: true, preset: { genre: 'pupitre', prefixe: 'Pupitre ' } })} data-pupitres-serie="">＋ Série de pupitres</Btn>
       <Btn size="sm" onClick={() => ouvrirEmp({ preset: { genre: 'gyropalette' } })} data-gyropalette-nouvelle="">＋ Gyropalette</Btn></div>}>
-      <Tbl rows={pup.pupitres.map((x) => ({ ...x, id: x.e.id }))} id="pupitres" perso={false} empty="Aucun pupitre ni gyropalette : créez-les ici (ce sont des emplacements de cave de type « Pupitre » ou « Gyropalette »)." cols={[
+      <Tbl site={['emplacement', (x) => x.e]} rows={pup.pupitres.map((x) => ({ ...x, id: x.e.id }))} id="pupitres" perso={false} empty="Aucun pupitre ni gyropalette : créez-les ici (ce sont des emplacements de cave de type « Pupitre » ou « Gyropalette »)." cols={[
         { h: 'Pupitre ou gyropalette', r: (x) => <span translate="no" data-pupitre={x.e.id}>{x.chemin}</span> }, { h: 'Type', r: (x) => <span>{emplacementGenreNom(x.genre)}</span> },
         { h: 'Places', cls: 'r', r: (x) => <span className="num">{x.places === null ? '—' : fmt(x.places)}</span> }, { h: 'Flacons', cls: 'r', r: (x) => <span className="num">{fmt(x.occupes)}</span> },
         { h: 'Places libres', cls: 'r', r: (x) => (x.libres === null ? '—' : <span className={cx('num', x.libres < 0 && 'text-bad')} data-pupitre-libres={x.libres}>{fmt(x.libres)}</span>) },

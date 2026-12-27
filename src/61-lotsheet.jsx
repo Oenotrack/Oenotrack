@@ -40,14 +40,14 @@ function LotOpsEntrees({ lotId, ps, fermer, onOp }) {
 
 // 0.76.0-alpha.1 (audit d'ergonomie) : « 🧪 Calculs » et « ⚙ Personnaliser la fiche » rangés à droite de la barre (boutons discrets),
 // la ligne des pastilles ne porte plus de boutons
-function LotBarre({ lotId, ps, onOp, onCalc, onPerso }) {
-  const { db, R, openAnalyse, openReport, openDeg, niveau, secu, uid } = useApp(); const degOK = moduleActif(db, 'degustation') && dgDroit(db, uid, 'animer'); const lit = useLit();
+function LotBarre({ lotId, ps, onOp, onCalc, onPerso, raison }) {
+  const { db, R, openAnalyse, openReport, openDeg, niveau, secu, uid } = useApp(); const degOK = moduleActif(db, 'degustation') && dgDroit(db, uid, 'animer'); const lit = useLit(); const ecrit = (m) => droitEcrit(db, uid, m); // 0.211.0-alpha.1 : ni opération ni analyse proposées en consultation
   const vivant = (R.lotVol[lotId] || 0) > 0 || (R.tir[lotId] && R.tir[lotId].nb > 0);
   return (
     <div className="lot-barre no-print" data-lot-barre="">
-      {vivant ? <MenuDeroulant label="Opération sur ce lot ▾" kind="primary" size="" menuLabel="Opérations sur ce lot" data-lot-ops="">{(fermer) => <LotOpsEntrees lotId={lotId} ps={ps} fermer={fermer} onOp={onOp} />}</MenuDeroulant> : null}
-      {lit('analyses') ? <Btn onClick={() => openAnalyse({ lotId, contenantId: ps[0] ? ps[0].contenantId : '' })} data-lot-analyse="">🔬 Analyse</Btn> : null}
-      {degOK && vivant ? <Btn onClick={() => openDeg({ lotId })} data-lot-deguster="">🥂 Déguster</Btn> : null}
+      {vivant && ecrit(OPS_SAISIE_MODULES) ? <MenuDeroulant site={raison} label="Opération sur ce lot ▾" kind="primary" size="" menuLabel="Opérations sur ce lot" data-lot-ops="">{(fermer) => <LotOpsEntrees lotId={lotId} ps={ps} fermer={fermer} onOp={onOp} />}</MenuDeroulant> : null}
+      {ecrit('analyses') ? <Btn site={raison} onClick={() => openAnalyse({ lotId, contenantId: ps[0] ? ps[0].contenantId : '' })} data-lot-analyse="">🔬 Analyse</Btn> : null}
+      {degOK && vivant ? <Btn site={raison} onClick={() => openDeg({ lotId })} data-lot-deguster="">🥂 Déguster</Btn> : null}
       {lit('trace', 'registres') ? <Btn onClick={() => openReport({ kind: 'lot', ids: [lotId] })} data-lot-rapport="">🖨 Rapport…</Btn> : null}
       {lit('trace', 'ops') ? <IaHistoireBouton lotId={lotId} /> : null}
       {onCalc || onPerso ? <span className="lot-barre-outils ml-auto flex flex-wrap gap-1">{onCalc && lit('analyses', 'intrants', 'ops') ? <Btn size="sm" kind="ghost" onClick={onCalc} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}{onPerso ? <Btn size="sm" kind="ghost" onClick={onPerso} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn> : null}</span> : null}
@@ -93,14 +93,14 @@ function LotEditForm({ id, onClose }) {
 
 // Frise des stades : progression habituelle (liste personnalisable), stades franchis datés, passage au stade suivant
 function StadesFrise({ lotId, onEtape }) {
-  const { db, R, camp } = useApp(); const lot = R.lots[lotId]; const ref = useRef(null);
+  const { db, R, camp } = useApp(); const hs = useSites().raison('lot', lotId); /* 0.211.0-alpha.1 : un changement de stade vaut pour le lot partout où il se trouve */ const lot = R.lots[lotId]; const ref = useRef(null);
   useEffect(() => { const w = ref.current; const el = w && w.querySelector('[aria-current="step"]'); if (el && w.scrollWidth > w.clientWidth) w.scrollLeft = el.offsetLeft - w.clientWidth / 2 + el.offsetWidth / 2; }, [lot && lot.stade]);
   if (!lot) return null;
   const hist = R.stadeHist[lotId] || []; const L = stadeList(db).filter((x) => !x.masque || hist.some((h) => h.stade === x.id) || x.id === lot.stade);
   const cur = L.findIndex((x) => x.id === lot.stade); const nx = stadeNext(db, lot.stade); const dateOf = (sid) => { const h = [...hist].reverse().find((x) => x.stade === sid); return h ? h.date : null; };
   const vivant = (R.lotVol[lotId] || 0) > 0 || (R.tir[lotId] && R.tir[lotId].nb > 0);
   return (
-    <Sec title="Stade du vin" className="mb-5" right={vivant && !camp.figee ? <div className="flex flex-wrap gap-1">{nx ? <Btn size="sm" kind="primary" onClick={() => onEtape({ lotId, newStade: nx.id })}>→ {nx.label}</Btn> : null}<Btn size="sm" onClick={() => onEtape({ lotId, newStade: lot.stade })}>Changer de stade…</Btn></div> : null}>
+    <Sec title="Stade du vin" className="mb-5" right={vivant && !camp.figee ? <div className="flex flex-wrap gap-1">{nx ? <Btn droit="ops cave" site={hs} size="sm" kind="primary" onClick={() => onEtape({ lotId, newStade: nx.id })}>→ {nx.label}</Btn> : null}<Btn droit="ops cave" site={hs} size="sm" onClick={() => onEtape({ lotId, newStade: lot.stade })}>Changer de stade…</Btn></div> : null}>
       <ol ref={ref} className="frise" aria-label="Progression des stades">
         {L.map((x, i) => { const d = dateOf(x.id); const etat = i === cur ? 'cur' : (i < cur ? 'done' : 'todo'); return (
           <li key={x.id} className={`fr-${etat}`} style={{ '--c': x.couleur }} aria-current={i === cur ? 'step' : undefined} title={x.label}>
@@ -176,9 +176,10 @@ function LotBilan({ lotId }) {
 }
 
 function LotSheet({ id, onClose }) {
-  const { db, R, camp } = useApp(); const lot = R.lots[id];
+  const { db, R, camp, uid } = useApp(); const lot = R.lots[id];
   const [edit, setEdit] = useState(false); const [opForm, setOpForm] = useState(null); const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null); const [etiq, setEtiq] = useState(false);
   const { dispo } = useFicheDispo('lot'); const lit = useLit(); /* 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture */ const sit = useSites(); // 0.201.0-alpha.1 : droits limités à un site
+  const hs = sit.lotRaison(id); /* 0.211.0-alpha.1 : lot dont aucun site n'est à la personne */
   if (!lot) return <Sheet title="Lot introuvable" onClose={onClose}><Empty>Ce lot n’existe plus.</Empty></Sheet>;
   const comp = composition(db, R, id); const ps = Object.values(R.portions).filter((p) => p.lotId === id && sit.vu('contenant', p.contenantId)); /* « masqué » : seulement les cuves de ses sites */ const vol = R.lotVol[id] || 0;
   const tir = R.tir[id];
@@ -207,10 +208,10 @@ function LotSheet({ id, onClose }) {
     portions: <Sec title="Cuves du lot (contenant + volume)" className="mb-5" right={sit.masque ? <SitesAussiAilleurs x={lot} /> : null}>
         <Tbl rows={ps} empty="Aucune cuve ne contient ce lot à ce jour." cols={[
           { h: 'Contenant', r: (p) => <ContLink id={p.contenantId} /> }, { h: 'Volume', cls: 'r', r: (p) => <span className="num">{fmtL(p.vol)}</span> }, { h: 'Depuis', cls: 'hm', r: (p) => fmtDate(p.since) },
-          { h: 'Agir', r: (p) => <div className="flex flex-wrap gap-1">{opMenu(db).filter((x) => ['intrant', 'soutirage', 'filtration'].includes(x.id)).map((x) => <Btn key={x.id} size="sm" disabled={camp.figee} title={x.aide || ''} onClick={() => setOpForm({ type: x.id, preset: { portionId: p.id } })}>{x.label}</Btn>)}
-            <ListeSelect className="inp" style={{ width: 'auto', padding: '2px 6px', fontSize: 13 }} value="" disabled={camp.figee} onChange={(e) => { if (e.target.value) setOpForm({ type: e.target.value, preset: { portionId: p.id } }); }} aria-label={`Autre opération sur ${contName(db, p.contenantId)}`}>
+          { h: 'Agir', r: (p) => <div className="flex flex-wrap gap-1">{opMenu(db).filter((x) => ['intrant', 'soutirage', 'filtration'].includes(x.id)).map((x) => <Btn key={x.id} droit="ops" site={sit.raison('contenant', p.contenantId)} size="sm" disabled={camp.figee} title={x.aide || ''} onClick={() => setOpForm({ type: x.id, preset: { portionId: p.id } })}>{x.label}</Btn>)}
+            {!droitEcrit(db, uid, 'ops') ? null : <ListeSelect className="inp" style={{ width: 'auto', padding: '2px 6px', fontSize: 13 }} value="" disabled={camp.figee || !!sit.raison('contenant', p.contenantId)} title={sit.raison('contenant', p.contenantId) || undefined} onChange={(e) => { if (e.target.value) setOpForm({ type: e.target.value, preset: { portionId: p.id } }); }} aria-label={`Autre opération sur ${contName(db, p.contenantId)}`}>
               <option value="">Autre opération…</option>{opGroupes(db, (x) => OP_BASES_VISIBLES_MENU.includes(x.base)).map((g) => <optgroup key={g.title} label={g.title}>{g.items.map((k) => <option key={k} value={k}>{OP_LABELS[k] || k}</option>)}</optgroup>)}
-            </ListeSelect></div> },
+            </ListeSelect>}</div> },
         ]} />
       </Sec>,
     flacons: tir && tir.nb > 0 ? <Sec title="Flacons du lot" className="mb-5" right={<LotSurPlan lotId={id} />}><BtTasTableauLot db={db} t={tir} /></Sec> : null, // 0.148.0-alpha.1 : répartition par emplacement, état et rangement
@@ -250,8 +251,10 @@ function LotSheet({ id, onClose }) {
   };
   return (
     <Sheet wide title={<span>{lot.code} <span className="font-normal text-ink2">— {lot.designation}</span></span>} sub={<><span>{stadeLabel(db, lot.stade)}</span> · <span>{couleurLabel(db, lot.couleur).toLowerCase()}</span> · <span>{LOT_TYPES[lot.type].toLowerCase()}</span> · <span>{millesimeAffiche(lot.millesime) === 'non millésimé' ? 'non millésimé' : `millésime ${millesimeAffiche(lot.millesime) || '—'}`}</span></>} onClose={onClose}
-      footer={<><Btn onClick={() => setEtiq(true)} data-lot-etiquette="">🏷 Étiquette QR</Btn><Btn onClick={() => setEdit(true)}>Modifier code / désignation</Btn></>}>
-      <LotBarre lotId={id} ps={ps} onOp={(type, preset) => setOpForm({ type, preset })} onCalc={() => setCalc('so2')} onPerso={() => setPerso(true)} />
+      footer={<><Btn onClick={() => setEtiq(true)} data-lot-etiquette="">🏷 Étiquette QR</Btn><Btn droit="cuverie" site={hs} onClick={() => setEdit(true)} data-lot-modifier="">Modifier code / désignation</Btn></>}>
+      <SitesHorsNotice kind="lot" x={hs ? id : null} />
+      <SiteZone raison={hs}>
+      <LotBarre lotId={id} raison={hs} ps={sit.limite ? ps.filter((p) => !sit.raison('contenant', p.contenantId)) : ps} onOp={(type, preset) => setOpForm({ type, preset })} onCalc={() => setCalc('so2')} onPerso={() => setPerso(true)} />
       {lit('ops', 'trace') ? <LiesLotBloc lotId={id} /> : null}{/* 0.170.0-alpha.1 */}
       <LotCategorieLigne lotId={id} />{/* 0.204.0-alpha.1 */}
       <CuveAutoLotChip lotId={id} />{/* 0.64.0-alpha.1 */}
@@ -266,6 +269,7 @@ function LotSheet({ id, onClose }) {
       <CdcAlertesLot lotId={id} /></> : null}
       {lot.type === 'cuvee_tirage' ? <EffTirageLotNotice lotId={id} /> : null}{/* 0.58.0-alpha.2 : date de tirage au plus tôt */}
       <RubriquesRendu dispo={dispo} blocs={blocs} />
+      </SiteZone>
       {perso ? <FicheRubriquesSheet kind="lot" onClose={() => setPerso(false)} /> : null}
       {calc ? <CalculsSheet lotId={id} onglet={calc} onClose={() => setCalc(null)} /> : null}
       {edit ? <LotEditForm id={id} onClose={() => setEdit(false)} /> : null}
@@ -276,7 +280,7 @@ function LotSheet({ id, onClose }) {
 }
 
 function FiniSheet({ id, onClose }) {
-  const { db, R } = useApp(); const lit = useLit(); const [etiq, setEtiq] = useState(false); const f = (db.lotsFinis || []).find((x) => x.id === id); // lit (0.205.0-alpha.1) : droits de lecture
+  const { db, R } = useApp(); const lit = useLit(); const hs = useSites().raison('fini', id); /* 0.211.0-alpha.1 */ const [etiq, setEtiq] = useState(false); const f = (db.lotsFinis || []).find((x) => x.id === id); // lit (0.205.0-alpha.1) : droits de lecture
   if (!f) return <Sheet title="Lot fini introuvable" onClose={onClose}><Empty>Ce lot fini n’existe plus.</Empty></Sheet>;
   const op = db.ops.find((o) => o.id === f.opId) || {}; const apports = finiApports(db, f.id); // 0.165.0-alpha.1 : transvasages versés dans ce lot fini
   const opsF = [f.opId, ...apports.map((o) => o.id)]; const apps = R.apps.filter((a) => opsF.includes(a.opId) && a.produitId);
@@ -285,6 +289,8 @@ function FiniSheet({ id, onClose }) {
   return (
     <Sheet wide title={<span>🍾 {f.code} <span className="font-normal text-ink2">— {f.designation}</span></span>} sub={mise ? `Lot fini · mis en flacons le ${fmtDate(f.date)}` : f.sansDegorgement ? `Lot fini · non dégorgé · du ${fmtDate(f.date)}` : `Lot fini · dégorgé le ${fmtDate(f.date)}`} onClose={onClose} footer={<Btn onClick={() => setEtiq(true)} data-fini-etiquette="">🏷 Étiquette QR</Btn>}>
       {etiq ? <EtiquettesSheet lots={[{ type: 'fini', id }]} onClose={() => setEtiq(false)} /> : null}{/* 0.209.0-alpha.1 */}
+      <SitesHorsNotice kind="fini" x={hs ? id : null} />
+      <SiteZone raison={hs}>
       <div className="mb-4 flex flex-wrap gap-2"><BlocageChip kind="fini" id={f.id} bouton /><StadeChip id={f.stade || (mise ? (R.lots[f.sourceLotId] || {}).stade || stadeRole(db, 'mise') : stadeRole(db, 'degorgement'))} /><CouleurChip id={f.couleur || (R.lots[f.sourceLotId] || {}).couleur} /><QChip id={f.qualif} /><Chip tone="info">{fmt(f.nb)} bouteilles</Chip>{f.dosageGL != null ? <Chip>Dosage {fmt(f.dosageGL, 1)} g/L</Chip> : null}{f.sansDegorgement ? <Chip>non dégorgé</Chip> : null}</div>
       <LotCategorieLigne lotId={f.sourceLotId} finiId={f.id} />{/* 0.204.0-alpha.1 */}
       {mise ? <dl className="kv mb-5" data-fini-mise=""><dt>Lot de mise</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>Date de la mise</dt><dd>{fmtDate(f.date)}</dd>{f.ddm ? <><dt>DDM</dt><dd>{fmtDate(f.ddm)}</dd></> : null}{miseIsobaro(op) ? <><dt>Mise isobarométrique</dt><dd data-fini-isobaro="">{`${fmt(miseIsobaro(op).pression, 1)} bar`}{hasNum(miseIsobaro(op).dosageGL) ? <span>{` · ${fmt(miseIsobaro(op).dosageGL, 1)} g/L`}{effDosageMention(miseIsobaro(op).dosageGL) ? <span>{' · '}<span translate="no">{effDosageMention(miseIsobaro(op).dosageGL).label}</span></span> : null}</span> : null}</dd></> : null}{bo.type ? <><dt>Bouchage</dt><dd>{[(MISE_BOUCHAGES.find((x) => x.id === bo.type) || {}).label, (MISE_CAPSULES.find((x) => x.id === bo.capsule && x.id) || {}).label].filter(Boolean).join(' · ')}</dd></> : null}{operateursValides(db, op.operateurs).length ? <><dt>Mis en flacons par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl> : <dl className="kv mb-5"><dt>Lot de tirage d’origine</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>{f.sansDegorgement ? 'Date' : 'Date du dégorgement'}</dt><dd>{fmtDate(f.date)}</dd>{operateursValides(db, op.operateurs).length ? <><dt>Dégorgé par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl>}
@@ -304,6 +310,7 @@ function FiniSheet({ id, onClose }) {
       {lit('intrants', 'analyses', 'trace') ? <Sec title={mise ? 'SO₂ total estimé (lot de mise)' : 'SO₂ total estimé (lot de tirage + liqueur d’expédition)'} className="mb-5"><So2EstimeBloc lotId={mise ? f.sourceLotId : f.id} /></Sec> : null}
       {lit('intrants', 'mise', 'degorgement', 'trace') ? <Sec title={mise ? 'Bouchons, capsules et autres matières sèches' : 'Bouchon, muselet et autres matières sèches'} className="mb-5"><Tbl rows={apps} empty="Aucune matière sèche enregistrée." cols={[{ h: 'Produit', r: (a) => prodOf(db, a.produitId).nom }, { h: 'Quantité', cls: 'r', r: (a) => <span className="num">{fmt(a.qty, 0)} {a.unite}</span> }, { h: 'N° lot fournisseur', r: (a) => <b className="num">{a.numLot || '—'}</b> }]} /></Sec> : null}
       {lit('trace', 'ops') ? <Sec title="Traçabilité amont (du flacon à la vendange)"><div className="tree"><ul style={{ borderLeft: 0, paddingLeft: 0 }}><AncTree lotId={f.sourceLotId} /></ul></div></Sec> : null}
+      </SiteZone>
     </Sheet>
   );
 }

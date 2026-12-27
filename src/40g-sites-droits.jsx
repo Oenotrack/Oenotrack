@@ -17,7 +17,7 @@ function sitesFiltrerOptions(db, options, contDe) {
      lire, ouvrir, imprimer restent possibles ; site="" ou libre sur un bouton l'en sort. */
 const SiteZoneCtx = createContext('');
 const SiteZone = ({ raison, children }) => <SiteZoneCtx.Provider value={raison || ''}>{children}</SiteZoneCtx.Provider>;
-const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🔒|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage)/;
+const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage|Relevé…|Arrêt…|Mise isobarométrique|Expédier|Sans dégorgement|✎ Dessiner|Dessiner|Placer)/;
 const siteGeste = (texte, { droit, kind } = {}) => !!droit || kind === 'danger' || CONSULT_GESTES.test(texte) || CONSULT_ENREGISTRE.test(texte) || SITE_GESTES.test(texte);
 // raison à dire sur un bouton ('' = rien) : la sienne, sinon celle de la zone pour un geste d'écriture
 const siteGrise = (zone, site, texte, o) => (site !== undefined ? site || '' : zone && !(o && o.libre) && siteGeste(texte, o) ? zone : '');
@@ -33,6 +33,7 @@ function useSites() {
       vu: (kind, x) => !L || !L.masque || siteElementVisible(db, L, kind, x, besoinR(kind) ? Rf() : null),
       raison: (kind, x) => (L ? siteRaison(db, L, kind, x, besoinR(kind) ? Rf() : null) : ''),
       ailleurs: (kind, x) => !!L && siteElementAilleurs(db, L, kind, x, besoinR(kind) ? Rf() : null),
+      prepOp: (p) => (p && (db.ops.find((o) => o.id === p.opId) || db.ops.find((o) => o.prepId === p.id && o.type === 'preparation'))) || null, // opération qui a créé une préparation
       // 0.211.0-alpha.1 : lot dont aucun site n'est permis ; page d'un site ; séance et projet d'assemblage
       lotRaison: (id) => (L ? siteLotRaison(db, L, id, Rf()) : ''), siteRaison: (id) => (L ? siteIdRaison(db, L, id) : ''),
       seanceVue: (d) => !L || !L.masque || siteSeanceVisible(db, L, d, Rf()), echVu: (e) => !L || !L.masque || siteEchDegVisible(db, L, e, Rf()),
@@ -43,8 +44,8 @@ function useSites() {
 // lignes d'un tableau (Tbl site=…) : à montrer, raison de ne pas écrire ; rien à faire pour une personne sans limite
 function siteLignes(sit, site) {
   if (!site || !sit.limite) return {}; if (typeof site === 'object' && !Array.isArray(site)) return { vu: sit.masque && site.vu, raison: site.raison };
-  const [kind, de] = Array.isArray(site) ? site : [site]; const x = de || ((r) => r); const lot = kind === 'lot'; // un lot réparti reste utilisable sur ses propres sites
-  return { vu: sit.masque ? (r) => sit.vu(kind, x(r)) : null, raison: (r) => (lot ? sit.lotRaison(typeof x(r) === 'object' && x(r) ? x(r).id : x(r)) : sit.raison(kind, x(r))) };
+  let [kind, de] = Array.isArray(site) ? site : [site]; if (kind === 'prep') { kind = 'op'; const d0 = de; de = (r) => sit.prepOp(d0 ? d0(r) : r); } const x = de || ((r) => r); const lot = kind === 'lot'; // un lot réparti reste utilisable sur ses propres sites
+  return { vu: sit.masque ? (r) => !x(r) || sit.vu(kind, x(r)) : null, raison: (r) => (!x(r) ? '' : lot ? sit.lotRaison(typeof x(r) === 'object' && x(r) ? x(r).id : x(r)) : sit.raison(kind, x(r))) };
 }
 // bandeau discret : les sites de la personne
 function SitesBandeau() {
