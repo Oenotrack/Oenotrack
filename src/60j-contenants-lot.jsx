@@ -48,7 +48,7 @@ function usePlanMasquesIci() {
   return [useMemo(() => new Set(L), [L]), basculer];
 }
 function PlanMasquesSheet({ ids, onClose }) {
-  const sit = useSites(); const { db, R, act, showCont } = useApp(); const lect = useLectureSeule('cuverie'); // 0.211.0-alpha.1 const [ici, basculerIci] = usePlanMasquesIci();
+  const sit = useSites(); const { db, R, act, showCont } = useApp(); const lect = useLectureSeule('cuverie'); /* 0.211.0-alpha.1 */ const [ici, basculerIci] = usePlanMasquesIci();
   const conts = (ids || []).map((id) => (db.contenants || []).find((c) => c && c.id === id)).filter((c) => c && (contHorsPlan(c) || ici.has(c.id))); const multi = (db.sites || []).length > 1;
   useEffect(() => { if (!conts.length) onClose(); }, [conts.length]);
   const remettre = (L) => { basculerIci(L, false); const C = L.filter((id) => conts.some((c) => c.id === id && contHorsPlan(c) && sit.sitePermis(c.siteId))); if (C.length && !lect) act((d) => contsPlanMasquer(d, C, false), L.length > 1 ? 'Contenants remis sur le plan.' : 'Contenant remis sur le plan.'); };
