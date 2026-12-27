@@ -18,8 +18,8 @@ const SGH_GLYPHES = {
 // les glyphes dessinés avant restent en secours (code inconnu)
 function PictoSGH({ code, size = 30, titre }) {
   const nom = hygLib(HYG_PICTOS, code); const o = PICTOS_SGH_OFFICIELS[code];
-  if (o) return <svg width={size} height={size} viewBox={o.vb} role="img" aria-label={`${code} ${nom}`} className="shrink-0" data-picto-officiel={code}><title>{titre || `${code} — ${nom}`}</title><g dangerouslySetInnerHTML={{ __html: o.svg }} /></svg>;
-  return <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={`${code} ${nom}`} className="shrink-0"><title>{titre || `${code} — ${nom}`}</title><path d="M16 1.6L30.4 16 16 30.4 1.6 16z" fill="#fff" stroke="#D3201F" strokeWidth="2.6" strokeLinejoin="round" /><g fill="#111" dangerouslySetInnerHTML={{ __html: SGH_GLYPHES[code] || '' }} /></svg>;
+  if (o) return <svg width={size} height={size} viewBox={o.vb} role="img" aria-label={`${code} — ${nom}`} className="shrink-0" data-picto-officiel={code}><title>{titre || `${code} — ${nom}`}</title><g dangerouslySetInnerHTML={{ __html: o.svg }} /></svg>;
+  return <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={`${code} — ${nom}`} className="shrink-0"><title>{titre || `${code} — ${nom}`}</title><path d="M16 1.6L30.4 16 16 30.4 1.6 16z" fill="#fff" stroke="#D3201F" strokeWidth="2.6" strokeLinejoin="round" /><g fill="#111" dangerouslySetInnerHTML={{ __html: SGH_GLYPHES[code] || '' }} /></svg>;
 }
 const EPI_GLYPHE_AUTRE = '<path d="M16 6.8l7.2 3v5.3c0 4.5-3.1 8.4-7.2 9.6-4.1-1.2-7.2-5.1-7.2-9.6V9.8z"/>'; // protection ajoutée (0.27.0-alpha.2) : écusson
 const EPI_GLYPHES = {
