@@ -365,6 +365,7 @@ function EntrepriseView() {
           </div>
         </div>
       </Sec>
+      <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
       <Sec title="Région et types de vins"><div className="card p-4" data-region-societe=""><ProfilResume /></div></Sec>
       <OperateursSection />
     </div>

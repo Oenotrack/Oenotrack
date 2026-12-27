@@ -20,6 +20,7 @@ const JOURNEE_SECTIONS = [
   { id: 'stock', label: 'Stock d’hygiène', icone: '📦' },
   { id: 'nsf', label: 'Certificats NSF', icone: '🛡' },
   { id: 'retours', label: 'Matériel à rendre ou à récupérer', icone: '📦' }, // 0.199.0-alpha.1 : seulement quand un prêt est noté
+  { id: 'bio', label: 'Certifications bio à revérifier', icone: '🌿' }, // 0.215.0-alpha.1 : fiches déjà vérifiées il y a plus de trois mois (16jwc)
 ];
 const JOURNEE_TONS = { bad: 0, warn: 1, info: 2 };
 const journeeTonRang = (t) => (t in JOURNEE_TONS ? JOURNEE_TONS[t] : 3);
@@ -80,11 +81,11 @@ function journeeTaches(db, jour, voir) {
 function maJournee(db, R, opts) {
   const o = opts || {}; const jour = o.aujourdhui || todayISO(); const voir = typeof o.voir === 'function' ? o.voir : () => true;
   const S = suiviSeuils(db); const chai = voir('cuverie') || voir('ops'); const marques = journeeMarques(db); const rappels = suiviRappels(db); // 0.128.0-alpha.1 : rubrique désactivée dans les seuils = jamais rappelée
-  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' ? voir('analyses') : chai)).map((s) => {
+  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' ? voir('analyses') : chai)).map((s) => {
     let lignes = [];
     try {
       lignes = s.id === 'previsions' ? journeePrevisions(db, jour) : s.id === 'releves' ? journeeReleves(db, R, jour, S) : s.id === 'ouillages' ? journeeOuillages(db, R, jour, S) : s.id === 'hygiene' ? journeeTaches(db, jour, voir)
-        : s.id === 'echantillons' ? journeeAEnvoyer(db, jour) : s.id === 'resultats' ? journeeResultats(db, jour, S) : s.id === 'stock' ? journeeStock(db, jour) : s.id === 'retours' ? journeeRetours(db, jour) : journeeNsf(db, jour);
+        : s.id === 'echantillons' ? journeeAEnvoyer(db, jour) : s.id === 'resultats' ? journeeResultats(db, jour, S) : s.id === 'stock' ? journeeStock(db, jour) : s.id === 'bio' ? journeeBio(db, jour, voir) : s.id === 'retours' ? journeeRetours(db, jour) : journeeNsf(db, jour);
       // relevés et ouillages : leurs marques sont déjà lues avec l'intervalle du seuil
       if (s.id !== 'releves' && s.id !== 'ouillages') lignes = lignes.filter((l) => !journeeMarquee(marques, l, jour));
     } catch (e) { if (typeof console !== 'undefined') console.error(e); lignes = []; }
@@ -114,7 +115,7 @@ const journeeAutres = (autres) => (autres || []).filter((x) => !JOURNEE_DETAILLE
 const JOURNEE_MOTIF_DEFAUT = 'Données importées : antérieur à la reprise';
 const JOURNEE_ECARTES_MAX = 2000;
 const journeeEcartable = (l) => !!l && !!l.sorte && (l.sorte !== 'tache' || !!l.tache);
-const JOURNEE_SORTES_ETAT = ['echantillon', 'resultat', 'stock', 'nsf', 'retour'];
+const JOURNEE_SORTES_ETAT = ['echantillon', 'resultat', 'stock', 'nsf', 'retour', 'bio'];
 // ce que deviendront les lignes choisies → { taches, previsions, releves, ouillages, autres, n }
 function journeeEcartBilan(lignes) {
   const b = { taches: 0, previsions: 0, releves: 0, ouillages: 0, autres: 0, n: 0 };

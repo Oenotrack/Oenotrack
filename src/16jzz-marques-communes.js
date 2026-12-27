@@ -42,7 +42,8 @@ function fdMarqueFusionner(db, d, garderId, autreId, uid, maintenant) {
     if (!Array.isArray(r.marques) || !r.marques.length || r.id === x.id) return; const vise = (m, id) => { const b = fdMarqueFournisseur(db, d, m, r.id); return b && b.id === id; }; if (!r.marques.some((m) => vise(m, x.id))) return;
     const deja = r.id === g.id || r.marques.some((m) => vise(m, g.id)); let mis = deja; r.marques = r.marques.flatMap((m) => { if (!vise(m, x.id)) return [m]; if (mis) return []; mis = true; return [{ ...m, nom: g.nom, fournisseurId: g.id }]; }); r.maj = le; revendeurs += 1;
   });
-  if (!String(g.contact || '').trim() && x.contact) g.contact = x.contact; if (x.notes) g.notes = [g.notes, x.notes].filter(Boolean).join('\n').slice(0, 2000); if (x.commune) g.commune = true;
+  if (!String(g.contact || '').trim() && x.contact) g.contact = x.contact; if (x.notes) g.notes = [g.notes, x.notes].filter(Boolean).join('\n').slice(0, 2000); if (x.commune) g.commune = true; if (!cbVerif(g) && cbVerif(x)) g.certifBio = x.certifBio; // 0.215.0-alpha.1
+ 
   const vus = new Set([fdCleNom(g.nom)]); const N = [...fdAutresNoms(g), x.nom, ...fdAutresNoms(x)].filter((n) => { const k = fdCleNom(n); return k && !vus.has(k) && vus.add(k); }).slice(0, FD_AUTRES_NOMS_MAX); if (N.length) g.autresNoms = N;
   g.maj = le; if (uid) g.majPar = uid; const cle = fdListeCle(d); db[cle] = db[cle].filter((y) => !y || y.id !== x.id); return okr({ produits, documents, revendeurs });
 }

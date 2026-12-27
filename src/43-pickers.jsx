@@ -46,7 +46,7 @@ function ApporteurForm({ id, preset, onClose, onSaved }) {
       {id ? <CaContratsResume pid={id} /> : null}
       {id ? <DrReleveLien pid={id} /> : null}
       {id ? <AcheteurResume pid={id} /> : null}{/* 0.216.0-alpha.1 */}
-      {id ? <PartenaireCertificats pid={id} /> : null}
+      {id ? <PartenaireCertificats pid={id} siret={f.siret} nom={f.nom} /> : null}
       <Field label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} /></Field>
     </FormSheet>
   );

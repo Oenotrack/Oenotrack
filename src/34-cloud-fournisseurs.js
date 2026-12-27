@@ -8,7 +8,7 @@ let CLOUD_CONFIG_FICHIER = {};
 const cloudConfigLocale = () => { try { return JSON.parse(window.localStorage.getItem(CLOUD_CONFIG_KEY) || '{}') || {}; } catch (e) { return {}; } };
 function cloudConfig() {
   const a = CLOUD_CONFIG_FICHIER || {}; const b = cloudConfigLocale(); const pick = (k, c) => ((b[k] || {})[c] || (a[k] || {})[c] || '').trim();
-  return { google: { clientId: pick('google', 'clientId'), relais: pick('google', 'relais') }, microsoft: { clientId: pick('microsoft', 'clientId') }, dropbox: { appKey: pick('dropbox', 'appKey') } };
+  return { google: { clientId: pick('google', 'clientId'), relais: pick('google', 'relais') }, microsoft: { clientId: pick('microsoft', 'clientId') }, dropbox: { appKey: pick('dropbox', 'appKey') }, traces: { relais: pick('traces', 'relais') } /* 0.215.0-alpha.1 : certificat bio lu dans TRACES */ };
 }
 /* 0.211.0-alpha.1 — config.json n'est lu qu'une fraction de seconde après l'ouverture, alors que la première synchronisation part aussitôt : un jeton
    expiré ne trouvait ni le relais ni l'identifiant du service, et la connexion permanente était dite « expirée » à chaque ouverture. Un

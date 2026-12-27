@@ -312,7 +312,7 @@ function rtBlocComposition(db, R, P, C) {
 const RT_ECARTS = { interdit: 'intrant non autorisé', cumul: 'dose cumulée dépassée', teneur: 'teneur maximale dépassée', so2t: 'SO₂ total au-delà du plafond', traitement: 'dose d’un traitement dépassée', fournisseurBio: 'certificat bio du fournisseur non valable', vendeurBio: 'certificat bio du vendeur non valable', enrichissement: 'enrichissements cumulés au-delà de la limite' }; // 0.148.0-alpha.1 : traitement (0.142) et certificat bio
 function rtBlocConformite(db, R, P, C) {
   const ecarts = []; const nb = {};
-  P.lots.forEach((l) => lotConformite(db, R, l.id).forEach((x) => { nb[l.id] = (nb[l.id] || 0) + 1; ecarts.push([l.code || '', RT_ECARTS[x.type] || x.type, x.p ? x.p.nom || '' : x.partenaire || x.libelle || (x.type === 'so2t' ? 'SO₂ total' : ''), hasNum(x.valeur) ? num(x.valeur) : '', hasNum(x.max) ? num(x.max) : '', x.unite || '', x.label ? refLabelNom(x.label) : '', x.justifie ? 'justifié' : 'non justifié', x.type === 'fournisseurBio' ? `fournisseur : ${x.fournisseur}${x.fin ? `, certificat expiré le ${fmtDate(x.fin)}` : ''}${bioPrepTexte(x)}` : x.type === 'vendeurBio' ? vbTexte(x) : x.aVerifier ? 'règle à vérifier' : '']); }));
+  P.lots.forEach((l) => lotConformite(db, R, l.id).forEach((x) => { nb[l.id] = (nb[l.id] || 0) + 1; ecarts.push([l.code || '', RT_ECARTS[x.type] || x.type, x.p ? x.p.nom || '' : x.partenaire || x.libelle || (x.type === 'so2t' ? 'SO₂ total' : ''), hasNum(x.valeur) ? num(x.valeur) : '', hasNum(x.max) ? num(x.max) : '', x.unite || '', x.label ? refLabelNom(x.label) : '', x.justifie ? 'justifié' : 'non justifié', x.type === 'fournisseurBio' && x.arret ? cbAlerteTexte(x.fournisseur, x.arret) : x.type === 'fournisseurBio' ? `fournisseur : ${x.fournisseur}${x.fin ? `, certificat expiré le ${fmtDate(x.fin)}` : ''}${bioPrepTexte(x)}` : x.type === 'vendeurBio' ? vbTexte(x) : x.aVerifier ? 'règle à vérifier' : '']); }));
   const T = [{ titre: 'Revendications et labels', cols: [['N° de lot'], ['Rôle'], ['Revendication'], ['Labels visés'], ['Appellations'], ['SO₂ total estimé (mg/L)', 'n', 0], ['Plafond de SO₂ total (mg/L)', 'n', 0], ['Écarts', 'n', 0]],
     rows: P.lots.map((l) => { const e = P.role[l.id] === 'cible' ? so2TotalEstime(db, R, l.id) || {} : {}; const ap = P.role[l.id] === 'cible' ? lotAppellations(db, R, l.id).filter((x) => x.label).map((x) => `${x.label}${x.niveauLabel ? ` ${x.niveauLabel}` : ''}`).join(', ') : '';
       return [l.code || '', RT_ROLES[P.role[l.id]] || '', l.qualif ? qLabel(l.qualif) : '', (Array.isArray(l.labelsVises) ? l.labelsVises : []).map(refLabelNom).join(', '), ap, hasNum(e.estime) ? num(e.estime) : '', e.plafond && hasNum(e.plafond.valeur) ? num(e.plafond.valeur) : '', nb[l.id] || 0]; }), vide: 'Aucun lot.' }];
@@ -368,7 +368,14 @@ function rtBlocDocuments(db, R, P, C) {
     else if (c.type === 'contenant' && P.type === 'conts' && C.conts.includes(c.id)) { t = 'contenant'; a = contName(db, c.id); }
     if (t) rows.push([t, a, docNom(d), cat(c.type, d.cat) || '', d.date || '', d.garde && d.garde.statut === 'suspect' ? 'signalé à l’import' : '']); });
   rows.sort((x, y) => frCompareNum(x[0], y[0]) || frCompareNum(x[1], y[1]) || frCompareNum(x[2], y[2]));
-  return [{ cols: [['Type'], ['Rattaché à'], ['Document'], ['Catégorie'], ['Date', 'd'], ['Remarque']], rows, vide: 'Aucun document joint.' }];
+  return [{ cols: [['Type'], ['Rattaché à'], ['Document'], ['Catégorie'], ['Date', 'd'], ['Remarque']], rows, vide: 'Aucun document joint.' }, ...rtCertifsBio(db, P, C)];
+}
+// 0.215.0-alpha.1 : certification bio des fournisseurs des intrants employés, des vendeurs des raisins, moûts et vins, et de l'exploitation (rapport avec un lot bio)
+function rtCertifsBio(db, P, C) {
+  if (![...C.set].some((id) => { const l = (db.lots || []).find((x) => x && x.id === id); return l && vbQualifBio(db, l.qualif); })) return [];
+  const F = new Set(); C.apps.forEach((a) => { const ar = a.arrivageId ? rtArr(db, a.arrivageId) : null; fdSourcesProduit(db, 'intrants', prodOf(db, a.produitId), (ar && ar.fournisseurId) || undefined).forEach((s) => F.add(s.fournisseur.id)); });
+  const V = new Set(vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => C.set.has(x))).map((r) => r.pid)); const T = cbTableau(db, todayISO(), { domaines: ['exploitation', 'partenaires', 'intrants'], ids: { partenaires: V, intrants: F } });
+  return T.lignes.length ? [{ titre: 'Certification bio des opérateurs', cols: T.titres.map((t) => (/^(Valable|Vérifié)/.test(t) ? [t, 'd'] : [t])), rows: T.lignes, vide: T.vide }] : [];
 }
 const RT_FABRIQUES = { identite: rtBlocIdentite, contenants: rtBlocContenants, essentiel: rtBlocEssentiel, cumul: rtBlocCumul, raisins: rtBlocRaisins, lots: rtBlocLots, operations: rtBlocOperations, analyses: rtBlocAnalyses, composition: rtBlocComposition, conformite: rtBlocConformite, reserves: rtBlocReserves, hygiene: rtBlocHygiene, sorties: rtBlocSorties, documents: rtBlocDocuments };
 
