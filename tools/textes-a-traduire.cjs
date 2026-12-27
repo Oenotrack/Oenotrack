@@ -37,7 +37,7 @@ const APPELS_CODE = /^(RegExp|querySelector(All)?|closest|matches|getAttribute|s
 const ATTRS_TEXTE = /^(title|placeholder|aria-label|aria-description|alt|label|titre|texte|sub|sous|resume|aide|ok|message|action|vide|nom|children|libelle|unite)$/;
 // 0.214.0-alpha.1 : noms propres écrits de la même façon dans toutes les langues (polices, organismes, fournisseurs, services, appellations, cépages,
 // mentions sans traduction) — liste exacte, jamais une règle générale : un nom oublié est signalé et s'ajoute ici
-const NOMS_PROPRES = new Set(['Source Sans 3', 'DM Sans', 'IBM Plex Sans', 'Alegreya Sans', 'Atkinson Hyperlegible', 'Samsung Internet', 'Google Drive', 'iCloud Drive', 'pCloud Drive', 'iPhone / iPad', 'LM Studio', 'Gemma 3 4B', 'Gemma 3 12B', 'Claude (Anthropic)', 'Gemini (Google)', 'Mistral AI (Le Chat)', 'Œno', 'Œnotrack', 'Cuverie champenoise',
+const NOMS_PROPRES = new Set(['g/L, mg/L, % vol., …', 'Laffort 2026, IOC 2026, Oenofrance 2025-2026, SOEC 2024-2025, Martin Vialatte 2026', 'Source Sans 3', 'DM Sans', 'IBM Plex Sans', 'Alegreya Sans', 'Atkinson Hyperlegible', 'Samsung Internet', 'Google Drive', 'iCloud Drive', 'pCloud Drive', 'iPhone / iPad', 'LM Studio', 'Gemma 3 4B', 'Gemma 3 12B', 'Claude (Anthropic)', 'Gemini (Google)', 'Mistral AI (Le Chat)', 'Œno', 'Œnotrack', 'Cuverie champenoise',
   'Institut Œnologique de Champagne (IOC)', 'Martin Vialatte', 'Station Œnotechnique de Champagne (SOEC)', 'Seguin Moreau', 'Bureau Veritas', 'Control Union', 'BCS Öko-Garantie', 'Bio Suisse', 'Quality Partner', 'Nature & Progrès', 'Vin Méthode Nature', 'Bio Suisse (Bourgeon)', 'USDA Organic (NOP)', 'Made with organic grapes (NOP)', 'INAO, eAmbrosia, MASAF, MAPA, OFAG, TTB, Wine Australia', '© IGN — Géoplateforme',
   'Seine-et-Marne', 'AOC Alsace', 'Saint-Émilion', 'Saint-Émilion grand cru', 'Grands crus classés', 'Grand cru classé', 'Premiers grands crus classés', '1er grand cru classé', 'Côtes du Rhône Villages', 'Coteaux champenois', 'Rosé des Riceys', 'Pinot Noir', 'Pinot Gris', 'Pinot Blanc', 'Sauvignon Blanc', 'Cabernet Franc', 'Blanc de noirs', 'Brut nature', 'Extra brut', 'Extra dry', 'cuvée', 'rebêche', 'Œnotrack Audit']);
 // clés de champ (« parts.{a}.lotId », « ou:{a} », « data-{a}-plus »), adresses et paramètres des services, règles de style, listes « a|b|c »
@@ -50,7 +50,7 @@ function famille(fichier, n, t) {
   if (/^(Tu réponds en français, en une phrase courte|Test de connexion depuis Œnotrack : réponds)/.test(t)) return 'ia';
   if (/Langue\b.*\bLanguage\b/.test(t)) return 'langues';
   if (/\{[a-z]\w+\}/i.test(t) && /^(46|16zd)/.test(fichier)) return 'fiches'; // colonne d'un modèle de fiche (« Cuve {cuve} »)
-  if (/[\w)}-]\.(jpg|png|pdf|json|html|csv|xlsx)$/.test(t)) return 'code'; // noms de fichiers
+  if (/[\wà-ÿ)}-]\.(jpg|png|pdf|json|html|csv|xlsx)$/.test(t)) return 'code'; // noms de fichiers
   if (/^(smb:\/\/|sk-[a-z-]*|AIza)…$/.test(t)) return 'code'; // début d'une adresse ou d'une clé, en exemple dans un champ
   if ((!/\s/.test(t) && !/[À-ÿ’]/.test(t) && (CLE.test(t) || /\{[a-j]\}/.test(t))) || TECHNIQUE.test(t)) return 'code';
   for (const [re, x] of FICHIERS_FAMILLE) if (re.test(fichier)) return x === 'noms' && /\s\S+\s\S+\s/.test(t) && fichier === '16o-profils.js' ? 'texte' : x;
@@ -61,12 +61,12 @@ function famille(fichier, n, t) {
     if (ts.isArrayLiteralExpression(p) && p.elements.length === 6 && p.elements.every((e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && p.elements.includes(prec) && fichier === '10ba-qr-fiche.js') return 'langues';
     if (ts.isJsxAttribute(p) && i < 4) { const c = p.name.text || p.name.escapedText || ''; if (!ATTRS_TEXTE.test(c)) return 'code'; }
     if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && i < 3 && p.expression !== prec) { const e = p.expression; const c = ts.isPropertyAccessExpression(e) ? e.name.text : ts.isIdentifier(e) ? e.text : ''; if (APPELS_CODE.test(c)) return 'code'; }
-    if (ts.isCallExpression(p) && p.expression !== prec && /^stabErreur$/.test(p.expression.getText())) return 'code'; // relevé technique de l'enregistreur de stabilité
+    if (ts.isCallExpression(p) && p.expression !== prec && /^(stabErreur|docErreurNoter)$/.test(p.expression.getText())) return 'code'; // relevé technique de l'enregistreur de stabilité
     if (ts.isBinaryExpression(p) && i < 2 && /^[!=]==?$/.test(p.operatorToken.getText())) return 'code';
     if (ts.isThrowStatement(p) || ts.isCaseClause(p) || ts.isTypeOfExpression(p)) return 'code';
     if ((ts.isVariableDeclaration(p) || ts.isFunctionDeclaration(p)) && nomDe(p)) { const c = nomDe(p);
       if (c === 'CHANGELOG') { let o = n; while (o && !(ts.isObjectLiteralExpression(o) && o.parent && o.parent.parent === p)) o = o.parent; return o && p.initializer && p.initializer.elements && p.initializer.elements[0] === o && /\s/.test(t) ? 'texte' : /\s/.test(t) ? 'notes' : 'code'; }
-      if (NOM_IA.test(c) && FICHIERS_NOM_IA.test(fichier)) return 'ia'; if (NOM_MOTS.test(c) || c === 'RECHERCHE_RUBRIQUES') return 'mots';
+      if (NOM_IA.test(c) && FICHIERS_NOM_IA.test(fichier)) return 'ia'; if (NOM_MOTS.test(c) || c === 'RECHERCHE_RUBRIQUES' || (c === 'CAHIER_SUBSTANCES' && ts.isArrayLiteralExpression(n.parent) && n.parent.elements[0] === n)) return 'mots';
       if (/^(RX_SANS_IG|PDF_LETTRES|QF_AMORCE|QF_GENERIQUES|IMP_LIAISONS|CL_ACCORD|guidesControle)$/.test(c)) return 'code'; // dictionnaire du QR, mots reconnus, contrôle interne des guides
       if (c === 'SAISIES_AILLEURS') { let e = n; while (e.parent && !(ts.isArrayLiteralExpression(e.parent) && e.parent.elements.length >= 6)) e = e.parent; if (e.parent && e.parent.elements.indexOf(e) === 5) return 'mots'; } }
   }
