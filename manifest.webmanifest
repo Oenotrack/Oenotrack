@@ -2,6 +2,20 @@
   "name": "Œnotrack — traçabilité de cuverie et de chai",
   "short_name": "Œnotrack",
   "description": "Traçabilité de cuverie et de chai : cuves, lots, opérations, registres, jaugeage.",
+  "name_localized": {
+    "en": "Œnotrack — tank room and winery traceability",
+    "es": "Œnotrack — trazabilidad de depósitos y bodega",
+    "it": "Œnotrack — tracciabilità di vasche e cantina",
+    "de": "Œnotrack — Rückverfolgbarkeit für Tankraum und Keller",
+    "pt": "Œnotrack — rastreabilidade de cubas e adega"
+  },
+  "description_localized": {
+    "en": "Tank room and winery traceability: tanks, lots, operations, registers, gauging.",
+    "es": "Trazabilidad de depósitos y bodega: depósitos, lotes, operaciones, registros, aforo.",
+    "it": "Tracciabilità di vasche e cantina: vasche, lotti, operazioni, registri, stazzatura.",
+    "de": "Rückverfolgbarkeit für Tankraum und Keller: Tanks, Partien, Arbeitsgänge, Register, Peilung.",
+    "pt": "Rastreabilidade de cubas e adega: cubas, lotes, operações, registos, arqueação."
+  },
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",
