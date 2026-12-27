@@ -33,7 +33,7 @@ const ECR_SUIVIS_COLL = { analyse: 'analyses', hygiene: 'hygiene', maintenance: 
 // champs calculés ou résumés de ces saisies : jamais une correction
 const ECR_SUIVIS_IGNORES = ['revEcarts', 'lieuEcarts', 'ecarts', 'modifie', 'restantAvant', 'cibleType', 'docs', 'mouvementId'];
 const ecrLettre = (kind) => ECR_KINDS[kind] || ECR_SUIVIS[kind] || '';
-const ECR_ACTIONS = { modif: 'Correction', suppr: 'Suppression', retour: 'Rétablissement' };
+const ECR_ACTIONS = { modif: 'Correction', suppr: 'Suppression', retour: 'Rétablissement', base: 'Base remplacée' /* 0.209.0-alpha.1 (34j) */ };
 const ECR_CHAMPS_MAX = 24;
 const ECR_TEXTE_MAX = 140;
 const ECR_MOTIF_MAX = 300;
@@ -243,7 +243,7 @@ function ecrBorner(db) {
 function ecrNoter(avant, d, o) {
   const opt = { ...o, maintenant: (o && o.maintenant) || new Date().toISOString(), apres: d };
   // journal et chaîne en ajout seul : une entrée d'avant ne se modifie ni ne se retire
-  ['ecritures', 'ecrituresChaine'].forEach((k) => { const A = avant[k]; if (!Array.isArray(A) || !A.length) return; const ids = new Set(A.map((x) => x && x.id)); const N = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && !ids.has(x.id)); d[k] = N.length ? [...A, ...N] : A; });
+  ['ecritures', 'ecrituresChaine', 'ecrituresAvant' /* 0.209.0-alpha.1 */].forEach((k) => { const A = avant[k]; if (!Array.isArray(A) || !A.length) return; const ids = new Set(A.map((x) => x && x.id)); const N = (Array.isArray(d[k]) ? d[k] : []).filter((x) => x && !ids.has(x.id)); d[k] = N.length ? [...A, ...N] : A; });
   const C = ecrChangements(avant, d); if (!C.length) return okr({ n: 0 });
   // date de la saisie et de la correction, aussi sans identifiants (elles servent aux délais et au départage des appareils)
   C.forEach((c) => { if (c.kind === 'hab' || c.kind === 'exp' || c.suivi || !c.b) return; if (!c.a) { if (!c.b.saisiLe) c.b.saisiLe = opt.maintenant; } else if (!ecrEnCours(c)) c.b.modifieLe = opt.maintenant; });
@@ -378,8 +378,9 @@ function ecrRetard(db, kind, x, D) {
   const nat = ecrNature(kind, x); if (!nat || !isoOK(x.date)) return null; const j = ecrJour(kind === 'hab' || kind === 'exp' ? x.le : x.saisiLe || (x.pesee && x.pesee.saisiLe) || (x.marc && x.marc.saisiLe)); if (!j || j <= x.date) return null;
   const lim = ecrLimite(x.date, (D || ecrDelais(db))[nat]); return j > lim ? { nature: nat, limite: lim, inscrite: j, jours: Math.round((Date.parse(j) - Date.parse(lim)) / 864e5) } : null;
 }
+// o.tous (0.209.0-alpha.1, audit L5-04) : relevé montré même quand le suivi des délais n'est pas activé
 function ecrRetards(db, o) {
-  if (!docExpActif(db, 'ecrituresDelais')) return []; const D = ecrDelais(db); const R = getR(db);
+  if (!(o && o.tous) && !docExpActif(db, 'ecrituresDelais')) return []; const D = ecrDelais(db); const R = getR(db);
   return ecrToutes(db).filter(([, x]) => !(o && ((o.du && x.date < o.du) || (o.au && x.date > o.au)))).map(([kind, x, id]) => ({ kind, x, id, r: ecrRetard(db, kind, x, D) })).filter((y) => y.r).map(({ kind, x, id, r }) => ({ id: `${kind}|${id}`, kind, cid: id, date: x.date, nom: ecrNom(kind, x), detail: ecrDetail(db, kind, x, R), ...r })).sort((a, b) => (a.date < b.date ? 1 : -1));
 }
 
@@ -403,13 +404,13 @@ function ecrMeilleure(k, a, b) {
 }
 // 0.198.0-alpha.1 (audit S-03) : retour à un point de restauration — les corrections et les mois validés de l'appareil restent, le retour s'y inscrit
 function ecrRestaurer(av, nd, o) {
-  if (!av || !nd) return nd; ecrSyncReunir(nd, av, nd); const r = ecrNoter({ ...av, ecritures: nd.ecritures, ecrituresChaine: nd.ecrituresChaine }, nd, { ...o, motif: 'Retour à un point de restauration' }); if (!r.ok) console.error(r.msg); return nd;
+  if (!av || !nd) return nd; ecrSyncReunir(nd, av, nd); const r = ecrNoter({ ...av, ecritures: nd.ecritures, ecrituresChaine: nd.ecrituresChaine, ecrituresAvant: nd.ecrituresAvant }, nd, { motif: 'Retour à un point de restauration', ...o }); if (!r.ok) console.error(r.msg); return nd;
 }
 // mois validés : remplacer toute la base (remise à zéro, import, jeu d'exemple) est alors réservé à un administrateur
 const ecrRemplacementReserve = (db, admin) => !admin && securiteActive(db) && ecrEtat(db).mois.size > 0;
 // réunion de deux appareils : rien ne se retire (ajout seul) ; appelée par syncFusion
 function ecrSyncReunir(out, L, R) {
-  ['ecritures', 'ecrituresChaine'].forEach((k) => { const l = Array.isArray(L[k]) ? L[k] : []; const r = Array.isArray(R[k]) ? R[k] : []; if (!l.length && !r.length) return; const m = new Map();
+  ['ecritures', 'ecrituresChaine', 'ecrituresAvant' /* 0.209.0-alpha.1 */].forEach((k) => { const l = Array.isArray(L[k]) ? L[k] : []; const r = Array.isArray(R[k]) ? R[k] : []; if (!l.length && !r.length) return; const m = new Map();
     [...l, ...r].forEach((x) => { if (!x || !x.id) return; m.set(x.id, m.has(x.id) ? ecrMeilleure(k, m.get(x.id), x) : x); }); out[k] = [...m.values()].sort((a, b) => (String(a.le) < String(b.le) ? -1 : String(a.le) > String(b.le) ? 1 : a.id < b.id ? -1 : 1)); });
 }
 /* 0.199.0-alpha.1 (audit S-07) : après une réunion, un mois validé ici ne serait plus retenu (suite reçue plus longue, ou refus reçu)

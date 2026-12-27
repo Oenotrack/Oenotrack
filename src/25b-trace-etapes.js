@@ -13,6 +13,7 @@ function traceDateQ(t) {
   const m = String(t || '').trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/); if (m) { const y = m[3].length === 2 ? `20${m[3]}` : m[3]; const iso = `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return isoValide(iso) ? iso : ''; }
   return isoValide(String(t || '').trim()) ? String(t).trim() : '';
 }
+const TRACE_RESULTATS_MAX = 80; const TRACE_PRODUITS_MAX = 8;
 function traceChercher(db, R, q) {
   const brut = String(q || '').trim(); const t = norm(brut).trim(); if (t.length < 1) return [];
   const out = []; const vus = new Set(); const add = (x) => { const k = `${x.type}\u0001${x.id}`; if (!vus.has(k)) { vus.add(k); out.push(x); } }; // 0.58.0-alpha.2 : Set (plus de parcours de la liste à chaque ajout)
@@ -50,16 +51,14 @@ function traceChercher(db, R, q) {
   (db.ops || []).forEach((o) => { if (!o) return; if (o.type === 'casse' && (has(regRef(o)) || has(regTiersOp(db, o)))) sortieOp(o, regRef(o)); else if (o.type === 'reprise' && !o.lie && (has(o.ref) || has(nomAp(o.apporteurId)))) sortieOp(o); });
   // cuve : ce qu'elle contient aujourd'hui
   (db.contenants || []).forEach((c) => { const n = norm(c.nom || '').trim(); if (t.length >= 1 && (n === t || (t.length >= 3 && n.includes(t)))) contParts(R, c.id).forEach((p) => { const l = R.lots[p.lotId] || lotById(db, p.lotId); if (l) add({ etape: etapeLot(l), type: 'lot', id: l.id, titre: l.code, sous: `${l.designation || ''} — ${c.nom}`, date: l.date }); }); });
-  // lot d'un produit (n° de lot du fournisseur) : les lots qui l'ont reçu
-  // 0.58.0-alpha.2 (audit, lot F) : opérations de chaque lot fournisseur relevées en un seul parcours (plus une recherche dans toutes les
-  // opérations pour chaque opération de chaque lot) ; même ordre de résultats
-  const arrT = (db.arrivages || []).filter((a) => a && has(a.numLot));
-  if (arrT.length) {
-    const opsArr = new Map(arrT.map((a) => [a.id, new Set()]));
-    (db.ops || []).forEach((o) => { if (o) (o.lignes || []).forEach((li) => { const S = li && opsArr.get(li.arrivageId); if (S) S.add(o.id); }); });
-    arrT.forEach((a) => { const S = opsArr.get(a.id); if (!S.size) return; Object.keys(R.opsByLot || {}).forEach((lid) => { if ((R.opsByLot[lid] || []).some((oid) => S.has(oid))) { const l = lotById(db, lid); if (l) add({ etape: etapeLot(l), type: 'lot', id: l.id, titre: l.code, sous: `${l.designation || ''} — ${a.numLot}`, date: l.date }); } }); });
-  }
-  return out.sort((a, b) => etapeRang(a.etape) - etapeRang(b.etape) || String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 80);
+  // lot d'un produit (n° de lot du fournisseur, ou nom du produit) : tout ce qui l'a reçu, directement, par une liqueur, un levain ou un assemblage
+  // 0.209.0-alpha.1 (audit L5-24) : même calcul que le rappel (traceIntrant) ; ce qui vient d'un nom de produit ne prend jamais la place du reste
+  const directs = out.length; const T = [];
+  const par = new Map(); (db.arrivages || []).forEach((a) => { if (a && has(a.numLot)) par.set(a.produitId, [...(par.get(a.produitId) || []), a]); }); par.forEach((L, pid) => T.push([pid, L.map((a) => a.id), uniq(L.map((a) => a.numLot)).join(', ')]));
+  if (t.length >= 3) (db.produits || []).filter((p) => p && !par.has(p.id) && has(p.nom)).slice(0, TRACE_PRODUITS_MAX).forEach((p) => T.push([p.id, [], p.nom]));
+  T.forEach(([produitId, arrivageIds, nom]) => { const x = traceIntrant(db, R, { produitId, arrivageIds }); x.lots.forEach(({ lotId }) => { const l = lotById(db, lotId); if (l) add({ etape: etapeLot(l), type: 'lot', id: l.id, titre: l.code, sous: `${l.designation || ''} — ${nom}`, date: l.date }); }); x.finis.forEach(({ fini: f }) => add({ etape: etapeFini(f), type: 'fini', id: f.id, titre: f.code, sous: `${f.designation || ''} — ${nom}`, date: f.date })); });
+  const ranger = (L) => L.sort((a, b) => etapeRang(a.etape) - etapeRang(b.etape) || String(b.date || '').localeCompare(String(a.date || ''))); const D = ranger(out.slice(0, directs)).slice(0, TRACE_RESULTATS_MAX);
+  return ranger([...D, ...ranger(out.slice(directs)).slice(0, TRACE_RESULTATS_MAX - D.length)]);
 }
 // opérations qui ont créé, ou qui touchent, un lot
 const traceOpsLot = (db, R, lotId) => ((R.opsByLot || {})[lotId] || []).map((id) => (db.ops || []).find((o) => o.id === id)).filter(Boolean);

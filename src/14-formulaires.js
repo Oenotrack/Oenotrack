@@ -103,8 +103,11 @@ const champSiAltere = (cfg, k) => { const s = champStd('pesee', k); if (!s || !s
 const persoSiAltere = (d) => !!d && (typeof d.siAltere === 'boolean' ? d.siAltere : SI_ALTERE_RE.test(String(d.label || '')));
 // réglage effectif d'un champ standard (un champ indispensable reste toujours visible et n'est jamais « obligatoire » en plus ; un champ fixe
 // reste toujours visible et peut être rendu obligatoire)
+// 0.209.0-alpha.1 (audit L5-32) : destinataire et n° de document d'une sortie restent visibles (repliés au plus), sinon rien ne dit qu'ils manquent ;
+// sauf quand l'opération n'en a pas (perte, consommation interne… : masqués dans son formulaire d'origine)
+const champGarde = (type, k, catId) => !!(champStd(type, k) || {}).garde || (type === 'sortie' && (k === 'ref' || k === 'destinataire') && !!catId && champCfg(formulaireOrigine(catId), k).vis !== 'masque');
 function champEffectif(cfg, type, k) {
-  const s = champStd(type, k) || {}; const c = champCfg(cfg, k);
+  const s0 = champStd(type, k) || {}; const s = s0.garde || !champGarde(type, k, cfg && cfg.id) ? s0 : { ...s0, garde: true }; const c = champCfg(cfg, k);
   return { ...s, vis: s.ess || s.fixe || (s.garde && c.vis === 'masque') ? 'visible' : (['visible', 'replie', 'masque'].includes(c.vis) ? c.vis : s.replie ? 'replie' : 'visible'), // 0.115.0-alpha.1 : s.replie = replié par défaut
      obligatoire: !s.ess && !s.noObl && !!c.obligatoire && (!!s.fixe || c.vis !== 'masque'), libelle: String(c.libelle || '').trim(), aide: String(c.aide || '').trim(), defaut: c.defaut,
     siAltere: !!s.siAltere && (c.siAltere === undefined ? true : !!c.siAltere), ...(c.si && !s.ess && !s.fixe && !s.garde ? { si: c.si } : {}), ...(c.allege && !s.ess && !s.fixe ? { allege: true } : {}) }; // 0.116.0-alpha.1 : condition d'affichage

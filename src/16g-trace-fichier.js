@@ -2,7 +2,8 @@
    Expédition de moût ou de vin vers un partenaire (sortie de cave, sauf perte) : l'expéditeur exporte un fichier de données
    (JSON « oenotrack-tracabilite ») avec la traçabilité du produit ; il choisit ce qu'il partage (discrétion) — produit et expédition
    toujours ; expéditeur, composition, crus, apporteurs, parcelles, intrants, analyses, historique, noms des cuves, traçabilité amont
-   au choix ; jamais les opérateurs ni les volumes des autres lots. Empreinte SHA-256 : le receveur sait si le fichier a été modifié.
+   au choix ; jamais les opérateurs ni les volumes des autres lots. Empreinte SHA-256 : le receveur voit un fichier abîmé ou
+   changé par mégarde ; ce n'est pas une signature (qui retouche le fichier peut la recalculer, audit L3b-14).
    Le receveur dépose le fichier dans son entrée de moût ou de vin : le formulaire est prérempli (partenaire, désignation, millésime,
    revendication, cépages, crus, fraction, n° de lot, analyses, volume) et la traçabilité d'avant la réception est gardée avec
    l'opération (op.amont), affichée dans le journal et sur la fiche des lots qui en descendent. */

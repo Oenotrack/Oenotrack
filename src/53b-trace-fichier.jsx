@@ -47,7 +47,7 @@ function TraceAmontVue({ rec, titre, ouvert, niveau = 0 }) {
   return (
     <div className={cx('card space-y-2 p-3', niveau && 'ml-3')} data-trace-amont={P.lot || ''}>
       <div className="flex flex-wrap items-center gap-2"><b>{titre || `📥 ${ex.nom || 'Expéditeur non précisé'}`}</b><Chip>{P.designation || P.lot || 'produit'}</Chip>{P.lot ? <Chip title="Lot chez l’expéditeur">{`lot ${P.lot}`}</Chip> : null}
-        {rec.integre === true ? <Chip tone="ok" title="Empreinte vérifiée : le fichier n’a pas été modifié depuis son export">✓ fichier intact</Chip> : rec.integre === false ? <Chip tone="warn" title="L’empreinte ne correspond pas : le fichier a été modifié après son export">⚠ fichier modifié après l’export</Chip> : null}
+        {rec.integre === true ? <Chip tone="ok" title="Empreinte vérifiée : le fichier n’a pas été abîmé ni changé par mégarde depuis son export. Ce n’est pas une signature : elle ne prouve pas qui l’a écrit.">✓ fichier intact</Chip> : rec.integre === false ? <Chip tone="warn" title="L’empreinte ne correspond pas : le fichier a été modifié après son export">⚠ fichier modifié après l’export</Chip> : null}
         <button type="button" className="linkish ml-auto text-sm" onClick={() => setPlus(!plus)} aria-expanded={plus}>{plus ? 'Masquer le détail' : 'Voir le détail'}</button></div>
       <div className="text-sm">{[E.date ? `expédié le ${fmtDate(E.date)}` : '', E.volumeL != null ? fmtL(E.volumeL) : '', E.ref ? (/^(?:DAE|DSA|DSAC|DAA)\b/i.test(E.ref) ? E.ref : `DAE / DSA ${E.ref}`) : '', P.nature === 'mout' ? 'moût' : P.nature === 'bouteilles' ? 'bouteilles' : 'vin', P.millesime, P.revendication].filter(Boolean).join(' · ')}</div>
       {plus ? (<div className="space-y-1">

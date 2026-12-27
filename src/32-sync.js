@@ -21,6 +21,7 @@ const SYNC_CLES = { regles: (x) => `${x.produitId}|${x.qualifId}`, 'lists.stades
 const SYNC_NOMS = {
   materielPrete: ['matériel prêté ou consigné', 'matériels prêtés ou consignés'], // 0.199.0-alpha.1
   ecritures: ['correction gardée', 'corrections gardées'], ecrituresChaine: ['écriture numérotée', 'écritures numérotées'], // 0.191.0-alpha.1
+  ecrituresAvant: ['écritures d’avant un remplacement', 'écritures d’avant un remplacement'], // 0.209.0-alpha.1
   blocages: ['lot bloqué', 'lots bloqués'], rappels: ['rappel ou exercice de traçabilité', 'rappels et exercices de traçabilité'], // 0.190.0-alpha.1
   impressionsPlans: ['mise en page de l’impression d’un plan', 'mises en page des impressions des plans'], // 0.101.0-alpha.1
   planNettoyageImpression: ['réglage d’impression du plan de nettoyage', 'réglages d’impression du plan de nettoyage'], // 0.69.0-alpha.1
@@ -303,7 +304,7 @@ function syncConflitsGarder(liste) { return syncConflitsBorner(liste).garde; }
 const syncConflitCle = (c) => `${c.cle}|${c.id}|${c.date || ''}|${c.nature || ''}`;
 // 0.198.0-alpha.1 (audit S-02) : comptes, profils, sécurité, chiffrement, assistant IA commun, journaux — jamais repris depuis le journal des
 // conflits (ils passent par la mise en attente) ; un conflit de ce genre écrit dans le fichier du dossier est écarté à la réception
-const SYNC_CONFLIT_RESERVES = ['utilisateurs', 'profils', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'meta', 'gardeJournal'];
+const SYNC_CONFLIT_RESERVES = ['utilisateurs', 'profils', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant', 'meta', 'gardeJournal'];
 function syncConflitReserve(c) {
   const cle = String((c && c.cle) || ''); if (SYNC_CONFLIT_RESERVES.includes(cle.split('.')[0])) return true; const ch = `${cle}.${(c && c.id) || ''}`;
   return SYNC_SENSIBLES.some((s) => cle === s || ch === s || cle.startsWith(`${s}.`) || ch.startsWith(`${s}.`));
@@ -393,7 +394,7 @@ function syncBaseProtegee(B, L, R) {
 // version commune (appareil resté longtemps sans synchroniser, chaîne des versions perdue) retire l'élément marqué s'il est resté tel
 // qu'il était au moment de la suppression (même empreinte) ou s'il n'a pas changé depuis (date propre ≤ marque) ; modifié depuis : gardé,
 // et noté au journal des conflits (rien n'est perdu). Une fusion avec une version commune n'est pas changée.
-const SYNC_MARQUES_MOIS = 36; const SYNC_MARQUES_MAX = 40000; const SYNC_MARQUES_HORS = ['meta', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine'];
+const SYNC_MARQUES_MOIS = 36; const SYNC_MARQUES_MAX = 40000; const SYNC_MARQUES_HORS = ['meta', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'];
 const syncMarqueEmpreinte = (x) => hash36(canon(x));
 function syncElementsPar(db) {
   const m = new Map(); if (!db || typeof db !== 'object') return m;

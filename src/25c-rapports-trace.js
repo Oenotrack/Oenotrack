@@ -129,7 +129,7 @@ function rtPerimetre(db, R, depart, opt) {
     const p = (db.produits || []).find((x) => x && x.id === d.produitId); if (!p) return fail('Choisissez un produit.', { champ: 'produitId' });
     const arrIds = (Array.isArray(d.arrivageIds) ? d.arrivageIds : []).filter((id) => (db.arrivages || []).some((a) => a && a.id === id && a.produitId === p.id));
     const res = traceIntrant(db, R, { produitId: p.id, arrivageIds: arrIds });
-    cibles = res.lots.filter((r) => r.direct).map((r) => r.lotId); res.lots.filter((r) => !r.direct).forEach((r) => avalForce.add(r.lotId));
+    cibles = uniq([...res.lots.filter((r) => r.direct).map((r) => r.lotId), ...res.voisins.map((r) => r.lotId)]); res.lots.filter((r) => !r.direct).forEach((r) => avalForce.add(r.lotId));
     finis = res.finis.map((x) => x.fini); const vus = new Set(); finis.forEach((f) => habSuite({ type: 'fini', id: f.id }, vus));
     intrant = { produitId: p.id, arrIds: new Set(res.arrs.map((x) => x.a.id)), res };
     const nums = res.arrs.map((x) => x.a.numLot).filter(Boolean);

@@ -120,6 +120,7 @@ function RestaurerCorps({ s, db, sans, abimes }) {
     d ? `Sauvegarde du ${d}, créée avec ${sauvSourceTexte(s.head)} : ${resumeBase(s.db)}.` : `Sauvegarde créée avec ${sauvSourceTexte(s.head)} : ${resumeBase(s.db)}.`,
     ...(s.kind === 'complet' ? [`Fichiers joints inclus : ${s.fichiers.length}.`] : []),
     `Elle remplace TOUTES les données actuelles de ce navigateur (${resumeBase(db)}), réglages compris.`,
+    'Les corrections, les mois validés et les déclarations déposées d’avant restent lisibles dans Registres › Écritures et corrections.',
     'Les documents de l’ancienne base sont effacés de ce navigateur et le dossier de synchronisation est délié (son contenu n’est pas modifié).',
     ...(abimes && abimes.base ? ['⚠ Ce fichier a été modifié ou abîmé depuis son enregistrement : sa base ne correspond plus à son empreinte. Prenez une autre sauvegarde si vous en avez une.'] : []),
     ...(abimes && abimes.documents.length ? [`⚠ Documents abîmés dans ce fichier, qui ne seront pas repris : ${abimes.documents.length}.`] : []),
@@ -188,6 +189,7 @@ function SauvegardeView() {
         <div><div className="lbl mb-0">Votre base</div><div className="text-sm">{resumeBase(db)}{tailleDocs ? ` (${fmtSize(tailleDocs)})` : ''}{db.entreprise && db.entreprise.logo ? ' · logo' : ''}</div></div>
         <label className="ml-auto flex items-center gap-2 text-sm">Me rappeler de sauvegarder tous les
           <ListeSelect className="inp" style={{ width: 'auto' }} value={rappel} onChange={(e) => act((d) => { d.settings.rappelSauvegardeJours = num(e.target.value); return okr(); })} aria-label="Fréquence du rappel de sauvegarde">{[1, 3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}</ListeSelect></label>
+        <p className="help w-full" data-conservation=""><span>{REG_CONSERVATION}</span> <span>Œnotrack n’efface ni registre ni opération, mais une année perdue ne se refait pas : à chaque clôture, exportez la base complète et rangez le fichier hors de cet ordinateur.</span></p>
         <p className="help w-full">Chaque modification est déjà enregistrée automatiquement dans ce navigateur. Une sauvegarde protège en cas de changement d’ordinateur, de navigateur ou d’effacement des données du site.</p>
       </div>
 

@@ -72,7 +72,7 @@ function RecolteVue() {
       </div>}
     </Sec>
     <Sec title={`Relevés pour vos vendeurs (${a})`} data-dr-releves={rel.length}
-      right={rel.length ? <><Btn onClick={() => setReleve('tous')} data-dr-releves-imprimer="">🖨 Tous les relevés</Btn><Btn onClick={() => drExporterExcel(drReleveFeuilles(db, R, a), `releves-vendeurs-${a}`, toast)} data-dr-releves-tableur="">⬇ Exporter (Excel)</Btn></> : null}>
+      right={rel.length ? <><Btn onClick={() => setReleve('tous')} data-dr-releves-imprimer="">🖨 Tous les relevés</Btn><Btn title={rel.length > 1 ? 'Tous les vendeurs dans un seul fichier : à garder pour vous' : undefined} onClick={() => drExporterExcel(drReleveFeuilles(db, R, a), rel.length > 1 ? `releves-vendeurs-${a}-A-GARDER` : `releves-vendeurs-${a}`, toast)} data-dr-releves-tableur="">⬇ Exporter (Excel)</Btn></> : null}>
       <p className="help mb-2">{DR_MENTION_RELEVE}</p>
       {rel.length ? <Tbl cols={[{ h: 'Vendeur', r: (v) => <span translate="no">{v.nom}</span> }, { h: 'Identifiant (CVI)', r: (v) => <span translate="no">{v.ident || '—'}</span> },
         { h: 'Raisins (kg)', r: (v) => (v.kg ? fmt(v.kg) : '—'), cls: 'r' }, { h: 'Vin obtenu (hL)', r: (v) => drHLTexte(v.volL + v.moutL), cls: 'r' },
@@ -232,7 +232,7 @@ function DrReleveSheet({ a, pids, onClose }) {
   const out = useReportOutput(ref, docExpNomFichier('declarationRecolte', `releve-recolte-${a}${V.length === 1 ? `-${V[0].nom}` : ''}`), { orientation: 'paysage', numeros: true });
   return (<Sheet wide title={V.length === 1 ? `Relevé de récolte ${a} — ${V[0].nom}` : `Relevés de récolte ${a}`} onClose={onClose}
     footer={<><Btn onClick={() => drExporterExcel(drReleveFeuilles(db, R, a, pids), `releve-recolte-${a}`, toast)} data-dr-releve-tableur="">⬇ Exporter (Excel)</Btn><BoutonsSortie out={out} /><Btn onClick={onClose}>Fermer</Btn></>}>
-    <DocExpBandeau id="declarationRecolte" />{V.length ? <div className="overflow-x-auto"><DrReleveRapport a={a} V={V} refEl={ref} /></div> : <Empty>Aucune réception de ce vendeur pour ces vendanges.</Empty>}
+    <DocExpBandeau id="declarationRecolte" /><ReleveTousAvis n={V.length} />{V.length ? <div className="overflow-x-auto"><DrReleveRapport a={a} V={V} refEl={ref} /></div> : <Empty>Aucune réception de ce vendeur pour ces vendanges.</Empty>}
   </Sheet>);
 }
 // fiche du partenaire : relevé de la dernière campagne où il a livré

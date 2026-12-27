@@ -15,6 +15,7 @@ function ConformiteRegistre({ liste }) {
         <span>Recalculée à chaque modification : intrants ajoutés ou hérités, revendication changée (déclassement, passage en bio…), labels visés. Valeurs d’exemple à vérifier (Intrants › Labels & cahiers des charges).</span>
         <span className="mt-1 block text-xs">Sans analyse de SO₂ total, le SO₂ ajouté n’est qu’une information à confirmer par une analyse. Charbon, bentonite, PVPP, colles et adjuvants de filtration se jugent traitement par traitement. Une alerte écartée avec son motif revient si la valeur augmente.</span>
       </Notice>
+      {ctrlSansCertificats(db) ? <p className="help" data-conformite-sans-certificats="">{CTRL_SANS_CERTIFICATS}</p> : null}
       <div className="flex flex-wrap items-center gap-3"><span data-conformite-tout=""><Check checked={tout} onChange={setTout} label={`Voir aussi les informations et les alertes écartées (${nAutres} lot(s))`} /></span></div>
       <TblCartes data-trace-tbl="" rows={vus.map((x) => ({ ...x, id: x.lotId }))} empty="Aucun lot en alerte." cols={[
         { h: 'Lot', r: (x) => <LotLink id={x.lotId} /> }, { h: 'Revendication', r: (x) => <QChip id={(R.lots[x.lotId] || {}).qualif} /> }, { h: 'Référentiels', r: (x) => <LabelsChips lotId={x.lotId} /> },
