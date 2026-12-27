@@ -148,12 +148,6 @@ function cbNoterCertificat(db, domaine, id, lu, o) {
   if (p && p.source === 'agencebio' && p.etat && p.etat !== 'introuvable') { const v = { ...p, ref }; if (domaine === CB_EXPLOITATION) db.entreprise = { ...db.entreprise, certifBio: v }; else f.certifBio = v; return okr({ etat: v.etat, change: false }); }
   return cbEcrire(db, domaine, id, { source: 'traces', etat: 'certifie', nom: cbTexte(lu.nom), siret: cbSiretNorm((p || {}).siret), numeroBio: cbNumeroBioNorm((p || {}).numeroBio), organisme: cbTexte(lu.organisme, 120), organismeCode: cbOrganismeDeRef(ref), lien: cbTracesUrl(ref), ref, fin: cbDate(lu.fin) }, o);
 }
-// SIRET saisi pour un fournisseur ou l'exploitation (un partenaire a son propre champ)
-function cbSiretEcrire(db, domaine, id, valeur) {
-  const e = siretErreur(valeur); if (e) return fail(e, { champ: 'cbSiret' }); const f = cbFiche(db, domaine, id); if (!f) return fail('Fiche introuvable.'); const s = cbSiretNorm(valeur); const p = cbVerif(f);
-  // un autre SIRET désigne un autre opérateur : le n° bio retenu ne vaut plus
-  const v = { ...CB_VIDE, ...(p || {}), siret: s, ...(p && cbSiretNorm(p.siret) !== s ? { numeroBio: '' } : {}) }; if (domaine === CB_EXPLOITATION) db.entreprise = { ...db.entreprise, certifBio: v }; else f.certifBio = v; return okr();
-}
 
 /* ---------- état, alerte, rappel ---------- */
 // → { k, v, depuis, aReverifier, prochaine }
@@ -213,7 +207,7 @@ function cbRefConnue(db, domaine, id) {
 }
 
 /* ---------- audit et rapports ---------- */
-const CB_TITRES = ['Opérateur', 'Rôle', 'État', 'Organisme', 'SIRET', 'N° bio', 'N° du certificat', 'Valable jusqu’au', 'Source', 'Vérifié le'];
+const CB_TITRES = ['Nom', 'Rôle', 'État', 'Organisme', 'SIRET', 'N° bio', 'N° du certificat', 'Valable jusqu’au', 'Source', 'Vérifié le'];
 const CB_ROLES = { intrants: 'fournisseur d’intrants', hygiene: 'fournisseur de produits d’hygiène', maintenance: 'fournisseur de produits de maintenance', partenaires: 'partenaire', exploitation: 'votre exploitation' };
 function cbLigneTableau(db, domaine, id, f, t) {
   const e = cbEtat(f, t); const v = e.v || {}; const D = fdDocs(db, domaine, id).filter((x) => fdTypeCertificatBio(x.type)).sort((a, b) => String(b.fin || '').localeCompare(String(a.fin || ''))); const d = D.find((x) => fdValideLe(x, t)) || D[0] || null;
