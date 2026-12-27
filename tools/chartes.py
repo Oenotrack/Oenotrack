@@ -12,7 +12,7 @@ DARK_Q = dict(qconv='#93A6B4', qbio='#6CC48A', qdem='#B795E8')
 LIGHT_Q = dict(qconv='#5F7A8A', qbio='#3E8E4E', qdem='#8454B3')
 F_MONO = "'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace"
 T = []
-T.append(dict(id='oenotrack', nom='Œnotrack', sous='tout le monde — thème par défaut', nature='light', bands=dict(light='light', dark='dark'),
+T.append(dict(id='oenotrack', nom='Blanc de craie', sous='tout le monde — thème par défaut', nature='light', bands=dict(light='light', dark='dark'),
   desc='Blanc craie, gris ardoise et or champagne. Sobre et très lisible.',
   polices='Inter · Playfair Display', fonts=dict(display="'Inter',system-ui,sans-serif", body="'Inter',system-ui,sans-serif", serif="'Playfair Display',Georgia,serif", mono="'Inter',system-ui,sans-serif"),
   radius=('8px', '10px', '12px'), cepages=dict(chard='#EED484', pn='#9E2A2B', pm='#6D4C6B', autre='#A9B4B0'),
@@ -27,7 +27,7 @@ T.append(dict(id='oenotrack', nom='Œnotrack', sous='tout le monde — thème pa
   extra=""".sheet-title,.sheet-h h2{font-family:var(--font-display);font-weight:650}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
 .num{letter-spacing:0}"""))
-T.append(dict(id='millesime', nom='Domaine', sous='petit vigneron, domaine familial', nature='light', bands=dict(light='dark', dark='dark'),
+T.append(dict(id='millesime', nom='Vieux clos', sous='petit vigneron, domaine familial', nature='light', bands=dict(light='dark', dark='dark'),
   desc='Parchemin, vert vigne et lie-de-vin. Chaleureux, titres à l’ancienne.',
   polices='Lora · Source Sans 3', fonts=dict(display="'Lora',Georgia,serif", body="'Source Sans 3','Segoe UI',system-ui,sans-serif", serif="'Lora',Georgia,serif", mono=F_MONO),
   radius=('6px', '8px', '10px'), cepages=dict(chard='#E3C873', pn='#7C2D36', pm='#B26A62', autre='#9AA39B'),
@@ -40,7 +40,7 @@ T.append(dict(id='millesime', nom='Domaine', sous='petit vigneron, domaine famil
     band1='#21342B', band2='#131D18', bandInk='#F2ECE4', bandInk2='#B8C7BE', bandGold='#E2C79A', bandBorder='#9E4652', btnPrimHover='#EBD5AE',
     shadow=SH_D),
   extra=".sec-t{font-weight:600}"))
-T.append(dict(id='terroirs', nom='Terroirs', sous='maison, présentation aux clients', nature='light', bands=dict(light='dark', dark='dark'),
+T.append(dict(id='terroirs', nom='Robe pourpre', sous='maison, présentation aux clients', nature='light', bands=dict(light='dark', dark='dark'),
   desc='Bandeau bordeaux, fond gris chaud, étiquettes blanches.',
   polices='Lato', fonts=dict(display="'Lato',Calibri,'Segoe UI',system-ui,sans-serif", body="'Lato',Calibri,'Segoe UI',system-ui,sans-serif", serif="'Lato',Calibri,'Segoe UI',system-ui,sans-serif", mono=F_MONO),
   radius=('2px', '2px', '3px'), cepages=dict(chard='#E6D58A', pn='#8A0B1C', pm='#C27D7A', autre='#9A9A9A'),
@@ -66,7 +66,7 @@ T.append(dict(id='terroirs', nom='Terroirs', sous='maison, présentation aux cli
 .sheet-h .btn-ghost:hover{background:rgba(255,255,255,.15)}
 .appfoot{background:#5B5757;color:#F2F0EE}
 .appfoot-n{background:var(--bandMid,#8A0B1C);color:#fff}"""))
-T.append(dict(id='nocturne', nom='Cave', sous='caviste, cave peu éclairée', nature='dark', bands=dict(light='dark', dark='dark'),
+T.append(dict(id='nocturne', nom='Crayère', sous='caviste, cave peu éclairée', nature='dark', bands=dict(light='dark', dark='dark'),
   desc='Basalte et cuivre. Pensé pour travailler en sombre sans être ébloui.',
   polices='DM Sans (chiffres tabulaires)', fonts=dict(display="'DM Sans',system-ui,sans-serif", body="'DM Sans',system-ui,sans-serif", serif="'DM Sans',system-ui,sans-serif", mono="'DM Sans',system-ui,sans-serif"),
   radius=('6px', '8px', '10px'), cepages=dict(chard='#F59E0B', pn='#E11D48', pm='#6366F1', autre='#94A3B8'),
@@ -80,7 +80,7 @@ T.append(dict(id='nocturne', nom='Cave', sous='caviste, cave peu éclairée', na
     shadow=SH_D, scheme='dark'),
   extra=""".topbar .btn-primary{color:var(--bandBtn,#121417)}
 .num{font-variant-numeric:tabular-nums;font-size:.95em}"""))
-T.append(dict(id='inox', nom='Inox', sous='coopérative, grand chai, laboratoire', nature='light', bands=dict(light='dark', dark='dark'),
+T.append(dict(id='inox', nom='Vif-argent', sous='coopérative, grand chai, laboratoire', nature='light', bands=dict(light='dark', dark='dark'),
   desc='Bleu pétrole et vert menthe, chiffres et codes bien détachés.',
   polices='IBM Plex Sans · JetBrains Mono', fonts=dict(display="'IBM Plex Sans',system-ui,sans-serif", body="'IBM Plex Sans',system-ui,sans-serif", serif="'IBM Plex Sans',system-ui,sans-serif", mono="'JetBrains Mono',ui-monospace,Menlo,monospace"),
   radius=('4px', '6px', '8px'), cepages=dict(chard='#E8C547', pn='#B4233C', pm='#7C5CC4', autre='#94A3B8'),
@@ -94,7 +94,7 @@ T.append(dict(id='inox', nom='Inox', sous='coopérative, grand chai, laboratoire
     shadow=SH_D),
   extra=""".topbar .btn-primary{color:var(--bandBtn,#064E3B)}
 .linkish,.pname,.tankcard .disp,.ctxmenu .disp{font-family:var(--font-mono);letter-spacing:-.01em}"""))
-T.append(dict(id='bio', nom='Nature', sous='bio, biodynamie', nature='light', bands=dict(light='dark', dark='dark'),
+T.append(dict(id='bio', nom='Rosée de mai', sous='bio, biodynamie', nature='light', bands=dict(light='dark', dark='dark'),
   desc='Vert forêt, vert sauge et ocre. Formes très arrondies.',
   polices='Newsreader · Alegreya Sans', fonts=dict(display="'Newsreader',Georgia,serif", body="'Alegreya Sans','Segoe UI',system-ui,sans-serif", serif="'Newsreader',Georgia,serif", mono=F_MONO),
   radius=('14px', '16px', '18px'), cepages=dict(chard='#CDB65A', pn='#8E3B3B', pm='#A0674B', autre='#7FA36B'),
@@ -108,7 +108,7 @@ T.append(dict(id='bio', nom='Nature', sous='bio, biodynamie', nature='light', ba
     shadow=SH_D),
   extra="""h1,h2,h3{font-weight:600}
 .chip{border-radius:999px}"""))
-T.append(dict(id='negoce', nom='Négoce', sous='négoce, bureau, administratif', nature='light', bands=dict(light='dark', dark='dark'), repli='inox',
+T.append(dict(id='negoce', nom='Encre de minuit', sous='négoce, bureau, administratif', nature='light', bands=dict(light='dark', dark='dark'), repli='inox',
   desc='Bleu nuit et laiton, fond neutre, angles nets. Fait pour les longues journées au bureau.',
   polices='Inter', fonts=dict(display="'Inter',system-ui,sans-serif", body="'Inter',system-ui,sans-serif", serif="'Inter',system-ui,sans-serif", mono="'Inter',system-ui,sans-serif"),
   radius=('4px', '4px', '6px'), cepages=dict(chard='#E3CB6E', pn='#97303C', pm='#74588C', autre='#9AA6B5'),
@@ -122,7 +122,7 @@ T.append(dict(id='negoce', nom='Négoce', sous='négoce, bureau, administratif',
     shadow=SH_D),
   extra=""".topbar .btn-primary{color:var(--bandBtn,#141D3A)}
 .num{font-variant-numeric:tabular-nums}"""))
-T.append(dict(id='quai', nom='Quai', sous='quai de pesée, plein soleil, gants', nature='light', bands=dict(light='dark', dark='dark'), repli='oenotrack', taille='grande',
+T.append(dict(id='quai', nom='Plein soleil', sous='quai de pesée, plein soleil, gants', nature='light', bands=dict(light='dark', dark='dark'), repli='oenotrack', taille='grande',
   desc='Noir, blanc et jaune, traits épais, texte et boutons plus gros. Se lit en plein soleil et se touche avec des gants.',
   polices='Barlow', fonts=dict(display="'Barlow',system-ui,sans-serif", body="'Barlow',system-ui,sans-serif", serif="'Barlow',system-ui,sans-serif", mono="'Barlow',system-ui,sans-serif"),
   radius=('10px', '10px', '12px'), cepages=dict(chard='#F2C414', pn='#B0132B', pm='#6A3FA0', autre='#6F7A80'),
@@ -141,7 +141,7 @@ T.append(dict(id='quai', nom='Quai', sous='quai de pesée, plein soleil, gants',
 .card,.sheet,.notice{border-width:2px}
 .chip{border:1.5px solid currentColor;font-weight:600}
 .tab{min-height:50px}"""))
-T.append(dict(id='lisible', nom='Lisible', sous='vue fatiguée, daltonisme', nature='light', bands=dict(light='dark', dark='dark'), repli='oenotrack', taille='grande',
+T.append(dict(id='lisible', nom='Grand jour', sous='vue fatiguée, daltonisme', nature='light', bands=dict(light='dark', dark='dark'), repli='oenotrack', taille='grande',
   desc='Lettres faciles à distinguer, texte plus gros, bleu et orange à la place du vert et du rouge.',
   polices='Atkinson Hyperlegible', fonts=dict(display="'Atkinson Hyperlegible',system-ui,sans-serif", body="'Atkinson Hyperlegible',system-ui,sans-serif", serif="'Atkinson Hyperlegible',system-ui,sans-serif", mono="'Atkinson Hyperlegible',system-ui,sans-serif"),
   radius=('8px', '8px', '10px'), cepages=dict(chard='#F0E442', pn='#8C2D04', pm='#5E3C99', autre='#7A8A99'),

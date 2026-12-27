@@ -236,6 +236,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
   const reconnecter = async () => {
     const e0 = etatRef.current; const P = e0.fournisseur ? CLOUD_FOURNISSEURS[e0.fournisseur] : null; if (!P) return;
     if (P.renouveler) { try { await P.renouveler(); setStatut(''); synchroRef.current(); } catch (er) { toast((er && er.message) || 'Accès refusé.', 'bad'); } return; }
+    // 0.211.0-alpha.1 : connexion permanente encore là → renouvelée sur place, sans repasser par la page du service
+    if ((jetonsLire(P.id) || {}).refresh && P.jeton) {
+      try { await P.jeton(); setStatut(''); setMessage(''); synchroRef.current(); toast(`${P.nom} reconnecté.`); return; }
+      catch (er) { const x = cloudErreur(er); if (x.reseau) { setStatut('hors-ligne'); setMessage('Pas de réseau ou service indisponible : vos saisies restent ici et partiront dès son retour.'); toast('Pas de réseau ou service indisponible : réessayez dans un instant.', 'warn'); return; } }
+    }
     await connecter(P.id);
   };
   // 0.92.0-alpha.1 (audit S-m10) : le jeton est révoqué chez le service quand il le permet (Google, Dropbox) ; sinon l'interface dit où le faire
@@ -534,6 +539,7 @@ function CloudOuverture({ verrouille, accueil }) {
     <div data-cloud-ouverture="" className="space-y-2 text-sm">
       <p>{info.ouverture}</p>
       <p>Reconnectez-vous avant de commencer, pour travailler sur les données à jour.</p>
+      {cloud.F.id === 'google' && GD.durable() ? <p data-cloud-ouverture-durable="">Une seule fois suffit : cet appareil reste ensuite relié à Google Drive.</p> : null}
       <p className="text-xs text-ink2" data-cloud-a-jour="">{info.aJour}</p>
     </div>
   </Sheet>);

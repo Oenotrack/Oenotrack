@@ -2,7 +2,7 @@
 const CHARTES = [
  {
   "id": "oenotrack",
-  "nom": "Œnotrack",
+  "nom": "Blanc de craie",
   "sous": "tout le monde — thème par défaut",
   "desc": "Blanc craie, gris ardoise et or champagne. Sobre et très lisible.",
   "nature": "light",
@@ -89,7 +89,7 @@ const CHARTES = [
  },
  {
   "id": "terroirs",
-  "nom": "Terroirs",
+  "nom": "Robe pourpre",
   "sous": "maison, présentation aux clients",
   "desc": "Bandeau bordeaux, fond gris chaud, étiquettes blanches.",
   "nature": "light",
@@ -176,7 +176,7 @@ const CHARTES = [
  },
  {
   "id": "millesime",
-  "nom": "Domaine",
+  "nom": "Vieux clos",
   "sous": "petit vigneron, domaine familial",
   "desc": "Parchemin, vert vigne et lie-de-vin. Chaleureux, titres à l’ancienne.",
   "nature": "light",
@@ -263,7 +263,7 @@ const CHARTES = [
  },
  {
   "id": "bio",
-  "nom": "Nature",
+  "nom": "Rosée de mai",
   "sous": "bio, biodynamie",
   "desc": "Vert forêt, vert sauge et ocre. Formes très arrondies.",
   "nature": "light",
@@ -350,7 +350,7 @@ const CHARTES = [
  },
  {
   "id": "nocturne",
-  "nom": "Cave",
+  "nom": "Crayère",
   "sous": "caviste, cave peu éclairée",
   "desc": "Basalte et cuivre. Pensé pour travailler en sombre sans être ébloui.",
   "nature": "dark",
@@ -437,7 +437,7 @@ const CHARTES = [
  },
  {
   "id": "inox",
-  "nom": "Inox",
+  "nom": "Vif-argent",
   "sous": "coopérative, grand chai, laboratoire",
   "desc": "Bleu pétrole et vert menthe, chiffres et codes bien détachés.",
   "nature": "light",
@@ -524,7 +524,7 @@ const CHARTES = [
  },
  {
   "id": "negoce",
-  "nom": "Négoce",
+  "nom": "Encre de minuit",
   "sous": "négoce, bureau, administratif",
   "desc": "Bleu nuit et laiton, fond neutre, angles nets. Fait pour les longues journées au bureau.",
   "nature": "light",
@@ -611,7 +611,7 @@ const CHARTES = [
  },
  {
   "id": "quai",
-  "nom": "Quai",
+  "nom": "Plein soleil",
   "sous": "quai de pesée, plein soleil, gants",
   "desc": "Noir, blanc et jaune, traits épais, texte et boutons plus gros. Se lit en plein soleil et se touche avec des gants.",
   "nature": "light",
@@ -698,7 +698,7 @@ const CHARTES = [
  },
  {
   "id": "lisible",
-  "nom": "Lisible",
+  "nom": "Grand jour",
   "sous": "vue fatiguée, daltonisme",
   "desc": "Lettres faciles à distinguer, texte plus gros, bleu et orange à la place du vert et du rouge.",
   "nature": "light",
