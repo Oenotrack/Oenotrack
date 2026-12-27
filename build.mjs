@@ -83,6 +83,13 @@ const texteEchelle = (css) => css.replace(/(font-size:|font:(?:[^;{}()]*?\s)?)(\
 head = head.replace(/<style[^>]*>[\s\S]*?<\/style>/g, texteEchelle);
 for (const [nom, b] of Object.entries(BIB)) head = head.split(`__SRI_${nom}__`).join(b.sri);
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
+// 0.214.0-alpha.1 : langue de l'appareil connue dès l'ouverture de la page (chargement, message de secours) — la règle de 17b-langues.js, reprise
+// telle quelle ici et par l'écran de chargement du site ; clés de la base lues dans 10-core.js (une base présente garde le français)
+const lireSrc = (f) => fs.readFileSync(path.join(srcDir, f), 'utf8');
+const extrait = (t, a, b, quoi) => { const i = t.indexOf(a); const j = t.indexOf(b, i); if (i < 0 || j < 0) { console.error(`ERREUR : ${quoi} introuvable`); process.exit(1); } return t.slice(t.indexOf('\n', t.indexOf('*/', i)) + 1, j); };
+const LANGUE_BLOC = extrait(lireSrc('17b-langues.js'), '/*LANGUE-DEBUT', '/*LANGUE-FIN*/', 'langue au démarrage (17b-langues.js)');
+const CLES_BASE = [...lireSrc('10-core.js').matchAll(/^const (?:STORAGE_KEY|OLD_STORAGE_KEYS) = (.+?);/gm)].flatMap((m) => [].concat(new Function(`return ${m[1]};`)())); if (CLES_BASE.length < 2) { console.error('ERREUR : clés de la base introuvables (10-core.js)'); process.exit(1); }
+for (const [repere, valeur] of [['/*__LANGUE_APPAREIL__*/', LANGUE_BLOC], ['/*__CLES_BASE__*/[]', JSON.stringify(CLES_BASE)]]) { if (head.split(repere).length !== 2) { console.error(`ERREUR : repère ${repere} attendu une fois dans head.html`); process.exit(1); } head = head.replace(repere, () => valeur); }
 // 0.206.0-alpha.1 (audit L8-16) : version et empreinte de cette construction (programme et styles), dites dans le détail d'une erreur — la même
 // source redonne la même empreinte, donc le même code compacté : la position d'une erreur se retrouve
 const versionApp = (/const APP_VERSION = '([^']+)'/.exec(jsx) || [])[1] || '?';
@@ -124,9 +131,7 @@ if (publiee) {
   const lib = (nom) => [nom, `vendor/${BIB[nom].local}`, BIB[nom].sri, fs.statSync(bibFichier(BIB[nom])).size]; const ligne = (x) => [x.nom, `app/${x.fichier}`, x.sri, x.octets];
   const version = /const APP_VERSION = '([^']+)'/.exec(lire('10-core.js'))[1]; const D = { ...SITE.decouper(files, lire, compacter), aide: SITE.nommer('aide', `OENOTRACK_DEMARRAGE.ranger("aide",${JSON.stringify(indexAide).replace(/\u2028|\u2029/g, ' ')});\n`) };
   const F = { v: version, programme: [lib('react'), lib('reactDom'), ...D.donnees.map(ligne), ligne(D.moteur), ligne(D.interface)], langues: Object.fromEntries(Object.entries(D.langues).map(([k, L]) => [k, L.map(ligne)])), aide: ligne(D.aide) };
-  const extrait = (t, a, b, quoi) => { const i = t.indexOf(a); const j = t.indexOf(b, i); if (i < 0 || j < 0) { console.error(`ERREUR : ${quoi} introuvable`); process.exit(1); } return t.slice(t.indexOf('\n', t.indexOf('*/', i)) + 1, j); };
-  const cles = [...lire('10-core.js').matchAll(/^const (?:STORAGE_KEY|OLD_STORAGE_KEYS) = (.+?);/gm)].flatMap((m) => [].concat(new Function(`return ${m[1]};`)())); if (cles.length < 2) { console.error('ERREUR : clés de la base introuvables (10-core.js)'); process.exit(1); }
-  const demarrage = compacter(fs.readFileSync(path.join(dir, 'tools', 'demarrage-modele.js'), 'utf8').replace('__LANGUE__', () => extrait(lire('17b-langues.js'), '/*LANGUE-DEBUT', '/*LANGUE-FIN*/', 'langue au démarrage (17b-langues.js)')).replace('__CLES_BASE__', () => JSON.stringify(cles)).replace('__FICHIERS__', () => JSON.stringify(F)));
+  const demarrage = compacter(fs.readFileSync(path.join(dir, 'tools', 'demarrage-modele.js'), 'utf8').replace('__LANGUE__', () => LANGUE_BLOC).replace('__CLES_BASE__', () => JSON.stringify(CLES_BASE)).replace('__FICHIERS__', () => JSON.stringify(F)));
   let page = headSite.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/react(?:-dom)?@[^>]+><\/script>\n/g, '').replace('/*__APPJS__*/', () => safe(demarrage)).replace('<!--__JSXSRC__-->', '');
   if (/<script src=/.test(page) || /__[A-Z]+__/.test(demarrage)) { console.error('ERREUR : page du site incomplète (head.html ou tools/demarrage-modele.js changé ?)'); process.exit(1); }
   const T = SITE.tous(D); const poids = [['page', Buffer.byteLength(page, 'utf8')], ...T.map((x) => [x.nom, x.octets])];

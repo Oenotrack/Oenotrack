@@ -119,7 +119,7 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   await page.locator('input[aria-label="Search a stage"]').fill('pesée 1'); await page.waitForTimeout(400);
   await page.locator('[data-resultat]').first().click(); await page.waitForTimeout(500);
   t = await txt(page.locator('main'));
-  ok('anglais : filtres (All, Additive…), « Traceability chain — », étapes', /\bAll Additive Cru Plot Partner Cru scale\b/.test(t) && /Traceability chain — /i.test(t) && /Grapes \(weighings\)/i.test(t) && /Pressing \(press loads\)/i.test(t) && /Tirage \(sur lattes\)/i.test(t) /* 0.58.0-alpha.2 : « Tirage » ne se traduit pas */ && /center here/.test(t), t.slice(0, 800));
+  ok('anglais : filtres (All, Input…), « Traceability chain — », étapes', /\bAll Input Cru Plot Partner Cru scale\b/.test(t) && /Traceability chain — /i.test(t) && /Grapes \(weighings\)/i.test(t) && /Pressing \(press loads\)/i.test(t) && /Tirage \(sur lattes\)/i.test(t) /* 0.58.0-alpha.2 : « Tirage » ne se traduit pas */ && /center here/.test(t), t.slice(0, 800));
   ok('… plus de français dans la chaîne', !/Raisins \(pesées\)|centrer ici|recherché|Chaîne de traçabilité|Expéditions et sorties/.test(t), t.slice(0, 900));
   await tracabilite(page, 'audit');
   t = await txt(page.locator('[data-audits]'));

@@ -107,8 +107,8 @@ const fCsv = SC + '/catalogue-test.csv'; fs.writeFileSync(fCsv, Buffer.from(csv,
   ok('… « Supplier catalogues », « Catalogues shown », familles traduites, « ＋ Add to my products »', /Supplier catalogues/.test(v) && /Catalogues shown/.test(v) && /Tartaric stabilisers/.test(v) && /＋ Add to my products/.test(v) && /Recommended dose/i.test(v), v.slice(0, 600));
   await page.click('#tab-cuverie'); await page.waitForTimeout(400); await page.locator('main [role=tab]', { hasText: 'Cards' }).click(); await page.waitForTimeout(300);
   await page.locator('.tankcard', { hasText: 'Cuve D1' }).first().click(); await page.waitForTimeout(600);
-  await ov().locator('[data-rubrique=lots] button', { hasText: 'Additive' }).first().click(); await page.waitForTimeout(600);
-  if (!(await ov().locator('[data-ligne-intrant]').count())) { await ov().locator('button', { hasText: '＋ Add an additive' }).first().click(); await page.waitForTimeout(250); }
+  await ov().locator('[data-rubrique=lots] button', { hasText: 'Input' }).first().click(); await page.waitForTimeout(600);
+  if (!(await ov().locator('[data-ligne-intrant]').count())) { await ov().locator('button', { hasText: '＋ Add an input' }).first().click(); await page.waitForTimeout(250); }
   const lg = ov().locator('[data-ligne-intrant="0"]'); const ph = await lg.locator('[aria-label="Product"], [aria-label="Produit"]').first().evaluate((e) => e.getAttribute('placeholder') || (e.options && e.options[0] ? e.options[0].text : ''));
   const fph = await lg.locator('[aria-label="Supplier"], [aria-label="Fournisseur"]').first().evaluate((e) => e.getAttribute('placeholder') || (e.options && e.options[0] ? e.options[0].text : ''));
   ok('… ligne d’intrant en anglais : « Supplier or “In stock”… », « Product… »', /Supplier or “In stock”…/.test(fph) && /Product/.test(ph), [fph, ph]);

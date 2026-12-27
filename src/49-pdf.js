@@ -59,7 +59,10 @@ const PDF_SUBST = { ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ',
 // 0.198.0-alpha.1 (audit I-03) : aucun caractère ne disparaît sans le dire — indices et exposants en chiffres, lettre accentuée ramenée à sa
 // lettre de base (« Dvořák » → « Dvorák »), à défaut « ? » ; seuls les emoji et les signes invisibles sont omis
 const PDF_LETTRES = { 'Ł': 'L', 'ł': 'l', 'Đ': 'D', 'đ': 'd', 'Ħ': 'H', 'ħ': 'h', 'ı': 'i', 'ſ': 's', '≈': 'env.', '≠': 'différent de', '\u21D2': '->', '\u21D0': '<-', '\u2194': '<->', '\u21C4': '<->', '▸': '>', '▾': 'v', '▪': '-', '◦': '-', '\u2282': 'dans', '″': '"', '′': "'", '⅓': '1/3', '⅔': '2/3', '\u2460': '1', '\u25A1': '[ ]', '\u2611': '[x]', '\u2612': '[x]', '\u2717': 'x', '\u2718': 'x', '＋': '+', '−': '-', '―': '-', '‐': '-', '⁄': '/' };
+// 0.214.0-alpha.1 : ces trois signes deviennent des mots en français seulement
+const PDF_SIGNES = { '≈': '~', '≠': '<>', '\u2282': '<' };
 function pdfLettre(ch, c) {
+  if (PDF_SIGNES[ch] && typeof LANGUE === 'string' && LANGUE !== 'fr') return PDF_SIGNES[ch];
   if (PDF_LETTRES[ch] != null) return PDF_LETTRES[ch];
   if ((c >= 0x2080 && c <= 0x2089) || (c >= 0x2070 && c <= 0x2079)) return String(c & 0xF);
   if (c < 0x20 || (c >= 0x300 && c <= 0x36F) || (c >= 0x200B && c <= 0x200F) || (c >= 0x2028 && c <= 0x202E) || c === 0x2060 || (c >= 0xFE00 && c <= 0xFE0F) || c === 0xFEFF) return '';

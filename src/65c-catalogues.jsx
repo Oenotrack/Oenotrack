@@ -89,7 +89,7 @@ function CataloguesView() {
           { h: 'Dose conseillée', r: (e) => (e.dose ? <span translate="no">{e.dose}</span> : '—') },
           { h: 'Conditionnements', r: (e) => (e.cond ? <span className="text-xs" translate="no">{e.cond}</span> : '—') },
           { h: 'Mentions', r: (e) => <span className="flex flex-wrap gap-1"><BioChips e={e} />{e.max ? <Chip><span>max</span> <span translate="no">{e.max}</span></Chip> : null}{e.so2 ? <Chip><span>SO₂</span> <span translate="no">{e.so2}</span></Chip> : null}</span> },
-          { h: 'Source', r: (e) => <span className="text-xs text-ink2"><span translate="no">{e.titre}</span>{e.page ? <> · <span>p.</span> <span translate="no">{e.page}</span></> : null}{e.ecocertCategorie ? <> · <span translate="no">{e.ecocertCategorie}</span></> : null}
+          { h: 'Source', r: (e) => <span className="text-xs text-ink2"><span translate={e.cat === 'ecocert' ? undefined : 'no'}>{e.titre}</span>{e.page ? <> · <span>p.</span> <span translate="no">{e.page}</span></> : null}{e.ecocertCategorie ? <> · <span>{e.ecocertCategorie}</span></> : null}
             <CatalogueLiens e={e} /></span> },
           { h: '', r: (e) => { const p = catalogueProduitLie(db, e); return p ? <Chip tone="good">✓ dans vos produits</Chip> : lect ? null : <Btn size="sm" onClick={() => act((d) => produitDepuisCatalogue(d, e.id), 'Produit ajouté à vos produits (règles d’exemple à vérifier).')}>＋ Ajouter à mes produits</Btn>; } },
         ]} /></div>

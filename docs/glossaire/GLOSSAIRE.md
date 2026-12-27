@@ -33,6 +33,7 @@
 | taille | fraction qui suit la cuvée | taille (C) | taille | taille (C) | Taille (C) | taille | size, corte, taglio, Größe, tamanho : mot à mot sans rapport. |
 | rebêches | fin du pressurage, à livrer à la distillation | rebêches | rebêches | rebêches | Rebêches | rebêches | last pressings, ultime spremiture, letzte Pressung : trop vagues pour une obligation propre à la Champagne. |
 | parcelle | morceau de vigne suivi par l’exploitation | plot (C : vine plot) | parcela (C) | parcella (C) | Parzelle (C) | parcela | parcel, particella, Flurstück : gardés pour la parcelle du cadastre. |
+| pressoir | la machine, et la page Pressoir | press | prensa | torchio | Kelter | prensa | pressa, Presse, lagar : un second mot pour la même machine ; la page et la machine portent le même nom. **À relire** : « pressa » en italien et « Presse » en allemand se disent aussi pour une machine moderne. |
 | cru | village ou terroir classé | cru (C) | cru (C) | cru (C) | Cru (C) | cru | Jamais traduit. |
 
 ## Moûts et vins en cave
@@ -49,7 +50,11 @@
 | vin clarifié | vin débarrassé de ses lies | clarified wine | vino clarificado | vino chiarificato | geklärter Wein | vinho clarificado | — |
 | cuve | grand récipient fixe | tank | depósito | vasca | Tank | cuba | vat, serbatoio, Bottich, tanque. Espagnol : « pie de cuba » (levain) reste tel quel. |
 | contenant | cuve, fût, citerne… : tout récipient de vin | vessel | recipiente | contenitore | Behälter | recipiente | container, contenedor, contentor : gardés pour les caisses et caisses-palettes. |
+| chai | bâtiment où l’on fait et garde le vin | winery | bodega | cantina | Keller | adega | cellar : gardé pour la cave, pour les métiers (maître de chai : cellar master) et pour « chai à fûts » (barrel cellar). nave, chai. |
+| cave (page Cave) | lieu où reposent les flacons, et leurs emplacements | cellar | cava | cantina | Keller | adega | winery : c’est l’exploitation. Espagnol : « bodega » est déjà le nom de la page Cuverie. Portugais : « cave » se dit aussi, mais la page s’appelle « Adega ». |
+| cave (l’exploitation) | plan de cave, sortie de cave, inventaire de cave, chef de cave | cellar | bodega | cantina | Keller | adega | cava : gardé pour la page Cave et les flacons. |
 | lot (de vin) | vin suivi sous un même numéro | lot | lote | lotto | Partie | lote | batch, Charge : gardés pour le lot du fournisseur. Los. |
+| intrant | tout ce qui entre dans le vin ou sert à le faire : levures, SO₂, colles, sucre… | input (C) | insumo (C) | prodotto enologico | Behandlungsmittel | produto enológico | additive, Zusatzstoff, additivo : un additif n’est qu’une sorte d’intrant. Betriebsmittel : dit aussi l’engrais ou le carburant. insumo en portugais : usage du Brésil. consumível, fator de produção. **Écarts** : « input » en italien et « Zugabe » en allemand au Comité. |
 | lot du fournisseur | numéro imprimé par le fabricant d’un produit | batch | lote | lotto | Charge | lote | — |
 | revendication | ce que le vin vise : bio, HVE, biodynamie… | designation | reivindicación | rivendicazione | Bezeichnung | reivindicação | claim, Beanspruchung : gardés pour la déclaration de revendication. Auslobung, mención, menzione, menção : mentions d’étiquette. **À relire** : « designation » et « Bezeichnung » peuvent faire penser à l’appellation d’origine. |
 
@@ -58,6 +63,9 @@
 | Français | Sens | Anglais | Espagnol | Italien | Allemand | Portugais | Mots écartés et pourquoi ; écarts |
 |---|---|---|---|---|---|---|---|
 | tirage | mise en flacons pour la prise de mousse | tirage (C) | tiraje (C) | tirage (C) | Tirage (C) | tiragem (UE) | bottling, Abfüllung : c’est la mise en flacons d’un vin fini. tiraggio. |
+| levain (de tirage) | vin, sucre et levures multipliées, préparés avant le tirage | yeast starter | pie de levadura | pied de cuve | Hefeansatz | pé de levedura | lievito, levadura, fermento : c’est la levure elle-même. levadura madre, lievito madre : c’est le levain du boulanger. Gärstarter. En italien, « pied de cuve » sert aussi pour le pied de cuve de fermentation. |
+| pied de cuve | moût en fermentation qui ensemence une cuve | starter | pie de cuba | pied de cuve | Starter, Pied de cuve | pé de cuba | — |
+| chantier (de tirage, de mise) | une ou plusieurs journées de travail sur une ligne, en interne ou avec un prestataire | run | jornada | cantiere | Einsatz | jornada | session, campaña, campanha (déjà le mot de la campagne de vendange), obra, Termin. Italien : « cantiere » se dit bien d’une équipe et de sa ligne au travail, pas seulement d’une construction. **À relire** : « jornada » pour un chantier de plusieurs jours. |
 | liqueur de tirage | vin, sucre et levures ajoutés au tirage | liqueur de tirage (C) | licor de tiraje (C) | liqueur de tirage (C) | Fülldosage (UE) | licor de tiragem (UE) | Écarts : « tirage liqueur » dans les textes anglais de l’UE ; « Liqueur de Tirage » en allemand au Comité. |
 | liqueur d’expédition | liqueur ajoutée au dégorgement | dosage liqueur | licor de expedición (C) | liqueur d’expédition (C) | Versanddosage (UE) | licor de expedição | Écarts : « expedition liqueur » dans les textes anglais de l’UE ; « Liqueur de dosage » au Comité. |
 | sur lattes | flacons couchés en tas, pendant la prise de mousse et le vieillissement | sur lattes (C) | en rima (C : en rimas) | in catasta | auf Latten (C) | em pilha | on lees, sobre lías, sui lieviti, auf der Hefe : veut dire « sur lies ». on laths, sobre ripas : mot à mot. Écart : « Sur lattes » en italien au Comité. Portugais à relire. |
@@ -71,11 +79,7 @@
 
 Ces notions gardent encore plusieurs mots selon l’écran, faute d’un choix sûr :
 
-- **intrant** : additive ou input ; Behandlungsmittel ou Betriebsmittel ; prodotto ou input ; produto ou insumo (le Comité dit input, insumo, input, Zugabe) ;
-- **levain** et **pied de cuve** ;
-- **chantier** (de tirage, de mise en flacons) ;
-- **cave**, **chai**, **cuverie** ;
-- **pressoir** : Kelter ou Presse en allemand, torchio ou pressa en italien ;
+- **cuverie** : tank room, cellar ; bodega, sala de depósitos ; cantina, tinaia ; Tankkeller, Tankraum ; adega, cubaria ;
 - **liqueur** seule en allemand : Likör ou Liqueur ;
 - **fût** : le mot italien « botte » désigne aussi un grand contenant.
 

@@ -2018,10 +2018,23 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="__SRI_reactDom__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <div id="root"><p style="padding:24px;font-family:system-ui">Chargement d’Œnotrack…</p></div>
+<script>
+/* 0.214.0-alpha.1 : langue de l’appareil connue dès la première ligne de la page, avant tout le reste (chargement, message de secours) — même
+   règle que l’application (bloc de src/17b-langues.js posé ici par build.mjs) : langue choisie, sinon français si une base est là, sinon celle
+   du navigateur, anglais si Œnotrack ne la connaît pas */
+window.__langueAppareil=(function(){
+/*__LANGUE_APPAREIL__*/
+return function(){var s=null,b=false,n=[];
+try{s=localStorage.getItem(LANGUE_KEY);b=/*__CLES_BASE__*/[].some(function(k){return !!localStorage.getItem(k);});}catch(e){}
+try{n=navigator.languages&&navigator.languages.length?Array.from(navigator.languages):[navigator.language];}catch(e){}
+return langueInitiale({stockee:s,base:b,navigateur:n});};})();
+(function(){var T={fr:'Chargement d’Œnotrack…',en:'Loading Œnotrack…',es:'Cargando Œnotrack…',it:'Caricamento di Œnotrack…',de:'Œnotrack wird geladen…',pt:'A carregar o Œnotrack…'};
+try{var l=window.__langueAppareil();document.documentElement.lang=l;var p=document.querySelector('#root p');if(p&&T[l])p.textContent=T[l];}catch(e){}})();
+</script>
 <div id="fatal" role="alert" translate="no"></div>
 <script>
 /* 0.206.0-alpha.1 (audit L8-16) : message de secours lisible — ce qui s'est passé, quoi faire, puis le détail à copier (message, version,
-   construction, endroit exact). Écrit sans l'application, qui peut ne pas avoir démarré ; dans la langue choisie sur l'appareil.
+   construction, endroit exact). Écrit sans l'application, qui peut ne pas avoir démarré ; dans la langue de l'appareil.
    0.85.0-alpha.1 : borné (une erreur qui se répète ne fait pas grossir la page sans fin) */
 window.__construction='__CONSTRUCTION__';
 window.__fatalTextes={fr:['Œnotrack a rencontré une erreur.','Vos données ne sont pas effacées. Si l’écran répond encore, continuez ; sinon, rechargez la page. Si l’erreur revient, copiez le détail et envoyez-le à la personne qui vous aide.','Recharger la page','Copier le détail','Fermer','Détail technique','Détail copié.'],
@@ -2032,7 +2045,7 @@ de:['In Œnotrack ist ein Fehler aufgetreten.','Ihre Daten wurden nicht gelösch
 pt:['O Œnotrack encontrou um erro.','Os seus dados não foram apagados. Se o ecrã ainda responde, continue; caso contrário, recarregue a página. Se o erro voltar, copie o detalhe e envie-o à pessoa que o ajuda.','Recarregar a página','Copiar o detalhe','Fechar','Detalhe técnico','Detalhe copiado.']};
 window.__fatalAjouter=function(t){
 var f=document.getElementById('fatal');if(!f||/ResizeObserver loop/.test(t))return;var d=f.querySelector('pre');
-if(!d){var lg='fr';try{lg=localStorage.getItem('oenotrack-langue')||'fr';}catch(e){}var T=window.__fatalTextes[lg]||window.__fatalTextes.fr;
+if(!d){var lg='fr';try{lg=window.__langueAppareil();}catch(e){}var T=window.__fatalTextes[lg]||window.__fatalTextes.fr;
 var c=function(n,x,p){var e=document.createElement(n);if(x)e.textContent=x;(p||f).appendChild(e);return e;};
 f.lang=lg;c('b',T[0]);c('p',T[1]);var z=c('div');var b=function(x,k,g){var e=c('button',x,z);e.type='button';e.setAttribute('data-fatal',k);e.onclick=g;return e;};
 b(T[2],'recharger',function(){location.reload();});
@@ -2044,8 +2057,8 @@ var v=d.textContent;if(v.indexOf(t)>=0||v.length>4000)return;f.style.display='bl
 /* 0.208.0-alpha.1 : sur le site, le programme est dans des fichiers à part (app/) — lequel, ligne et colonne */
 /* pile : noms des fonctions et positions, sans l'adresse de la page */
 window.__fatalPile=function(e){var s=e&&e.stack;if(!s)return'';return String(s).split('\n').filter(function(l){return /:\d+:\d+/.test(l);}).slice(0,6).map(function(l){return'\n    '+l.trim().replace(/(?:https?|file|blob):[^\s)]*?(:\d+:\d+)/g,function(m,p){var f=/\/app\/([a-z]+)-/.exec(m);return(f?f[1]:'')+p;}).replace(/\(:/,'(');}).join('');};
-window.addEventListener('error',function(e){var f=/\/app\/([a-z]+)-/.exec(e.filename||'');window.__fatalAjouter((e.message||'erreur')+(e.lineno?(' @'+(f?f[1]+':':'')+e.lineno+':'+(e.colno||0)):'')+window.__fatalPile(e.error));});
-window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('promesse rejetée: '+(e.reason&&e.reason.message||e.reason)+window.__fatalPile(e.reason));});
+window.addEventListener('error',function(e){var f=/\/app\/([a-z]+)-/.exec(e.filename||'');window.__fatalAjouter((e.message||'error')+(e.lineno?(' @'+(f?f[1]+':':'')+e.lineno+':'+(e.colno||0)):'')+window.__fatalPile(e.error));});
+window.addEventListener('unhandledrejection',function(e){window.__fatalAjouter('unhandledrejection: '+(e.reason&&e.reason.message||e.reason)+window.__fatalPile(e.reason));});
 </script>
 <script>
 /*__APPJS__*/

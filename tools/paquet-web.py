@@ -152,7 +152,16 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            # l'écran de chargement contrôlent son empreinte et le redemandent s'il est mauvais
            "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
+# 0.214.0-alpha.1 : nom et description dans les six langues — membres « *_localized » de la norme (W3C, Web Application Manifest, § 1.15 ; lus par
+# Chrome et Edge depuis la version 148) ; un navigateur qui ne les connaît pas garde « name » et « description », en français
+MANIFESTE_LANGUES = {
+    "en": ("Œnotrack — tank room and winery traceability", "Tank room and winery traceability: tanks, lots, operations, registers, gauging."),
+    "es": ("Œnotrack — trazabilidad de depósitos y bodega", "Trazabilidad de depósitos y bodega: depósitos, lotes, operaciones, registros, aforo."),
+    "it": ("Œnotrack — tracciabilità di vasche e cantina", "Tracciabilità di vasche e cantina: vasche, lotti, operazioni, registri, stazzatura."),
+    "de": ("Œnotrack — Rückverfolgbarkeit für Tankraum und Keller", "Rückverfolgbarkeit für Tankraum und Keller: Tanks, Partien, Arbeitsgänge, Register, Peilung."),
+    "pt": ("Œnotrack — rastreabilidade de cubas e adega", "Rastreabilidade de cubas e adega: cubas, lotes, operações, registos, arqueação.")}
 manifeste = {"name": "Œnotrack — traçabilité de cuverie et de chai", "short_name": "Œnotrack", "description": "Traçabilité de cuverie et de chai : cuves, lots, opérations, registres, jaugeage.",
+             "name_localized": {k: v[0] for k, v in MANIFESTE_LANGUES.items()}, "description_localized": {k: v[1] for k, v in MANIFESTE_LANGUES.items()},
              "lang": "fr", "dir": "ltr", "start_url": "./", "scope": "./", "id": "./", "display": "standalone", "display_override": ["standalone", "minimal-ui"], "orientation": "any",
              "background_color": "#F9F8F6", "theme_color": "#1E242B", "categories": ["business", "productivity"],
              "icons": [{"src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

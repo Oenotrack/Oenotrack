@@ -52,7 +52,7 @@ function DeclarationRapport({ db, R, d, refEl }) {
     <RTable head={['Par revendication', 'Cols', 'Équivalent bouteilles', 'Volume tiré']} rows={c.parRevendication.map((x) => [x.label, fmt(x.nbCols), fmt(x.eqBouteilles, 0), declHL(x.tireL / 100)])} />
     <RTable head={['Par échelle des crus', 'Cols', 'Équivalent bouteilles', 'Volume tiré']} rows={c.parEchelle.map((x) => [x.label, fmt(x.nbCols), fmt(x.eqBouteilles, 0), declHL(x.tireL / 100)])} />
     <RTable head={['Par couleur', 'Cols', 'Équivalent bouteilles', 'Volume tiré']} rows={c.parCouleur.map((x) => [x.label, fmt(x.nbCols), fmt(x.eqBouteilles, 0), declHL(x.tireL / 100)])} />
-    {c.alertes.length ? <p style={{ color: '#9b1c1c', fontSize: 11 }}>{c.alertes.map((a) => `⚠ ${a}`).join(' ')}</p> : null}
+    {c.alertes.length ? <p style={{ color: '#9b1c1c', fontSize: 11 }}>{c.alertes.map((a) => <span key={a} style={{ display: 'block' }}>{`⚠ ${a}`}</span>)}</p> : null}
     <p style={{ marginTop: 18 }}><span>Fait à :</span> <span translate="no">{ch.faitA || dec.faitA || '……………'}</span> · <span>Le :</span> <span translate="no">{fmtDate(d.date)}</span> · <span>Prénom, nom et qualité du signataire :</span> <span translate="no">{ch.signataire || dec.signataire || ''}</span></p>
     {d.statut === 'deposee' ? <p className="muted" style={{ fontSize: 10.5 }}><span>{`Déposée le ${fmtDate(d.deposeLe)}`}</span>{d.reference ? <span>{` · référence ${d.reference}`}</span> : null}</p> : null}
   </div>);

@@ -23,6 +23,7 @@ for (const tel of [false, true]) {
   await top().locator('input[aria-label="Nom du nouveau dossier"]').fill('Œnotrack – Domaine'); await top().locator('button', { hasText: 'Créer ici' }).click(); await page.waitForTimeout(700);
   await top().locator('.sheet-f button', { hasText: 'Utiliser' }).click(); await page.waitForTimeout(1500);
   ok(`${nom} : Google Drive relié, aucun bandeau tant que la connexion est valide`, (await page.locator('[data-cloud-bandeau]').count()) === 0 && !!S.gBase());
+  const t0 = Date.now(); await page.waitForFunction(() => /Dernière synchronisation le/.test((document.querySelector('[data-cloud-derniere]') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {}); console.log(`  (${nom} : date affichée ${Date.now() - t0} ms après)`);
   ok(`${nom} : Sauvegarde & Drive — date de la dernière synchronisation`, /Dernière synchronisation le/.test(await page.locator('[data-cloud-derniere]').innerText().catch(() => '')));
   if (tel) { const lg = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]); ok('téléphone : Sauvegarde & Drive pas plus large que l’écran (bouton « Demander la conservation » sur sa ligne, 0.93.0-alpha.1)', lg[0] <= lg[1] + 1, lg.join(' / ')); }
   // 0.74.0-alpha.3 : connexion expirée → premier clic sur un onglet = reconnexion (fenêtre de Google refermée seule) et modification reçue

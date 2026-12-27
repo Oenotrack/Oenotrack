@@ -2,6 +2,13 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.214.0-alpha.1 — 27/12/2026
+
+- Autres langues : les écrans et les messages de l’application sont maintenant entièrement traduits en anglais, espagnol, italien, allemand et portugais, y compris les règles et les textes cités du référentiel réglementaire.
+- Autres langues : intrant, levain, chantier, pressoir, chai et cave gardent partout le même mot. Le français ne change pas. Ces termes n’ont pas encore été relus par un professionnel de chaque langue.
+- Au démarrage, la page de chargement et le message de secours s’affichent dans la langue de votre appareil.
+- Pages légales du site : une phrase dans votre langue explique que le texte français fait foi. Le nom de l’application installée suit la langue de l’appareil, si le navigateur le permet.
+
 ## 0.213.0-alpha.1 — 27/12/2026
 
 - Très grosses caves : la Cuverie, la liste des lots et la Traçabilité s’ouvrent plusieurs fois plus vite, surtout au téléphone. Les premières cuves et les premiers lots s’affichent aussitôt, la suite arrive en descendant.

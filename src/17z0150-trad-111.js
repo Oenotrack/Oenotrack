@@ -50,7 +50,7 @@ TRAD_TABLE.push(...[
   ['dont vin ou moût de fonte pris aux lots', 'of which base wine or must taken from lots', 'de ellos vino o mosto base tomado de los lotes', 'di cui vino o mosto base preso dai lotti', 'davon aus Partien entnommener Ansatzwein oder -most', 'dos quais vinho ou mosto base tirado dos lotes'],
   ['Sucre des fontes (kg)', 'Sugar of the mixings (kg)', 'Azúcar de las preparaciones (kg)', 'Zucchero delle preparazioni (kg)', 'Zucker der Ansätze (kg)', 'Açúcar das preparações (kg)'],
   ['MCR des fontes', 'RCGM of the mixings', 'MCR de las preparaciones', 'MCR delle preparazioni', 'RTK der Ansätze', 'MCR das preparações'],
-  ['Versée au tirage (mixtion, levain)', 'Added at tirage (mixing, yeast starter)', 'Añadido al tiraje (mezcla, pie de cuba)', 'Versato al tirage (miscela, lievito)', 'Bei der Tirage zugegeben (Mischung, Hefeansatz)', 'Vertido na tiragem (mistura, levedura)'],
+  ['Versée au tirage (mixtion, levain)', 'Added at tirage (mixing, yeast starter)', 'Añadido al tiraje (mezcla, pie de cuba)', 'Versato al tirage (miscela, pied de cuve)', 'Bei der Tirage zugegeben (Mischung, Hefeansatz)', 'Vertido na tiragem (mistura, levedura)'],
   ['Versée au dégorgement', 'Added at disgorging', 'Añadido en el degüelle', 'Versato alla sboccatura', 'Beim Degorgieren zugegeben', 'Vertido no dégorgement'],
   ['Versée à l’enrichissement', 'Added for enrichment', 'Añadido al enriquecimiento', 'Versato per l’arricchimento', 'Zur Anreicherung zugegeben', 'Vertido no enriquecimento'],
   ['Autres utilisations', 'Other uses', 'Otros usos', 'Altri usi', 'Andere Verwendungen', 'Outras utilizações'],

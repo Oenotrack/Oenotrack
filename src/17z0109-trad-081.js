@@ -5,7 +5,7 @@
 TRAD_TABLE.push(...[
   // fiche du produit d'hygiène
   ['Couleur du produit', 'Product colour', 'Color del producto', 'Colore del prodotto', 'Farbe des Produkts', 'Cor do produto'],
-  ['Repère au chai (ex. « transparent », « bleu »).', 'Marker in the cellar (e.g. “transparent”, “blue”).', 'Referencia en la bodega (p. ej. «transparente», «azul»).', 'Riferimento in cantina (es. «trasparente», «blu»).', 'Erkennungszeichen im Keller (z. B. „transparent“, „blau“).', 'Referência na adega (ex. «transparente», «azul»).'],
+  ['Repère au chai (ex. « transparent », « bleu »).', 'Marker in the winery (e.g. “transparent”, “blue”).', 'Referencia en la bodega (p. ej. «transparente», «azul»).', 'Riferimento in cantina (es. «trasparente», «blu»).', 'Erkennungszeichen im Keller (z. B. „transparent“, „blau“).', 'Referência na adega (ex. «transparente», «azul»).'],
   ['Date de la fiche technique', 'Technical data sheet date', 'Fecha de la ficha técnica', 'Data della scheda tecnica', 'Datum des technischen Datenblatts', 'Data da ficha técnica'],
   ['utilisable en bio', 'usable in organic', 'utilizable en ecológico', 'utilizzabile in biologico', 'im Bio-Anbau verwendbar', 'utilizável em biológico'],
   // guide « Établir le plan de nettoyage depuis vos documents »

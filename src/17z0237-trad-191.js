@@ -8,7 +8,7 @@ TRAD_TABLE.push(...[
   ["Délais d’inscription des écritures (signalés, jamais bloquants)", "Entry deadlines (flagged, never blocking)", "Plazos de anotación (señalados, nunca bloqueantes)", "Termini di registrazione delle scritture (segnalati, mai bloccanti)", "Eintragungsfristen (gemeldet, nie sperrend)", "Prazos de registo dos lançamentos (assinalados, nunca bloqueantes)"],
   ["Registres › Écritures et corrections", "Registers › Entries and corrections", "Registros › Anotaciones y correcciones", "Registri › Scritture e correzioni", "Register › Einträge und Korrekturen", "Registos › Lançamentos e correções"],
   ["Expédition", "Dispatch", "Expedición", "Spedizione", "Versand", "Expedição"],
-  ["Arrivage d’intrant", "Input delivery", "Recepción de insumo", "Arrivo di prodotto", "Wareneingang eines Hilfsstoffs", "Receção de insumo"],
+  ["Arrivage d’intrant", "Input delivery", "Recepción de insumo", "Arrivo di prodotto", "Wareneingang eines Hilfsstoffs", "Receção de produto enológico"],
   ["Correction", "Correction", "Corrección", "Correzione", "Korrektur", "Correção"],
   ["Rétablissement", "Restored", "Restablecimiento", "Ripristino", "Wiederherstellung", "Reposição"],
   ["Écriture tardive", "Late entry", "Anotación tardía", "Scrittura tardiva", "Verspäteter Eintrag", "Lançamento tardio"],
