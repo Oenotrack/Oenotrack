@@ -15,6 +15,14 @@
       { titre: 'Contrôler la colonne de l’eDR', texte: 'Registres › Déclarations › Récolte : les kilos conservés pour lui sont proposés dans « CAF individuelle ». Une valeur tapée à la main l’emporte toujours. La CAF collective reste à saisir.' },
       { titre: 'Tenir son compte', texte: 'Ses vins restent à lui. La fiche propose de tenir son compte de propriété ; rien n’est activé sans vous. À vérifier avec le Comité Champagne avant tout dépôt.' },
     ] });
+  GUIDES.push({ id: 'archiver-fiche', theme: 'intrants', modules: ['params', 'intrants', 'hygiene', 'equipements'], titre: 'Archiver un partenaire ou un fournisseur', resume: 'Ne plus le voir ni le proposer, sans rien perdre de son historique.', mots: 'archiver archivé masquer cacher retirer ancien partenaire fournisseur marque cessation activité remettre désarchiver supprimer',
+    etapes: [
+      { titre: 'Archiver une fiche', texte: 'Dans la liste des partenaires ou des fournisseurs, ouvrez « ⋯ », puis « Archiver… ». La fenêtre dit ce qui est encore en cours : contrats, compte de propriété, matériel prêté, produits en stock. Rien n’est arrêté.', module: 'params', sub: 'apporteurs', cible: '[data-partenaire-nouveau]' },
+      { titre: 'Ce qui change', texte: 'La fiche n’est plus proposée dans les saisies, et ses rappels de certificat s’arrêtent. L’historique, les registres, les rapports et le rappel d’un lot la citent toujours. Une certification bio suspendue ou arrêtée reste signalée sur les lots concernés.' },
+      { titre: 'La retrouver et la remettre', texte: '« Voir les archivés », au-dessus de la liste, montre les fiches archivées. « Remettre » la propose de nouveau partout.' },
+      { titre: 'Un nom déjà archivé', texte: 'Si vous tapez le nom d’une fiche archivée, Œnotrack propose de la remettre au lieu d’en créer une seconde. Une fiche qui a servi ne se supprime pas : archivez-la.' },
+    ] });
   const visite = (id, e) => { const c = VISITE_CHAPITRES.find((x) => x.id === id); if (c) c.etapes.push(e); };
   visite('trace', { cible: '[data-trace-filtre="acheteur"]', titre: 'Lots reçus par un acheteur', texte: 'Moûts, vins clairs, flacons et cartons reçus par chaque acheteur, avec leurs dates. Depuis la fiche d’un lot, « 🔔 Acheteurs à prévenir » donne la liste des personnes à appeler.', sub: 'acheteur' });
+  visite('params', { cible: '[data-partenaire-nouveau]', titre: 'Partenaires et archives', texte: 'Un partenaire ou un fournisseur avec qui vous ne travaillez plus s’archive par « ⋯ » : il n’est plus proposé, son historique reste. « Voir les archivés » permet de le remettre.', sub: 'apporteurs' });
 }

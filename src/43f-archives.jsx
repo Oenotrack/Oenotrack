@@ -45,7 +45,7 @@ function ArchiveBloc({ domaine, id, geste = true }) {
   const { db } = useApp(); const remettre = useArchiveRemettre(); const ecrit = useArchiveEcrit(domaine); const f = id ? archiveFiche(db, domaine, id) : null; if (!f) return null; const a = f.archive;
   if (!estArchive(f)) return geste && ecrit ? <div data-archive-bloc="non"><Btn size="sm" onClick={() => archiveOuvrir({ quoi: 'archiver', domaine, id })} data-archive-fiche-archiver={id}>📦 Archiver…</Btn></div> : null; const qui = a.par ? utilisateurNom(db, a.par) : '';
   return (<div data-archive-bloc="oui"><Notice tone="info" title="Fiche archivée"><div><span>{`Archivée le ${fmtDate(ecrJour(a.le))}.`}</span>{qui ? <span translate="no">{` ${qui}`}</span> : null}{a.motif ? <span>{' '}<span>Motif :</span> <span translate="no">{a.motif}</span></span> : null}</div><div>Elle n’est plus proposée dans les saisies ; ses rappels sont arrêtés.</div>
-    {ecrit ? <Btn size="sm" kind="primary" className="mt-2" onClick={() => remettre(domaine, id)} data-archive-fiche-remettre={id}>↺ Remettre</Btn> : null}</Notice></div>);
+    {ecrit ? <Btn size="sm" kind="primary" className="mt-2" onClick={() => remettre(domaine, id)} data-archive-fiche-remettre={id}>↺ Remettre la fiche</Btn> : null}</Notice></div>);
 }
 // nom tapé qui est celui d'une fiche archivée : proposer de la remettre au lieu d'en créer une autre
 function ArchiveNomAvis({ domaine, nom, id, archiveId, onRemis }) {
