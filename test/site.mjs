@@ -44,6 +44,6 @@ export function siteDUnePage(src, dossier, { seul, modele, version }) {
   fs.rmSync(dossier, { recursive: true, force: true }); fs.cpSync(src, dossier, { recursive: true, filter: (f) => !/\.zip$|[\\/]app$|_headers$/.test(f) }); const page = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
   const corps = fs.readFileSync(seul, 'utf8').replace(/<meta http-equiv="Content-Security-Policy" content="default-src [^">]*">\n?/, '').replace(/<link rel="stylesheet" href="https:\/\/fonts[^"]+">/, '<link rel="stylesheet" href="vendor/polices/polices.css">').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/react(-dom)?@[^"]+\/umd\//g, 'vendor/');
   const L = (nom) => new RegExp(`const ${nom} = (\\[.*\\]);`).exec(fs.readFileSync(path.join(src, 'sw.js'), 'utf8'))[1]; let sw = fs.readFileSync(modele, 'utf8');
-  for (const [k, v] of Object.entries({ __VERSION__: version, __EMPREINTE__: '', __COEUR__: L('COEUR'), __PAGES__: L('PAGES'), __LIBS_COEUR__: JSON.stringify(JSON.parse(L('LIBS_COEUR')).filter(([u]) => !/\/app\//.test(u))), __LIBS__: L('LIBS') })) sw = sw.replace(k, () => v);
+  for (const [k, v] of Object.entries({ __VERSION__: version, __EMPREINTE__: '', __COEUR__: L('COEUR'), __PAGES__: L('PAGES'), __LIBS_COEUR__: JSON.stringify(JSON.parse(L('LIBS_COEUR')).filter(([u]) => !/\/app\//.test(u))), __LIBS__: JSON.stringify(JSON.parse(L('LIBS')).filter(([u]) => !/\/app\//.test(u))) })) sw = sw.replace(k, () => v);
   finir(dossier, page.replace(ENTRE, () => `<!--oenotrack:debut-->${corps}<!--oenotrack:fin-->`), sw, version);
 }

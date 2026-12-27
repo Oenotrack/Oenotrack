@@ -176,9 +176,9 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
   const { browser, page, errors } = await open({ init: { content: "try { if (!localStorage.getItem('oenotrack-langue')) localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" }, viewport: VP.bureau });
   await ouvrirAide(page); let t = await txt(page.locator('[data-comment-faire]'));
   ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Votre question/.test(t), t.slice(0, 400));
-  await page.getByLabel('Search for a guide').fill('passkey'); await page.waitForTimeout(300);
+  await page.locator('[data-guides-recherche]').fill('passkey'); await page.waitForTimeout(300);
   ok('… recherche dans la langue de l’interface (« passkey »)', (await page.locator('[data-guide-ouvrir-guide="cles-acces"]').count()) === 1);
-  await page.getByLabel('Search for a guide').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);
+  await page.locator('[data-guides-recherche]').fill(''); await page.locator('[data-guide-ouvrir-guide="liqueur"]').click(); await page.waitForTimeout(300);
   t = await txt(page.locator('[data-guide="liqueur"]'));
   ok('… guide traduit (étapes, boutons)', /Prepare a tirage liqueur/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
   await page.locator('[data-guide-montrer-tout]').click(); await attendre(page, 0, '[data-guide]'); await page.waitForTimeout(200);
