@@ -48,10 +48,10 @@ function usePlanMasquesIci() {
   return [useMemo(() => new Set(L), [L]), basculer];
 }
 function PlanMasquesSheet({ ids, onClose }) {
-  const { db, R, act, showCont } = useApp(); const lect = useLectureSeule('cuverie'); const [ici, basculerIci] = usePlanMasquesIci();
+  const sit = useSites(); const { db, R, act, showCont } = useApp(); const lect = useLectureSeule('cuverie'); // 0.211.0-alpha.1 const [ici, basculerIci] = usePlanMasquesIci();
   const conts = (ids || []).map((id) => (db.contenants || []).find((c) => c && c.id === id)).filter((c) => c && (contHorsPlan(c) || ici.has(c.id))); const multi = (db.sites || []).length > 1;
   useEffect(() => { if (!conts.length) onClose(); }, [conts.length]);
-  const remettre = (L) => { basculerIci(L, false); const C = L.filter((id) => conts.some((c) => c.id === id && contHorsPlan(c))); if (C.length && !lect) act((d) => contsPlanMasquer(d, C, false), L.length > 1 ? 'Contenants remis sur le plan.' : 'Contenant remis sur le plan.'); };
+  const remettre = (L) => { basculerIci(L, false); const C = L.filter((id) => conts.some((c) => c.id === id && contHorsPlan(c) && sit.sitePermis(c.siteId))); if (C.length && !lect) act((d) => contsPlanMasquer(d, C, false), L.length > 1 ? 'Contenants remis sur le plan.' : 'Contenant remis sur le plan.'); };
   return (
     <Sheet title="Contenants masqués du plan" sub="Ils restent dans les cartes, la liste et tous les formulaires ; seul le plan de cave ne les dessine pas." onClose={onClose}
       footer={<><Btn onClick={onClose}>Fermer</Btn>{!lect && conts.length > 1 ? <Btn kind="primary" onClick={() => remettre(conts.map((c) => c.id))} data-plan-remettre-tout="">{`👁 Tout remettre sur le plan (${conts.length})`}</Btn> : null}</>}>
@@ -61,14 +61,14 @@ function PlanMasquesSheet({ ids, onClose }) {
           ...(multi ? [{ h: 'Site', r: (c) => <span translate="no">{siteName(db, c.siteId)}</span> }] : []),
           { h: 'Zone', cls: 'hm', r: (c) => { const zid = contZoneId(db, c); const zn = zid ? ((siteDe(db, c.siteId) || {}).zones || []).find((q) => q.id === zid) : null; return zn ? <span translate="no">{zn.label}</span> : '—'; } },
           { h: 'Volume actuel', cls: 'r', r: (c) => <span className="num">{fmtL(R.contVol[c.id] || 0)}</span> },
-          { h: '', r: (c) => (lect && contHorsPlan(c) ? null : <Btn size="sm" onClick={(e) => { e.stopPropagation(); remettre([c.id]); }} data-plan-remettre={c.id}>👁 Remettre sur le plan</Btn>) },
+          { h: '', r: (c) => (lect && contHorsPlan(c) ? null : <Btn size="sm" site={contHorsPlan(c) ? sit.raison('contenant', c) : ''} onClick={(e) => { e.stopPropagation(); remettre([c.id]); }} data-plan-remettre={c.id}>👁 Remettre sur le plan</Btn>) },
         ]} />
       </div>
     </Sheet>
   );
 }
 function ZoneRangerSheet({ ids, onClose }) {
-  const { db, act } = useApp(); const creerLieu = useCreerLieu(); const lect = useLectureSeule('cuverie');
+  const sit = useSites(); const { db, act } = useApp(); const creerLieu = useCreerLieu(); const lect = useLectureSeule('cuverie') || (ids || []).some((id) => sit.raison('contenant', id)); // 0.211.0-alpha.1 : une cuve d'un autre site = lecture
   const conts = (ids || []).map((id) => (db.contenants || []).find((c) => c.id === id)).filter(Boolean);
   const sites = uniq(conts.map((c) => c.siteId)); const st = sites.length === 1 ? siteDe(db, sites[0]) : null;
   const Z = ((st && st.zones) || []).filter(Boolean);
@@ -112,9 +112,9 @@ function ZoneRangerSheet({ ids, onClose }) {
 
 /* ---------- création en lot ---------- */
 function ContLotForm({ siteId, onClose }) {
-  const { db, act } = useApp();
+  const { db, act } = useApp(); const sit = useSites(); // 0.211.0-alpha.1 : ses sites seulement
   const dep0 = contLotDepart(db); const type0 = dep0.type; // 0.200.0-alpha.1 : une cuve d'abord sur une cuverie vide
-  const [f, set, setF] = useDraft(() => ({ type: type0, matiere: dep0.matiere, volMax: '', siteId: siteId && siteId !== 'all' ? siteId : (db.sites[0] || {}).id, zoneId: '', fabricant: '', annee: '', notes: '', fut: futDraft(null),
+  const [f, set, setF] = useDraft(() => ({ type: type0, matiere: dep0.matiere, volMax: '', siteId: siteId && siteId !== 'all' && sit.sitePermis(siteId) ? siteId : (db.sites.find((s) => sit.sitePermis(s.id)) || db.sites[0] || {}).id, zoneId: '', fabricant: '', annee: '', notes: '', fut: futDraft(null),
     mode: 'serie', prefixe: `${lbl(db, 'typesContenant', type0)} `, debut: '1', chiffres: '2', suffixe: '', nombre: '10', liste: '', comps: [] }));
   const bois = contEstBois(db, { type: f.type, matiere: f.matiere });
   const serie = useMemo(() => (f.mode === 'serie' ? contNomsSerie(db, { prefixe: f.prefixe, debut: f.debut, chiffres: f.chiffres, suffixe: f.suffixe, nombre: f.nombre }) : null), [db, f.mode, f.prefixe, f.debut, f.chiffres, f.suffixe, f.nombre]);
@@ -131,7 +131,7 @@ function ContLotForm({ siteId, onClose }) {
       <div data-cont-lot="">
         <G><Field label="Type (forme du dessin)"><SI value={f.type} onChange={(v) => setF((x) => ({ ...x, type: v, prefixe: x.prefixe === `${lbl(db, 'typesContenant', x.type)} ` ? `${lbl(db, 'typesContenant', v)} ` : x.prefixe }))} options={opts(db, 'typesContenant')} aria-label="Type de contenant" /></Field><Field label="Matière (couleur, finition)"><SI value={f.matiere} onChange={(v) => set('matiere', v)} options={opts(db, 'matieres')} aria-label="Matière" /></Field></G>
         <G><Field label="Capacité (hL)"><VI disabled={comps.length > 0} value={comps.length ? String(sum(comps, num) || '') : f.volMax} onChange={(v) => set('volMax', v)} placeholder="ex. 2,28" aria-label="Capacité de chaque contenant" /></Field><Field label={bois ? 'Tonnelier' : 'Fabricant'}><TI value={f.fabricant} onChange={(v) => set('fabricant', v)} aria-label={bois ? 'Tonnelier' : 'Fabricant'} /></Field></G>
-        <G><Field label="Site de cuverie"><SI value={f.siteId} onChange={(v) => setF((x) => ({ ...x, siteId: v, zoneId: '' }))} options={db.sites.map((s) => ({ value: s.id, label: s.nom }))} aria-label="Site de cuverie" /></Field><ZoneChoix siteId={f.siteId} value={f.zoneId} onChange={(v) => set('zoneId', v)} /></G>
+        <G><Field label="Site de cuverie"><SI value={f.siteId} onChange={(v) => setF((x) => ({ ...x, siteId: v, zoneId: '' }))} options={db.sites.filter((s) => sit.sitePermis(s.id)).map((s) => ({ value: s.id, label: s.nom }))} aria-label="Site de cuverie" /></Field><ZoneChoix siteId={f.siteId} value={f.zoneId} onChange={(v) => set('zoneId', v)} /></G>
         <G><Field label="Année de fabrication"><NI value={f.annee} onChange={(v) => set('annee', v)} placeholder="ex. 2024" aria-label="Année de fabrication" /></Field><div /></G>
         {peutComps ? <div className="mb-3" data-champ="comps" data-cont-lot-comps={comps.length}><Check checked={comps.length > 0} onChange={(on) => set('comps', on ? ['', ''] : [])} label="Plusieurs compartiments dans chaque contenant" />
           {comps.length ? <div className="mt-2 flex flex-wrap items-end gap-2">{comps.map((v, i) => <div key={i} className="w-32"><Field label={`Compartiment ${i + 1} (hL)`} champ={`comps.${i}.volMax`}><VI value={v} onChange={(y) => setComp(i, y)} aria-label={`Capacité du compartiment ${i + 1} (hL)`} data-cont-lot-comp={i} /></Field></div>)}
@@ -164,9 +164,9 @@ const CUVERIE_ZONES_KEY = 'oenotrack-cuverie-zones';
 function cuverieZonesLire(siteId) { try { const o = JSON.parse(window.localStorage.getItem(CUVERIE_ZONES_KEY) || '{}'); return Array.isArray(o && o[siteId]) ? o[siteId] : []; } catch (e) { return []; } }
 function cuverieZonesGarder(siteId, sel) { try { const o = JSON.parse(window.localStorage.getItem(CUVERIE_ZONES_KEY) || '{}') || {}; if (sel && sel.length) o[siteId] = sel; else delete o[siteId]; window.localStorage.setItem(CUVERIE_ZONES_KEY, JSON.stringify(o)); } catch (e) { /* ignoré */ } }
 // pastilles des zones d'un site : plusieurs choix, « Site entier » (tout), « Hors zone »
-function ZonesFiltre({ site, sel, onChange, onNouvelle }) {
+function ZonesFiltre({ site, sel, onChange, onNouvelle, raison }) {
   const { db } = useApp(); const Z = ((site && site.zones) || []).filter(Boolean);
-  const plus = onNouvelle ? <Btn size="sm" onClick={onNouvelle} title="Nouvelle zone du plan (salle, quai, chai à fûts…) et ses contenants" data-zone-nouvelle="">＋ Zone</Btn> : null; // 0.72.0-alpha.2
+  const plus = onNouvelle ? <Btn size="sm" site={raison} onClick={onNouvelle} title="Nouvelle zone du plan (salle, quai, chai à fûts…) et ses contenants" data-zone-nouvelle="">＋ Zone</Btn> : null; // 0.72.0-alpha.2
   if (!Z.length) return plus ? <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm no-print" data-zones-filtre={site.id} data-zones-aucune=""><span className="text-ink2">Zones du plan : aucune.</span>{plus}</div> : null;
   const cs = (db.contenants || []).filter((c) => c.siteId === site.id && c.statut !== 'archive' && !c.compDe); // 0.144.0-alpha.1 : un compartiment suit la zone de son cadre
   const nb = (zid) => cs.filter((c) => (contZoneId(db, c) || ZONE_HORS) === zid).length; const nHors = nb(ZONE_HORS);
