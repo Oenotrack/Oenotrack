@@ -71,7 +71,8 @@ const Traducteur = (() => {
   function attrs(el) {
     if (!el.getAttribute) return; let o = orig.get(el); if (LANGUE === 'fr' && !o) return;
     // 0.89.0-alpha.1 : l'indication et le nom d'une zone de texte sont de l'interface (seul son contenu est une donnée)
-    if (el.tagName === 'TEXTAREA' ? exclu(el.parentElement) : exclu(el)) return;
+    // 0.214.0-alpha.1 : d'un champ aussi (translate="no" posé sur le champ : sa valeur, jamais son nom)
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? exclu(el.parentElement) : exclu(el)) return;
     for (const a of TRAD_ATTRS) {
       const v = el.getAttribute(a); if (!v || !(/[A-Za-zÀ-ÿ]/.test(v) || (o && o[a]) || nombresALocaliser(v, LANGUE))) continue;
       const x = o && o[a]; const fr = x && x.tr === v ? x.fr : v; const tr = LANGUE === 'fr' ? fr : traduireAffiche(fr.trim());
