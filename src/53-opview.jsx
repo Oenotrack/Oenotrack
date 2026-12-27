@@ -38,14 +38,15 @@ function rC(op, texteFr) {
     const lab = o && o.labels.has(c.label) ? traduire(c.label, OP_RESUME_LG) : c.label; return `${lab}: ${v}`;
   }).filter(Boolean).join(' · ');
 }
-function opSummaryEcran(db, R, op, lg) { const l = lg || LANGUE; if (l === 'fr') return opSummary(db, R, op); const av = OP_RESUME_LG; OP_RESUME_LG = l; try { return opSummary(db, R, op); } finally { OP_RESUME_LG = av; } }
+// 0.211.0-alpha.1 : cuve ou emplacement d'un site masqué pour la personne = « autre site », ici seulement (jamais dans opSummary : registres, rapports)
+function opSummaryEcran(db0, R, op, lg) { const l = lg || LANGUE; const db = sitesDbEcran(db0, SITES_SESSION.uid, l === 'fr' ? '' : traduire(SITE_AUTRE, l)); if (l === 'fr') return opSummary(db, R, op); const av = OP_RESUME_LG; OP_RESUME_LG = l; try { return opSummary(db, R, op); } finally { OP_RESUME_LG = av; } }
 // résumé d'une opération à réaliser dans la langue de l'interface (0.196.0-alpha.1) : gardé en français dans la base, il est refait d'après le
 // formulaire prévu ; formulaire incomplet (ou « après « X » du … ») : le texte gardé, traduit comme les autres textes de la page
 function PrevResume({ p, vide = '—' }) {
-  const { db } = useApp(); const lg = useLangue();
+  const { db, uid } = useApp(); const lg = useLangue();
   const t = useMemo(() => { if (lg === 'fr' || !p || !p.resume || (p.f || {}).planifieDe) return '';
     try { const Rd = getR(db, isoOK(p.date) ? p.date : undefined); const b = buildSpec(p.type, clone(p.f || {}), db, Rd, null); return b && b.spec ? opSummaryEcran(db, Rd, b.spec, lg) : ''; } catch (e) { return ''; } }, [db, p, lg]);
-  return t ? <span translate="no" data-prev-resume={lg}>{t}</span> : <span data-prev-resume="">{(p && p.resume) || vide}</span>;
+  return t ? <span translate="no" data-prev-resume={lg}>{t}</span> : <span data-prev-resume="">{(p && p.resume && siteTexteEcran(db, uid, p.resume, lg === 'fr' ? '' : traduire(SITE_AUTRE, lg))) || vide}</span>; // 0.211.0-alpha.1 : cuves d'un site masqué non nommées
 }
 function OpResume({ db, R, op }) { const lg = useLangue(); return <span translate="no" data-op-resume={lg}>{opSummaryEcran(db, R, op, lg)}</span>; }
 const rPl = (db, p) => { const n = btPlaceNom(db, p); return p && emplacementChemin(db, p) ? n : rX(n); }; // 0.199.0-alpha.1 : un nom d'emplacement n'est jamais traduit

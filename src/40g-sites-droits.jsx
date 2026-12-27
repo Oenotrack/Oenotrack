@@ -11,18 +11,32 @@ function sitesFiltrerOptions(db, options, contDe) {
   const site = (o) => { const cid = contDe ? contDe(o) : o.value; const c = cid && db.contenants.find((x) => x && x.id === cid); return c ? c.siteId : ''; };
   return L.masque ? options.filter((o) => sitePermisL(L, site(o))) : options.map((o) => (sitePermisL(L, site(o)) ? o : { ...o, label: `${o.label} — hors de vos sites`, horsSites: true }));
 }
+/* ---------- 0.211.0-alpha.1 : bouton qui écrit sur un élément d'un autre site = grisé, avec sa raison ----------
+   - site="raison" sur un Btn, un MenuItem ou un LigneActions : grisé quand la raison n'est pas vide (site={sit.raison('contenant', c)}) ;
+   - <SiteZone raison={…}> autour d'un bloc : tous ses gestes d'écriture sont grisés (libellés de la règle du projet, droit propre, « danger ») ;
+     lire, ouvrir, imprimer restent possibles ; site="" ou libre sur un bouton l'en sort. */
+const SiteZoneCtx = createContext('');
+const SiteZone = ({ raison, children }) => <SiteZoneCtx.Provider value={raison || ''}>{children}</SiteZoneCtx.Provider>;
+const SITE_GESTES = /^\s*(?:Modifier|Corriger|Déplacer|Ranger|Masquer(?! sur cet appareil)|Réafficher|📋 Inventaire|🙈 Masquer du plan|👁 Remettre|📍 (?:Ranger|Changer)|✕|🔒|🏷 Labels visés|Clôturer|Changer|→|Prêté|Intervention|Enregistrer|Mettre|Vider|Valider|Refuser|🗂 Appliquer|Renommer|⬆|📎 Joindre|Dégorger|Remuage)/;
+const siteGeste = (texte, { droit, kind } = {}) => !!droit || kind === 'danger' || CONSULT_GESTES.test(texte) || CONSULT_ENREGISTRE.test(texte) || SITE_GESTES.test(texte);
+// raison à dire sur un bouton ('' = rien) : la sienne, sinon celle de la zone pour un geste d'écriture
+const siteGrise = (zone, site, texte, o) => (site !== undefined ? site || '' : zone && !(o && o.libre) && siteGeste(texte, o) ? zone : '');
 // outils d'un écran : vu (à montrer), raison ('' = saisie permise), ailleurs (aussi sur un site hors des siens)
 function useSites() {
   const { db, uid } = useApp();
   return useMemo(() => {
     const L = sitesLimite(db, uid); let Rt = null; const Rf = () => { if (!Rt) { try { Rt = getR(db); } catch (e) { Rt = {}; } } return Rt; };
-    const besoinR = (k) => k === 'op' || k === 'pesee' || k === 'prevision' || k === 'lot' || k === 'analyse' || k === 'echantillon' || k === 'degEch'; // 0.205.0-alpha.1 : analyse d'un lot sans cuve
+    const besoinR = (k) => k === 'op' || k === 'pesee' || k === 'prevision' || k === 'lot' || k === 'analyse' || k === 'echantillon' || k === 'degEch' || k === 'fini' || k === 'habillage'; // 0.205.0-alpha.1 : analyse d'un lot sans cuve
     return {
       L, limite: !!L, masque: !!(L && L.masque), noms: L ? L.ids.map((id) => quaiSiteNom(db, id)).filter(Boolean) : [],
       siteVu: (id) => siteVisibleL(L, id), sitePermis: (id) => sitePermisL(L, id),
       vu: (kind, x) => !L || !L.masque || siteElementVisible(db, L, kind, x, besoinR(kind) ? Rf() : null),
       raison: (kind, x) => (L ? siteRaison(db, L, kind, x, besoinR(kind) ? Rf() : null) : ''),
       ailleurs: (kind, x) => !!L && siteElementAilleurs(db, L, kind, x, besoinR(kind) ? Rf() : null),
+      // 0.211.0-alpha.1 : lot dont aucun site n'est permis ; page d'un site ; séance et projet d'assemblage
+      lotRaison: (id) => (L ? siteLotRaison(db, L, id, Rf()) : ''), siteRaison: (id) => (L ? siteIdRaison(db, L, id) : ''),
+      seanceVue: (d) => !L || !L.masque || siteSeanceVisible(db, L, d, Rf()), echVu: (e) => !L || !L.masque || siteEchDegVisible(db, L, e, Rf()),
+      projetVu: (f) => !L || !L.masque || siteProjetVisible(db, L, f, Rf()), projetRaison: (f) => (L ? siteProjetRaison(db, L, f, Rf()) : ''),
     };
   }, [db, uid]);
 }

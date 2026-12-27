@@ -631,9 +631,9 @@ function BaremeFusionSheet({ id, onClose }) {
 }
 // fiche d'un contenant : section « Jaugeage »
 function JaugeSection({ contId }) {
-  const { db, R } = useApp(); const b = baremeDe(db, contId); const [imp, setImp] = useState(false); const [vue, setVue] = useState(false);
+  const { db, R } = useApp(); const b = baremeDe(db, contId); const [imp, setImp] = useState(false); const [vue, setVue] = useState(false); const horsSites = useSites().raison('contenant', contId);
   return (
-    <Sec title="📏 Jaugeage" className="mb-5" right={b ? <Btn size="sm" onClick={() => setVue(true)}>Voir le barème</Btn> : <Btn size="sm" onClick={() => setImp(true)}>⬆ Importer le barème…</Btn>}>
+    <Sec title="📏 Jaugeage" className="mb-5" right={b ? <Btn size="sm" onClick={() => setVue(true)}>Voir le barème</Btn> : <Btn droit="technique" site={horsSites} size="sm" onClick={() => setImp(true)} data-cont-bareme="">⬆ Importer le barème…</Btn>}>
       {b ? <div className="card p-4"><JaugeCalc b={b} volActuel={(R.contVol || {})[contId] || 0} /><p className="help mt-2">Barème : {baremeTexte(b)}.</p></div>
         : <div className="text-sm text-ink2">Aucun barème de jaugeage : importez la table d’épalement de ce contenant pour calculer les volumes à partir des centimètres mesurés.</div>}
       {imp ? <BaremeImport contIdPreset={contId} onClose={() => setImp(false)} /> : null}

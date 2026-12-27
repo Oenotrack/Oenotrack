@@ -243,7 +243,7 @@ function TabOps() {
   // 0.38.0-alpha.3 : liste recalculée quand la base ou un filtre change (plus à chaque rendu : toasts, synchronisation, menus)
   const rows0 = useMemo(() => [...db.ops].filter((o) => tabDateDans(o.date, Tj.P) && quiOK(o) && sit.vu('op', o) && (!typeF || kOf(o) === typeF || (typeF.startsWith('g:') && (opDef(db, kOf(o)) || {}).groupe === typeF.slice(2))) && (!verifF || ((R.warn[o.id] || []).length && !o.verifie)))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.seq || 0) - (a.seq || 0)))
-    .map((op) => ({ id: op.id, op, lots: opLots(op, R), conts: opConts(op, R).filter((c) => sit.vu('contenant', c)), text: opSummary(db, R, op), vol: opVolume(op), warns: R.warn[op.id] || [], locked: isLocked(db, op.date), horsSites: sit.limite ? sit.raison('op', op) : '' }))
+    .map((op) => ({ id: op.id, op, lots: opLots(op, R), conts: opConts(op, R).filter((c) => sit.vu('contenant', c)), text: opSummaryEcran(db, R, op, 'fr'), vol: opVolume(op), warns: R.warn[op.id] || [], locked: isLocked(db, op.date), horsSites: sit.limite ? sit.raison('op', op) : '' }))
     .filter((r) => !q || norm(`${opNom(r.op)} ${r.text} ${r.op.notes || ''} ${r.lots.map((l) => lotCode(db, R, l)).join(' ')} ${r.conts.map((c) => contName(db, c)).join(' ')} ${operateursNoms(db, r.op.operateurs, ' ')}`).includes(norm(q))), [db, R, Tj.P.du, Tj.P.au, oprF, typeF, q, verifF, sit]);
   const texteJ = (r, k) => journalTexte(db, R, r, k);
   const rows = useMemo(() => tabTraiter(rows0, { texte: texteJ, filtres: Tj.filtres, tri: Tj.tri, traduire: tabTraduire }), [rows0, JSON.stringify(Tj.filtres), JSON.stringify(Tj.tri)]);

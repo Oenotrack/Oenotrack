@@ -20,7 +20,12 @@ const EChip = ({ info, id, compact }) => {
 const StadeChip = ({ id, compact }) => { const { db } = useApp(); if (!id) return null; return <span className="chip chip-c" style={{ '--c': stadeColor(db, id) }} title={`Stade : ${stadeLabel(db, id)}`}>{compact ? stadeCourt(db, id) : stadeLabel(db, id)}</span>; };
 const CouleurChip = ({ id }) => { const { db } = useApp(); if (!id) return null; return <span className="chip" title={`Couleur du vin : ${couleurLabel(db, id)}`}><i className="swatch" style={{ background: couleurColor(db, id), width: 10, height: 10, borderRadius: 999, marginRight: 4 }} />{couleurLabel(db, id)}</span>; };
 // 0.206.0-alpha.1 (audit L6a-02) : droit = droit(s) dont dépend le bouton, libre = n'écrit rien ; module en lecture : « ＋ … » n'est pas montré (40h)
-const Btn = ({ kind, size, className, children, droit, libre, ...p }) => { const c = consultBouton(useContext(DroitCtx), children, droit, libre); return c === null ? null : <button type="button" className={cx('btn', kind && `btn-${kind}`, size === 'sm' && 'btn-sm', className)} {...p}>{c}</button>; };
+// 0.211.0-alpha.1 : site = raison de ne pas écrire (élément d'un autre site) → bouton grisé, raison au survol (40g)
+const Btn = ({ kind, size, className, children, droit, libre, site, ...p }) => {
+  const c = consultBouton(useContext(DroitCtx), children, droit, libre, p['aria-label']); const zone = useContext(SiteZoneCtx); if (c === null) return null;
+  const hs = (zone || site) && c !== 'Voir' ? siteGrise(zone, site, consultTexte(children) || p['aria-label'] || '', { droit, kind, libre }) : '';
+  return <button type="button" className={cx('btn', kind && `btn-${kind}`, size === 'sm' && 'btn-sm', className)} {...p} {...(hs ? { disabled: true, title: hs, 'data-site-grise': '' } : {})}>{c}</button>;
+};
 // champ (0.48.0-alpha.1) : nom du champ du formulaire (data-champ) — une erreur renvoyée par le moteur (fail(msg, { champ })) s'affiche dessous
 const Field = ({ label, help, children, className, champ }) => (<label className={cx('block min-w-0', className)} data-champ={champ || undefined}><span className="lbl">{label}</span>{children}{help ? <span className="help block">{help}</span> : null}</label>);
 const Group = ({ label, help, children, className, champ }) => (<div className={cx('min-w-0', className)} data-champ={champ || undefined}><span className="lbl">{label}</span>{children}{help ? <span className="help block">{help}</span> : null}</div>);
@@ -288,7 +293,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Fiche'} ref={ov}>
       <div className={cx('sheet', wide && 'wide')} onInput={saisie} onChange={saisie}>
-        <div className={cx('sheet-h', subVu && 'sub-vu')}><div className="min-w-0">{onBack ? <button type="button" className="linkish mb-0.5 text-xs" onClick={onBack}>← Retour{backLabel ? ` : ${backLabel}` : ''}</button> : null}<h2 className="sheet-title break-words text-2xl font-semibold leading-tight" tabIndex={-1} ref={titre}>{title}</h2>{sub ? <div className="sheet-sub text-sm text-ink2">{sub}</div> : null}</div>
+        <div className={cx('sheet-h', subVu && 'sub-vu')}><div className="min-w-0">{onBack ? <button type="button" className="linkish mb-0.5 text-xs" onClick={onBack}>← Retour{backLabel ? ` : ${backLabel}` : ''}</button> : null}<h2 className="sheet-title break-words text-2xl font-semibold leading-tight" tabIndex={-1} ref={titre}>{consult.on || lecture ? consultTitre(title) : title}</h2>{sub ? <div className="sheet-sub text-sm text-ink2">{sub}</div> : null}</div>
           {sub && tel ? <button type="button" className="sheet-sub-btn" aria-expanded={subVu} aria-label="Détails" title="Détails" onClick={() => setSubVu(!subVu)} data-sheet-sub="">ⓘ</button> : null}
           <Btn size="sm" kind="ghost" className="shrink-0" onClick={onCloseAll || onClose} aria-label="Fermer">✕ Fermer</Btn></div>
         <div className="sheet-b">{consult.on ? <ConsultNotice profil={consult.D.profil} /> : null}{droit || libre ? <DroitCtx.Provider value={{ ...consult.D, lect: consult.lect }}>{children}</DroitCtx.Provider> : children}</div>

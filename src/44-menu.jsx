@@ -3,7 +3,8 @@
 const useLayoutEffect = React.useLayoutEffect;
 
 // 0.206.0-alpha.1 : droit = entrée non proposée sans ce droit (40h)
-const MenuItem = ({ droit, ...p }) => { const D = useContext(DroitCtx); return droit && !D.ecrit(droit) ? null : <MenuItemVue {...p} />; };
+// 0.211.0-alpha.1 : site = raison de ne pas écrire (élément d'un autre site) → entrée grisée ; dans une <SiteZone>, les gestes d'écriture le sont
+const MenuItem = ({ droit, site, libre, ...p }) => { const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); if (droit && !D.ecrit(droit)) return null; const hs = zone || site ? siteGrise(zone, site, consultTexte(p.children), { droit, libre }) : ''; return <MenuItemVue {...p} {...(hs ? { disabled: true, title: hs, 'data-site-grise': '' } : {})} />; };
 const MenuItemVue = ({ ic, children, onClick, disabled, hint, tone, ...p }) => (
   <button type="button" role="menuitem" className="mi" disabled={disabled} onClick={onClick} style={tone === 'bad' ? { color: 'var(--bad)' } : undefined} {...p}><span className="ic" aria-hidden="true">{ic}</span><span className="min-w-0">{children}</span>{hint ? <small>{hint}</small> : null}</button>
 );
@@ -40,20 +41,21 @@ function useSupprimer() {
   };
 }
 // voir : la fiche s'ouvre en consultation ; supprLibre : retirer un élément d'une fiche ou d'une liste (le droit « Supprimer » n'est pas demandé)
-function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir }) {
-  const D = useContext(DroitCtx); const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
+// site (0.211.0-alpha.1) : raison de ne pas modifier la ligne (élément d'un autre site) → « Modifier » et « ⋯ » grisés
+function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site }) {
+  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const onSupprimer = D.lect || !(D.suppr || supprLibre) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>
       {avant}
-      {onModifier ? <Btn size="sm" onClick={onModifier}>{voir ? 'Voir' : 'Modifier'}</Btn> : null}
-      {onSupprimer || children ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
+      {onModifier ? <Btn size="sm" onClick={onModifier} site={hs}>{voir ? 'Voir' : 'Modifier'}</Btn> : null}
+      {hs && (onSupprimer || children) ? <Btn size="sm" site={hs} aria-label={`Autres actions — ${titre || ''}`}>⋯</Btn> : onSupprimer || children ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
         {typeof children === 'function' ? children(fermer) : children}
         {onSupprimer ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); onSupprimer(); }} data-ligne-supprimer="">Supprimer…</MenuItem> : null}
       </>)}</MenuDeroulant> : null}
     </div>
   );
 }
-function MenuDeroulant({ label, title, children, className, kind, size = 'sm', menuLabel, ...p }) {
+function MenuDeroulant({ label, title, children, className, kind, size = 'sm', menuLabel, site, ...p }) {
   const [ouvert, setOuvert] = useState(null); const btn = useRef(null); const ref = useRef(null);
   const fermer = (rendre) => { setOuvert(null); if (rendre !== false && btn.current) btn.current.focus(); };
   useRetourCouche(!!ouvert, () => fermer(false)); // 0.152.0-alpha.1
@@ -79,7 +81,7 @@ function MenuDeroulant({ label, title, children, className, kind, size = 'sm', m
   const style = narrow ? { left: 8, right: 8, bottom: 8, top: 'auto', maxHeight: '80vh' } : (pos && pos.left != null ? pos : { left: ouvert ? ouvert.x : 0, top: ouvert ? ouvert.y : 0, visibility: 'hidden' });
   return (
     <>
-      <button ref={btn} type="button" className={cx('btn', size === 'sm' && 'btn-sm', kind && `btn-${kind}`, className)} aria-haspopup="menu" aria-expanded={!!ouvert} title={title} onClick={(e) => { e.stopPropagation(); if (ouvert) fermer(false); else ouvrir(); }}
+      <button ref={btn} type="button" className={cx('btn', size === 'sm' && 'btn-sm', kind && `btn-${kind}`, className)} aria-haspopup="menu" aria-expanded={!!ouvert} title={site || title} disabled={!!site} data-site-grise={site ? '' : undefined} onClick={(e) => { e.stopPropagation(); if (ouvert) fermer(false); else ouvrir(); }}
         onKeyDown={(e) => { if (!ouvert && (e.key === 'ArrowDown' || e.key === 'ContextMenu')) { e.preventDefault(); ouvrir(); } }} {...p}>{label}</button>
       {ouvert ? <div ref={ref} className="ctxmenu menu-deroulant" role="menu" aria-label={menuLabel || (typeof label === 'string' ? label : title)} style={style} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => menuClavier(e, ref.current)} onContextMenu={(e) => e.preventDefault()}>{children(() => fermer(false))}</div> : null}
     </>
