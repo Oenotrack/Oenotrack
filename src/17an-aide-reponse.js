@@ -13,7 +13,7 @@ const IA_AIDE_REPONSE_SCHEMA = { type: 'object', required: ['reponse'], properti
 const AIDE_SORTES = { G: 'Guide', V: 'Visite guidée', P: 'Page', E: 'Écran', M: 'Règle de l’application', L: 'Texte légal', N: 'Note de version', T: 'Texte de référence' };
 const AIDE_SYSTEME = `Tu es l’assistant d’Œnotrack, application de traçabilité de la cuverie et du chai. Un vigneron, pas un informaticien, te demande « comment faire… ? » ou « pourquoi… ? ». Tu réponds d’après les extraits de l’application joints à sa question, et rien d’autre : ta mémoire d’autres logiciels, ou d’Œnotrack, ne compte pas.
 
-Les extraits ont un code : G guide pas à pas, V étape de la visite, P page, E écran et M règle (lus dans le code de l’application), L texte légal, N note de version, T texte de référence. Entre crochets, [module|sous-onglet] dit où cela se trouve. Lignes des extraits E, M et L : B bouton, C champ, O onglet, T titre, A phrase affichée, R message de refus, # commentaire du code, K code. « ⟨si …⟩ » est la condition, écrite en code, qui affiche l’élément ou déclenche le refus ; « … » et « n » y remplacent une valeur.
+Les extraits ont un code : G guide pas à pas, V étape de la visite, P page, E écran et M règle (lus dans le code de l’application), L texte légal, N note de version, T texte de référence. Entre crochets, [module|sous-onglet] dit où cela se trouve. Lignes des extraits E, M et L : B bouton, C champ, O onglet, T titre, A phrase affichée, R message de refus, # commentaire du code, K code. « \u27e8si …\u27e9 » est la condition, écrite en code, qui affiche l’élément ou déclenche le refus ; « … » et « n » y remplacent une valeur.
 
 Règles :
 1. Exactitude : n’écris que ce que les extraits montrent. Le code (E, M) l’emporte sur une note de version, surtout ancienne. Explique les conditions en mots simples ; jamais de nom de fonction, de fichier ni de code.
@@ -35,7 +35,7 @@ const aideOu = (d) => (d.module ? ` [${d.module}${d.sub ? `|${d.sub}` : ''}]` : 
 function aideExtraitTexte(x, tr) {
   const T = typeof tr === 'function' ? tr : null; const d = x.d; if (!T) return x.texte;
   return x.texte.split('\n').map((l) => { const g = /^(\d+)\. /.exec(l); if (d.sorte === 'G' && g && d.etapes && d.etapes[g[1] - 1]) { const e = d.etapes[g[1] - 1]; return `${g[1]}. ${T(e.titre)} : ${T(e.texte)}${aideOu(e)}`; }
-    if (d.sorte === 'V' || d.sorte === 'P') { const v = T(l); return v === l ? l : v; } const m = /^([BCOT]) (.*?)( ⟨si .*⟩)?$/.exec(l); if (!m || !d.fichier) return l; const v = m[2].split(' / ').map((p) => T(p)).join(' / '); return v === m[2] ? l : `${m[1]} ${v}${m[3] || ''}`; }).join('\n');
+    if (d.sorte === 'V' || d.sorte === 'P') { const v = T(l); return v === l ? l : v; } const m = /^([BCOT]) (.*?)( \u27e8si .*\u27e9)?$/.exec(l); if (!m || !d.fichier) return l; const v = m[2].split(' / ').map((p) => T(p)).join(' / '); return v === m[2] ? l : `${m[1]} ${v}${m[3] || ''}`; }).join('\n');
 }
 const aideTitre = (x, tr) => { const T = typeof tr === 'function' ? tr : (y) => y; const d = x.d; return `${x.code} · ${AIDE_SORTES[d.sorte]}${d.titre ? ` : ${d.titre.split(' › ').map(T).join(' › ')}` : ''}${aideOu(d)}`; };
 // o : { extraits, contexte, precedentes [{ q, reponse }], tr, donnees (texte, niveau 2), seconde } → { system, texte, schema, nom, max }
@@ -66,7 +66,7 @@ function aideReponseLire(valeur, o) {
 // ce que dit un extrait à une personne : ses phrases, boutons et refus qui portent les mots cherchés, sans le code → [{ sorte, texte }]
 const AIDE_LIGNES = { R: 'Message de refus', B: 'Bouton', C: 'Champ', O: 'Onglet', T: 'Titre d’écran', A: 'Aide' };
 function aidePhrases(x, termes, max) {
-  const F = (termes || []).flatMap((T) => T.formes); const L = String(x.d.texte).split('\n').map((l, i) => { const m = /^([RBCOTA]) (.*?)(?: ⟨si .*⟩)?$/.exec(l); if (!m) return null; const t = aidePlat(m[2]); const n = F.reduce((a, [k, f]) => a + (t.includes(k) ? f : 0), 0); return n ? { sorte: m[1], texte: m[2].replace(/^[\s,;:.…]+/, ''), n: n + (m[1] === 'R' || m[1] === 'A' ? 0.2 : 0), i } : null; }).filter((l) => l && l.texte.length > 3);
+  const F = (termes || []).flatMap((T) => T.formes); const L = String(x.d.texte).split('\n').map((l, i) => { const m = /^([RBCOTA]) (.*?)(?: \u27e8si .*\u27e9)?$/.exec(l); if (!m) return null; const t = aidePlat(m[2]); const n = F.reduce((a, [k, f]) => a + (t.includes(k) ? f : 0), 0); return n ? { sorte: m[1], texte: m[2].replace(/^[\s,;:.…]+/, ''), n: n + (m[1] === 'R' || m[1] === 'A' ? 0.2 : 0), i } : null; }).filter((l) => l && l.texte.length > 3);
   return L.sort((a, b) => b.n - a.n || a.i - b.i).slice(0, max || 2).map(({ sorte, texte }) => ({ sorte, texte }));
 }
 
