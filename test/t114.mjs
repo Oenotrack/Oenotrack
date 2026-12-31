@@ -33,7 +33,7 @@ const { browser, page, errors } = await open({ accueil: true, routes, viewport: 
 const ov = () => page.locator('.overlay').last(); const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
 // ---- 1 à 5 : première ouverture
 await page.locator('[data-accueil-ouvrir]').first().click(); await page.waitForTimeout(600);
-ok('1 : sans clé d’IA, le questionnaire propose de saisir une clé sur place (pas de description à l’IA), replié sous les modes (0.58.0-alpha.2)', (await page.locator('[data-perso-ia-cle]').count()) === 1 && (await page.locator('[data-aide="perso-ia"]').getAttribute('open')) === null && (await page.locator('[data-perso-modes] [data-perso-mode]').count()) === 2 && (await page.locator('[data-perso-description]').count()) === 0);
+ok('1 : sans clé d’IA, le questionnaire propose de saisir une clé sur place (pas de description à l’IA), replié sous « Commencer » et « J’ai déjà mes données » (0.220.0-alpha.1)', (await page.locator('[data-perso-ia-cle]').count()) === 1 && (await page.locator('[data-aide="perso-ia"]').getAttribute('open')) === null && (await page.locator('[data-perso-modes] [data-perso-mode]').count()) === 2 && (await page.locator('[data-perso-description]').count()) === 0);
 await page.locator('[data-perso-mode="basique"]').click(); await page.waitForTimeout(300);
 let typesVus = []; let statutMulti = false; let tirageMulti = false;
 const vus = await repondre(page, ov, {
@@ -54,12 +54,12 @@ await page.locator('[data-perso-appliquer]').click(); await page.waitForTimeout(
 if (await page.locator('[data-perso-fin]').count()) { await page.locator('.overlay').last().getByRole('button', { name: 'Plus tard' }).click(); await page.waitForTimeout(400); }
 let d = await db();
 ok('appliqué : vignobles, appellations, statuts, tirage, communes de Corton-Charlemagne ajoutées aux crus', (d.settings.profilViticole.regions || []).join() === 'champagne,bourgogne' && d.lists.appellations.map((a) => a.label).sort().join() === 'Champagne,Corton-Charlemagne' && (d.entreprise.statuts || []).join() === 'recoltant,negociant' && ['21010', '21606', '21480'].every((c) => d.crus.some((x) => x.insee === c)), [d.settings.profilViticole, d.lists.appellations.map((a) => a.label)]);
-// ---- 5 : informations administratives (questionnaire avancé relancé)
+// ---- 5 : informations administratives (sujet « Adresse et numéros officiels »)
 await page.click('#tab-params'); await page.waitForTimeout(300); await page.locator('[data-params-item="base"]').click(); await page.waitForTimeout(400);
-await page.locator('[data-config-relancer]').click(); await page.waitForTimeout(400); await page.locator('[data-perso-mode="avance"]').click(); await page.waitForTimeout(300);
-let admin = ''; await repondre(page, ov, { administratif: async (f) => { admin = await txt(f.locator('[data-perso-groupe]')); await f.getByLabel('N° EVV (CVI)').fill('FR000000T114'); await f.getByLabel('N° de récoltant (CIVC)').fill('NM-114'); } });
+await page.locator('[data-config-sujet="administratif"]').click(); await page.waitForTimeout(400); // 0.220.0-alpha.1 : un sujet d'« Aller plus loin »
+const fa = ov(); const admin = await txt(fa.locator('[data-config-question="administratif"]')); await fa.getByLabel('N° EVV (CVI)').fill('FR000000T114'); await fa.getByLabel('N° de récoltant (CIVC)').fill('NM-114'); await page.waitForTimeout(500);
 ok('5 : adresse, EVV, accise et n° de récoltant sur un seul écran, plus de n° de ressortissant CIVC à part', /Adresse du siège/i.test(admin) && /N° EVV/i.test(admin) && /accise/i.test(admin) && /N° de récoltant \(CIVC\)/i.test(admin) && !/ressortissant CIVC/i.test(admin), admin);
-await page.locator('[data-perso-appliquer]').click(); await page.waitForTimeout(1200); if (await page.locator('[data-perso-fin]').count()) { await page.locator('.overlay').last().getByRole('button', { name: 'Plus tard' }).click(); await page.waitForTimeout(300); }
+await page.locator('[data-config-enregistrer]').click(); await page.waitForTimeout(900); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 d = await db(); ok('… n° de récoltant repris comme n° CIVC de la DRM et code des déclarations de tirage', d.settings.drm.civc === 'NM-114' && d.settings.declarationTirage.codeRecoltant === 'NM-114' && d.settings.drm.cvi === 'FR000000T114');
 // ---- 11 : listes d'hygiène librement modifiables sur une base vide
 await page.click('#tab-params'); await page.waitForTimeout(300); await page.locator('[data-params-item="listes"]').click(); await page.waitForTimeout(500);

@@ -120,7 +120,7 @@ function persoDefauts(db, ctx) {
   if (S0.defini) { delete prev.statut; delete prev.niveau; delete prev.suivis; } // 0.200.0-alpha.1 : le réglage en vigueur l'emporte sur les réponses d'avant
   // 0.220.0-alpha.1 : sur la base de l'exploitation, un réglage changé depuis dans Paramètres l'emporte sur la réponse d'avant (jamais remis en arrière)
   if (!(ctx && ctx.neuve)) {
-    if (e.nom) delete prev.nom; if (pv0.region) ['regions', 'appellations', 'types'].forEach((k) => delete prev[k]);
+    if (e.nom) delete prev.nom; if (pv0.region) ['regions', 'types', ...(pv0.direct ? ['appellations'] : [])].forEach((k) => delete prev[k]); /* appellations jamais choisies : la liste d'origine n'est pas une réponse */
     ['pressoir', 'hygiene', 'cave', 'degorgement', 'revendications', 'codeBio', 'acces', 'referentiel', 'verrou'].forEach((k) => delete prev[k]); if ((db.settings || {}).ongletDefaut) delete prev.onglet;
     if (prev.tirage && persoTirageIci(prev) !== moduleActif(db, 'tirage')) delete prev.tirage;
     if (prev.administratif) { const o = { ...prev.administratif }; Object.keys(base.administratif).forEach((k) => { if (base.administratif[k]) o[k] = base.administratif[k]; }); prev.administratif = o; }

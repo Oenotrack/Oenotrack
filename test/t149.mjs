@@ -113,18 +113,18 @@ await p1.evaluate(() => { localStorage.setItem('oenotrack-ia', JSON.stringify({ 
 await p1.reload(); await p1.waitForTimeout(1500);
 await p1.click('#tab-params'); await p1.waitForTimeout(300); await p1.locator('[data-params-item="base"]').click(); await p1.waitForTimeout(400);
 await p1.locator('[data-config-relancer]').click(); await p1.waitForTimeout(500);
-const carte = await txt(p1.locator('[data-perso-mode="ia"]'));
-ok('configuration guidée : « Un assistant virtuel pose des questions… » (plus d’« œnologue virtuel »)', /Un assistant virtuel pose des questions/.test(carte) && !/nologue virtuel/.test(carte), carte);
+await p1.locator('[data-aide="perso-ia"] summary').click(); await p1.waitForTimeout(200); const carte = await txt(p1.locator('[data-aide="perso-ia"]'));
+ok('Configurer Œnotrack : aide facultative d’une IA (plus d’« œnologue virtuel »)', /Questions-réponses avec l’IA/.test(carte) && /facultatif/.test(carte) && !/nologue virtuel/.test(carte), carte);
 await p1.locator('[data-perso-mode="ia"]').click(); await p1.waitForTimeout(400);
 const pc = await txt(p1.locator('[data-parcours]'));
 ok('… parcours : « Un assistant virtuel vous pose quelques séries de questions »', /Un assistant virtuel vous pose quelques séries de questions/.test(pc) && !/nologue virtuel/.test(pc));
 const P3 = await open({ init, viewport: { width: 390, height: 844 }, mobile: true }); const p3 = P3.page;
-await p3.evaluate(() => { localStorage.setItem('oenotrack-langue', 'en'); }); await p3.reload(); await p3.waitForTimeout(1300);
+await p3.evaluate(() => { localStorage.setItem('oenotrack-langue', 'en'); localStorage.setItem('oenotrack-ia', JSON.stringify({ fournisseur: 'anthropic', cles: { anthropic: 'sk-ant-essai' }, modeles: { anthropic: 'modele-essai' }, usages: {} })); }); await p3.reload(); await p3.waitForTimeout(1300);
 await p3.locator('[data-barre-basse-item="menu"]').click(); await p3.waitForTimeout(300); await p3.locator('[data-menu-module="params"]').click(); await p3.waitForTimeout(400);
 await p3.locator('[data-params-item="base"]').click(); await p3.waitForTimeout(400);
 await p3.locator('[data-config-relancer]').click(); await p3.waitForTimeout(500);
-const carteEn = await txt(p3.locator('[data-perso-mode="ia"]'));
-ok('anglais : « A virtual assistant asks questions… »', /A virtual assistant asks questions/.test(carteEn), carteEn);
+await p3.locator('[data-aide="perso-ia"] summary').click(); await p3.waitForTimeout(200); await p3.locator('[data-perso-mode="ia"]').click(); await p3.waitForTimeout(400); const carteEn = await txt(p3.locator('[data-parcours]'));
+ok('anglais : « A virtual assistant asks you… »', /A virtual assistant asks you/.test(carteEn), carteEn);
 await p3.keyboard.press('Escape'); await p3.waitForTimeout(300); if (await p3.locator('[data-cfm-ok]').count()) { await p3.locator('[data-cfm-ok]').click(); await p3.waitForTimeout(200); }
 await p3.locator('[data-barre-basse-item="menu"]').click(); await p3.waitForTimeout(300); await p3.locator('[data-menu-module="params"]').click(); await p3.waitForTimeout(400);
 const sauv = p3.locator('[data-params-item="sauvegarde"]'); if (await sauv.count()) { await sauv.click(); await p3.waitForTimeout(400); }
