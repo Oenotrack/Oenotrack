@@ -212,7 +212,7 @@ function DrDeclSheet({ d, onClose }) {
 // relevé pour un ou plusieurs vendeurs (une page par vendeur)
 function DrReleveRapport({ a, V, refEl }) {
   const { db, R } = useApp(); const dec = drDeclarant(db); const dd = drDeclCampagne(db, a);
-  const edrDe = (v) => (v.produits.some((p) => edrAppChampagne(db, p.appellationId) && p.kg > 0) ? edrCalcul(db, R, a, { pid: v.partenaireId }, dd) : null);
+  const edrDe = (v) => (v.produits.some((p) => edrAppChampagne(db, p.appellationId) && (p.kg > 0 || (p.tiers && p.tiers.kg > 0))) ? edrCalcul(db, R, a, { pid: v.partenaireId }, dd) : null);
   return (<div ref={refEl} className="report" data-dr-releve-rapport={V.length}><DocExpFiligrane id="declarationRecolte" />
     {V.map((v) => { const e = edrDe(v); const P = e ? v.produits.filter((p) => !(edrAppChampagne(db, p.appellationId) && p.kg > 0)) : v.produits; return <div key={v.partenaireId} className="rpt-item" data-dr-releve={v.partenaireId}>
       <ReportHead title={`Relevé pour la déclaration de récolte — vendanges ${a}`} sub={v.nom} />
@@ -224,6 +224,7 @@ function DrReleveRapport({ a, V, refEl }) {
           <td className="num">{p.kg ? fmt(p.kg) : ''}</td><td className="num">{p.kg ? drHLTexte(p.volL) : ''}</td><td className="num">{p.moutL ? drHLTexte(p.moutL) : ''}</td><td className="num">{p.moutL ? drHLTexte(p.moutVolL) : ''}</td><td className="num">{p.qL ? drHLTexte(p.qL) : ''}</td></tr>)}</tbody></table> : null}
       {v.produits.some((p) => p.estime || p.kgNonPresse > 0.5) ? <ul className="help list-disc pl-5">{v.produits.filter((p) => p.estime).map((p) => <li key={`e${p.cle}`}><span translate="no">{p.libelle}</span>{' : '}<span>volume estimé (vendange encore en cuve).</span></li>)}
         {v.produits.filter((p) => p.kgNonPresse > 0.5).map((p) => <li key={`n${p.cle}`}><span translate="no">{p.libelle}</span>{' : '}<span>{`${fmt(p.kgNonPresse)} kg pas encore pressés.`}</span></li>)}</ul> : null}
+      {v.produits.some((p) => p.tiers) ? <ul className="help list-disc pl-5" data-dr-releve-tiers="">{v.produits.filter((p) => p.tiers).map((p) => <li key={`t${p.cle}`}><span translate="no">{p.libelle}</span>{' : '}<span>pressé chez</span>{' '}<span translate="no">{p.tiers.centres.join(', ')}</span>{p.tiers.kg > 0 ? <span className="num">{` · ${fmt(p.tiers.kg)} kg`}</span> : null}{p.tiers.sansKg ? <>{' · '}<span>kilos à noter</span></> : null}</li>)}<li>{CT_VERIFIER}</li></ul> : null}{/* 0.218.0-alpha.1 */}
       {v.cafi ? <p className="help" data-dr-releve-cafi="">{CAFI_VERIFIER}</p> : null}{/* 0.216.0-alpha.1 */}
       <p className="help">{DR_MENTION_RELEVE}</p>
     </div>; })}

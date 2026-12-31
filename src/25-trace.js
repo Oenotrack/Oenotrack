@@ -1,7 +1,7 @@
 /* ============ TRAÇABILITÉ : recherches amont / aval (intrants, crus, apporteurs) ============ */
 
 // produit par son identifiant (0.86.0-alpha.3 : défini dans le moteur — il était dans l'interface, si bien que intrantsForLots ne tournait pas en Node et n'était pas testé)
-const prodOf = (db, id) => ((db && db.produits) || []).find((p) => p && p.id === id) || {};
+const prodOf = (db, id) => ((db && db.produits) || []).find((p) => p && p.id === id) || ctProduitVirtuel(db, id) || {}; // 0.218.0-alpha.1 : ou un produit ajouté au pressoir d'un tiers
 // 0.94.0-alpha.1 : nom d'un contenant — déplacé de 40-ui.jsx (le moteur s'en sert dans 31c-entrees-multi.js)
 const contName = (db, id) => { const c = elementDe((db && db.contenants) || [], id); return !c ? '—' : c.compDe && typeof compLibelle === 'function' ? compLibelle(db, c) : c.nom || '—'; }; // 0.144.0-alpha.1 : compartiment « Cadre › Nom »
 

@@ -12,7 +12,7 @@ const CA_AUCUN = 'aucun';
 const CA_EXPORT_MENTION = 'Document préparatoire : ce fichier n’a pas de format officiel et ne vaut pas transmission des contrats à l’interprofession.';
 
 /* ---------- livraison rattachée à la main ---------- */
-const caLivraisonCle = (r) => (r.kind === 'mout' ? `${r.opId}|${r.ligne}|${r.partenaireId}` : String(r.opId));
+const caLivraisonCle = (r) => (r.kind === 'mout' || r.tiers /* 0.218.0-alpha.1 */ ? `${r.opId}|${r.ligne}|${r.partenaireId}` : String(r.opId));
 // { clé: { contratId, aucun, le, par } } : le choix le plus récent
 function caRattachesIndex(db) {
   const out = {};

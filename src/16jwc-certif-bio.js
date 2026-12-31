@@ -25,7 +25,7 @@ const CB_REPONSES_MAX = 20;
 const CB_EXPLOITATION = 'exploitation';
 // documents datés de l'exploitation (son certificat) : même rangement que ceux des fournisseurs et des partenaires
 const FD_EXPLOITATION = [CB_EXPLOITATION, 'Votre exploitation', '', '', 'params'];
-const CB_DOMAINES = ['intrants', 'hygiene', 'maintenance', 'partenaires', CB_EXPLOITATION];
+const CB_DOMAINES = ['intrants', 'hygiene', 'maintenance', 'partenaires', 'centres' /* 0.218.0-alpha.1 */, CB_EXPLOITATION];
 
 /* ---------- états ---------- */
 const CB_ETATS = {
@@ -108,7 +108,7 @@ function cbNomProche(a, b) { const A = cbMotsPropres(a); const B = cbMotsPropres
 const cbRanger = (operateurs, nom) => (operateurs || []).map((o, i) => ({ o, i, p: cbNomProche(o.nom, nom) || cbNomProche(o.enseigne, nom) ? 0 : 1 })).sort((a, b) => a.p - b.p || a.i - b.i).map((x) => x.o);
 
 /* ---------- fiche concernée ---------- */
-const cbFiche = (db, domaine, id) => (domaine === CB_EXPLOITATION ? (db && db.entreprise) || null : domaine === 'partenaires' ? ((db && db.apporteurs) || []).find((x) => x && x.id === id) || null : FD_DOMAINES_IDS.includes(domaine) ? fdFournisseurDe(db, domaine, id) : null);
+const cbFiche = (db, domaine, id) => (domaine === CB_EXPLOITATION ? (db && db.entreprise) || null : domaine === 'partenaires' ? ((db && db.apporteurs) || []).find((x) => x && x.id === id) || null : domaine === 'centres' ? ctCentre(db, id) : FD_DOMAINES_IDS.includes(domaine) ? fdFournisseurDe(db, domaine, id) : null);
 const cbNom = (db, domaine, id) => { const f = cbFiche(db, domaine, id); return String((f && f.nom) || '').trim(); };
 const cbVerif = (f) => { const v = f && f.certifBio; return v && typeof v === 'object' && !Array.isArray(v) ? v : null; };
 const cbSiret = (f) => cbSiretNorm((f || {}).siret) || cbSiretNorm((cbVerif(f) || {}).siret);
@@ -125,7 +125,7 @@ function cbDemandes(db, domaine, id, saisie) {
 /* ---------- vérification gardée ---------- */
 const CB_VIDE = { source: '', le: '', quand: '', par: '', etat: '', nom: '', numeroBio: '', siret: '', organisme: '', organismeCode: '', engagementLe: '', suspensionLe: '', arretLe: '', enConversion: false, lien: '', ref: '', fin: '', avant: null };
 function cbEcrire(db, domaine, id, x, o) {
-  const f = cbFiche(db, domaine, id); if (!f) return fail(domaine === 'partenaires' ? 'Partenaire introuvable.' : domaine === CB_EXPLOITATION ? 'Exploitation introuvable.' : 'Fournisseur introuvable.');
+  const f = cbFiche(db, domaine, id); if (!f) return fail(domaine === 'centres' ? 'Centre de pressurage introuvable.' : domaine === 'partenaires' ? 'Partenaire introuvable.' : domaine === CB_EXPLOITATION ? 'Exploitation introuvable.' : 'Fournisseur introuvable.');
   const quand = (o && o.maintenant) || new Date().toISOString(); const jour = (o && o.jour) || todayISO(); const p = cbVerif(f); const change = p && p.etat && p.etat !== x.etat;
   const avant = change ? { etat: cbTexte(p.etat, 20), le: cbDate(p.le), par: cbTexte(p.par, 60), organisme: cbTexte(p.organisme, 120) } : (p && p.avant) || null;
   const v = { ...CB_VIDE, ...x, le: jour, quand, par: (o && o.uid) || '', avant };
@@ -162,8 +162,8 @@ function cbAlerte(f, date) {
   return { k: v.etat, depuis, le: cbDate(v.le) };
 }
 const cbAlerteTexte = (nom, a) => (a.k === 'suspendu' ? `Certification bio de « ${nom} » suspendue depuis le ${fmtDate(a.depuis)} (Agence Bio, vérifié le ${fmtDate(a.le)}).` : `Certification bio de « ${nom} » arrêtée depuis le ${fmtDate(a.depuis)} (Agence Bio, vérifié le ${fmtDate(a.le)}).`);
-const cbDomaineModule = (d) => (d === 'partenaires' || d === CB_EXPLOITATION ? 'params' : fdModule(d));
-function cbFiches(db, domaine) { return domaine === CB_EXPLOITATION ? [{ id: CB_EXPLOITATION, f: (db && db.entreprise) || {} }] : (domaine === 'partenaires' ? ((db && db.apporteurs) || []).filter((x) => x && x.id) : fdListeTous(db, domaine)).map((f) => ({ id: f.id, f })); }
+const cbDomaineModule = (d) => (d === 'partenaires' || d === 'centres' || d === CB_EXPLOITATION ? 'params' : fdModule(d));
+function cbFiches(db, domaine) { return domaine === CB_EXPLOITATION ? [{ id: CB_EXPLOITATION, f: (db && db.entreprise) || {} }] : (domaine === 'partenaires' ? ((db && db.apporteurs) || []).filter((x) => x && x.id) : domaine === 'centres' ? ctCentres(db) : fdListeTous(db, domaine)).map((f) => ({ id: f.id, f })); }
 // fiches vérifiées il y a plus de trois mois ; certificat de l'exploitation expiré ou à renouveler (il n'est signalé nulle part ailleurs)
 function cbRappels(db, date, domaines) {
   const t = date || todayISO(); const out = [];
@@ -173,8 +173,8 @@ function cbRappels(db, date, domaines) {
 }
 // fiches proposées à « Tout vérifier » : cochées d'office si déjà vérifiées, ou concernées par le bio (certificat rangé, livraison sous une revendication bio)
 function cbAVerifier(db, domaines, date) {
-  const t = date || todayISO(); const livreurs = (domaines || []).includes('partenaires') ? new Set(vendeurBioReceptions(db).map((x) => x.pid)) : new Set();
-  return (domaines || []).flatMap((d) => cbFiches(db, d).filter((x) => !estArchive(x.f) && cbSuivie(db, d, x.id) && cbTexte(x.f.nom, 80).length >= 2).map(({ id, f }) => { const e = cbEtat(f, t); const bio = fdDocs(db, d, id).some((x) => fdTypeCertificatBio(x.type)) || (d === 'partenaires' && livreurs.has(id));
+  const t = date || todayISO(); const livreurs = (domaines || []).includes('partenaires') ? new Set(vendeurBioReceptions(db).map((x) => x.pid)) : new Set(); const presseurs = (domaines || []).includes('centres') ? new Set(ctBioReceptions(db).map((x) => x.cid)) : new Set();
+  return (domaines || []).flatMap((d) => cbFiches(db, d).filter((x) => !estArchive(x.f) && cbSuivie(db, d, x.id) && cbTexte(x.f.nom, 80).length >= 2).map(({ id, f }) => { const e = cbEtat(f, t); const bio = fdDocs(db, d, id).some((x) => fdTypeCertificatBio(x.type)) || (d === 'partenaires' && livreurs.has(id)) || (d === 'centres' && presseurs.has(id));
     return { domaine: d, id, nom: String(f.nom || ''), siret: cbSiret(f), etat: e.k, le: e.v && e.k !== 'jamais' ? e.v.le : '', coche: e.k === 'jamais' ? bio : e.k !== 'introuvable' || bio, rang: e.aReverifier ? 0 : e.k === 'jamais' && bio ? 1 : e.k !== 'jamais' ? 2 : 3 }; }))
     .sort((a, b) => a.rang - b.rang || a.nom.localeCompare(b.nom, 'fr'));
 }
@@ -208,14 +208,14 @@ function cbRefConnue(db, domaine, id) {
 
 /* ---------- audit et rapports ---------- */
 const CB_TITRES = ['Nom', 'Rôle', 'État', 'Organisme', 'SIRET', 'N° bio', 'N° du certificat', 'Valable jusqu’au', 'Source', 'Vérifié le'];
-const CB_ROLES = { intrants: 'fournisseur d’intrants', hygiene: 'fournisseur de produits d’hygiène', maintenance: 'fournisseur de produits de maintenance', partenaires: 'partenaire', exploitation: 'votre exploitation' };
+const CB_ROLES = { intrants: 'fournisseur d’intrants', hygiene: 'fournisseur de produits d’hygiène', maintenance: 'fournisseur de produits de maintenance', partenaires: 'partenaire', centres: 'centre de pressurage', exploitation: 'votre exploitation' };
 function cbLigneTableau(db, domaine, id, f, t) {
   const e = cbEtat(f, t); const v = e.v || {}; const D = fdDocs(db, domaine, id).filter((x) => fdTypeCertificatBio(x.type)).sort((a, b) => String(b.fin || '').localeCompare(String(a.fin || ''))); const d = D.find((x) => fdValideLe(x, t)) || D[0] || null;
   return [String(f.nom || ''), CB_ROLES[domaine], e.k === 'jamais' && d ? '' : cbEtatNom(e.k), v.organisme ? `${v.organisme}${v.organismeCode ? ` (${v.organismeCode})` : ''}` : (d && d.organisme) || '', siretTexte(cbSiret(f)), v.numeroBio || '', cbRefNorm(v.ref) || (d && d.numero) || '', (d && d.fin) || v.fin || '', e.k === 'jamais' ? '' : CB_SOURCES[v.source] || '', e.k === 'jamais' ? '' : v.le];
 }
 // exploitation d'abord, puis les fournisseurs et partenaires vérifiés ou porteurs d'un certificat bio ; o.domaines, o.ids { domaine: Set } pour un rapport
 function cbTableau(db, date, o) {
-  const t = date || todayISO(); const x = o || {}; const lignes = (x.domaines || [CB_EXPLOITATION, 'partenaires', 'intrants', 'hygiene', 'maintenance']).flatMap((d) => cbFiches(db, d).filter(({ id }) => !x.ids || !x.ids[d] || x.ids[d].has(id)).filter(({ id, f }) => cbSuivie(db, d, id) && (cbEtat(f, t).k !== 'jamais' || fdDocs(db, d, id).some((y) => fdTypeCertificatBio(y.type))))
+  const t = date || todayISO(); const x = o || {}; const lignes = (x.domaines || [CB_EXPLOITATION, 'partenaires', 'centres', 'intrants', 'hygiene', 'maintenance']).flatMap((d) => cbFiches(db, d).filter(({ id }) => !x.ids || !x.ids[d] || x.ids[d].has(id)).filter(({ id, f }) => cbSuivie(db, d, id) && (cbEtat(f, t).k !== 'jamais' || fdDocs(db, d, id).some((y) => fdTypeCertificatBio(y.type))))
     .sort((a, b) => String(a.f.nom || '').localeCompare(String(b.f.nom || ''), 'fr')).map(({ id, f }) => cbLigneTableau(db, d, id, f, t)));
   return { titres: CB_TITRES, lignes, vide: 'Aucune certification bio vérifiée ni certificat rangé.' };
 }

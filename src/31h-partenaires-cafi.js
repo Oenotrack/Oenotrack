@@ -24,7 +24,7 @@ function cafiNorm(s, ex) {
 }
 // livraison (pesée, entrée de moûts) d'un partenaire faite en CAF individuelle
 function cafiLivraison(db, pid, o) {
-  if (!pid || !o || !isoOK(o.date) || estVenteRaisins(o)) return false; const a = (db.apporteurs || []).find((x) => x && x.id === pid); if (!cafiDe(a)) return false;
+  if (!pid || !o || !isoOK(o.date) || estVenteRaisins(o)) return false; const ct = ctCasPartenaire(o, pid); if (ct) return ct === 'cafi'; /* 0.218.0-alpha.1 : pressé chez un tiers, le cas choisi à l'entrée l'emporte */ const a = (db.apporteurs || []).find((x) => x && x.id === pid); if (!cafiDe(a)) return false;
   return cafiEnCampagne(a, caCampagneDe(o.date)) && !(Array.isArray(a.cafiAchetees) && a.cafiAchetees.includes(o.id));
 }
 // livraison qui vous a été vendue malgré la CAF individuelle, ou l'inverse

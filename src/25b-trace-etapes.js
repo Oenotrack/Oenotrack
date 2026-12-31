@@ -20,6 +20,7 @@ function traceChercher(db, R, q) {
   // « pesée 12 », « marc 3 » ; aussi dans les autres langues de l'interface (weighing, pesada, pesata, Wägung, pesagem ; press load…)
   const mP = t.match(/^(?:pesee|p|weighing|pesada|pesata|wagung|pesagem)\s*(?:n°|no\.?|nr\.?|n\.?º?|#)?\s*([a-z]\s*[-–]?\s*)?(\d+)$/); const mM = t.match(/^(?:marc|m|press load|load|prensada|pressata|pressladung|pressung|prensagem)\s*(?:n°|no\.?|nr\.?|n\.?º?|#)?\s*([a-z]\s*[-–]?\s*)?(\d+)$/); const nb = /^\d+$/.test(t) ? Number(t) : null; const nq = regNumLire(brut); const nqP = mP && mP[1] ? regNumLire(mP[1] + mP[2]) : ''; const nqM = mM && mM[1] ? regNumLire(mM[1] + mM[2]) : ''; /* 0.203.0-alpha.1 : « A-12 », « pesée A-12 » */ const dq = traceDateQ(brut);
   const has = (s) => !!s && t.length >= 2 && norm(String(s)).includes(t);
+  const tiers = new Map(ctChercher(db, brut, mM ? mM[2] : '').map((x) => [x.op.id, [`Pressé chez ${ctNom(db, x.centreId)}`, x.marcs.length ? `marc ${x.marcs.join(', ')}` : ''].filter(Boolean).join(' · ')])); // 0.218.0-alpha.1
   const nomAp = (id) => { const a = (db.apporteurs || []).find((x) => x.id === id); return a ? a.nom : ''; };
   const nomCru = (id) => { const c = (db.crus || []).find((x) => x.id === id); return c ? c.nom : ''; };
   (db.ops || []).forEach((o) => {
@@ -29,7 +30,8 @@ function traceChercher(db, R, q) {
     else if (o.type === 'pressurage') { const codes = [(o.parentSpec || {}).code, ...(o.fractions || []).map((f) => f.code)]; if ((o.marc && ((mM && regNumTrouve(o, Number(mM[2]), nqM)) || (nb !== null && !mP && regNumTrouve(o, nb)) || (nq && regNumTrouve(o, null, nq)))) || codes.some(has) || dq === o.date) add({ etape: 'pressurage', type: 'op', id: o.id, titre: o.marc ? `Marc n° ${regNum(o)}` : 'Pressurage', sous: [(o.parentSpec || {}).code, (o.parentSpec || {}).designation].filter(Boolean).join(' · '), date: o.date }); }
     else if (o.type === 'sortie') { if (has(o.ref) || has(o.destinataire) || dq === o.date) add({ etape: 'sortie', type: 'op', id: o.id, titre: o.ref || opNom(o), sous: [o.destinataire, `${fmtHL(o.volL)}`].filter(Boolean).join(' · '), date: o.date }); }
     { const ed = liesEnvoisDirects(o).find((d) => has(d.envoiDist.destinataire) || has(d.envoiDist.ref)); if (ed) add({ etape: 'sortie', type: 'op', id: o.id, titre: ed.envoiDist.ref || opNom(o), sous: [ed.envoiDist.destinataire, `${fmtHL(ed.volL)}`].filter(Boolean).join(' · '), date: o.date }); } // 0.170.0-alpha.1 : envoi direct en distillerie
-    if (o.type === 'entree_mout') { if (has(o.ref) || has(o.immat) || has(nomAp(o.apporteurId)) || moutPartenaires(o).some((p) => has(p.ref) || has(nomAp(p.apporteurId))) || (o.entrees || []).some((e) => ligneApporteurs(e, o).some((a) => has(nomAp(a.id)))) || (o.entrees || []).some((e) => has(e.numLot)) || dq === o.date) add({ etape: 'mout', type: 'op', id: o.id, titre: `Réception de moûts${o.ref ? ` ${o.ref}` : ''}`, sous: nomAp(o.apporteurId), date: o.date }); }
+    if (o.type === 'entree_mout') { if (has(o.ref) || has(o.immat) || has(nomAp(o.apporteurId)) || moutPartenaires(o).some((p) => has(p.ref) || has(nomAp(p.apporteurId))) || (o.entrees || []).some((e) => ligneApporteurs(e, o).some((a) => has(nomAp(a.id)))) || (o.entrees || []).some((e) => has(e.numLot)) || dq === o.date) add({ etape: 'mout', type: 'op', id: o.id, titre: `Réception de moûts${o.ref ? ` ${o.ref}` : ''}`, sous: nomAp(o.apporteurId), date: o.date });
+      else if (tiers.has(o.id)) add({ etape: 'mout', type: 'op', id: o.id, titre: `Réception de moûts${o.ref ? ` ${o.ref}` : ''}`, sous: tiers.get(o.id), detail: tiers.get(o.id), date: o.date }); } // 0.218.0-alpha.1 : nom du centre de pressurage, n° de son marc
     else if (o.type === 'degorgement' && dq === o.date && opFiniId(o)) { const f = (db.lotsFinis || []).find((x) => x.id === opFiniId(o)); if (f) add({ etape: etapeFini(f), type: 'fini', id: f.id, titre: f.code, sous: f.designation, date: f.date }); }
   });
   const anc = (x) => (x.codesPrecedents || []).some((p) => p && has(p.code)) || has(x.codeFournisseur); // anciens codes, code du fournisseur (0.41.0-alpha.1)
@@ -84,7 +86,7 @@ function traceChaine(db, R, cible) {
   const crea = uniq(lots.map((l) => l.opId)).map(opById).filter(Boolean);
   const press = crea.filter((o) => o.type === 'pressurage');
   const pesees = uniq(press.flatMap((p) => (p.charges || []).map((c) => c.apportId))).map(opById).filter(Boolean);
-  const entrees = crea.filter((o) => o.type === 'entree_mout');
+  const entrees = crea.filter((o) => o.type === 'entree_mout'); const tiers = ctPressuragesLots(db, new Set(ids)); // 0.218.0-alpha.1 : pressurages chez un tiers
   const enAval = uniq([...base, ...aval]);
   const finis = uniq([...finisCible, ...enAval.flatMap((id) => finisAval(db, id).map((f) => f.id))]).map(finiById).filter(Boolean);
   // 0.88.0-alpha.1 (audit M-M7) : habillages et mises en carton des lots finis (destinataire, n° de bon ou de DAE) — expéditions en bouteilles
@@ -103,7 +105,7 @@ function traceChaine(db, R, cible) {
     cible, base, lots, amont: [...amont], aval: [...aval], pesees, press, entrees, finis, sorties, habillages: habs,
     etapes: {
       raisin: pesees.map((o) => ({ type: 'op', id: o.id, o, cible: !!(cibleOp && cibleOp.id === o.id) })),
-      pressurage: [...press.map((o) => ({ type: 'op', id: o.id, o, cible: !!(cibleOp && cibleOp.id === o.id) }))],
+      pressurage: [...press.map((o) => ({ type: 'op', id: o.id, o, cible: !!(cibleOp && cibleOp.id === o.id) })), ...tiers.map((g) => ({ type: 'tiers', id: g.cle, g }))],
       mout: [...entrees.map((o) => ({ type: 'op', id: o.id, o, cible: !!(cibleOp && cibleOp.id === o.id) })), ...lots.filter((l) => etapeLot(l) === 'mout').map((l) => ({ type: 'lot', id: l.id, l, cible: cible.type === 'lot' && cible.id === l.id }))],
       assemblage: lots.filter((l) => etapeLot(l) === 'assemblage').map((l) => ({ type: 'lot', id: l.id, l, cible: cible.type === 'lot' && cible.id === l.id })),
       tirage: lots.filter((l) => etapeLot(l) === 'tirage').map((l) => ({ type: 'lot', id: l.id, l, cible: cible.type === 'lot' && cible.id === l.id })),
@@ -116,7 +118,7 @@ function traceChaine(db, R, cible) {
 // résumé d'un lot pour la chaîne : volume présent, cuves, intrants, analyses, opérations
 function traceLotResume(db, R, lotId) {
   const ops = traceOpsLot(db, R, lotId);
-  const intrants = uniq(ops.flatMap((o) => (o.lignes || []).map((li) => li.produitId))).map((id) => (db.produits || []).find((p) => p.id === id)).filter(Boolean);
+  const intrants = uniq([...ops.flatMap((o) => (o.lignes || []).map((li) => li.produitId)), ...(R.apps || []).filter((a) => a.tiers && a.lotId === lotId).map((a) => a.produitId)]).map((id) => (db.produits || []).find((p) => p.id === id) || ctProduitVirtuel(db, id)).filter(Boolean); // 0.218.0-alpha.1 : et ceux ajoutés au pressoir d'un tiers
   const cuves = uniq(Object.values(R.portions || {}).filter((p) => p.lotId === lotId && p.vol > 0.005).map((p) => p.contenantId)).map((id) => (db.contenants || []).find((c) => c.id === id)).filter(Boolean);
   return { vol: (R.lotVol || {})[lotId] || 0, cuves, intrants, analyses: (db.analyses || []).filter((a) => a && a.lotId === lotId).length, ops: ops.length, bouteilles: ((R.tir || {})[lotId] || {}).nb || 0 };
 }

@@ -46,7 +46,7 @@ const SYNC_NOMS = {
   ops: ['opération', 'opérations'], lots: ['lot', 'lots'], lotsFinis: ['lot fini', 'lots finis'], contenants: ['contenant', 'contenants'], analyses: ['analyse', 'analyses'],
   produits: ['produit', 'produits'], arrivages: ['arrivage', 'arrivages'], fournisseurs: ['fournisseur', 'fournisseurs'], regles: ['règle d’intrant', 'règles d’intrants'],
   docs: ['document', 'documents'], previsions: ['opération à réaliser', 'opérations à réaliser'], fiches: ['fiche', 'fiches'], modelesFiches: ['modèle de fiche', 'modèles de fiches'],
-  hygiene: ['entrée d’hygiène', 'entrées d’hygiène'], alertes: ['alerte', 'alertes'], apporteurs: ['partenaire', 'partenaires'], crus: ['cru', 'crus'], parcelles: ['parcelle', 'parcelles'],
+  hygiene: ['entrée d’hygiène', 'entrées d’hygiène'], alertes: ['alerte', 'alertes'], apporteurs: ['partenaire', 'partenaires'], centresPressurage: ['centre de pressurage', 'centres de pressurage'] /* 0.218.0-alpha.1 */, crus: ['cru', 'crus'], parcelles: ['parcelle', 'parcelles'],
   plansLieux: ['plan des lieux', 'plans des lieux'], plansCuverie: ['fond du plan de cuverie', 'fonds du plan de cuverie'], sites: ['site', 'sites'], campagnes: ['campagne', 'campagnes'], operateurs: ['opérateur', 'opérateurs'], utilisateurs: ['utilisateur', 'utilisateurs'], profils: ['profil de droits', 'profils de droits'], audit: ['entrée du journal des accès', 'entrées du journal des accès'], formulaires: ['formulaire d’opération', 'formulaires d’opérations'], analysesParams: ['paramètre d’analyse', 'paramètres d’analyse'], analysesModeles: ['modèle d’analyse', 'modèles d’analyse'],
   catalogues: ['catalogue importé', 'catalogues importés'], catalogueReglage: ['réglage des catalogues', 'réglages des catalogues'], plafonds: ['plafond de revendication', 'plafonds des revendications'], // 0.30.0-alpha.1
   schemas: ['schéma de vinification', 'schémas de vinification'], // 0.31.0-alpha.1
@@ -177,7 +177,7 @@ function syncParcelleRecaler(b, l, r, v) {
   try { parcelleCadastreEcrire(p, v.cadastreRefs.filter((x) => x && x.idu), { avant }); } catch (e) { return v; }
   return p;
 }
-const SYNC_RECALER = { parcelles: syncParcelleRecaler, fournisseurs: cbSyncRecaler, fournisseursHygiene: cbSyncRecaler, fournisseursMaintenance: cbSyncRecaler, apporteurs: cbSyncRecaler /* 0.215.0-alpha.1 : certification bio, la vérification la plus récente entière */ };
+const SYNC_RECALER = { parcelles: syncParcelleRecaler, fournisseurs: cbSyncRecaler, fournisseursHygiene: cbSyncRecaler, fournisseursMaintenance: cbSyncRecaler, centresPressurage: cbSyncRecaler /* 0.218.0-alpha.1 */, apporteurs: cbSyncRecaler /* 0.215.0-alpha.1 : certification bio, la vérification la plus récente entière */ };
 // collections dont un élément doit rester entier quand un même champ a changé des deux côtés (une opération à moitié de chaque
 // appareil pourrait ne plus se rejouer) : fusion champ par champ seulement sans champ en conflit
 const SYNC_ENTIERS = ['ops'];

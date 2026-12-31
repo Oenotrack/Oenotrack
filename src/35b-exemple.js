@@ -581,6 +581,15 @@ function exempleEnrichir(base) {
   // paramètres d'analyse de deux stades (0.217.0-alpha.1) : liste proposée à la saisie, attendus rappelés sur la fiche du lot
   must(anaStSet(db, 'fa', [{ id: 'densite', attendu: true }, { id: 'temp', attendu: true }, { id: 'sucres' }], '', T0), 'paramètres d’analyse, fermentation');
   must(anaStSet(db, 'vin_clair', [{ id: 'tav' }, { id: 'at' }, { id: 'ph', attendu: true }, { id: 'so2t' }, { id: 'so2l', attendu: true }], '', T0), 'paramètres d’analyse, vin clarifié');
+  // 0.218.0-alpha.1 : un récoltant fait presser chez un tiers qui n'est pas un partenaire (31j) ; ses raisins sont achetés, ce sont ses moûts qui arrivent
+  { const PT = must(ctSave(db, { nom: 'Pressoir des Trois Clos (fictif)', commune: 'Brézé', cp: '49260', adresse: '4 chemin des Clos', agrement: 'CP-EXEMPLE-01', contact: '02 00 00 00 00', notes: 'Centre de pressurage du voisin (exemple fictif) : il n’est ni vendeur ni client.' }, null, '', T0), 'centre de pressurage').id;
+    const VH = must(apporteurSave(db, { nom: 'Domaine des Vignes Hautes (fictif)', ident: '4900000070', commune: 'Parnay', crusDefaut: [cru('Montsoreau')], cruAuto: true, notes: 'Fait presser au Pressoir des Trois Clos (exemple fictif)', centresPressurage: [PT] }), 'récoltant pressé chez un tiers').id;
+    const pvh = must(parcelleSave(db, { nom: 'Les Hauts Clos', cruId: cru('Montsoreau'), lieuDit: 'Les Hauts Clos', surface: 24, cepageId: 'chenin', annee: '1998', apporteurId: VH, appellationId: APP.sau }), 'parcelle du récoltant pressé chez un tiers').id;
+    S({ type: 'entree_mout', date: '2026-10-02', apporteurId: VH, ref: 'MVV-26-1002', immat: 'AB-000-CD', millesime: '2026', stade: 'mout_debourbe', analyseModele: 'm_mout', operateurs: QS,
+      entrees: [{ compartiment: 'C1', cepageId: 'chenin', fractionId: 'cuvee', cruId: cru('Montsoreau'), parcelleId: pvh, qualifId: 'conv', numLot: 'TC-1001-1', apporteurs: [{ id: VH, pct: '' }], analyses: { tap: 11.4, at: 5.2, ph: 3.2 }, volL: 1020, dests: [{ contenantId: ct('Belon S'), volL: 1020 }] }],
+      pressages: [{ partId: 'pa1', centreId: PT, cas: 'raisins', marcs: [{ id: 'm1', date: '2026-10-01', num: 'TC-118', kg: 1600, produits: [{ nom: 'SO₂ (sulfitage)', qty: 40, unite: 'mgSO2/L', numLot: 'SO2-EX-77' }, { nom: 'Enzymes de débourbage', qty: 1.5, unite: 'mL/hL', numLot: 'ENZ-EX-12' }] }] }],
+      lots: [{ contenantId: ct('Belon S'), code: 'MT26-01', designation: 'Moût de Chenin – Vignes Hautes' }] }, 'moûts pressés chez un tiers');
+    const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id; must(drmRattacher(db, lotDe('MT26-01'), sb), 'rattachement des moûts pressés chez un tiers'); }
 
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
