@@ -249,4 +249,4 @@ Object.assign(CTRL_SOURCES, { c_nuisibles: ['nuisiblesPassages', 'nuisiblesPoste
 { const m = AUDIT_MODELES.find((x) => x.id === 'haccp'); if (m) { m.pieces.splice(m.pieces.indexOf('operateurs'), 0, ...Object.keys(HSV_PIECES)); const q = m.points.find((x) => /^Personnel formé/.test(x.texte)); if (q) q.pieces.push('c_formation'); } }
 STRUCTURE_ELEMENTS_DEF.push(['sub:hygiene:suivis', 'Nuisibles, eau, formation', true, { donnees: (db) => !hsvVide(db) }]);
 REG_GROUPE_DEFAUT.qualite.push('nuisibles', 'eau', 'formations'); Object.assign(REG_COURTS, { nuisibles: 'Nuisibles', eau: 'Analyses d’eau', formations: 'Formations du personnel' });
-['nuisibles', 'eau', 'formations'].forEach((k) => { REG_OU_SAISIR[k] = ['hygiene', 'suivis', 'Ces lignes se saisissent dans Hygiène › Nuisibles, eau, formation.']; });
+['nuisibles', 'eau', 'formations'].forEach((k) => { STRUCTURE_REG_MODULES[k] = 'hygiene'; REG_OU_SAISIR[k] = ['hygiene', 'suivis', 'Ces lignes se saisissent dans Hygiène › Nuisibles, eau, formation.']; });
