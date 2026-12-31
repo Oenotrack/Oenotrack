@@ -623,6 +623,14 @@ function exempleEnrichir(base) {
     must(apporteurSave(db, { nom: 'Cave des Halles (client fictif)', apporteur: false, achats: ['flacons'], commune: 'Saumur', contact: '02 00 00 00 01', numInterne: 'AC-01', notes: 'Acheteur de flacons (exemple fictif)' }), 'acheteur de flacons');
     destRefPoser(db, trouve(db.habillages, (x) => x.ref === 'BL-S-2611-014', 'carton BL-S-2611-014'), null); }
 
+  // 0.224 (chantier a) : un essai de vin de paille en Vin de France — raisins sur claies au grenier, trois contrôles, encore à presser (tout est fictif)
+  { const vdf = appVinDeFrance().id; must(vignobleAppellationAjouter(db, vdf, ''), 'appellation Vin de France'); db.settings.profilViticole.le = EXEMPLE_JOUR; const APV = trouve(db.lists.appellations, (a) => ((a.ref || {}).id || '') === vdf, 'Vin de France').id;
+    const PC = must(parcelleSave(db, { nom: 'Le Petit Clos', cruId: cru('Saumur'), lieuDit: 'Le Petit Clos', surface: 9, cepageId: 'chenin', annee: '1988', apporteurId: TUF, appellationId: APV }), 'parcelle de l’essai de vin de paille').id;
+    const pz = must(peseeSave(db, { date: '2026-10-08', heure: '15:10', brutKg: 420, tareKg: 40, caisses: 38, cepageId: 'chenin', etat: 'sain', balanceId: EQ.bascule, qualifId: 'conv', cruId: cru('Saumur'), apporteurId: TUF, parcelleId: PC, appellationId: APV, tap: 12.6, operateurs: [OPR.jm] }, null, { maintenant: '2026-10-08T15:20:00.000Z' }), 'pesée mise à sécher').op.id;
+    const site = trouve(db.sites, (x) => /Saumur/.test(x.nom), 'site de Saumur').id; const q = (d) => `${d}T10:00:00.000Z`;
+    const SE = must(sechSave(db, { date: '2026-10-08', lieu: 'Grenier du chai (exemple fictif)', siteId: site, support: 'claies', nbSupports: '40', charges: [{ apportId: pz, kg: '380' }], notes: 'Essai de vin de paille : à presser en janvier.' }, null, '', q('2026-10-08')), 'raisins mis à sécher').id;
+    [['2026-10-22', { kg: '330', sucres: '228' }], ['2026-11-12', { kg: '262', sucres: '284', triKg: '6', note: 'Grappes tournées, quelques baies moisies retirées' }], ['2026-12-02', { kg: '221', sucres: '331' }]].forEach(([date, x]) => must(sechControleSave(db, SE, { date, ...x }, null, '', q(date)), `contrôle du séchage du ${date}`)); }
+
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
 }

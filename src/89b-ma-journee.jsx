@@ -107,6 +107,12 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {!lectAna && !figee ? <Btn size="sm" kind="primary" onClick={() => openAnalyse({ lotId: l.lotId, contenantId: l.nbCuves === 1 ? l.contId : '' })} data-journee-action={l.cle}>Saisir l’analyse</Btn> : null}
       </JourneeLigne>);
     }
+    if (l.sorte === 'sechage') { // 0.224 : contrôle des raisins mis à sécher
+      const t = journeeTextes(db, R, l);
+      return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate="no">{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>
+        {droit(l.cle) && !figee ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'sechage', id: l.sechId })} data-journee-action={l.cle}>＋ Contrôle</Btn> : null}
+      </JourneeLigne>);
+    }
     if (l.sorte === 'tache') {
       const x = l.tache; const [tone, et] = ETAT_TACHE[x.etat] || ['', x.etat];
       const lect = x.origine === 'verif' ? lectEq : x.origine === 'maintenance' ? lectHyg && lectEq : lectHyg;
@@ -152,7 +158,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'sechages' ? ['pressoir', 'sechages'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -217,6 +223,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
       {autre && autre.k === 'bio' ? <CbVerifierSheet domaine={autre.domaine} id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bioTout' ? <CbToutSheet domaines={CB_DOMAINES} seulement={autre.cles} onClose={() => setAutre(null)} /> : null}
       {hsvR.fiche}
+      {autre && autre.k === 'sechage' ? <SechControleForm id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'action' ? <PlanActionForm id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'retour' ? <MpRendreSheet id={autre.id} onClose={() => setAutre(null)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
@@ -228,7 +235,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
 // 0.128.0-alpha.1 — écarter les lignes cochées : ce qu'elles deviennent, raison proposée et modifiable (gardée avec la date et la personne)
 function JourneeEcarterSheet({ lignes, jour, visibles, onClose, onFait }) {
   // raison proposée dans la langue de l'interface (elle est gardée telle que validée)
-  const { uid, moi } = useApp(); const act = useActFiche(); const [motif, setMotif] = useState(() => traduireAffiche(JOURNEE_MOTIF_DEFAUT)); const b = journeeEcartBilan(lignes); const nPlan = lignes.filter((l) => l.sorte === 'plan').length; const nAna = lignes.filter((l) => l.sorte === 'analyse').length;
+  const { uid, moi } = useApp(); const act = useActFiche(); const [motif, setMotif] = useState(() => traduireAffiche(JOURNEE_MOTIF_DEFAUT)); const b = journeeEcartBilan(lignes); const nPlan = lignes.filter((l) => l.sorte === 'plan').length; const nAna = lignes.filter((l) => l.sorte === 'analyse').length; const nSech = lignes.filter((l) => l.sorte === 'sechage').length;
   const enr = () => { const r = act((d) => journeeEcarter(d, lignes.map((l) => l.cle), { motif, par: uid || moi || '', jour, voir: (m) => visibles.includes(m) }), null); if (r && r.ok) { onFait(r.n); } };
   return (
     <FormSheet title={`Écarter ${b.n} ligne(s) de « Ma journée »`} sub="Rien n’est supprimé : chaque ligne garde sa trace." onClose={onClose} onSave={enr} saveLabel="Écarter ces lignes">
@@ -239,7 +246,8 @@ function JourneeEcarterSheet({ lignes, jour, visibles, onClose, onFait }) {
         {b.ouillages ? <li data-journee-ecart="ouillages"><b className="num">{b.ouillages}</b> <span>ouillage(s) : la ligne revient quand l’ouillage suivant est dû.</span></li> : null}
         {nPlan ? <li data-journee-ecart="plan"><b className="num">{nPlan}</b> <span>étape(s) du plan de vinification : la ligne revient à l’étape suivante du lot.</span></li> : null}
         {nAna ? <li data-journee-ecart="analyses"><b className="num">{nAna}</b> <span>lot(s) à analyser : la ligne revient au stade suivant du lot, ou si vous changez les analyses attendues.</span></li> : null}
-        {b.autres - nPlan - nAna > 0 ? <li data-journee-ecart="autres"><b className="num">{b.autres - nPlan - nAna}</b> <span>échantillon(s), stock, certificat(s) ou vérification(s) : la ligne revient quand son échéance ou son état change.</span></li> : null}
+        {nSech ? <li data-journee-ecart="sechages"><b className="num">{nSech}</b> <span>séchage(s) à contrôler : la ligne revient quand le contrôle suivant est dû.</span></li> : null}
+        {b.autres - nPlan - nAna - nSech > 0 ? <li data-journee-ecart="autres"><b className="num">{b.autres - nPlan - nAna - nSech}</b> <span>échantillon(s), stock, certificat(s) ou vérification(s) : la ligne revient quand son échéance ou son état change.</span></li> : null}
       </ul>
       <Field label="Raison" champ="motif" help="Gardée avec la date et votre nom. Modifiez-la si ces lignes sont écartées pour une autre raison."><TI value={motif} onChange={setMotif} aria-label="Raison" data-journee-ecart-motif="" /></Field>
       {b.releves || b.ouillages ? <p className="help">Pour ne plus être rappelé du tout : Paramètres › Calculs œnologiques › seuils du suivi, « Rappels de « Ma journée » ».</p> : null}
@@ -257,17 +265,17 @@ function SuiviSeuilsCard() {
   const ligne = (k, v) => <div key={k} className="flex items-baseline justify-between gap-2 text-sm" data-seuil={k}><span>{SUIVI_SEUILS_LIBELLES[k]}</span><b className="num">{v}</b></div>;
   return (
     <Sec title="Suivi de la cuverie et « Ma journée »"><PorteeReglage p="equipe" className="mb-2" /><div className="card space-y-2 p-4" data-suivi-seuils="">
-      <div className="grid gap-x-6 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>{Object.keys(SUIVI_SEUILS_DEFAUT).map((k) => ligne(k, S[k]))}</div>
-      <div className="flex flex-wrap items-center gap-2 text-sm" data-rappels=""><span>Rappels de « Ma journée » :</span>{JOURNEE_RAPPELS.map((k) => <span key={k} data-rappel={k} data-rappel-actif={RP[k] ? 'oui' : 'non'}><Chip tone={RP[k] ? 'ok' : ''}><span>{JOURNEE_RAPPELS_LIBELLES[k]}</span>{RP[k] ? null : <span> : désactivé</span>}</Chip></span>)}</div>
+      <div className="grid gap-x-6 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>{suiviSeuilsCles(db).map((k) => ligne(k, S[k]))}</div>
+      <div className="flex flex-wrap items-center gap-2 text-sm" data-rappels=""><span>Rappels de « Ma journée » :</span>{journeeRappelsCles(db).map((k) => <span key={k} data-rappel={k} data-rappel-actif={RP[k] ? 'oui' : 'non'}><Chip tone={RP[k] ? 'ok' : ''}><span>{JOURNEE_RAPPELS_LIBELLES[k]}</span>{RP[k] ? null : <span> : désactivé</span>}</Chip></span>)}</div>
       <p className="help">Relevés de fermentation et ouillages dus dans « Ma journée », couleurs des pastilles de suivi du plan et des cartes (ouillage, dernière analyse, remplissage). Communs à toute l’équipe.</p>
       {!lect ? <div className="flex flex-wrap gap-2"><Btn onClick={ouvrir} data-suivi-seuils-modifier="">✎ Modifier les seuils</Btn></div> : null}
       {f ? <FormSheet title="Seuils du suivi" sub="Ma journée et pastilles de suivi" onClose={() => setF(null)} onSave={enr} saveLabel="Enregistrer">
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }} data-suivi-seuils-form="">
-          {Object.keys(SUIVI_SEUILS_DEFAUT).map((k) => <Field key={k} label={SUIVI_SEUILS_LIBELLES[k]} champ={k} help={`De ${SUIVI_SEUILS_BORNES[k][0]} à ${SUIVI_SEUILS_BORNES[k][1]} (${SUIVI_SEUILS_DEFAUT[k]} par défaut).`}>
+          {suiviSeuilsCles(db).map((k) => <Field key={k} label={SUIVI_SEUILS_LIBELLES[k]} champ={k} help={`De ${SUIVI_SEUILS_BORNES[k][0]} à ${SUIVI_SEUILS_BORNES[k][1]} (${SUIVI_SEUILS_DEFAUT[k]} par défaut).`}>
             <input className="inp" inputMode="numeric" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} aria-label={SUIVI_SEUILS_LIBELLES[k]} data-seuil-champ={k} /></Field>)}
         </div>
         <Group label="Rappels de « Ma journée »">
-          <div className="grid gap-2" data-rappels-form="">{JOURNEE_RAPPELS.map((k) => <span key={k} data-rappel-champ={k}><Check checked={(f.rappels || {})[k] !== false} onChange={(v) => setF({ ...f, rappels: { ...(f.rappels || {}), [k]: v } })} label={JOURNEE_RAPPELS_LIBELLES[k]} /></span>)}</div>
+          <div className="grid gap-2" data-rappels-form="">{journeeRappelsCles(db).map((k) => <span key={k} data-rappel-champ={k}><Check checked={(f.rappels || {})[k] !== false} onChange={(v) => setF({ ...f, rappels: { ...(f.rappels || {}), [k]: v } })} label={JOURNEE_RAPPELS_LIBELLES[k]} /></span>)}</div>
           <p className="help mt-1">Une rubrique décochée n’est plus rappelée dans « Ma journée », pour toute l’équipe ; elle reste dans son module (« À réaliser & fiches », Fermentations, plan de vinification, Analyses, Hygiène).</p>
         </Group>
         <div className="mt-3"><Btn size="sm" kind="ghost" onClick={() => setF({ ...Object.fromEntries(Object.keys(SUIVI_SEUILS_DEFAUT).map((k) => [k, String(SUIVI_SEUILS_DEFAUT[k])])), rappels: f.rappels })} data-suivi-seuils-origine="">↺ Valeurs d’origine</Btn></div>
