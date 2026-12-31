@@ -372,7 +372,7 @@ Ouvrez votre adresse, puis **Paramètres › Sauvegarde & Drive › Stockage sur
 ### 3. Déclarer Œnotrack chez votre Drive (une fois, environ 10 minutes par service)
 
 - **Google Drive** : [console.cloud.google.com](https://console.cloud.google.com) — projet, API Google Drive, écran de consentement, utilisateurs test, ID client OAuth « Application Web » avec votre adresse en origine autorisée.
-- **OneDrive** : [portal.azure.com](https://portal.azure.com) › Inscriptions d’applications — application monopage, adresse de retour, autorisations `Files.ReadWrite` (et `Files.ReadWrite.All` pour l’accès étendu).
+- **OneDrive** : [portal.azure.com](https://portal.azure.com) › Inscriptions d’applications — application monopage, adresse de retour, autorisations déléguées `Files.ReadWrite.AppFolder` (compte personnel : dossier de l’application seulement), `Files.ReadWrite` (compte professionnel) et `Files.ReadWrite.All` (accès étendu).
 - **Dropbox** : [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps) — Scoped access, App folder, Redirect URI, PKCE autorisé.
 
 Écrivez chaque identifiant dans le `config.json` du dossier et remettez-le en ligne pour que tous les appareils l’aient.

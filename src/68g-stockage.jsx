@@ -124,6 +124,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       else if (er.auth) { setStatut('reconnecter'); setMessage(er.message || 'Connexion à renouveler.'); }
       else if (er.plein) { setStatut('plein'); setMessage(P.local ? 'Il n’y a plus de place sur le disque ou le dossier partagé : vos saisies restent sur cet appareil.' : `Votre ${P.nom} est plein : vos saisies restent sur cet appareil. Faites de la place et videz sa corbeille.`); }
       else if (er.reseau) { setStatut('hors-ligne'); setMessage('Pas de réseau ou service indisponible : vos saisies restent ici et partiront dès son retour.'); }
+      else if (er.introuvable && P.id === 'onedrive' && cloudPortee('onedrive') === 'application') { setStatut('erreur'); setPorteeCourte(true); setMessage(`Œnotrack n’a accès qu’à son propre dossier dans OneDrive : le dossier « ${e.dossier.nom} » n’y est plus.`); }
       else if (er.introuvable && P.portees && P.id === 'google' && cloudPortee('google') === 'reduite') { setStatut('erreur'); setPorteeCourte(true); setMessage(`Avec l’accès réduit, Œnotrack ne voit pas le dossier « ${e.dossier.nom} » : il a été créé hors d’Œnotrack ou par une autre personne. Passez à l’accès étendu, ou choisissez un dossier créé par Œnotrack.`); }
       else if (er.introuvable) { setStatut('erreur'); setMessage('Dossier introuvable (supprimé, déplacé ou plus partagé) : choisissez-en un autre.'); }
       else { setStatut('erreur'); setMessage(er.message || 'Synchronisation impossible.'); }
@@ -284,7 +285,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       const P = CLOUD_FOURNISSEURS[r.fournisseur]; let compte = null; try { compte = await P.compte(); } catch (e) { compte = null; }
       const e0 = etatRef.current;
       if (e0.fournisseur === r.fournisseur && e0.dossier) { setEtat({ compte: compte || e0.compte }); setStatut(''); toast(`${P.nom} reconnecté.`); synchroRef.current(); }
-      else { setEtat({ compteAttente: compte }); setChoix({ fournisseur: r.fournisseur }); }
+      else {
+        // 0.219.0-alpha.1 : accès limité au dossier d'Œnotrack — refusé par le service, ou compte professionnel : dit, avec l'autre connexion
+        if (r.fournisseur === 'onedrive' && cloudPortee('onedrive') === 'application') { const v = await P.verifierApplication(); if (!vivant) return; if (v === 'pro' || v === 'refus') { setChoix({ fournisseur: r.fournisseur, limite: v }); setEtat({ compteAttente: compte }); return; } }
+        setEtat({ compteAttente: compte }); setChoix({ fournisseur: r.fournisseur });
+      }
     })();
     return () => { vivant = false; };
   }, []);
@@ -397,7 +402,7 @@ function DossierChoix() {
   const [dosEx, setDosEx] = useState(null); // 0.133.0-alpha.1 : le dossier choisi contient-il le jeu d'exemple ? (null = inconnu : chiffré sans clé, illisible)
   const courant = ch && ch.local ? ch.local : chemin.length ? chemin[chemin.length - 1] : null;
   const charger = async () => {
-    if (!P || (ch && ch.local)) return; setListe(null); setErr('');
+    if (!P || (ch && (ch.local || ch.limite))) return; setListe(null); setErr('');
     try { setListe(await P.dossiers(vue === 'partages' && !chemin.length ? 'partages' : courant)); } catch (e) { setErr((e && e.message) || 'Liste des dossiers indisponible.'); setListe([]); }
   };
   useEffect(() => { charger(); }, [ch && ch.fournisseur, vue, chemin.length]);
@@ -410,7 +415,12 @@ function DossierChoix() {
   const creer = async () => { const n = nouveau.trim(); if (!n) return; setBusy(true); try { const d = await P.creerDossier(courant, n); setNouveau(''); setChemin([...chemin, d]); } catch (e) { setErr((e && e.message) || 'Création impossible.'); } setBusy(false); };
   const utiliser = async (mode) => { setBusy(true); try { await cloud.lier(P.id, courant, mode); } finally { setBusy(false); } };
   // 0.203.0-alpha.1 : l'accès étendu est expliqué (écrans de Google compris) avant de quitter Œnotrack
-  const etendre = async () => { if (await confirm({ title: `Accès étendu à ${P.nom} ?`, body: <CloudPorteeCorps fid="google" portee="etendue" />, ok: 'Se connecter avec l’accès étendu' })) { cloud.fermerChoix(); cloud.connecter('google', { portee: 'etendue' }); } };
+  const etendre = async () => { if (await confirm({ title: `Accès étendu à ${P.nom} ?`, body: <CloudPorteeCorps fid={P.id} portee="etendue" />, ok: 'Se connecter avec l’accès étendu' })) { cloud.fermerChoix(); cloud.connecter(P.id, { portee: 'etendue' }); } };
+  const mesFichiers = async () => { if (await confirm(msFichiersDemande())) { cloud.fermerChoix(); cloud.connecter('onedrive', { portee: 'reduite' }); } };
+  if (ch.limite) return ( // 0.219.0-alpha.1 : le compte n'admet pas l'accès au seul dossier d'Œnotrack
+    <Sheet title="Choisir le dossier sur OneDrive" sub={cloud.etat.compteAttente && cloud.etat.compteAttente.email ? cloud.etat.compteAttente.email : P.nom} onClose={cloud.fermerChoix} footer={<><Btn onClick={cloud.fermerChoix}>Annuler</Btn><Btn kind="primary" onClick={() => { cloud.fermerChoix(); cloud.connecter('onedrive', { portee: 'reduite' }); }} data-onedrive-fichiers="">Se connecter avec l’accès à vos fichiers</Btn></>}>
+      <div data-onedrive-limite={ch.limite}><Notice tone="warn" title={ch.limite === 'pro' ? 'Compte professionnel ou scolaire' : 'Accès limité refusé par OneDrive'}><p>{ch.limite === 'pro' ? 'L’accès limité au dossier d’Œnotrack n’est pas assuré par Microsoft pour ce type de compte.' : 'OneDrive n’a pas ouvert le dossier d’Œnotrack avec ce compte.'}</p><p className="mt-1">Reconnectez-vous une fois avec l’accès à vos fichiers OneDrive : vous choisirez ensuite le dossier. Rien n’a été enregistré.</p></Notice></div>
+    </Sheet>);
   const compte = cloud.etat.compteAttente || cloud.etat.compte;
   const permis = syncRemplacerPermis(db, uid); // 0.124.0-alpha.1
   const pied = courant ? (info && dosEx ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
@@ -423,7 +433,8 @@ function DossierChoix() {
       <div className="space-y-3" data-dossier-choix="">
         {ch.local ? null : (<>
           {P.id === 'google' && cloudPortee('google') === 'reduite' ? <div data-dossier-portee="reduite"><Notice tone="info" title="Accès réduit à Google Drive"><span className="block">Œnotrack ne voit ici que les dossiers qu’il a créés lui-même avec ce compte. Créez un dossier ci-dessous, ou choisissez un dossier déjà créé par Œnotrack.</span><span className="mt-1 block"><button type="button" className="linkish" data-dossier-etendu="" onClick={etendre}>Dossier partagé avec d’autres comptes ? Se connecter avec l’accès étendu…</button></span></Notice><AccesGoogleAide /></div> : null}
-          {P.partages && !(P.id === 'google' && cloudPortee('google') === 'reduite') ? <div className="flex flex-wrap gap-1.5" role="group" aria-label="Emplacement"><Btn size="sm" kind={vue === 'mon' ? 'primary' : undefined} aria-pressed={vue === 'mon'} onClick={() => { setVue('mon'); setChemin([]); }}>{P.id === 'google' ? 'Mon Drive' : 'Mes fichiers'}</Btn><Btn size="sm" kind={vue === 'partages' ? 'primary' : undefined} aria-pressed={vue === 'partages'} onClick={() => { setVue('partages'); setChemin([]); }}>Partagés avec moi</Btn></div> : null}
+          {P.id === 'onedrive' && cloudPortee('onedrive') === 'application' ? <div data-dossier-portee="application"><Notice tone="info" title="Accès limité au dossier d’Œnotrack"><span className="block">Vous êtes dans le dossier d’Œnotrack de votre OneDrive (Applications › Œnotrack), le seul qu’il peut voir. Créez-y un dossier, ou choisissez celui qu’un autre de vos appareils y a créé.</span><span className="mt-1 block"><button type="button" className="linkish" data-dossier-fichiers="" onClick={mesFichiers}>Votre dossier est ailleurs dans OneDrive ? Se connecter avec l’accès à vos fichiers…</button></span><span className="mt-1 block"><button type="button" className="linkish" data-dossier-etendu="" onClick={etendre}>Dossier partagé avec d’autres comptes ? Se connecter avec l’accès étendu…</button></span></Notice></div> : null}
+          {P.partages && !(P.id === 'google' && cloudPortee('google') === 'reduite') && !(P.id === 'onedrive' && cloudPortee('onedrive') === 'application') ? <div className="flex flex-wrap gap-1.5" role="group" aria-label="Emplacement"><Btn size="sm" kind={vue === 'mon' ? 'primary' : undefined} aria-pressed={vue === 'mon'} onClick={() => { setVue('mon'); setChemin([]); }}>{P.id === 'google' ? 'Mon Drive' : 'Mes fichiers'}</Btn><Btn size="sm" kind={vue === 'partages' ? 'primary' : undefined} aria-pressed={vue === 'partages'} onClick={() => { setVue('partages'); setChemin([]); }}>Partagés avec moi</Btn></div> : null}
           <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="Chemin"><button type="button" className="linkish" onClick={() => setChemin([])}>{vue === 'partages' ? 'Partagés avec moi' : P.nom}</button>{chemin.map((d, i) => <Fragment key={d.id}><span className="text-ink2">›</span><button type="button" className="linkish" onClick={() => setChemin(chemin.slice(0, i + 1))}>{d.nom}</button></Fragment>)}</nav>
           <div className="cloud-liste" role="list" aria-label="Dossiers">{liste === null ? <div className="p-3 text-sm text-ink2">Chargement…</div> : !liste.length ? <div className="p-3 text-sm text-ink2">{err || (P.id === 'google' && cloudPortee('google') === 'reduite' ? 'Aucun dossier créé par Œnotrack ici : créez-en un ci-dessous. Vos autres dossiers ne sont visibles qu’avec l’accès étendu.' : 'Aucun sous-dossier ici.')}</div> : liste.map((d) => <button type="button" role="listitem" key={`${d.driveId || ''}${d.id}`} className="cloud-item" onClick={() => setChemin([...chemin, d])}><span aria-hidden="true">📁</span><span className="min-w-0 flex-1 truncate">{d.nom}</span><span className="text-ink2" aria-hidden="true">›</span></button>)}</div>
           {err && liste && liste.length ? <Notice tone="bad">{err}</Notice> : null}
@@ -581,11 +592,15 @@ function CloudCard() {
   // 0.203.0-alpha.1 (audit L7-08) : programme de connexion de Google demandé à l'appui sur un bouton de connexion, jamais à l'affichage de cette carte
   const appui = (fid) => (fid === 'google' && !c.integre ? () => GD.preparer() : undefined);
   const etendu = async (fid) => { if (await confirm({ title: `Accès étendu à ${CLOUD_FOURNISSEURS[fid].nom} ?`, body: <CloudPorteeCorps fid={fid} portee="etendue" />, ok: 'Se connecter avec l’accès étendu' })) c.connecter(fid, { portee: 'etendue' }); };
-  const changer = async (portee) => { if (await confirm({ title: portee === 'reduite' ? `Réduire l’accès à ${c.F.nom} ?` : `Passer à l’accès étendu à ${c.F.nom} ?`, body: <CloudPorteeCorps fid={c.F.id} portee={portee} lie />, ok: portee === 'reduite' ? 'Réduire l’accès' : 'Passer à l’accès étendu' })) c.changerPortee(portee); };
+  const fichiers = async () => { if (await confirm(msFichiersDemande())) c.connecter('onedrive', { portee: 'reduite' }); }; // 0.219.0-alpha.1
+  const limiteMs = c.lie && c.F.id === 'onedrive' && cloudPortee('onedrive') === 'application';
+  const changer = async (portee) => { if (limiteMs && portee === 'reduite') { if (await confirm(msFichiersDemande(true))) c.changerPortee('reduite'); return; } if (await confirm({ title: portee === 'reduite' ? `Réduire l’accès à ${c.F.nom} ?` : `Passer à l’accès étendu à ${c.F.nom} ?`, body: <CloudPorteeCorps fid={c.F.id} portee={portee} lie />, ok: portee === 'reduite' ? 'Réduire l’accès' : 'Passer à l’accès étendu' })) c.changerPortee(portee); };
   const tuile = (fid) => { const P = CLOUD_FOURNISSEURS[fid]; const ok = P.pret(); return (
     <div key={fid} className={cx('cloud-tuile', !ok && 'off')} data-fournisseur={fid}><div className="flex items-center gap-2"><span className="cloud-ic" aria-hidden="true">{CLOUD_INFOS[fid].ic}</span><b>{P.nom}</b></div><div className="text-xs text-ink2">{CLOUD_INFOS[fid].aide}</div>
       {fid === 'reseau' && reseau.chemin ? <div className="text-xs" data-reseau-tuile=""><span className="text-ink2">Dossier de l’entreprise : </span><code translate="no">{reseau.chemin}</code></div> : null}
-      <Btn kind={ok ? 'primary' : undefined} size="sm" disabled={!ok || c.integre} onPointerDown={appui(fid)} onClick={() => c.connecter(fid)}>{P.local ? 'Choisir le dossier' : 'Se connecter'}</Btn>
+      <Btn kind={ok ? 'primary' : undefined} size="sm" disabled={!ok || c.integre} onPointerDown={appui(fid)} onClick={() => c.connecter(fid, fid === 'onedrive' ? { portee: 'application' } : undefined)}>{P.local ? 'Choisir le dossier' : 'Se connecter'}</Btn>
+      {fid === 'onedrive' && ok ? <div className="text-xs text-ink2" data-onedrive-limite-texte="">Compte personnel : Œnotrack ne voit que son propre dossier.</div> : null}
+      {fid === 'onedrive' && ok && !c.integre ? <button type="button" className="linkish text-xs text-left" data-cloud-fichiers={fid} onClick={fichiers}>Compte professionnel ou scolaire, ou dossier déjà créé ailleurs ? Se connecter avec l’accès à vos fichiers…</button> : null}
       {P.portees && ok && !c.integre ? <button type="button" className="linkish text-xs text-left" data-cloud-etendu={fid} onPointerDown={appui(fid)} onClick={() => etendu(fid)}>Dossier partagé avec d’autres comptes ? Se connecter avec l’accès étendu…</button> : null}
       {fid === 'dropbox' && ok ? <div className="text-xs text-ink2" data-cloud-portee-dropbox={cloudDropboxDossierApp() ? 'reduite' : 'etendue'}>{cloudPorteeTexte('dropbox')}</div> : null}
       {!ok ? <div className="text-xs text-ink2">{P.local ? (fid === 'reseau' ? 'Votre navigateur n’autorise pas une page à écrire dans un dossier : ouvrez Œnotrack dans Chrome ou Edge, sur ordinateur, ou synchronisez par fichier ci-dessous.' : 'Votre navigateur n’autorise pas une page à écrire dans un dossier : ouvrez Œnotrack dans Chrome ou Edge, sur ordinateur.') : 'Service non déclaré à cette adresse'}</div> : null}</div>); };
@@ -600,9 +615,9 @@ function CloudCard() {
       <AppareilsAnciens liste={e.versionsVues} />{/* 0.219.0-alpha.1 (contrôle L2-13) */}
       {!e.suspendu && envoiLent(e.dernierEnvoi) ? <div className="text-xs text-ink2" data-cloud-envoi-lent={envoiLent(e.dernierEnvoi).secondes}>{`Le dernier envoi a pris ${envoiLent(e.dernierEnvoi).secondes} s (${envoiLent(e.dernierEnvoi).taille}). Les saisies rapprochées partent ensemble, au plus tard une minute après la première.`}</div> : null}
       {cloudHorlogeTexte(cloudHorlogeEcart()) ? <div className="text-sm font-semibold" data-cloud-horloge="">{cloudHorlogeTexte(cloudHorlogeEcart())}</div> : null}
-      {c.F.portees || c.F.id === 'dropbox' ? <div className="text-xs" data-cloud-portee={c.F.id === 'dropbox' ? (cloudDropboxDossierApp() ? 'reduite' : 'etendue') : cloudPortee(c.F.id)}><span className="text-ink2">{cloudPorteeTexte(c.F.id)}</span>{c.F.portees ? <>{' '}<button type="button" className="linkish" data-cloud-portee-changer="" onClick={() => changer(cloudPortee(c.F.id) === 'reduite' ? 'etendue' : 'reduite')}>{cloudPortee(c.F.id) === 'reduite' ? 'Passer à l’accès étendu…' : 'Réduire l’accès…'}</button></> : null}</div> : null}
+      {c.F.portees || c.F.id === 'dropbox' ? <div className="text-xs" data-cloud-portee={c.F.id === 'dropbox' ? (cloudDropboxDossierApp() ? 'reduite' : 'etendue') : cloudPortee(c.F.id)}><span className="text-ink2">{cloudPorteeTexte(c.F.id)}</span>{c.F.portees ? <>{' '}<button type="button" className="linkish" data-cloud-portee-changer="" onClick={() => changer(cloudPortee(c.F.id) === 'reduite' ? 'etendue' : 'reduite')}>{limiteMs ? 'Ouvrir l’accès à vos fichiers…' : cloudPortee(c.F.id) === 'reduite' ? 'Passer à l’accès étendu…' : 'Réduire l’accès…'}</button></> : null}</div> : null}
       {c.F.id === 'google' && durableDispo ? <GoogleDurable onConnecter={() => c.connecter('google')} /> : null}
-      {c.porteeCourte && c.F.portees ? <div data-cloud-portee-courte=""><Btn kind="primary" size="sm" onClick={() => changer('etendue')}>Passer à l’accès étendu</Btn></div> : null}
+      {c.porteeCourte && c.F.portees ? <div data-cloud-portee-courte=""><Btn kind="primary" size="sm" onClick={() => changer(limiteMs ? 'reduite' : 'etendue')}>{limiteMs ? 'Ouvrir l’accès à vos fichiers' : 'Passer à l’accès étendu'}</Btn></div> : null}
       <div className="mt-1 flex flex-wrap gap-2">
         {e.suspendu && seul ? <Btn kind="primary" size="sm" onClick={() => c.reprendreMienne()} data-cloud-reprendre-miennes="">Reprendre la synchronisation</Btn> : e.suspendu ? <>{e.attente && (e.attente.motif === 'exempleDossier' || e.attente.motif === 'exempleSeul') ? null : <Btn kind="primary" size="sm" onClick={() => c.reprendre('adopter')}>Reprendre les données du dossier</Btn>}{e.attente && /^exemple/.test(e.attente.motif) ? null : <Btn size="sm" onClick={() => c.reprendre('reunir')}>Réunir avec cet appareil</Btn>}{syncRemplacerPermis(db, uid) ? <Btn kind="danger" size="sm" onClick={() => setRemplacerOuvert(true)} data-cloud-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
           : c.statut === 'reconnecter' ? <Btn kind="primary" size="sm" data-cloud-reco="" onClick={c.reconnecter}>Se reconnecter à {c.F.nom}</Btn> : c.statut === 'chiffre' && c.clair ? <CloudClairBouton /> : c.statut === 'chiffre' ? <CloudMdpBouton /> : <Btn size="sm" onClick={c.synchroniser} disabled={c.statut === 'synchro'}>⇅ Synchroniser maintenant</Btn>}
@@ -628,6 +643,9 @@ function CloudCard() {
   );
 }
 
+// 0.219.0-alpha.1 : OneDrive, passer du seul dossier d'Œnotrack à vos fichiers (compte professionnel, dossier créé ailleurs) 
+const msFichiersDemande = (lie) => ({ title: 'Se connecter avec l’accès à vos fichiers OneDrive ?', ok: 'Se connecter avec cet accès',
+  body: <div className="space-y-2 text-sm" data-onedrive-demande=""><p>{cloudPorteeTexte('onedrive', 'reduite')}</p><p>À choisir avec un compte professionnel ou scolaire, ou quand le dossier de vos données a été créé ailleurs que dans le dossier d’Œnotrack.</p>{lie ? <p>Le dossier déjà choisi et ses données ne changent pas.</p> : null}</div> });
 // 0.92.0-alpha.1 (audit S-M3) : ce que change la portée, en phrases séparées (confirmation avant de demander l'accès)
 function CloudPorteeCorps({ fid, portee, lie }) {
   const google = fid === 'google';

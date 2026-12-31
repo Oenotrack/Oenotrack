@@ -424,7 +424,20 @@ function hygListesAssurer(db, ids) {
     const def = hygListeDef(key); if (!def) return; hygListeEcrire(db, def, hygListeItems(db, def));
   });
 }
-function planEntreeSave(db, s, id) {
+// 0.219.0-alpha.1 (contrôle) : qui a ajouté ou corrigé une ligne, et quand — seulement quand son contenu change ; sans personne : comme avant
+const PLAN_LIGNE_TRACE = ['modifLe', 'modifieLe', 'modifiePar', 'par', 'creeLe'];
+function planLigneSigner(x, avant, uid) {
+  if (uid === undefined || !x) return; const net = (y) => { const z = { ...y }; PLAN_LIGNE_TRACE.forEach((k) => { delete z[k]; }); delete z.modele; return canon(z); };
+  if (!avant) { x.par = uid || ''; x.creeLe = new Date().toISOString(); return; }
+  if (net(avant) === net(x)) return; x.modifiePar = uid || ''; x.modifieLe = new Date().toISOString();
+}
+// → { verbe: 'modif' | 'ajout', le, par } ou null (ligne du modèle, ligne d'avant 0.219 jamais corrigée depuis)
+function planLigneTrace(e) {
+  if (!e || e.modele) return null; const m = String(e.modifieLe || ''); const d = String(e.modifLe || ''); const autre = d && (!m || Date.parse(d) - Date.parse(m) > 120000); // changée autrement depuis (alertes, réunion…) : la date, sans nom
+  if (m || d) return { verbe: 'modif', le: autre ? d : m, par: autre ? '' : e.modifiePar || '' };
+  const le = e.creeLe || e.chargeLe || (e.ia && e.ia.le) || ''; return le ? { verbe: 'ajout', le, par: e.par || e.chargePar || '' } : null;
+}
+function planEntreeSave(db, s, id, uid) {
   const libelle = String((s && s.libelle) || '').trim().slice(0, 120); if (!libelle) return fail('Indiquez ce qui est nettoyé (équipement, contenant ou local).');
   if (!s.actionId || !(db.lists.actionsHygiene || []).some((a) => a.id === s.actionId)) return fail('Choisissez l’action (rinçage, nettoyage, désinfection…).');
   const cible = s.cible && ['contenants', 'equipements', 'locaux'].includes(s.cible.type) ? { type: s.cible.type, ...(Array.isArray(s.cible.ids) && s.cible.ids.length ? { ids: s.cible.ids.filter(Boolean) } : {}), ...(Array.isArray(s.cible.formes) && s.cible.formes.length ? { formes: s.cible.formes.filter(Boolean) } : {}), ...(s.cible.motCle ? { motCle: String(s.cible.motCle).trim().slice(0, 60) } : {}) } : null;
@@ -455,9 +468,9 @@ function planEntreeSave(db, s, id) {
   if (s.delais !== undefined) { const Dn = hygDelaisNorm(s.delais); if (Dn.msg) return fail(Dn.msg, { champ: Dn.champ }); item.delais = Dn.v; } // 0.79.0-alpha.1 (audit F09) : null = retirés
   if (!Array.isArray(db.planNettoyage)) db.planNettoyage = [];
   const nuls = ['produitsPlus', 'produitsSig', 'controles', 'modeLong', 'siteId', 'dangers'];
-  if (id) { const x = db.planNettoyage.find((y) => y.id === id); if (!x) return fail('Ligne du plan introuvable.'); Object.assign(x, item); delete x.modele; if (x.derniere === '') delete x.derniere; if (x.delais === null) delete x.delais; nuls.forEach((k) => { if (x[k] == null) delete x[k]; }); return okr({ id }); } // champs inconnus (version plus récente) gardés
+  if (id) { const x = db.planNettoyage.find((y) => y.id === id); if (!x) return fail('Ligne du plan introuvable.'); const avant = clone(x); Object.assign(x, item); delete x.modele; if (x.derniere === '') delete x.derniere; if (x.delais === null) delete x.delais; nuls.forEach((k) => { if (x[k] == null) delete x[k]; }); planLigneSigner(x, avant, uid); return okr({ id }); } // champs inconnus (version plus récente) gardés
   if (item.derniere === '') delete item.derniere; if (item.delais === null) delete item.delais; nuls.forEach((k) => { if (item[k] == null) delete item[k]; });
-  const nid0 = nvIdPlan('pn'); db.planNettoyage.push({ id: nid0, ...item }); return okr({ id: nid0 });
+  const nid0 = nvIdPlan('pn'); const neuve = { id: nid0, ...item }; planLigneSigner(neuve, null, uid); db.planNettoyage.push(neuve); return okr({ id: nid0 });
 }
 function planEntreeDelete(db, id) { if (!(db.planNettoyage || []).some((x) => x.id === id)) return fail('Ligne du plan introuvable.'); db.planNettoyage = db.planNettoyage.filter((x) => x.id !== id); return okr(); }
 // modèle d'origine : remplace le plan, ou ajoute seulement les lignes manquantes
