@@ -161,7 +161,7 @@ function extraire(fichier) {
 // ni les fichiers de données (référentiels, relevés, dessins : textes « à vérifier » gardés en français) — le passage complet prenait
 // plus de cinq minutes et restait bloqué sur 16t-referentiel.js
 const DONNEES = /-donnees\.js$|^48-chartes-data\.js$|^42a-logo-anime\.js$/;
-if (require.main !== module) { module.exports = { extraire, L, ts, SRC, estTable: (f) => /^17[b-z][a-z]*-|^17z\d{4}-trad-/.test(f) }; return; } // 0.219.0-alpha.1 : lu par tools/traductions-sans-usage.cjs
+if (require.main !== module) { module.exports = { extraire, L, ts, SRC, estTable: (f) => tables.includes(f) }; return; } // 0.219.0-alpha.1 : lu par tools/traductions-sans-usage.cjs
 const ARGS = process.argv.slice(2); const TOUT = ARGS.includes('--tout'); const RESUME = ARGS.includes('--resume'); const choisis = ARGS.filter((a) => !a.startsWith('--'));
 const fichiers = choisis.length ? choisis : fs.readdirSync(SRC).filter((f) => /\.(js|jsx)$/.test(f) && !/^17[b-z][a-z]*-|^17z\d{4}-trad-/.test(f) && !DONNEES.test(f)).sort();
 const nb = {};
