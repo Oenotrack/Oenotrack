@@ -454,7 +454,7 @@ Règles du projet :
 - **Langues** : toute modification de l’interface est traduite dans les six langues (tables `src/17c-…` à `src/17p-…`, une ligne par texte : français, anglais, espagnol, italien, allemand, portugais ; `tools/textes-a-traduire.cjs` liste ce qui manque).
 - **Confidentialité** : aucune donnée n’est envoyée à l’éditeur ; les clés d’API restent sur l’appareil.
 
-Signalez un problème ou proposez une amélioration dans les [Issues](https://github.com/r0waiu/Oenotrack/issues).
+Signalez un problème ou proposez une amélioration dans les [Issues](https://github.com/Oenotrack/Oenotrack/issues).
 
 ## Numérotation des versions
 

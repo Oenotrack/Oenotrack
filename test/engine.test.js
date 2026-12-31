@@ -17392,7 +17392,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     t('langue du navigateur : première connue (pt-BR → pt), sinon anglais', L.langueDuNavigateur(['pt-BR', 'en']) === 'pt' && L.langueDuNavigateur(['ja', 'zh-CN']) === 'en' && L.langueDuNavigateur('de-AT') === 'de');
     t('au démarrage : langue choisie sur l’appareil ; qui utilisait déjà Œnotrack garde le français ; sinon celle du navigateur', L.langueInitiale({ stockee: 'it', base: true, navigateur: ['en'] }) === 'it' && L.langueInitiale({ stockee: null, base: true, navigateur: ['en-US'] }) === 'fr' && L.langueInitiale({ navigateur: ['es-ES'] }) === 'es' && L.langueInitiale({ stockee: 'xx', navigateur: ['ru'] }) === 'en');
     t('langue : jamais dans la base ni dans les sauvegardes', !JSON.stringify(L.normalizeDb(L.sampleDb())).includes('oenotrack-langue'));
-    t('dépôt du code source : GitHub', L.OENOTRACK_DEPOT === 'https://github.com/r0waiu/Oenotrack');
+    t('dépôt du code source : GitHub', L.OENOTRACK_DEPOT === 'https://github.com/Oenotrack/Oenotrack');
     // base de test 0.24.0-alpha.1 (tools/fixture-0.24.0-alpha.1.cjs) : rouverte sans rien perdre, registre intègre
     const f24 = L.normalizeDb(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'base-0.24.0-alpha.1-pressoir.json'), 'utf8'))); L.syncConfig(f24);
     const p5 = L.peseesDe(f24, 2026).find((o) => o.pesee.num === 5); const m6 = L.marcsDe(f24, 2026).find((o) => o.marc.num === 6);
