@@ -243,7 +243,8 @@ function operateurUsage(db, id) {
   const has = (a) => Array.isArray(a) && a.includes(id);
   const ops = db.ops.filter((o) => has(o.operateurs)).length; const hygiene = (db.hygiene || []).filter((h) => has(h.operateurs)).length;
   const previsions = (db.previsions || []).filter((p) => has((p.f || {}).operateurs)).length; const alertes = (db.alertes || []).filter((a) => has(a.decidePar)).length;
-  return { ops, hygiene, previsions, alertes, total: ops + hygiene + previsions + alertes };
+  const formations = (db.formations || []).filter((x) => x && x.operateurId === id).length; // 0.220.0-alpha.1
+  return { ops, hygiene, previsions, alertes, ...(formations ? { formations } : {}), total: ops + hygiene + previsions + alertes + formations };
 }
 function operateurSave(db, s, id) {
   if (!Array.isArray(db.operateurs)) db.operateurs = [];

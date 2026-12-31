@@ -1,4 +1,4 @@
-/* ============ RECHERCHE DES PAGES, RÉGLAGES ET GUIDES ; TROIS GUIDES DE PRISE EN MAIN (0.198.0-alpha.1, audit E-M11) ============
+/* ============ RECHERCHE DES PAGES, RÉGLAGES ET GUIDES (0.198.0-alpha.1, audit E-M11) ============
    La recherche de l'en-tête ne trouvait que des données. Ici, sans interface : les pages des modules, les réglages des Paramètres avec
    leurs mots courants (logo, langue, verrouillage, mot de passe, sauvegarde…) et leur classement. Rien n'est gardé dans la base.
    Libellés et mots-clés traduits comme les guides (table 17…-trad-198-c.js). */
@@ -61,47 +61,3 @@ const recherchePages = (db, voir, uid) => RECHERCHE_PAGES.filter((x) => (uid ===
   .map((x) => { const c = uid === undefined ? '' : rechercheCache(db, uid, x.t, x.s); return c ? { ...x, cache: c } : x; });
 // clé de l'élément qui cache une page (le module d'abord), '' si elle est affichée
 const rechercheCache = (db, uid, mod, sub) => (!structureVisible(db, uid, `module:${mod}`) ? `module:${mod}` : sub && !structurePageVisible(db, uid, mod, sub) ? (mod === 'params' ? `params:${sub}` : `sub:${mod}:${sub}`) : '');
-
-/* ---------- trois guides de prise en main (demandés par l'audit) ---------- */
-GUIDES.unshift(
-  { id: 'bien-commencer', theme: 'prise', modules: [], titre: 'Bien commencer', resume: 'De la société au premier vin en cuve : l’ordre conseillé pour une base neuve.', mots: 'commencer démarrer débuter premier pas début installation base vide configuration langue logo stock de départ',
-    etapes: [
-      { titre: 'Répondre à quelques questions', texte: 'Paramètres › Affichage & application › « Configuration guidée » : région, types de vins, équipe. Œnotrack n’affiche ensuite que ce qui vous sert ; tout reste modifiable. La langue se change sur la même page.', module: 'params', sub: 'base', cible: '[data-config-guidee] || [data-params-rubrique="base"] .params-retour' },
-      { titre: 'Société, logo et opérateurs', texte: 'Paramètres › Société & opérateurs : nom, adresse, logo (repris sur les fiches et les rapports) et liste des personnes qui saisissent.', module: 'params', sub: 'entreprise', cible: '.logo-depot || [data-identifiants-societe] || [data-params-rubrique="entreprise"] .params-retour' },
-      { titre: 'Créer les cuves et les fûts', texte: 'Cuverie › « ＋ Nouveau contenant », ou « ＋ Plusieurs contenants » pour une série : nom, capacité, matière.', module: 'cuverie', sub: 'plan', cible: '[data-cont-lot-ouvrir]' },
-      { titre: 'Saisir le vin déjà en cave', texte: '« ＋ Opération » › « Réception de vin », origine « Stock de départ » : un lot par cuve, ou un lot réparti dans plusieurs cuves. Les volumes et la traçabilité partent de là.', module: 'ops', sub: 'journal', cible: '[data-nouvelle-op] || [data-groupe]' },
-      { titre: 'Entrer les produits œnologiques', texte: 'Intrants & Stocks › « Stocks & arrivages » : produits et lots reçus. Une opération propose ensuite le bon lot du fournisseur.', module: 'intrants', sub: 'stocks', cible: '@onglets || main' },
-      { titre: 'Protéger et sauvegarder', texte: 'Paramètres › Sauvegarde & Drive : reliez un dossier ou enregistrez une sauvegarde. À plusieurs, créez les comptes dans « Utilisateurs & droits ».', module: 'params', sub: 'sauvegarde', cible: '[data-sync-section] || [data-params-rubrique="sauvegarde"] .params-retour' },
-    ] },
-);
-GUIDES.push(
-  { id: 'corriger-operation', theme: 'vinif', modules: ['ops'], titre: 'Corriger ou supprimer une opération', resume: 'Modifier une saisie, la supprimer, revenir en arrière, reprendre une saisie fermée.', mots: 'corriger modifier erreur supprimer annuler effacer retour en arrière reprendre saisie fermée historique',
-    etapes: [
-      { titre: 'Retrouver l’opération', texte: 'Opérations & Assemblages › Journal : filtrez par date, lot ou type. La fiche d’une cuve ou d’un lot liste aussi ses opérations.', module: 'ops', sub: 'journal', cible: '[data-journal]' },
-      { titre: 'La modifier', texte: '« Modifier » sur la ligne rouvre le formulaire. Volumes, doses et composition sont recalculés ; si des opérations saisies ensuite en dépendent, Œnotrack les liste avant d’enregistrer.', module: 'ops', sub: 'journal' },
-      { titre: 'La supprimer', texte: '« ⋯ » sur la ligne › « Supprimer… », puis confirmez. Le message qui suit propose « Annuler » pendant dix secondes.', module: 'ops', sub: 'journal' },
-      { titre: 'Corriger une saisie groupée', texte: 'Sur la ligne d’un groupe, « ✎ Corriger le groupe » rouvre tous ses contenants ; « ⋯ » › « Annuler le groupe… » les retire ensemble.', module: 'ops', sub: 'journal' },
-      { titre: 'Reprendre une saisie fermée', texte: 'Un formulaire fermé sans enregistrer (Échap, « Annuler », retour) n’est pas perdu : « Saisie fermée · Reprendre » le rouvre tel quel pendant dix secondes.' },
-      { titre: 'Revenir plus loin en arrière', texte: 'Paramètres › Sécurité des importations › « Points de restauration » : l’état de la base avant un import ou un remplacement. Une campagne figée se rouvre d’abord par le bouton à côté de son nom.', module: 'params', sub: 'garde', cible: '[data-points-restauration] || [data-garde] || [data-params-rubrique="garde"] .params-retour' },
-    ] },
-  { id: 'ouiller', theme: 'vinif', modules: ['cuverie', 'ops'], titre: 'Ouiller les fûts', resume: 'Voir quels fûts attendent, les remplir d’une même cuve en une saisie, régler le rappel.', mots: 'ouiller ouillage ouillages fût barrique foudre plein compléter remplir niveau rappel',
-    etapes: [
-      { titre: 'Voir les fûts à ouiller', texte: '« Ma journée » liste les contenants en bois dont le dernier ouillage est trop ancien ; « ⤓ Ouiller » ouvre le formulaire sur le bon fût.', cible: '[data-ma-journee-ouvrir] || [data-barre-basse-item="afaire"]' },
-      { titre: 'Les repérer sur le plan', texte: 'Cuverie › « Suivi » › « Ouillage » : chaque fût porte le nombre de jours depuis son dernier ouillage ou remplissage.', module: 'cuverie', sub: 'plan', cible: '[data-suivi-choix] || [data-cuverie-affichage] || .sitebar' },
-      { titre: 'Saisir l’ouillage', texte: '« ＋ Opération » › « Ouillage » : cuve d’où vient le vin, fût à remplir, volume. « ＋ Autre destination » ajoute d’autres fûts remplis de la même cuve.', module: 'ops', sub: 'journal', cible: '[data-nouvelle-op] || [data-groupe]' },
-      { titre: 'Ce que devient le lot', texte: 'Le vin d’ouillage rejoint le lot déjà dans le fût et sa composition en tient compte. S’il est d’une revendication inférieure, Œnotrack le signale.' },
-      { titre: 'Régler le rappel', texte: 'Paramètres › Calculs œnologiques › « Suivi de la cuverie et « Ma journée » » : ouillage tous les n jours et délai avant retard.', module: 'params', sub: 'calculs', cible: '[data-suivi-seuils] || [data-params-item="calculs"] || [data-params-rubrique="calculs"] .params-retour' },
-    ] },
-);
-
-/* ---------- 0.200.0-alpha.1 : type de structure et niveau ---------- */
-GUIDES.unshift(
-  { id: 'structure', theme: 'prise', modules: [], titre: 'Montrer moins d’écrans, ou retrouver une page cachée', resume: 'Votre activité et le niveau Essentiel ou Complet règlent ce qui est affiché ; chaque page se réaffiche au même endroit.', mots: 'simplifier essentiel complet cacher masquer afficher page disparue menu vigneron négoce coopérative adhérent prestataire activité niveau',
-    etapes: [
-      { titre: 'Dire votre activité', texte: 'Paramètres › Structure & affichage : cochez Vigneron, Négoce, Coopérative ou Prestataire (plusieurs choix possibles). Ce qui est propre à une autre activité est caché.', module: 'params', sub: 'structure', cible: '[data-structure-type] || [data-params-item="structure"] || [data-params-rubrique="structure"] .params-retour' },
-      { titre: 'Choisir le niveau de l’équipe', texte: '« Essentiel » garde les écrans de tous les jours ; « Complet » montre tout ce qui sert à votre activité. Une page cachée revient d’elle-même dès qu’elle contient des données. Rien n’est supprimé.', module: 'params', sub: 'structure', cible: '[data-structure-niveau] || [data-params-item="structure"] || [data-params-rubrique="structure"] .params-retour' },
-      { titre: 'Choisir votre propre niveau', texte: '« Pour moi » : quand chacun a son identifiant, chaque personne peut passer en Essentiel ou en Complet, sur tous ses appareils, sans changer celui des autres. Le même choix est dans la fiche de son compte (son nom, en haut de la page).', module: 'params', sub: 'structure', cible: '[data-structure-moi] || [data-params-item="structure"] || [data-params-rubrique="structure"] .params-retour' },
-      { titre: 'Activer les options de votre activité', texte: 'Contrats d’achat, coopérative, vins de vos clients et documents administratifs (expérimentaux, activés par un administrateur) sont réunis plus bas sur la même page.', module: 'params', sub: 'structure', cible: '[data-structure-options] || [data-params-item="structure"] || [data-params-rubrique="structure"] .params-retour' },
-      { titre: 'Retrouver une page cachée', texte: 'Tapez son nom dans la recherche de l’en-tête : « Afficher » mène à son réglage, dans la carte de son module. Basculez son interrupteur : la page revient pour toute l’équipe. Une ligne cachée dit pourquoi (le niveau, votre activité, vous) ; « ↺ » la remet au choix automatique.', module: 'params', sub: 'structure', cible: '[data-structure-elements] || [data-params-item="structure"] || [data-params-rubrique="structure"] .params-retour' },
-    ] },
-);

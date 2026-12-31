@@ -28,6 +28,9 @@ const PAGES = __PAGES__;
 // usage, et gardées d'une version à l'autre). 0.203.0-alpha.1 : chaque fichier avec son empreinte ; LIBS_COEUR : sans eux rien ne s'ouvre
 const LIBS_COEUR = __LIBS_COEUR__;
 const LIBS = __LIBS__;
+// 0.220.0-alpha.1 : images des guides « Comment faire ? » (guides/, nom sans « .webp ») — jamais téléchargées d'office : rangées quand un guide est
+// ouvert, puis gardées d'une version à l'autre tant que l'application les cite
+const IMAGES = new Set('__IMAGES__'.split(' '));
 const DELAI_RESEAU_MS = 3000; // réglages du site et pages fixes : le réseau d'abord, mais jamais plus de 3 secondes si une copie existe
 
 /* ---------- contrôle de ce qui est mis en cache ---------- */
@@ -96,8 +99,8 @@ self.addEventListener('install', (e) => { e.waitUntil((async () => {
 })()); });
 // appliquée seulement à la demande de la page, au démarrage, quand elle est seule ouverte (aucun autre onglet en pleine session)
 self.addEventListener('message', (e) => { if (!e.data || e.data.type !== 'SKIP_WAITING') return; e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((L) => (L.length <= 1 ? self.skipWaiting() : null))); });
-// polices déjà utilisées (autre charte) reprises de l'ancienne version avant son effacement : elles restent disponibles hors ligne
-const reprendre = (k) => Promise.all([caches.open(k), caches.open(VERSION)]).then(([a, n]) => a.keys().then((rs) => Promise.all(rs.filter((r) => /\/vendor\/polices\/[^/]+\.woff2$/.test(new URL(r.url).pathname)).map((r) => n.match(r).then((x) => x || a.match(r).then((rep) => rep && !estHtml(rep) && n.put(r, rep))))))).catch(() => null);
+// polices déjà utilisées (autre charte) et images des guides déjà ouverts, reprises de l'ancienne version avant son effacement : elles restent disponibles hors ligne
+const reprendre = (k) => Promise.all([caches.open(k), caches.open(VERSION)]).then(([a, n]) => a.keys().then((rs) => Promise.all(rs.filter((r) => { const p = new URL(r.url).pathname; return /\/vendor\/polices\/[^/]+\.woff2$/.test(p) || IMAGES.has((/\/guides\/([^/]+)\.webp$/.exec(p) || [])[1]); }).map((r) => n.match(r).then((x) => x || a.match(r).then((rep) => rep && !estHtml(rep) && n.put(r, rep))))))).catch(() => null);
 const complete = () => caches.open(VERSION).then((c) => c.match(PAGE_CLE)).then((x) => !!x).catch(() => false);
 self.addEventListener('activate', (e) => { e.waitUntil(complete().then((ok) => (ok ? caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('oenotrack-') && k !== VERSION).map((k) => reprendre(k).then(() => caches.delete(k))))) : null)).then(() => self.clients.claim())); });
 
@@ -123,6 +126,8 @@ self.addEventListener('fetch', (e) => {
   const ch = u.pathname.slice(RACINE.length); if (/^api\//.test(ch) || /^sw\.js$|\.zip$/.test(ch)) return;
   // l'application : sa copie tout de suite, jamais le réseau d'abord (la nouvelle version arrive derrière et attend le démarrage suivant)
   if (ch === '' || ch === 'index.html') { e.respondWith(copie(PAGE_CLE).then((x) => x || fetch(r))); return; }
+  // 0.220.0-alpha.1 : problèmes connus, changés sans nouvelle version — le réseau d'abord, la dernière copie hors ligne
+  if (ch === 'suivi.json') { e.respondWith(reseauPuisCopie(r, './suivi.json', configEstBonne)); return; }
   if (/(^|\/)config\.json$/.test(ch)) { e.respondWith(reseauPuisCopie(r, './config.json', configEstBonne)); return; }
   // page fixe, avec ou sans « .html » (certains hébergeurs le retirent de l'adresse)
   const fixe = PAGES.find((p) => p === `./${ch}` || p === `./${ch}.html`); if (fixe) { e.respondWith(reseauPuisCopie(r, fixe, fixeEstBonne)); return; }

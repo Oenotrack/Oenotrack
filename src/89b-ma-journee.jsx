@@ -51,6 +51,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
   const lectOps = useLectureSeule('ops'); const lectPrev = useLectureSeule('previsions'); const lectHyg = useLectureSeule('hygiene'); const lectEq = useLectureSeule('equipements');
   // 0.178.0-alpha.1 : « Vu », écartés et vus, filtre par lieu, impression, rubriques nouvelles (échantillons, résultats, stock d'hygiène, NSF)
   const droit = useJourneeDroit(); const lectAna = useLectureSeule('analyses'); const vu = useJourneeVu({ visibles }); const [ecarts, setEcarts] = useState(false); const [imp, setImp] = useState(false); const [lieu, setLieu0] = useState(() => journeePrefLire().lieu); const setLieu = (v) => { setLieu0(v); journeePrefEcrire({ lieu: v }); }; // 0.196.0-alpha.1 : lieu retenu sur l'appareil
+  const hsvR = useHsvRappel(); // 0.220.0-alpha.1
   const [autre, setAutre] = useState(null); const [ouiller, setOuiller] = useState(null);
   const J0 = journee || { sections: [], n: 0, tons: {} }; const lieuxDe = useMemo(() => new Map(J0.sections.flatMap((s) => s.lignes).map((l) => [l.cle, journeeLieux(db, R, l)])), [journee, db, R]);
   const lieuOpts = useMemo(() => journeeLieuxOptions(db, [...lieuxDe.values()].flat()), [lieuxDe, db]); const lieuOk = lieuOpts.some((o) => o.value === lieu) ? lieu : '';
@@ -121,6 +122,10 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'retour', id: l.pretId })} data-journee-action={l.cle}>✓ Rendu</Btn> : null}
       </JourneeLigne>);
     }
+    if (l.sorte === 'suivi') { // 0.220.0-alpha.1 : nuisibles, eau, formation
+      const t = journeeTextes(db, R, l);
+      return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<><span>{t.titre}</span>{t.sujet ? <> · <span translate="no">{t.sujet}</span></> : null}</>} detail={<JourneeDetail L={t.detail} />}>{droit(l.cle) ? <span data-journee-action={l.cle}><HsvRappelBtn l={l} onClick={hsvR.ouvrir} /></span> : null}</JourneeLigne>);
+    }
     if (l.sorte === 'bio') { // 0.215.0-alpha.1 : certification bio vérifiée il y a plus de trois mois, ou certificat de l'exploitation à renouveler
       const t = journeeTextes(db, R, l);
       return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate={t.donnee ? 'no' : undefined}>{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>
@@ -136,7 +141,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? ['hygiene', 'suivis'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -200,6 +205,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
       {autre && (autre.k === 'sortie' || autre.k === 'regul') ? <HygMouvForm produitId={autre.id} type={autre.k} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bio' ? <CbVerifierSheet domaine={autre.domaine} id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bioTout' ? <CbToutSheet domaines={CB_DOMAINES} seulement={autre.cles} onClose={() => setAutre(null)} /> : null}
+      {hsvR.fiche}
       {autre && autre.k === 'retour' ? <MpRendreSheet id={autre.id} onClose={() => setAutre(null)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
       {eq ? <EquipForm id={eq} onClose={() => setEq(null)} /> : null}

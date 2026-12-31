@@ -2,7 +2,7 @@
 // téléphone, première configuration jamais préremplie par le jeu d'exemple, produit créé depuis un arrivage, dégorgement sans nombre
 // prérempli, refus qui désignent leur champ, type d'un document d'après son nom, contenant créé depuis une réception, registre ouvert sous le
 // nom de sa carte, guides sans cible. Données fictives.
-import { open } from './ui.mjs'; import fs from 'fs';
+import { open, ouvrirGuide } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 900) : ''); };
 const txt = async (l) => ((await l.count()) ? (await l.first().innerText()).replace(/\s+/g, ' ') : ''); const base = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
@@ -42,8 +42,8 @@ const attendre = (page, ms = 400) => page.waitForTimeout(ms);
     ok(`1. registres : ${L.length} cartes s’ouvrent sous leur nom`, L.length > 25 && !dif.length, dif); }
   await page.locator('[data-reg-carte="comptes_produits"]').click(); await attendre(page); ok('1. … le titre complet reste dessous', /Entrées et sorties par produit/.test(await txt(page.locator('[data-reg-titre-complet]')))); await page.screenshot({ path: `${SC}/shots/t280-registre.png` });
   // guides sans cible : « Me montrer »
-  for (const [g, n] of [['registres-a-presenter', 5], ['materiel-plans', 3]]) { await page.locator('[data-aide-bouton]').click(); await attendre(page); if (await page.locator('[data-guide-retour]').count()) { await page.locator('[data-guide-retour]').click(); await attendre(page, 200); } await page.locator(`[data-guide-ouvrir-guide="${g}"]`).click(); await attendre(page); const b = page.locator('[data-guide-montrer-tout]'); ok(`1. guide « ${g} » : bouton « Me montrer »`, (await b.count()) === 1); if (!(await b.count())) continue; await b.click(); const vus = [];
-    for (let k = 0; k < 8; k++) { await attendre(page, 1500); if (await page.locator('[data-comment-faire]').count()) break; const t = await txt(page.locator('[data-visite-cote]')); if (t) vus.push(t.slice(0, 90)); await page.locator('[data-visite-suivant]').click().catch(() => {}); } ok(`1. … ${n} étapes montrées, retour au guide`, vus.length === n && (await page.locator(`[data-guide="${g}"]`).count()) === 1, vus); await page.keyboard.press('Escape'); await attendre(page, 300); }
+  for (const [g, n] of await page.evaluate(() => ['registres-a-presenter', 'plans-batiments'].map((id) => [id, guideParcours(guidesListe(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).find((g) => g.id === id)).length]))) { await ouvrirGuide(page, g); await attendre(page); const b = page.locator('[data-guide-montrer-tout]'); ok(`1. guide « ${g} » : bouton « Me montrer »`, (await b.count()) === 1); if (!(await b.count())) continue; await b.click(); const vus = [];
+    for (let k = 0; k < 14; k++) { await attendre(page, 1500); if (await page.locator('[data-comment-faire]').count()) break; const t = await txt(page.locator('[data-visite-cote]')); if (t) vus.push(t.slice(0, 90)); await page.locator('[data-visite-suivant]').click().catch(() => {}); } ok(`1. … ${n} étapes montrées, retour au guide`, vus.length === n && (await page.locator(`[data-guide="${g}"]`).count()) === 1, vus); await page.keyboard.press('Escape'); await attendre(page, 300); }
   ok('1. aucune erreur', !errors.length, errors.slice(0, 3)); await browser.close();
 }
 { // ---------- 2. téléphone : barre de sélection au-dessus de la barre du bas
