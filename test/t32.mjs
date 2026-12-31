@@ -71,7 +71,7 @@ ok('après rechargement : ordre conservé, ouverture sur Cave', (await onglets()
 await allerModules();
 for (const id of await page.$$eval('main [data-module] [role=switch][aria-checked=true]:not([disabled])', (b) => b.map((x) => x.closest('[data-module]').dataset.module))) {
   await ligne(id).locator('[role=switch]').click(); await page.waitForTimeout(120);
-  if (await page.locator('[role=alertdialog]').count()) { await page.locator('[role=alertdialog] button:text-is("Désactiver")').click(); await page.waitForTimeout(120); }
+  if (await page.locator('[role=alertdialog]').count()) { await page.locator('[role=alertdialog] [data-cfm-ok]').click(); await page.waitForTimeout(120); }
 }
 ok('tout désactivé : seul Paramètres reste', (await onglets()).join() === 'params', (await onglets()).join());
 ok('pas de bouton « Exporter les registres » dans l’en-tête', (await page.locator('header button', { hasText: 'Exporter les registres' }).count()) === 0);
