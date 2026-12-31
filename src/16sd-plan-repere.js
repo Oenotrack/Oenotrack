@@ -64,7 +64,7 @@ function planRepEtapes(db, p, col) {
     const d = planVinifDose(e.valeur); const so2 = String(e.valeur).match(/(\d+(?:[.,]\d+)?)\s*g\s*\/\s*hl?\s+(?:de\s+)?so\s*[2₂]/i); let texte = null;
     if (!items.length) { const pr = planRepProduitTexte(db, l.produit); if (pr) items = [{ produitId: pr.id, nom: pr.nom, unite: pr.unite, texte: true, hl: d ? { v: d.parL * 100, base: d.base } : null, ...(so2 ? { so2: num(so2[1]) } : {}) }]; else texte = d ? { hl: { v: d.parL * 100, base: d.base } } : so2 ? { so2: num(so2[1]) } : null; }
     const fam = uniq([...items.map((x) => planVinifExcluFamDe(planVinifProd(db, x.produitId))), catFamilleDevine(l.produit || '')].filter(Boolean));
-    return { cle: l.id, rang: i + 1, ligne: l, section: e.section, etape: l.etape, produit: l.produit || '', valeur: e.valeur, opId: e.opId ? planRepOpId(e.opId) : '', def: e.def, items, texte, familles: fam };
+    return { cle: l.id, rang: i + 1, ligne: l, section: e.section, etape: l.etape, produit: l.produit || '', valeur: e.valeur, opId: e.opId ? planRepOpId(e.opId) : '', def: e.opId === 'alimentation' ? null : e.def, /* 0.222 : le levain n'est pas un lot, son étape reste un rappel (elle ne se coche pas) */ items, texte, familles: fam };
   });
 }
 
@@ -139,28 +139,35 @@ function planRepQuantites(e, volL) {
 }
 // étape ouverte à la saisie : opération et cuve la plus pleine du lot (ou la cuve demandée), jamais une création
 function planRepOuvrir(db, R, e, lotId, contId) {
-  if (!e || !e.def) return null; const P = Object.values(R.portions || {}).filter((p) => p.lotId === lotId && p.vol > 0.5 && (!contId || p.contenantId === contId)).sort((a, b) => b.vol - a.vol)[0]; if (!P) return null;
+  if (!e || !e.def || ['encuvage', 'mise_bouteille'].includes(e.def.id)) return null; const P = Object.values(R.portions || {}).filter((p) => p.lotId === lotId && p.vol > 0.5 && (!contId || p.contenantId === contId)).sort((a, b) => b.vol - a.vol)[0]; if (!P) return null;
+  if (e.def.id === 'tirage') return { type: 'tirage', preset: { sources: [{ portionId: P.id, volL: '' }] } }; // 0.222
   return { type: e.def.id, preset: e.def.base === 'etape' ? { lotId, ...(e.def.stadeAuto && e.def.stadeAuto.actif ? { newStade: e.def.stadeAuto.stade } : {}) } : { portionId: P.id } };
 }
 
 /* ---------- formulaire d'une opération : « Prévu au plan » ---------- */
+const planRepVolume = (f) => (f && f.destId !== undefined && Array.isArray(f.lignes) && num(f.volL) > 0 ? num(f.volL) : 0); // mouvement : dose rapportée au vin déplacé (0.222)
 /* opération catId sur la cuve portionId : l'étape prévue (la première pas encore faite, sinon la dernière) et les lignes qui la suivent dans la
    même étape (un produit par ligne) → { planNom, colonne, lotCode, etapes [{ etape, produit, valeur, quantites }], rang, nb, fait, volL, lignes
    (pour « Reprendre » : produit, lot du fournisseur à la date la plus proche, quantité) } ou null */
-function planRepForme(db, catId, portionId, date, R0) {
+function planRepForme(db, catId, portionId, date, R0, vol) { // vol (0.222) : volume déplacé par un mouvement ; sinon toute la cuve
   if (!catId || !portionId) return null; const R = R0 || getR(db, date || todayISO()); const po = R.portions && R.portions[portionId]; if (!po || !po.lotId) return null;
-  const x = planRepLot(db, po.lotId, R); if (!x || !x.col) return null; const id = planRepOpId(catId); const L = x.etapes.filter((e) => e.def && e.opId === id); if (!L.length) return null;
-  const cur = L.find((e) => !e.fait) || L[L.length - 1]; const i = x.etapes.indexOf(cur); const G = [cur]; for (let j = i + 1; j < x.etapes.length; j += 1) { const e = x.etapes[j]; if (e.opId !== id || norm(e.etape) !== norm(cur.etape) || e.section !== cur.section || !!e.fait !== !!cur.fait) break; G.push(e); }
-  const volL = num(po.vol); const lignes = [];
+  return planRepFormeLot(db, catId, po.lotId, num(vol) > 0 ? num(vol) : num(po.vol), R);
+}
+// 0.222 : même réponse pour un lot et un volume donnés (formulaires propres, 16se) ; x0 : étapes déjà calculées (vendange pas encore encuvée)
+function planRepFormeLot(db, catId, lotId, volL, R, x0) {
+  const x = x0 || planRepLot(db, lotId, R); if (!x || !x.col) return null; const id = planRepOpId(catId); const levain = id === 'alimentation'; const L = x.etapes.filter((e) => (e.def || levain) && e.opId === id); if (!L.length) return null;
+  const cur = L.find((e) => !e.fait) || L[L.length - 1]; const i = x.etapes.indexOf(cur); const G = levain ? L.slice() : [cur]; for (let j = i + 1; j < x.etapes.length && !levain; j += 1) { const e = x.etapes[j]; if (e.opId !== id || norm(e.etape) !== norm(cur.etape) || e.section !== cur.section || !!e.fait !== !!cur.fait) break; G.push(e); }
+  const lignes = [];
   G.forEach((e) => planRepQuantites(e, volL).forEach((q) => {
     if (!q.produitId) return; let qty = q.qty; const pr = planVinifProd(db, q.produitId) || {};
     if (qty == null && q.so2) { const t = so2Teneur(pr); if (t) qty = r3((q.so2 * volL) / 100 / t); }
-    const ar = (db.arrivages || []).filter((y) => y && y.produitId === q.produitId && arrivalRest(R, y) > 0).sort((u, v) => ((u.dluo || '9999') < (v.dluo || '9999') ? -1 : 1))[0]; // lot du fournisseur : la DDM la plus proche
-    if (!lignes.some((y) => y.produitId === q.produitId)) lignes.push({ produitId: q.produitId, arrivageId: ar ? ar.id : '', qty: qty == null ? '' : String(qty) });
+    if (!lignes.some((y) => y.produitId === q.produitId)) lignes.push({ produitId: q.produitId, arrivageId: planRepArrivage(db, R, q.produitId), qty: qty == null ? '' : String(qty) });
   }));
   const rangs = L.filter((e) => !(x.etapes[x.etapes.indexOf(e) - 1] && x.etapes[x.etapes.indexOf(e) - 1].opId === id)); const rang = rangs.indexOf(rangs.filter((e) => x.etapes.indexOf(e) <= i).slice(-1)[0]) + 1;
-  return { planId: x.plan.id, planNom: x.plan.nom, colonne: x.colonne, lotId: po.lotId, lotCode: (R.lots[po.lotId] || {}).code || '', volL, rang, nb: rangs.length, fait: cur.fait ? { date: cur.fait.date } : null, lignes, etapes: G.map((e) => ({ cle: e.cle, etape: e.etape, produit: e.produit, valeur: e.valeur, quantites: planRepQuantites(e, volL).map((q) => { const l = lignes.find((y) => y.produitId && y.produitId === q.produitId); return { ...q, qty: q.qty == null && l && l.qty !== '' ? num(l.qty) : q.qty }; }) })) };
+  return { planId: x.plan.id, planNom: x.plan.nom, colonne: x.colonne, lotId, lotCode: (R.lots[lotId] || {}).code || '', volL, rang, nb: levain ? 1 : rangs.length, fait: cur.fait ? { date: cur.fait.date } : null, lignes, aChoisir: planRepAChoisir(db, G, volL), etapes: G.map((e) => ({ cle: e.cle, etape: e.etape, produit: e.produit, valeur: e.valeur, quantites: planRepQuantites(e, volL).map((q) => { const l = lignes.find((y) => y.produitId && y.produitId === q.produitId); return { ...q, qty: q.qty == null && l && l.qty !== '' ? num(l.qty) : q.qty }; }) })) };
 }
+// lot du fournisseur proposé : encore en stock, la DDM la plus proche
+function planRepArrivage(db, R, produitId) { const ar = (db.arrivages || []).filter((y) => y && y.produitId === produitId && arrivalRest(R, y) > 0).sort((u, v) => ((u.dluo || '9999') < (v.dluo || '9999') ? -1 : 1))[0]; return ar ? ar.id : ''; }
 // « Reprendre » : produits du plan mis dans les intrants du formulaire ; un produit déjà saisi garde son lot du fournisseur, les autres lignes restent
 function planRepReprendre(lignes, prevues) {
   const L = (Array.isArray(lignes) ? lignes : []).filter((x) => x && x.produitId).map((x) => ({ ...x }));

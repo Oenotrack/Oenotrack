@@ -69,7 +69,7 @@ function PlanVinifTableauEdit({ plan, lect }) {
 function PlanLigneOutils({ plan, ligneId, onClose }) {
   const { db, act, uid } = useApp(); const l = (plan.lignes || []).find((x) => x.id === ligneId); if (!l) return null;
   const go = (action, val, msg) => act((d) => planVinifLigne(d, plan.id, ligneId, action, val, uid), msg);
-  const devine = planVinifOpDevine(db, l.etape); const ops = opList(db).filter((o) => !['apport', 'pressurage', 'entree_mout', 'reprise', 'tirage', 'degorgement', 'preparation', 'alimentation', 'declassement', 'assemblage', 'regroupement'].includes(o.id));
+  const devine = planVinifOpDevine(db, l.etape); const ops = opList(db).filter((o) => !['apport', 'pressurage', 'entree_mout', 'reprise', 'tirage', 'degorgement', 'preparation', 'alimentation', 'declassement', 'assemblage', 'regroupement'].includes(o.id) && !PLANV_OPS_PROPRES.includes(o.id)).concat(PLANV_OPS_PROPRES.map((id) => opDef(db, id)).filter(Boolean)); /* 0.222 : aussi celles qui ont leur formulaire propre */
   return (<Sheet title={<span>Ligne du plan — <span translate="no">{l.etape || '…'}</span></span>} onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}>
     <div className="grid gap-3" data-planv-ligne-outils={ligneId}>
       <G><Field label="Type de ligne"><SI plain value={l.type} onChange={(v) => go('type', v)} options={Object.keys(PLANV_TYPES_LIB).map((k) => ({ value: k, label: PLANV_TYPES_LIB[k] }))} aria-label="Type de ligne" /></Field>
