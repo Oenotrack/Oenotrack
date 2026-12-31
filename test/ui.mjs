@@ -162,12 +162,14 @@ export async function vignobleRegion(page, region) {
   await vignoble(page, 'Région'); const sel = page.locator('select[data-vignoble-region]');
   if ((await sel.inputValue()) !== region) { await sel.selectOption(region); await page.waitForTimeout(300); if (await page.locator('[data-cfm-ok]').count()) { await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(500); } }
 }
+// 0.219.0-alpha.1 : ce qui est caché porte un travail en attente → « Cacher quand même » accepté (rien si la question n'est pas posée)
+export async function cacherOk(page, ms = 300) { if (await page.locator('[role=alertdialog] [data-travail-attente]').count()) { await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(ms); } }
 export async function reglerVignoble(page, region, types) {
   await vignobleRegion(page, region); await vignoble(page, 'Types de vins');
-  const auto = page.locator('[data-types-auto]'); if (await auto.isChecked()) { await auto.uncheck(); await page.waitForTimeout(400); }
+  const auto = page.locator('[data-types-auto]'); if (await auto.isChecked()) { await auto.uncheck(); await page.waitForTimeout(400); await cacherOk(page); }
   const T = ['effervescent', 'blanc', 'rose', 'rouge', 'ancestrale', 'doux', 'cuve_close'];
-  for (const ty of T.filter((x) => types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (!(await c.isChecked())) { await c.click(); await page.waitForTimeout(300); } }
-  for (const ty of T.filter((x) => !types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (await c.isChecked()) { await c.click(); await page.waitForTimeout(300); } }
+  for (const ty of T.filter((x) => types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (!(await c.isChecked())) { await c.click(); await page.waitForTimeout(300); await cacherOk(page); } }
+  for (const ty of T.filter((x) => !types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (await c.isChecked()) { await c.click(); await page.waitForTimeout(300); await cacherOk(page); } }
 }
 // 0.76.0-alpha.1 : onglets affichés comme avant les espaces — Vinification gardé, les autres espaces comptés pour leurs modules (dans leur
 // ordre), Paramètres (⚙ de l'en-tête) en dernier ; pour les tests écrits avant, qui comptaient les onglets de la barre

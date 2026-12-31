@@ -24,7 +24,7 @@ function tabTextes() {
 }
 function tabTexteEl(el, app, n = 0) {
   if (el == null || el === false || el === true) return '';
-  if (typeof el === 'string' || typeof el === 'number') return String(el);
+  if (typeof el === 'string' || typeof el === 'number') return insecOter(String(el));
   if (Array.isArray(el)) return el.map((x) => tabTexteEl(x, app, n + 1)).filter((s) => s !== '').join(' ');
   if (typeof el !== 'object' || n > 40) return '';
   const p = el.props || {}; if (p['data-tab-texte'] != null) return String(p['data-tab-texte']);
@@ -198,7 +198,7 @@ function TabBarre({ T, dates, n, total, onColonnes, tel, children }) {
 const TAB_AMORCE = 30; // 0.184.0-alpha.1 ; amorce = autre nombre de premières lignes (0.206.0-alpha.1)
 // site (0.211.0-alpha.1) : lignes suivies par les droits d'un site — 'op', ['fini', (r) => x], { vu, raison } (40g, siteLignes) : « masqué » → les lignes
 // d'un autre site ne sont pas montrées ; « lecture seule » → leurs gestes d'écriture sont grisés avec la raison
-function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Aucune donnée.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, ...rest }) {
+function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Rien à afficher ici pour l’instant.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, ...rest }) {
   const app = useApp(); const sit = useSites(); const suivi = siteLignes(sit, site); const rows = suivi.vu ? rowsRecues.filter(suivi.vu) : rowsRecues; const cles = cols.map((c, i) => tabColCle(c, i)); const tid = tabIdDe(cols, id);
   const T = useTableau(tid, cles, { dates: !!dates, periodeDefaut, periodeLocale: !!periodeLocale, periodeTout: periodeLocale && periodeLocale.tout, bornes: periodeLocale }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
   const [nMax, setNMax] = useState(page || 0); const cleRaz = JSON.stringify([T.filtres, T.tri, T.reglage.periode || null, T.P && T.P.du, T.P && T.P.au, rows.length]);
@@ -244,7 +244,7 @@ function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Aucune 
 function RTablePerso({ id, head, rows, empty, dates, periodeDefaut = 'tout', onListe, colsStyle }) {
   const app = useApp(); const vus = {}; const cles = head.map((h, i) => { const b = typeof h === 'string' && h.trim() ? h.trim() : `#${i}`; let k = b; let n = 2; while (vus[k]) k = `${b} (${n++})`; vus[k] = 1; return k; });
   const T = useTableau(id, cles, { dates: !!dates, periodeDefaut }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
-  if (!rows.length) return <div className="muted">{empty || 'Aucune donnée.'}</div>;
+  if (!rows.length) return <div className="muted">{empty || 'Rien à afficher ici pour l’instant.'}</div>;
   const texte = (r, k) => { const i = cles.indexOf(k); return i < 0 ? '' : tabTexteNet(tabTexteEl(r[i], app)); };
   const colDate = dates ? tabColDate(cles) : ''; const dateDe = colDate ? (r) => tabDateDeTexte(texte(r, colDate)) : null;
   const dansPeriode = dateDe ? tabTraiter(rows, { P: T.P, dateDe }) : rows;

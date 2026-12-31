@@ -22,7 +22,7 @@ function PiedsCuveVue() {
   </div>);
 }
 function PiedSheet({ prepId, onClose }) {
-  const { db, R, act, confirm } = useApp(); const lect = useLectureSeule('ops'); const [form, setForm] = useState(null); const [opF, setOpF] = useState(null);
+  const { db, R, act, confirm, uid } = useApp(); const lect = useLectureSeule('ops'); const [form, setForm] = useState(null); const [opF, setOpF] = useState(null);
   const p = R.preps[prepId]; if (!p) return <Sheet title="Pied de cuve introuvable" onClose={onClose}><Empty>Ce pied de cuve n’existe plus.</Empty></Sheet>;
   const av = piedAvancement(db, R, prepId); const org = PIED_ORGANISMES[piedOrganismeDe(p.ptype)]; const suivi = levainSuivi(db, prepId); const op0 = piedOp(db, prepId);
   const suppr = async (o) => { if (await confirm({ title: 'Supprimer cette étape ?', body: `Étape « ${piedEtapeLabel(o.etape)} » du ${fmtDate(o.date)}.`, ok: 'Supprimer', danger: true })) act((d) => opDelete(d, o.id), 'Étape supprimée.'); };
@@ -42,7 +42,7 @@ function PiedSheet({ prepId, onClose }) {
       <Sec title="Journal du pied de cuve" right={lect ? null : <Btn size="sm" onClick={() => setForm({ preset: { etape: 'alimentation' } })}>＋ Relevé ou alimentation</Btn>}>
         <Tbl rows={suivi} empty="Aucune étape saisie." cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}{o.heure ? ` ${o.heure}` : ''}</span> }, { h: 'Étape', r: (o) => piedEtapeLabel(o.etape) },
           { h: 'Relevés', r: (o) => { const m = o.mesures || {}; return [hasNum(m.tempReleve) ? `${fmt(m.tempReleve, 1)} °C` : '', hasNum(m.densite) ? `densité ${fmt(m.densite, 3)}` : '', hasNum(m.populationMml) ? `${fmt(m.populationMml)} M/mL` : '', hasNum(m.viabilitePct) ? `viabilité ${fmt(m.viabilitePct)} %` : ''].filter(Boolean).join(' · ') || '—'; } },
-          { h: '', r: (o) => (lect || isLocked(db, o.date) ? null : <div className="flex gap-1"><Btn size="sm" onClick={() => setForm({ editId: o.id })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => suppr(o)}>Supprimer</Btn></div>) }]} />
+          { h: '', r: (o) => (lect || isLocked(db, o.date) ? null : <LigneActions titre={piedEtapeLabel(o.etape)} voir={!opModifierPermis(db, uid, o)} onModifier={() => setForm({ editId: o.id })} supprLibre onSupprimer={opSupprimerPermis(db, uid, o) ? () => suppr(o) : null} />) }]} />
       </Sec>
       {op0 && !lect ? <div className="mt-2"><Btn size="sm" onClick={() => setOpF({ editId: op0.id })}>✎ Modifier la préparation</Btn></div> : null}
     </div>

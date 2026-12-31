@@ -77,7 +77,7 @@ function MouvementsView({ produitId0, onRegul }) {
         { h: 'Date', r: (m) => <span className="num">{fmtDate(m.date)}</span> }, { h: 'Lot fournisseur', r: (m) => <span className="num" translate="no">{m.numLot}</span> },
         { h: 'Mouvement', r: (m) => <span data-mouvement={m.type}>{m.type === 'regul' ? <Chip tone="warn">±</Chip> : null} {m.libelle}</span> }, { h: 'Détail', r: (m) => <span className="text-xs" translate="no">{m.detail}</span> },
         { h: 'Quantité', cls: 'r', r: (m) => <span className={cx('num', m.qty < 0 && 'text-bad')}>{m.qty > 0 ? '+' : ''}{fmt(m.qty, 2)} {pr.unite}</span> }, { h: 'Solde', cls: 'r', r: (m) => <b className="num">{fmt(m.solde, 2)}</b> },
-        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Btn size="sm" onClick={() => onRegul({ id: m.rid })}>Modifier</Btn>{sienne('regulStocks', (db.regulStocks || []).find((x) => x && x.id === m.rid)) ? <Btn size="sm" kind="danger" onClick={() => del({ ...m, id: m.rid })} aria-label="Supprimer la régularisation">✕</Btn> : null}</span>) }]} />
+        { h: '', r: (m) => (m.type !== 'regul' ? null : isLocked(db, m.date) ? <span className="flex gap-1"><FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" /><Chip>🔒 figée</Chip></span> : <LigneActions titre={m.libelle} avant={<FicheEntiteBtn kind="regul" ids={[m.rid]} label="🖨" />} onModifier={() => onRegul({ id: m.rid })} supprLibre onSupprimer={sienne('regulStocks', (db.regulStocks || []).find((x) => x && x.id === m.rid)) ? () => del({ ...m, id: m.rid }) : null} />) }]} />
     </div>
   );
 }

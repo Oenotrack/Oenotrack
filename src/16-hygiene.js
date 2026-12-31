@@ -86,12 +86,12 @@ function hygNettoyer(s) {
 function hygProduitSave(db, s, id) {
   if (!Array.isArray(db.produitsHygiene)) db.produitsHygiene = [];
   const it = hygNettoyer(s || {});
-  if (!it.nom) return fail('Nom du produit requis.');
+  if (!it.nom) return fail('Nom du produit requis.', { champ: 'nom' });
   if (!id) it.nom = nomCasse(it.nom); // 0.76.0-alpha.1
   { const N = hygNsfSpec(s, id ? hygDef(db, id) : null); if (N.msg) return fail(N.msg, { champ: N.champ }); Object.assign(it, N.o); } // 0.182.0-alpha.1 : certificat NSF
-  if (nameTaken(db.produitsHygiene, it.nom, id)) return fail(`Le produit d’hygiène « ${it.nom} » existe déjà.`);
-  if ([it.concMin, it.concMax].some((v) => v != null && v < 0)) return fail('Concentration d’emploi : valeur positive attendue.');
-  if (it.concMin != null && it.concMax != null && it.concMin > it.concMax) return fail('Concentration d’emploi : le minimum dépasse le maximum.');
+  if (nameTaken(db.produitsHygiene, it.nom, id)) return fail(`Le produit d’hygiène « ${it.nom} » existe déjà.`, { champ: 'nom' });
+  if ([it.concMin, it.concMax].some((v) => v != null && v < 0)) return fail('Concentration d’emploi : valeur positive attendue.', { champ: 'conc' });
+  if (it.concMin != null && it.concMax != null && it.concMin > it.concMax) return fail('Concentration d’emploi : le minimum dépasse le maximum.', { champ: 'conc' });
   const now = todayISO();
   if (id) { const p = db.produitsHygiene.find((x) => x.id === id); if (!p) return fail('Produit introuvable.'); Object.assign(p, it, { modifLe: now }); if (typeof hygListesAssurer === 'function') hygListesAssurer(db, { hygTypes: [it.type] }); if (typeof fdProduitRelier === 'function') fdProduitRelier(db, 'hygiene', id); if (typeof fdFabricantRelier === 'function') fdFabricantRelier(db, 'hygiene', id); return okr({ id }); } // champs inconnus (version plus récente) gardés
   if (typeof hygListesAssurer === 'function') hygListesAssurer(db, { hygTypes: [it.type] }); // 0.83.0-alpha.1 : nature connue des versions antérieures

@@ -3,7 +3,7 @@
 // ouvert d'office pour un champ rempli, refus d'un champ rangé (bloc ouvert, focus), éditeur (« replié en Essentiel », rien d'enregistré sans
 // réglage, formulaire figé puis « Rétablir l'origine »), formulaire propre (mise en flacons), Paramètres › Structure & affichage, anglais au
 // téléphone. Données fictives.
-import { open, pick } from './ui.mjs'; import fs from 'fs';
+import { open, pick, cacherOk } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 900) : ''); };
 const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
@@ -14,7 +14,7 @@ const ouvrirOp = async (page, id) => { await page.click('#tab-ops'); await page.
 const bloc = (f) => f.locator('details[data-champs-plus]');
 const ranges = (f) => f.locator('details[data-champs-plus] [data-cf-replie]').evaluateAll((L) => L.filter((x) => !x.hidden).map((x) => x.getAttribute('data-cf-replie')).sort().join());
 const etat = async (f) => { const b = bloc(f); if (!(await b.count())) return null; return b.evaluate((x) => ({ n: Number(x.getAttribute('data-champs-plus')), cache: x.hidden, ouvert: x.open, r: Number(x.getAttribute('data-champs-plus-remplis')), ess: x.getAttribute('data-champs-essentiel') || '', titre: x.querySelector('summary').innerText.replace(/\s+/g, ' ') })); };
-const niveau = async (page, n) => { await page.click('#tab-params'); await page.waitForTimeout(500); await page.locator('[data-params-item="structure"]').click(); await page.waitForTimeout(500); await page.locator(`[data-structure-niveau="${n}"]`).click(); await page.waitForTimeout(600); };
+const niveau = async (page, n) => { await page.click('#tab-params'); await page.waitForTimeout(500); await page.locator('[data-params-item="structure"]').click(); await page.waitForTimeout(500); await page.locator(`[data-structure-niveau="${n}"]`).click(); await page.waitForTimeout(600); await cacherOk(page); };
 {
   const { browser, page, errors } = await open({ viewport: { width: 1360, height: 950 }, date: '2026-11-27T10:00:00' }); page.setDefaultTimeout(12000);
   const ov = () => page.locator('.overlay').last();
