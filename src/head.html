@@ -2035,6 +2035,16 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .plan-icone .t{fill:var(--ink)}.plan-icone .a{fill:var(--oei-accent,var(--accent))}.plan-icone .d{fill:var(--oei-doux,var(--goldSoft))}
 .plan-element.on .plan-icone .t,.plan-element.on .plan-icone .a{fill:var(--accentInk)}
 .plan-num.vide{border-style:dashed;border-color:var(--line);color:var(--ink2)}
+/* 0.222.0 : postes contre les nuisibles sur un plan (66wa) : couleur et signe du dernier constat */
+.hsp-marque{outline:none}
+.hsp-rond{fill:var(--surface);stroke:var(--c);stroke-width:3.5}
+.hsp-num,.hsp-signe-t{text-anchor:middle;dominant-baseline:central;font-weight:700;pointer-events:none}
+.hsp-num{fill:var(--ink)}
+.hsp-signe{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+.hsp-signe-t{fill:#fff}
+.hsp-marque.on .hsp-rond,.hsp-marque:focus-visible .hsp-rond{fill:var(--accent);stroke:var(--accent);stroke-width:5}
+.hsp-marque.on .hsp-num,.hsp-marque:focus-visible .hsp-num{fill:var(--accentInk)}
+.hsp-puce{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9px;color:#fff;font-size:12px;font-weight:700;flex:none}
 .plan-el:focus-visible>:first-child{stroke:var(--accent);stroke-opacity:.5}
 .plan-poignee{fill:var(--accent);stroke:var(--surface);stroke-width:3;cursor:grab;touch-action:none}
 @media (pointer:coarse){.plan-poignee{r:13px}}

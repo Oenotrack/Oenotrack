@@ -28,7 +28,8 @@ function PlanLieuxFeuille({ plan, net0, onClose }) {
     <div className="fiche-scroll"><div ref={ref} className="report" data-plan-lieux-impression={plan.id}><ReportHead title={<span translate="no">{plan.nom}</span>} sub={`${site} · ${fmtDate(todayISO())}`} />
       <PlanLieuxDessin plan={plan} W={1000} url={url} net={net} />{net ? <PlanNetLegende E={E} /> : <PlanLegendeVue plan={plan} />}
       {liste && T.lieux.length ? <><h3>Lieux</h3><RTable head={['Lieu', 'Usage', 'Type de zone', ...(aire ? ['Surface'] : []), 'Nettoyage']} rows={T.lieux.map((x) => [x.nom, x.usage, x.zone || '—', ...(aire ? [x.aire ? `${fmt(x.aire, x.aire < 10 ? 1 : 0)} m²` : '—'] : []), x.net])} /></> : null}
-      {liste && T.elements.some((x) => x.type) ? <><h3>Matériel et contenants</h3><RTable head={['N°', 'Nom', 'Usage', 'Nettoyage']} rows={T.elements.filter((x) => x.type).map((x) => [String(x.n), x.nom, PLAN_LIEUX_TYPES[x.type], x.net])} /></> : null}
+      {liste && T.elements.some((x) => x.type && x.type !== 'poste') ? <><h3>Matériel et contenants</h3><RTable head={['N°', 'Nom', 'Usage', 'Nettoyage']} rows={T.elements.filter((x) => x.type && x.type !== 'poste').map((x) => [String(x.n), x.nom, PLAN_LIEUX_TYPES[x.type], x.net])} /></> : null}
+      {liste && T.elements.some((x) => x.type === 'poste') ? <HspTableau plan={plan} /> : null}
       {liste && T.elements.some((x) => !x.type) ? <><h3>Éléments à nettoyer</h3><RTable head={['N°', 'Élément', 'Endroits', 'Nettoyage']} rows={T.elements.filter((x) => !x.type).map((x) => [String(x.n), x.nom, x.ou || '—', x.net])} /></> : null}</div></div></Sheet>);
 }
 // plan copié vers un autre niveau

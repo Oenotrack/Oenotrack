@@ -21,7 +21,7 @@ const planLieuxChoix = (db, siteId, o) => lieuxDessinables(db, siteId, o).filter
 const planElementsANettoyer = (db, siteId) => lieuxDessinables(db, siteId).filter((x) => lieuEstElement(db, x.cle));
 const planElementsChoix = (db, siteId) => [...planElementsANettoyer(db, siteId), ...planPosesChoix(db, siteId)];
 // numéros des éléments d'un plan : le même pour toutes les parties d'un élément
-const planNumeros = (db, p) => planNumerosCalc(planCouches(db, p).elements); // 0.197.0-alpha.1 : numéros fixes d'abord (16cz)
+const planNumeros = (db, p) => { const E = planCouches(db, p).elements; const poste = (f) => planPoseType(f.cle) === 'poste'; return { ...planNumerosCalc(E.filter((f) => !poste(f))), ...hspNumeros(db, E.filter(poste)) }; }; // 0.197.0-alpha.1 : numéros fixes d'abord (16cz)
 // cadre d'un élément posé au point q : petit pour un repère, plus grand pour un contour (carré sur le plan)
 function planElementCadre(p, q, mode) { const w = mode === 'contour' ? PLAN_CONTOUR_COTE : PLAN_REPERE_COTE; const h = Math.min(0.5, w * planRatio(p)); return planCadre({ x: q[0] - w / 2, y: q[1] - h / 2, w, h }); }
 function planDedans(L, q) { let d = false; for (let i = 0, j = L.length - 1; i < L.length; j = i, i += 1) { const [a, b] = L[i]; const [c, e] = L[j]; if ((b > q[1]) !== (e > q[1]) && q[0] < ((c - a) * (q[1] - b)) / (e - b) + a) d = !d; } return d; }
@@ -57,7 +57,7 @@ function planLieuTypeRegle(db, cle) { if (!String(cle).startsWith('local:')) ret
 function planLegende(db, p) {
   const c = planCouches(db, p); const T = {}; const S = new Set(); c.lieux.forEach((f) => { const l = lieuDeCle(db, f.cle); if (!l) return; if (!l.zone) { S.add(f.cle); return; } (T[l.zone] = T[l.zone] || new Set()).add(f.cle); });
   const Z = hygListeItems(db, 'hygZones').filter((z) => T[z.id]).map((z) => ({ zone: z.id, nom: z.label, couleur: planFormeCouleur(db, { cle: `nett:${z.id}` }), n: T[z.id].size })); const N = planNumeros(db, p); const I = planIcones(db, p);
-  return { types: Z, sans: S.size, elements: Object.keys(N).sort((a, b) => N[a] - N[b]).map((cle) => ({ n: N[cle], cle, type: planPoseType(cle), icone: I[cle] || 0, nom: (lieuDeCle(db, cle) || {}).nom || '', parties: c.elements.filter((f) => f.cle === cle).length, contour: c.elements.some((f) => f.cle === cle && planElementMode(f) === 'contour') })) };
+  return { types: Z, sans: S.size, elements: Object.keys(N).sort((a, b) => hspNumCompare(N[a], N[b])).map((cle) => ({ n: N[cle], cle, type: planPoseType(cle), icone: I[cle] || 0, nom: (lieuDeCle(db, cle) || {}).nom || '', parties: c.elements.filter((f) => f.cle === cle).length, contour: c.elements.some((f) => f.cle === cle && planElementMode(f) === 'contour') })) };
 }
 // ---------- zones de nettoyage dessinées avant 0.166 → lieux ----------
 const planLieuDuNom = (db, siteId, nom) => { const k = norm(nom).trim(); return k ? planLieuxChoix(db, siteId).find((x) => norm(x.nom).trim() === k) || null : null; };
