@@ -34,8 +34,8 @@ await allerModules();
 ok('Modules : 17 lignes à ordonner (Plan de vinification depuis 0.39, Mise en bouteille depuis 0.50.0-alpha.2, Dégustation depuis 0.97.0-alpha.1) + Déclassements « dans Opérations & Assemblages », Paramètres verrouillé', (await page.locator('main [data-module]').count()) === 17 && (await page.locator('main [data-module-dans="declass"]').innerText()).includes('dans « Opérations & Assemblages »') && (await ligne('params').locator('[role=switch]').isDisabled()) && (await ligne('params').innerText()).includes('toujours actif'));
 ok('Modules : « s’ouvre au démarrage » sur Cuverie', (await ligne('cuverie').innerText()).includes('s’ouvre au démarrage'));
 await page.screenshot({ path: SH + '/t32-modules.png', fullPage: true });
-// désactiver Hygiène (rien en attente : pas de confirmation)
-await ligne('hygiene').locator('[role=switch]').click(); await page.waitForTimeout(300);
+// désactiver Hygiène : des tâches y attendent, Œnotrack le dit d'abord (0.219.0-alpha.1)
+await ligne('hygiene').locator('[role=switch]').click(); await page.waitForTimeout(400); if (await page.locator('[data-travail-attente]').count()) { ok('Hygiène : travail en attente dit avant de cacher', /tâche/.test(await page.locator('[data-travail-attente]').innerText())); await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(400); }
 ok('Hygiène désactivée : onglet masqué, données conservées', !(await onglets()).includes('hygiene') && (await toast()).includes('désactivé') && (await ligne('hygiene').locator('[role=switch]').getAttribute('aria-checked')) === 'false');
 // désactiver Déclassements : 1 alerte en attente → confirmation
 await ligne('declass').locator('[role=switch]').click(); await page.waitForTimeout(300);
