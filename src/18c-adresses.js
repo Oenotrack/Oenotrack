@@ -10,8 +10,17 @@
    www.oenotrack.fr : redirigé chez l'hébergeur ; s'il ne l'était pas, il est traité comme une ancienne adresse. */
 const ADR_NOUVELLE = 'https://oenotrack.fr';
 const ADR_ANCIENNES = ['https://oenotrack.pages.dev', 'https://www.oenotrack.fr'];
+// site de test (docs/deux-sites) : reçoit chaque nouveauté avant le site validé ; ni nouvelle ni ancienne adresse, il ne propose jamais d'emmener ses données
+const ADR_TEST = 'https://test.oenotrack.fr';
 const adrIci = () => { try { return window.location.origin || ''; } catch (e) { return ''; } };
 const adrRole = (origine) => (origine === ADR_NOUVELLE ? 'nouvelle' : ADR_ANCIENNES.includes(origine) ? 'ancienne' : '');
+// essais d'interface : window.__adrTest (seulement avec __oenotrackTests)
+const adrEssai = (origine) => { if (origine !== undefined) return origine === ADR_TEST; try { if (window.__oenotrackTests && window.__adrTest === true) return true; } catch (e) { /* hors page */ } return adrIci() === ADR_TEST; };
+const ADR_ESSAI_TEXTES = [
+  'Ce site reçoit chaque nouveauté avant le site officiel : il sert à essayer, pas à tenir vos registres.',
+  'Les données saisies ici restent ici. Essayez avec le jeu d’exemple, ou avec une copie de votre sauvegarde.',
+];
+const ADR_ESSAI_DOSSIER = 'Ne reliez pas votre vrai dossier au site de test : ce qui est essayé ici arriverait dans vos vraies données. Créez un dossier à part, par exemple « Œnotrack test ».';
 const adrNom = (origine) => String(origine || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 // interrupteur du site (config.json › adresse.active) : seulement la valeur true
 const adrConfigActive = (config) => !!(config && config.adresse && config.adresse.active === true);
@@ -20,7 +29,10 @@ const adrActive = () => { try { return adrConfigActive(CLOUD_CONFIG_FICHIER); } 
 const adrSite = (origine, active) => ((active === undefined ? adrActive() : active) || (origine === undefined ? adrIci() : origine) === ADR_NOUVELLE ? ADR_NOUVELLE : OENOTRACK_SITE);
 // adresse des nouvelles étiquettes QR : celle de l'ancien site devient la nouvelle (même page, même élément) ; toute autre reste telle quelle
 function adrBaseQr(base, active) {
-  const s = String(base || '').trim(); if (!s || !(active === undefined ? adrActive() : active)) return s;
+  const s = String(base || '').trim();
+  // étiquette faite sur le site de test : collée dans la cave, elle doit ouvrir le site officiel
+  try { const u = new URL(s); if (u.origin === ADR_TEST) return `${adrSite('', active)}${u.pathname}${u.search}${u.hash}`; } catch (e) { /* pas une adresse */ }
+  if (!s || !(active === undefined ? adrActive() : active)) return s;
   try { const u = new URL(s); if (!ADR_ANCIENNES.includes(u.origin)) return s; return `${ADR_NOUVELLE}${u.pathname}${u.search}${u.hash}`; } catch (e) { return s; }
 }
 // la nouvelle adresse sert-elle bien Œnotrack, interrupteur allumé compris ? (même fichier des deux côtés ; panne, 521, autre site : non)

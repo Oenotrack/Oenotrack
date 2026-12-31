@@ -159,7 +159,9 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            # doit rester après elle. « /passage » et « /passage.html » (l'hébergeur renvoie l'une vers l'autre, et la règle vaut aussi pour ce renvoi)
            "/passage*\n  ! Cross-Origin-Opener-Policy\n"
            # réglages publics du site, lus aussi par l'ancienne adresse pour savoir si la nouvelle répond (18c-adresses.js)
-           "/config.json\n  Access-Control-Allow-Origin: *\n")
+           "/config.json\n  Access-Control-Allow-Origin: *\n"
+           # site de test : une règle qui porte l'adresse entière ne vaut que pour elle
+           "https://test.oenotrack.fr/*\n  X-Robots-Tag: noindex, nofollow\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
 # 0.214.0-alpha.1 : nom et description dans les six langues — membres « *_localized » de la norme (W3C, Web Application Manifest, § 1.15 ; lus par
 # Chrome et Edge depuis la version 148) ; un navigateur qui ne les connaît pas garde « name » et « description », en français

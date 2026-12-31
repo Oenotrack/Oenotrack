@@ -11,11 +11,13 @@ function vsLieu(o) {
   const x = o || {}; const hote = String(x.hote || '').toLowerCase(); const officielle = vsAdresseOfficielle(hote); const poste = !/^https?:$/.test(String(x.protocole || '')) || !hote || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(hote);
   // une adresse d'essai (« branche.oenotrack.pages.dev ») n'est pas l'adresse officielle : seule l'adresse exacte compte
   const officiel = hote === officielle && x.protocole === 'https:';
+  if (`${x.protocole}//${hote}` === ADR_TEST) return { type: 'essai', hote, officielle };
   return { type: poste ? 'poste' : !officiel ? 'autre' : x.installee ? 'installee' : 'officiel', hote, officielle };
 }
 // phrase affichée sous une demande de mot de passe ('' : rien à dire)
 function vsPhrase(l) {
   if (!l || l.type === 'poste') return ''; if (l.type === 'installee') return 'Application installée : ouvrez-la toujours par son icône.';
+  if (l.type === 'essai') return `Site de test d’Œnotrack (${l.hote}). Le site officiel : ${l.officielle}.`;
   if (l.type === 'officiel') return `Avant un mot de passe, lisez l’adresse en haut du navigateur : ${l.officielle}, rien d’autre.`;
   return `Cette page est à l’adresse ${l.hote}, pas à l’adresse officielle ${l.officielle}. Continuez seulement si votre exploitation l’a installée là.`;
 }

@@ -14,6 +14,10 @@
 
 Rien n’est urgent : l’ancienne adresse marche pendant tout ce temps.
 
+### Avant tout — Deux sites
+
+`oenotrack.fr` sert la version **validée** (branche `validee`), `test.oenotrack.fr` les nouveautés (branche `main`). Faire d’abord les réglages de `docs/deux-sites/DEUX-SITES.md` : le site de test, puis la branche du projet actuel. Les étapes ci-dessous concernent le projet **validé**, celui qui sert déjà `oenotrack.pages.dev`.
+
 ### Étape 1 — Relier oenotrack.fr (Cloudflare)
 
 1. Tableau de bord Cloudflare › **Workers & Pages** › le projet d’Œnotrack › **Custom domains** › **Set up a custom domain**.
@@ -64,7 +68,7 @@ Pour les liens d’accueil et de confidentialité, Google demande un domaine vé
 
 1. `https://oenotrack.fr/config.json` s’ouvre et montre `"adresse": { "active": false }`.
 2. `https://oenotrack.fr/passage` affiche « Emmener ses données ».
-3. Mettre `adresse.active` à `true` dans `config.json`, à la racine du dépôt, puis publier.
+3. Mettre `adresse.active` à `true` dans `config.json`, à la racine du dépôt, fusionner dans `main`, puis demander la publication sur le site validé : c’est elle qui allume l’interrupteur.
 4. Lancer `node tools/verifier-site-en-ligne.cjs` : il contrôle alors les deux adresses.
 5. Faire un passage complet avec le jeu d’exemple d’abord, puis avec ses propres données : ouvrir **l’ancienne** adresse, « Emmener mes données », comparer les nombres.
 
@@ -87,7 +91,6 @@ Pour les liens d’accueil et de confidentialité, Google demande un domaine vé
 
 - **Douane, ODG, Comité Champagne** : questions de classement et de déclaration listées dans `docs/reste-a-faire/ETAT-DES-LIEUX.md`, section 11. Les documents concernés restent « expérimentaux », désactivés au départ.
 - **Un juriste** : licence, accord de cession, conditions d’utilisation et confidentialité ont été écrits sans avocat.
-- **Le lien de dons** : à choisir plus tard ; rien n’est affiché en attendant.
 
 ## 5. Choix à connaître
 
