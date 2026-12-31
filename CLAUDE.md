@@ -3123,6 +3123,7 @@ python3 tools/depot-github.py <dépôt>        # copie publique (sans fichiers p
   - **un nom de premier niveau est unique dans tout `src/`, interface comprise** (0.118.0-alpha.1 : un second `function CatalogueImportSheet` remplaçait sans erreur celui des catalogues de fournisseurs et faisait planter Intrants › Catalogues) — contrôlé par `node tools/verifier-moteur.cjs` (`doublesInterface`) ; préfixer les composants d'un domaine (`Ops…`, `Hyg…`, `Cdc…`) ;
 - **Tests** :
   - tout nouveau comportement du moteur a son bloc dans `engine.test.js` (0.94.0-alpha.1 : fichiers du moteur et fonctions de premier niveau pris d'office — plus de liste `return {…}` ni de `files` à allonger) ;
+  - `t38` : pages fixes ouvertes seules, aucun dessin plus haut que le texte (31/12/2026 : icônes géantes dans Confidentialité et CGU — `tools/pages-statiques.mjs` a sa propre feuille de style : **tout ce qu'un texte légal affiche doit y avoir sa règle**) ;
   - bloc 287 d'`engine.test.js` (0.219.0-alpha.1 : 287 données et calculs — date des fiches, versions des appareils, rappel selon les dates, doses, OneDrive ; 288 écrans — travail qui attend, avis, registres d'un site, modèles de fiches, insécables ; 289 site — chemins fermés, suite de nuit, étiquettes, dates) ; compatibilité avec la 0.218.0-alpha.1 gelée ; interface : `t337`, `t338`, `t339` ;
   - bloc 283 d'`engine.test.js` (0.218.0-alpha.1, raisins pressés chez un tiers : liste des centres, trois cas, répartition des kilos et des volumes, produits du pressoir, contrats, déclarations, traçabilité, bio, droits, synchronisation) ; compatibilité avec la 0.217.0-alpha.1 gelée ; interface : `t336` ;
   - bloc 285 d'`engine.test.js` (0.217.0-alpha.1 : 285 plan de vinification en repère — colonne d'un lot, étapes cochées, « Prévu au plan », « Ma journée », anciennes opérations retirées ; 286 paramètres d'analyse de chaque stade — réglage, saisie, réception, rappel, synchronisation) ; compatibilité avec la 0.216.0-alpha.1 gelée ; interface : `t334`, `t335` ;
@@ -3397,15 +3398,16 @@ python3 tools/depot-github.py <dépôt>        # copie publique (sans fichiers p
 
     | | Test | Validé |
     |---|---|---|
-    | Adresse | `test.oenotrack.fr` | `oenotrack.fr` (et `oenotrack.pages.dev`) |
+    | Adresse | `oenotrack.pages.dev` (et `test.oenotrack.fr` quand il sera relié) | `oenotrack.fr` |
+    | Projet Cloudflare | `oenotrack` | `oenotrack-valide` (créé par l'exploitation le 31/12/2026) |
     | Branche | `main` | `validee` (créée le 31/12/2026 depuis la 0.218.0-alpha.1, `e257e70`) |
     | Mise à jour | à chaque fusion, comme avant | **seulement quand le vigneron le demande** |
 
     - la fusion automatique ci-dessus ne vaut **que pour `main`** : jamais de fusion ni d'envoi vers `validee` sans une demande explicite qui nomme la version (« publie la X sur le site validé ») ; proposer de valider une version est permis, une seule fois par version ;
-    - valider = branche `validation/X.Y.Z` posée sur le commit de fusion de **cette** version dans `main` (pas forcément la dernière), suite d'interface complète, demande de fusion vers `validee`, contrôles verts, commit de fusion, contrôle des deux adresses officielles, puis dire « ancienne version validée → nouvelle » ;
+    - valider = branche `validation/X.Y.Z` posée sur le commit de fusion de **cette** version dans `main` (pas forcément la dernière), suite d'interface complète, demande de fusion vers `validee`, contrôles verts, commit de fusion, contrôle de `oenotrack.fr`, puis dire « ancienne version validée → nouvelle » ;
     - correction urgente du site validé : branche créée depuis `validee`, publiée avec l'accord du vigneron, **puis reportée aussitôt dans `main`** ; aucune nouveauté n'est développée sur `validee` ;
     - données : chaque adresse a les siennes (stockage du navigateur) ; jamais le site de test relié au vrai dossier ; une copie va du validé vers le test, jamais l'inverse ; étiquettes QR à coller : depuis le site validé ;
     - dans chaque compte rendu de livraison, dire où est la version : « en test » ou « validée » ;
-    - tant que le vigneron n'a pas fait les réglages Cloudflare (projet de test sur `main`, puis branche de production du projet actuel passée à `validee`), `oenotrack.pages.dev` suit encore `main` : vérifier l'état réel avant de l'écrire ;
+    - les données saisies avant le 31/12/2026 sont à `oenotrack.pages.dev`, devenu le site de test : à emmener vers `oenotrack.fr` (dossier relié, sauvegarde, puis « Emmener mes données ») ; réglages Cloudflare et DNS : laissés à l'exploitation ;
   - pas de force-push ;
   - commits signés `Co-Authored-By: Claude …`.
