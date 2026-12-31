@@ -567,6 +567,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
       {c.statut !== 'archive' && !contEstCadre(db, c) && !horsSites && D.ecrit(OPS_SAISIE_MODULES) ? <IaSaisieContenant contId={id} /> : null}
       <CadreFicheBloc c={c} />
       {lit('ops', 'trace') ? <LiesCuveBloc contId={id} /> : null}{/* 0.170.0-alpha.1 */}
+      {lit('analyses', 'trace') ? <AnaRappelCuve contId={id} /> : null}{/* 0.217.0-alpha.1 : paramètres attendus à ce stade */}
       <div className="mb-5 flex flex-wrap items-center gap-5">
         <ContainerGlyph db={db} R={R} c={c} width={Math.max(96, tileSize(db, c).sw)} />
         <dl className="kv"><dt>Contenu</dt><dd className="num">{fmtL(vol)} / {fmtL(c.volMax)} ({pct(vol / c.volMax)})</dd><dt>Statut</dt><dd>{c.statut === 'archive' ? 'Archivé' : 'Actif'}</dd>

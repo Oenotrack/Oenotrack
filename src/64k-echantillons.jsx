@@ -11,8 +11,10 @@ function EchantillonForm({ id, preset, onClose }) {
   const opts = useMemo(() => { const o = echCiblesOptions(db, Rd); f.lignes.forEach((l) => { if (l.v && !o.some((x) => x.value === l.v)) o.push({ value: l.v, label: echCibleTexte(db, getR(db), echCibleDe(l.v)) }); }); return o; }, [db, Rd, f.lignes]);
   const codes = useMemo(() => { const r = []; return f.lignes.map(() => { const c = echCodeSuivant(db, f.date, r); r.push(c); return c; }); }, [db, f.date, f.lignes.length]);
   const majL = (i, v) => setF((x) => ({ ...x, lignes: x.lignes.map((l, j) => (j === i ? { ...l, v } : l)) }));
+  // 0.217.0-alpha.1 : demandes proposées d'après la liste du stade des cuves choisies, tant qu'elles n'ont pas été écrites à la main
+  const propose = useMemo(() => (e ? '' : anaStDemandes(db, Rd, f.lignes.map((l) => echCibleDe(l.v)))), [db, Rd, f.lignes, e]); const demandes = !e && !f.demandesEcrites && propose ? propose : f.demandes;
   const save = () => {
-    const C = { date: f.date, heure: f.heure, demandes: f.demandes, labo: f.labo, notes: f.notes };
+    const C = { date: f.date, heure: f.heure, demandes, labo: f.labo, notes: f.notes };
     const r = e ? act((d) => echantillonSave(d, { ...C, code: f.code, ...echCibleDe(f.lignes[0].v) }, id, uid), 'Échantillon modifié.')
       : act((d) => echantillonsCreer(d, f.lignes.map((l) => echCibleDe(l.v)), C, uid), f.lignes.length > 1 ? `Échantillons prélevés : ${f.lignes.length}.` : 'Échantillon prélevé.');
     if (r && r.ok) onClose(r);
@@ -22,7 +24,7 @@ function EchantillonForm({ id, preset, onClose }) {
       <div data-ech-form="">
         <G n={3}><Field label="Date du prélèvement" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field><Field label="Heure (facultative)" champ="heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" data-ech-heure="" /></Field>
           <Field label="Laboratoire"><TI value={f.labo} onChange={(v) => set('labo', v)} placeholder="Nom du laboratoire" data-ech-labo="" /></Field></G>
-        <Field label="Analyses demandées" help="Reprises sur l’étiquette et la feuille d’envoi."><TI value={f.demandes} onChange={(v) => set('demandes', v)} placeholder="ex. SO₂ libre et total, AV, pH" data-ech-demandes="" /></Field>
+        <Field label="Analyses demandées" help={propose && !f.demandesEcrites ? 'Proposées d’après le stade du vin ; reprises sur l’étiquette et la feuille d’envoi.' : 'Reprises sur l’étiquette et la feuille d’envoi.'}><TI value={demandes} onChange={(v) => setF((x) => ({ ...x, demandes: v, demandesEcrites: true }))} placeholder="ex. SO₂ libre et total, AV, pH" data-ech-demandes="" /></Field>
         <Group label={e ? 'Prélevé dans' : 'Prélevés dans'} champ="lignes">
           <div className="space-y-2" data-ech-lignes={f.lignes.length}>
             {f.lignes.map((l, i) => (
