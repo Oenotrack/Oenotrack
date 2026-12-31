@@ -88,7 +88,7 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
       {suite}</div>
   </Sheet>);
 
-  const min = configMinutes(sum(Q, (x) => x.secondes || 10)); const dejaLe = configPremiersLe(db); const rempli = configBaseRemplie(db) || !!dejaLe; const neuf = premiere || ctxQ.exemple;
+  const min = configMinutes(sum(Q, (x) => x.secondes || 10)); const dejaLe = configPremiersLe(db); const rempli = configBaseRemplie(db) || !!dejaLe; const neuf = premiere || ctxQ.exemple || baseVierge(db);
   const titre = etape === 'langue' ? '🌐 Langue' : '🧭 Configurer Œnotrack';
   const sub = enQ ? (apercu ? 'Dernière étape : vérifiez, puis validez.' : `Premiers réglages · encore ${persoDureeReste(mode, rep, ctxQ, i)} min environ`) : etape === 'accueil' ? 'Quelques questions, et l’application ne montre que ce qui vous sert.' : null;
   const pied = etape === 'langue' ? <Btn kind="primary" onClick={() => setEtape('accueil')} data-config-langue-ok="">OK →</Btn>
