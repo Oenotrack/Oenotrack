@@ -654,6 +654,7 @@ function ModelesView() {
   return (
     <div>
       <p className="mb-3 text-sm text-ink2">Fiches papier à remplir au chai : Œnotrack y pré-remplit ce qu’il sait (cuves, lots, volumes prévus, produits) ; l’opérateur note les valeurs relevées, puis on les saisit dans Œnotrack. Imprimez-les depuis une opération ou une opération à réaliser (🖨), ou vierges ci-dessous. Chaque modèle se modifie (titre, champs, colonnes, couleurs) ou se duplique.</p>
+      <ModelesFichesEchange />
       {anciens.length ? <div className="mb-3"><Notice tone="info" title={`${anciens.length} modèle${anciens.length > 1 ? 's' : ''} personnalisé${anciens.length > 1 ? 's' : ''} d’après les anciens modèles`}>Les modèles d’origine ont été refaits (en-tête compact, colonnes « prévu / relevé », rien de propre à une entreprise). Vos versions personnalisées sont gardées : « Rétablir » reprend le nouveau modèle d’origine.</Notice></div> : null}
       <Tbl rows={M} cols={[
         { h: 'Modèle', r: (t) => <div><b>{t.titre}</b>{t.sous ? <div className="text-xs text-ink2">{t.sous}</div> : null}</div> }, { h: 'N° de fiche', r: (t) => <span className="num">{t.prefixe}-…</span> }, { h: 'Format', cls: 'hm', r: (t) => (t.orientation === 'portrait' ? 'A4 portrait' : 'A4 paysage') },

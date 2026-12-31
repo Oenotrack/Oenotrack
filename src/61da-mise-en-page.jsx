@@ -166,6 +166,7 @@ function MiseEnPagePanneau({ mp }) {
         </Group>
         {A.length ? <div className="imp-large space-y-1">{A.map((a) => <Notice key={a.id}><span data-imp-alerte={a.id}>{a.msg}</span></Notice>)}</div> : null}
         {affiche ? <p className="help imp-large" data-imp-affiche-aide="">Affiche : imprimez à 100 %, sans « ajuster à la page ». Coupez sur les traits, puis collez les feuilles en les faisant se recouvrir de 10 mm jusqu’aux tirets ; chaque feuille porte son repère (ligne et colonne).</p> : null}
+        <p className="help imp-large" data-imp-portee={mp.modifie || mp.liste || !mp.equipe.enregistre ? 'ici' : 'equipe'}>{mp.modifie || mp.liste ? 'Vos changements : pour cette impression seulement.' : mp.equipe.enregistre ? 'Mise en page enregistrée : pour toute l’équipe.' : 'Rien d’enregistré : réglages d’origine.'}</p>{/* 0.219.0-alpha.1 (audit L6b-18) */}
         {mp.liste ? null : <div className="imp-large flex flex-wrap items-center gap-2">
           {mp.peut ? <Btn kind={mp.modifie ? 'primary' : undefined} size="sm" disabled={!mp.modifie && mp.equipe.enregistre} data-imp-enregistrer="" onClick={mp.enregistrer}>💾 Enregistrer pour l’équipe</Btn> : null}
           {mp.orig && mp.actif && (!mp.equipe.enregistre || mp.peut) ? <Btn size="sm" data-imp-origine="" onClick={mp.origine}>↺ Impression d’origine</Btn> : null}

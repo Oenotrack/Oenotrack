@@ -572,7 +572,7 @@ function App() {
           <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire />
           {themeLogoVoulu(db) && (db.entreprise || {}).logo ? <span className="hdr-logo" data-hdr-logo=""><CompanyLogo maxH={30} maxW={110} /></span> : null}
           <div className="hdr-camp ml-auto flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2"><span className="lbl mb-0">Campagne</span>
+            <label className="flex items-center gap-2" title="Campagne affichée : sur cet appareil seulement."><span className="lbl mb-0">Campagne</span>
               <ListeSelect className="inp" style={{ width: 'auto', minWidth: 130 }} value={camp.id} onChange={(e) => act((d) => { d.settings.campagneActive = e.target.value; return okr(); })} aria-label="Campagne">{db.campagnes.map((c) => <option key={c.id} value={c.id}>{c.nom}{c.figee ? ' 🔒' : ''}</option>)}</ListeSelect></label>
             <CampagneMenu camp={camp} peutFiger={!secu || peut(db, uid, 'campagnes')} onFiger={toggleFreeze} onGerer={() => setTab('params', 'campagnes')} />
             <RechercheGlobale />
