@@ -165,7 +165,9 @@ function PartenairesNumBarre() {
     {n && !lect ? <Btn className="ml-auto" onClick={() => act((d) => partenairesNumeroter(d), `${n} partenaire(s) numéroté(s).`)} data-partenaires-numeroter="">Numéroter les {n} partenaire(s) sans n° interne</Btn> : null}
   </div>);
 }
-function ApporteursView() {
+// 0.225.0-alpha.1 : liste et fiche d'un partenaire en consultation sans le droit « Paramètres » (« Voir », ni ajout ni suppression)
+function ApporteursView() { return <ModuleDroits droit="params"><ApporteursCorps /></ModuleDroits>; }
+function ApporteursCorps() {
   const { db, R, act, uid } = useApp(); const [form, setForm] = useState(null); const suppr = useSupprimer();
   const [arch, setArch] = useState(false); const lectP = useLectureSeule('params'); // 0.216.0-alpha.1 : partenaires archivés
   const stat = (id) => {
