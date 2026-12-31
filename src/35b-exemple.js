@@ -578,6 +578,10 @@ function exempleEnrichir(base) {
     const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id;
     ['PCL26-01', 'PCL26-01-C'].forEach((code) => must(drmRattacher(db, lotDe(code), D.cl), `rattachement de ${code}`)); must(drmRattacher(db, lotDe('CG25-01'), sb), 'rattachement du vin confié'); }
 
+  // paramètres d'analyse de deux stades (0.217.0-alpha.1) : liste proposée à la saisie, attendus rappelés sur la fiche du lot
+  must(anaStSet(db, 'fa', [{ id: 'densite', attendu: true }, { id: 'temp', attendu: true }, { id: 'sucres' }], '', T0), 'paramètres d’analyse, fermentation');
+  must(anaStSet(db, 'vin_clair', [{ id: 'tav' }, { id: 'at' }, { id: 'ph', attendu: true }, { id: 'so2t' }, { id: 'so2l', attendu: true }], '', T0), 'paramètres d’analyse, vin clarifié');
+
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
 }
