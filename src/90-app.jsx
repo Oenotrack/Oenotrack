@@ -423,6 +423,7 @@ function App() {
     uid, secu, niveau: (m) => niveauModule(db, uid, m), droit: (k) => peut(db, uid, k), connecter, deconnecter, verrouiller,
     rouvrirSaisie: (C, props) => { setMenu(null); setSaisieDlg({ C, props, k: Date.now() }); },
     openOp: (type, preset, editId, opts) => { setMenu(null); setOpDlg({ type, preset, editId, ...(opts || {}) }); },
+    fermerOp: () => setOpDlg(null), // 0.219.0-alpha.1 : formulaire ouvert par la visite, refermé à l'étape suivante
     openDocs: (cible, kind, title) => { setMenu(null); setDocsDlg({ cible, kind, title, k: Date.now() }); }, openTrace: (x) => { setMenu(null); setTraceDlg(x ? { ...x, n: Date.now() } : null); }, openLegal: (o) => { setMenu(null); setLegal(o || 'mentions'); }, openFiche: (sources) => { setMenu(null); setFicheDlg({ sources, k: Date.now() }); },
     openAnalyse: (preset) => { setMenu(null); setMisc({ kind: 'analyse', preset }); }, openDeg: (preset) => { setMenu(null); setMisc({ kind: 'deg', preset, k: Date.now() }); }, openEch: (preset) => { setMenu(null); setMisc({ kind: 'ech', preset }); }, openEchFiche: (id) => { setMenu(null); setMisc({ kind: 'echfiche', id }); }, openEnvoiDist: (preset) => { setMenu(null); setMisc({ kind: 'dist', preset, k: Date.now() }); }, openBon: (cle) => { setMenu(null); setMisc({ kind: 'bon', cle, k: Date.now() }); }, // 0.108.0-alpha.1 : prélever des échantillons codés
     // 0.97.0-alpha.1 : dégustation d'un lot, d'une cuve, ou séance à rouvrir ({ id })
