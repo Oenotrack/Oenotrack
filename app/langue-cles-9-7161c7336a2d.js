@@ -1,1 +1,0 @@
-OENOTRACK_DEMARRAGE.langue("cles",8,"933b27b15a2f",["Surface en production inconnue : dépassement non calculé. Indiquez la surface des parcelles.","Corrections : dans l’eDR, un livreur sans parcelle enregistrée n’affiche plus 0 kg (son dépassement n’est pas calculé, et c’est dit) ; dans les listes, la souris posée sur le menu ne change plus le choix fait au clavier."],[]);
