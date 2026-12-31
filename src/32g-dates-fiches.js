@@ -10,7 +10,7 @@
       départage donc aussi avec elle ; elle garde le champ sans le mettre à jour — voir syncFicheNonDatee.
    2. appareilsVersions : version d'Œnotrack de chaque appareil vu dans le dossier commun (état de la synchronisation, jamais la base). */
 const FICHE_DATE_CLE = 'modifLe';
-const FICHES_NON_DATEES = ['meta', 'ops', 'utilisateurs', 'profils', ...SYNC_MARQUES_HORS, 'gardeJournal', 'journalPressoir', 'ticketsImprimes', 'fiches'];
+const FICHES_NON_DATEES = ['meta', 'ops', 'utilisateurs', 'profils', 'gardeJournal', 'journalPressoir', 'ticketsImprimes', 'fiches']; // en plus de SYNC_MARQUES_HORS
 const FICHES_LISTES = ['equipements', 'locaux']; // fiches du matériel rangées dans db.lists
 const FICHE_DATE_FRAICHE_MS = 2 * 60000;
 // même contenu, date de la fiche mise à part (sans rien construire)
@@ -36,7 +36,7 @@ function fichesDater(avant, d, maintenant) {
       if (ficheDejaDatee(a, x, t)) continue; x[FICHE_DATE_CLE] = iso; n += 1;
     }
   };
-  Object.keys(d).forEach((k) => { if (!FICHES_NON_DATEES.includes(k)) liste(avant[k], d[k], SYNC_CLES[k]); });
+  Object.keys(d).forEach((k) => { if (!FICHES_NON_DATEES.includes(k) && !SYNC_MARQUES_HORS.includes(k)) liste(avant[k], d[k], SYNC_CLES[k]); });
   FICHES_LISTES.forEach((k) => liste((avant.lists || {})[k], (d.lists || {})[k])); return n;
 }
 // réunion avec une version écrite par un Œnotrack d'avant 0.219 : fiche changée là-bas sans changer de date → sa date ne dit rien
