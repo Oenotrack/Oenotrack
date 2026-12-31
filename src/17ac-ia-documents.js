@@ -171,6 +171,7 @@ const IA_MOUT_SCHEMA = { type: 'object', properties: {
   document: { type: 'string', enum: ['ticket', 'bon', 'mvv', 'dae', 'autre'], nullable: true }, numero: { type: 'string', maxLength: 40, nullable: true },
   date: { type: 'string', maxLength: 40, nullable: true }, immatriculation: { type: 'string', maxLength: 20, nullable: true },
   apporteurCode: { type: 'string', maxLength: 12, nullable: true }, apporteur: { type: 'string', maxLength: 120, nullable: true }, millesime: { type: ['integer', 'null'] },
+  pressurage: { type: 'object', nullable: true, properties: { centre: { type: 'string', maxLength: 120, nullable: true }, date: { type: 'string', maxLength: 40, nullable: true }, marc: { type: 'string', maxLength: 40, nullable: true }, kilos: { type: ['number', 'null'], unite: 'kg' } } }, // 0.218.0-alpha.1
   compartiments: { type: 'array', maxItems: 20, items: { type: 'object', properties: {
     compartiment: { type: 'string', maxLength: 12, nullable: true }, volume: { type: ['number', 'null'], uniteDe: 'unite' }, unite: { type: 'string', enum: ['L', 'hL', 'm3'], nullable: true },
     cepageCode: { type: 'string', maxLength: 12, nullable: true }, cepage: { type: 'string', maxLength: 60, nullable: true }, fraction: { type: 'string', maxLength: 40, nullable: true },
@@ -199,6 +200,7 @@ function iaPeseePrompt(db, mode) {
     ? 'Lis : le n° du MVV, sinon celui du bon, la date de livraison, l’immatriculation de la citerne, le partenaire (expéditeur), et pour chaque compartiment : son n°, le volume avec son unité (L, hL ou m3), le cépage, la fraction telle qu’écrite (cuvée, taille, rebêche…), le cru et le millésime. '
       + 'Pour le partenaire, le cru et le cépage, donne le code de la liste s’il correspond (apporteurCode, cruCode, cepageCode), sinon null, et toujours le nom tel qu’écrit.'
       + ' Le partenaire est l’expéditeur des moûts : jamais le transporteur ni la cave destinataire.'
+      + ' Si le document cite le centre de pressurage (ou pressoir) où les raisins ont été pressés, remplis « pressurage » : son nom, la date du pressurage, le n° de marc et les kilos pressés (null pour ce qui n’est pas écrit), sinon null. Un centre de pressurage n’est pas le partenaire : quand un récoltant est nommé à côté de lui, le partenaire est le récoltant.'
     : 'Lis : le n° du ticket ou du bon, la date et l’heure de la pesée, le partenaire (apporteur), le cru (village), la parcelle, le cépage, le poids brut, la tare et le poids net en kg, le nombre de caisses et le TAP (% vol.) s’il est écrit. '
       + 'Pour le partenaire, le cru, la parcelle et le cépage, donne le code de la liste s’il correspond (apporteurCode, cruCode, parcelleCode, cepageCode), sinon null, et toujours le nom tel qu’écrit. '
       + 'Le partenaire est l’apporteur des raisins (vigneron, récoltant, vendeur) : jamais le transporteur, le chauffeur ni la cave qui reçoit (souvent en en-tête du ticket). '
@@ -264,7 +266,9 @@ function iaMoutLire(db, v, codes) {
   if (ecartes) alertes.push(`${ecartes} compartiment(s) au volume illisible ou incohérent : écarté(s).`);
   const total = mouts.reduce((s, m) => s + m.volL, 0); if (total > 60000) return fail('Volumes lus incohérents (plus de 600 hL pour une citerne) : rien n’est prérempli.');
   if (!mouts.length && !entete.ref && !entete.apporteurId) return fail('Rien d’exploitable sur ce document.');
-  return okr({ entete, mouts, total, incertains: uniq(incertains), alertes, nonReconnus, document: v.document || '' });
+  const pr = v.pressurage && typeof v.pressurage === 'object' ? v.pressurage : null; let pressage = null; // 0.218.0-alpha.1 : pressé chez un tiers
+  if (pr) { const nom = iadTexte(pr.centre, 120); const C = nom ? iadRapprocher(nom, sansArchives(ctCentres(db)).map((c) => ({ id: c.id, noms: [c.nom] })), { seuil: 0.8 }) : null; const dp = pr.date ? iadDate(pr.date) : null; const kg = iadNombre(pr.kilos); const x = { nom, centreId: C ? C.id : '', date: dp && !dp.mois ? dp.iso : '', num: iadTexte(pr.marc, 40), kg: kg > 0 && kg < 200000 ? iadSaisie(kg) : '' }; if (x.nom || x.date || x.num || x.kg) pressage = x; if (nom && !C) nonReconnus.centre = nom; }
+  return okr({ entete, mouts, total, pressage, incertains: uniq(incertains), alertes, nonReconnus, document: v.document || '' });
 }
 
 /* ---------- IA04 : barèmes de jaugeage difficiles à lire ---------- */

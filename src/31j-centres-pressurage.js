@@ -101,7 +101,7 @@ function ctPressagesNorm(db, op) {
         pr.push({ nom, ...(def || x.produitId ? { produitId: x.produitId } : {}), qty: qv ? null : num(x.qty), unite, numLot: lot });
       }
       const num0 = ctTxt(m.num, 40); const kg = ctVide(m.kg) || !(num(m.kg) > 0) ? null : Math.round(num(m.kg) * 10) / 10; if (!date && !num0 && kg == null && !pr.length) continue; const id = ctTxt(m.id, 20) || `m${j + 1}`;
-      marcs.push({ id: marcs.some((y) => y.id === id) ? `${id}-${j + 1}` : id, date, num: num0, kg, produits: pr });
+      marcs.push({ id: marcs.some((y) => y.id === id) ? `${id}-${j + 1}` : id, date, num: num0, kg, ...(m.estime && kg != null ? { estime: true } : {}), produits: pr });
     }
     if (!p.centreId) { if (marcs.length) return { msg: 'Choisissez le centre de pressurage.', champ: `${ch}.centreId` }; continue; }
     const cas = ctCasDef(p.cas) ? p.cas : ''; if (!cas && part.apporteurId && !drEstPropre(db, part.apporteurId)) return { msg: 'Précisez ce que vous recevez : ses moûts, ses raisins pressés là-bas ou une CAF individuelle.', champ: `${ch}.cas` };
@@ -131,6 +131,28 @@ function ctPropose(db, pid, date, sauf) {
   const cafi = !propre && cafiEnCampagne(a, caCampagneDe(isoOK(date) ? date : todayISO())); return { centreId: H[0] || '', cas: propre ? '' : cafi ? 'cafi' : (d && d.cas !== 'cafi' ? d.cas : '') || '', dou: propre ? '' : cafi ? 'cafi' : d && d.cas && d.cas !== 'cafi' ? 'dernier' : '', le: d ? d.date : '' };
 }
 
+/* ---------- formulaire de la réception de moûts : f.pressages = { [onglet]: { centreId, cas, dou, le, auto, nomLu?, marcs } } ---------- */
+const ctS = (v) => (v === null || v === undefined ? '' : String(v));
+const ctMarcNeuf = (L, x) => { let n = (L || []).length + 1; while ((L || []).some((m) => m.id === `m${n}`)) n += 1; return { id: `m${n}`, date: '', num: '', kg: '', produits: [], ...(x || {}) }; };
+const ctProduitNeuf = () => ({ nom: '', produitId: '', qty: '', unite: 'g/hL', numLot: '' });
+function ctFormDeOp(op) {
+  const P = moutPartenaires(op); const out = {};
+  ctPressages(op).forEach((p) => { const k = P.some((x) => x.id === p.partId) ? p.partId : P.length === 1 ? P[0].id : ''; if (!k) return; out[k] = { centreId: p.centreId, cas: p.cas || '', dou: '', le: '', marcs: ctMarcs(p).map((m) => ({ id: m.id, date: m.date || '', num: m.num || '', kg: ctS(m.kg), ...(m.estime ? { estime: true } : {}), produits: (m.produits || []).map((y) => ({ nom: y.nom || '', produitId: y.produitId || '', qty: ctS(y.qty), unite: y.unite || 'g/hL', numLot: y.numLot || '' })) })) }; }); return out;
+}
+// marcs d'un moût dans le formulaire, seulement s'il ne vient pas de tous (la clé de la ligne sert si une version antérieure a perdu e.marcs)
+function ctFormMarcs(op, e, P) { const p = e ? ctDeMout(op, e, P) : null; const n = ctMarcs(p).length; const L = p && n > 1 ? ctMarcsDe(p, e).map((m) => m.id) : []; return L.length && L.length < n ? L : null; }
+const ctFormSpec = (f, tabs) => { const X = (f && f.pressages) || {}; return (tabs || []).filter((p) => X[p.id]).map((p) => ({ partId: p.id, centreId: X[p.id].centreId || '', cas: X[p.id].cas || '', marcs: X[p.id].marcs || [] })); };
+// récoltant choisi dans un onglet : son centre habituel et le dernier cas sont proposés, jamais sur une saisie déjà enregistrée ni par-dessus un choix fait à la main
+function ctFormPoser(db, f, tab, pid, sauf) {
+  const X = f.pressages || {}; const c = X[tab]; if (sauf || (c && c.centreId && !c.auto)) return f; const p = pid ? ctPropose(db, pid, f.date) : { centreId: '' }; const Y = { ...X };
+  if (p.centreId) Y[tab] = { centreId: p.centreId, cas: p.cas, dou: p.dou, le: p.le, auto: true, marcs: (c && c.marcs) || [] }; else if (c && c.auto) delete Y[tab]; else return f; return { ...f, pressages: Y };
+}
+// document lu par l'IA : centre reconnu dans la liste (sinon son nom, à créer), date, n° de marc, kilos — tout reste à vérifier
+function ctFormIa(db, f0, tab, pid, x, sauf) {
+  const f = ctFormPoser(db, f0, tab, pid, sauf); if (!x) return f; const c = (f.pressages || {})[tab] || {}; const p = ctPropose(db, pid, f.date); const a = x.date || x.num || x.kg; const M = c.marcs || [];
+  return { ...f, pressages: { ...(f.pressages || {}), [tab]: { ...c, centreId: x.centreId || c.centreId || '', cas: c.cas || p.cas, dou: c.cas ? c.dou : p.dou, le: c.cas ? c.le : p.le, auto: false, ...(x.nom && !x.centreId ? { nomLu: x.nom } : {}), marcs: a ? [...M.filter((m) => m.date || m.num || m.kg || (m.produits || []).length), ctMarcNeuf(M, { date: x.date || '', num: x.num || '', kg: ctS(x.kg) })] : M } } };
+}
+
 /* ---------- répartition : un marc peut donner plusieurs moûts, un moût venir de plusieurs marcs ----------
    Le volume d'un moût est partagé entre ses marcs selon leurs kilos (à parts égales s'il en manque) ; les kilos d'un marc sont partagés entre
    ses moûts selon ces volumes. → [{ i, e, vol, p, marcs: [{ m, volL }], kg, sansKg }] : seulement les moûts pressés chez un tiers */
@@ -141,7 +163,7 @@ function ctVentilation(op) {
     const p = e ? ctDeMout(op, e, P) : null; const vol = p ? ctVolMout(e) : 0; if (!p || !(vol > 0)) return null; const M = ctMarcsDe(p, e); const tous = M.length > 0 && M.every((m) => num(m.kg) > 0); const w = sum(M, (m) => (tous ? num(m.kg) : 1));
     return { i, e, vol, p, marcs: M.map((m) => { const volL = vol * (tous ? num(m.kg) : 1) / w; tot.set(m, (tot.get(m) || 0) + volL); return { m, volL }; }) };
   }).filter(Boolean);
-  L.forEach((x) => { x.marcs.forEach((y) => { y.totL = tot.get(y.m); }); x.sansKg = !x.marcs.length || x.marcs.some((y) => !(num(y.m.kg) > 0)); x.kg = sum(x.marcs, (y) => (num(y.m.kg) > 0 ? num(y.m.kg) * y.volL / y.totL : 0)); });
+  L.forEach((x) => { x.marcs.forEach((y) => { y.totL = tot.get(y.m); }); x.estime = x.marcs.some((y) => y.m.estime); x.sansKg = !x.marcs.length || x.marcs.some((y) => !(num(y.m.kg) > 0)); x.kg = sum(x.marcs, (y) => (num(y.m.kg) > 0 ? num(y.m.kg) * y.volL / y.totL : 0)); });
   return L;
 }
 const ctKgEstime = (volL) => Math.round(num(volL) * CT_KG_PAR_L);
@@ -209,7 +231,7 @@ const ctBioTexte = (a) => (a.arret ? cbAlerteTexte(a.partenaire, a.arret) : a.fi
 
 /* ---------- contrats, déclarations, eDR ---------- */
 // kilos d'un moût acheté en raisins, pour un partenaire de part « part » → champs d'une pesée ; null : le moût reste un moût
-function ctAchatRaisins(V, i, part) { const x = V.find((y) => y.i === i); if (!x || x.p.cas !== 'raisins') return null; const v = x.vol * part; return { kg: x.kg * part, centreId: x.p.centreId, sansKg: x.sansKg, estimeKg: x.sansKg ? ctKgEstime(v) : 0, volL: v, marcs: x.marcs.map((y) => y.m.num).filter(Boolean) }; }
+function ctAchatRaisins(V, i, part) { const x = V.find((y) => y.i === i); if (!x || x.p.cas !== 'raisins') return null; const v = x.vol * part; return { kg: x.kg * part, centreId: x.p.centreId, sansKg: x.sansKg, estime: !!x.estime, estimeKg: x.sansKg ? ctKgEstime(v) : 0, volL: v, marcs: x.marcs.map((y) => y.m.num).filter(Boolean) }; }
 const ctVentilationDe = (o) => (o && o.pressages ? ctVentilation(o) : []);
 // pesées pressées ailleurs, sous la forme lue par l'eDR : une par moût et par partenaire ; sans kilos notés : comptées à part (sansKg)
 function ctEdrPesees(db, a) {
@@ -245,7 +267,7 @@ const ctPressurageTexte = (g) => [g.num ? `marc ${g.num}` : '', g.kgMarc ? `${fm
 // un moût, en une phrase : centre, dates, n° de marc et kilos (registre des apports, résumé d'une opération)
 function ctMoutTexte(db, op, e) {
   const p = ctDeMout(op, e); if (!p) return ''; const M = ctMarcsDe(p, e); const x = ctVentilation(op).find((y) => y.e === e); const D = uniq(M.map((m) => m.date).filter(Boolean)).sort();
-  return [ctNom(db, p.centreId), D.map(fmtDate).join(', '), M.some((m) => m.num) ? `marc ${M.map((m) => m.num).filter(Boolean).join(', ')}` : '', x && x.kg > 0 ? `${fmt(Math.round(x.kg))} kg` : ''].filter(Boolean).join(' · ');
+  return [ctNom(db, p.centreId), D.map(fmtDate).join(', '), M.some((m) => m.num) ? `marc ${M.map((m) => m.num).filter(Boolean).join(', ')}` : '', x && x.kg > 0 ? `${fmt(Math.round(x.kg))} kg${x.estime ? ' (estimés)' : ''}` : ''].filter(Boolean).join(' · ');
 }
 // entrées de moûts trouvées par le nom du centre ou le n° de marc : [{ op, centreId, marcs }]
 function ctChercher(db, q, marc) {

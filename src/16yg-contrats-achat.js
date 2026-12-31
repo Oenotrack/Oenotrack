@@ -210,7 +210,7 @@ function caReceptions(db, a) {
       (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
         if (!e) return; const vol = sum(Array.isArray(e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e.volL); if (!(vol > 0)) return; const p = parc(e.parcelleId);
         ligneApporteurs(e, o).forEach((ap) => { if (!ap.id) return; const v = vol * ap.part; const tr = ctAchatRaisins(VT, i, ap.part); const vt = VT.find((x) => x.i === i);
-          out.push({ opId: o.id, ligne: i, ...(tr ? { kind: 'pesee', produit: 'raisins', kg: tr.kg, qte: tr.kg, unite: 'kg', tiers: { centreId: tr.centreId, sansKg: tr.sansKg, estimeKg: tr.estimeKg, volL: v, marcs: tr.marcs } } : { kind: 'mout', produit: 'mouts', volL: v, qte: v / 100, unite: 'hL', ...(vt ? { centreId: vt.p.centreId } : {}) }), date: o.date, campagne: caCampagneDe(o.date), partenaireId: ap.id, num: null,
+          out.push({ opId: o.id, ligne: i, ...(tr ? { kind: 'pesee', produit: 'raisins', kg: tr.kg, qte: tr.kg, unite: 'kg', tiers: { centreId: tr.centreId, sansKg: tr.sansKg, estime: tr.estime, estimeKg: tr.estimeKg, volL: v, marcs: tr.marcs } } : { kind: 'mout', produit: 'mouts', volL: v, qte: v / 100, unite: 'hL', ...(vt ? { centreId: vt.p.centreId } : {}) }), date: o.date, campagne: caCampagneDe(o.date), partenaireId: ap.id, num: null,
             cepageIds: e.cepageId ? [e.cepageId] : [], cruIds: e.cruId ? [e.cruId] : [], parcelleId: e.parcelleId || '', appellationId: (p && p.appellationId) || '', couleur: e.couleur || '', qualif: e.qualifId || '',
             millesime: String(e.millesime || o.millesime || ''), tap: hasNum((e.analyses || {}).tap) ? num(e.analyses.tap) : null, etat: '', ref: ligneRef(o, e), numLot: e.numLot || '' }); });
       });

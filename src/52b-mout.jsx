@@ -191,7 +191,7 @@ function MoutIaLecture({ f, setF, nvLigne, actif }) {
       const images = await iaImagesDepuisFichiers(files, { pages: 3 }); const P = iaPeseePrompt(db, 'mout');
       const r = await ia.demander('pesee', { system: P.system, texte: P.texte, images, schema: P.schema, nom: P.nom, max: P.max }); if (!r) return;
       const x = iaMoutLire(db, r.valeur, P.codes); if (!x.ok) { toast(x.msg, 'bad'); return; }
-      setF((y) => moutIaAppliquer(y, x, nvLigne, actif, r.trace)); setLu(x);
+      setF((y) => { const z = moutIaAppliquer(y, x, nvLigne, actif, r.trace); const P1 = moutOnglets(z); const k = Math.max(0, P1.findIndex((p) => p.id === actif)); return ctFormIa(db, z, P1[k].id, (k === 0 ? z.apporteurId : P1[k].apporteurId) || '', x.pressage); }); /* 0.218.0-alpha.1 : pressé chez un tiers */ setLu(x);
       toast(`Document lu : ${x.mouts.length} moût(s) prérempli(s), à vérifier avant d’enregistrer.`);
     } catch (e) { toast((e && e.message) || 'Lecture impossible.', 'bad'); } finally { setBusy(false); }
   };
