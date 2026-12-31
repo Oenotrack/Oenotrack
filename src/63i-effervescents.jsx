@@ -40,7 +40,7 @@ function EffFiniBloc({ fini }) {
       {c.appellations.length ? <><dt>Appellation</dt><dd translate="no">{c.appellations.map((a) => a.label).join(', ')}</dd></> : null}
       {c.tirage ? <><dt>Sur lies</dt><dd>{`${fmt(c.mois)} mois (tirage du ${fmtDate(c.tirage)})`}{lies.length ? <Chip tone="warn">sous le minimum</Chip> : null}</dd></> : null}
       <dt>Millésime</dt><dd>{c.millesime ? 'millésimé' : 'non millésimé'}</dd>
-      {c.marcheDes ? <><dt>Mise en marché</dt><dd data-eff-fini-marche="">{`à partir du ${fmtDate(c.marcheDes)}`}{marche.length ? <Chip tone="warn" title={marche.map((a) => a.msg).join('\n')}>mise en carton plus tôt</Chip> : null}</dd></> : null}
+      {c.marcheDes ? <><dt>Mise en marché</dt><dd data-eff-fini-marche="">{`à partir du ${fmtDate(c.marcheDes)}`}{marche.length ? <Chip tone="warn" title={marche.map((a) => (LANGUE === 'fr' ? a.msg : traduireAffiche(a.msg))).join('\n')}>mise en carton plus tôt</Chip> : null}</dd></> : null}
       {dm ? <><dt>Mention de dosage</dt><dd>{dm.label}</dd></> : null}
     </dl>
   );
