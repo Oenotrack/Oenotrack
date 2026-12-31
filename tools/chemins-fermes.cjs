@@ -61,7 +61,7 @@ function controler({ racine, site, texte }) {
   // copies de documents mises dans le paquet pour un autre hébergement : fermées sur le site officiel, exprès
   const voulus = new Set(LISTE.fichiers.map((x) => x.slice(1)));
   site.filter((f) => !REGLAGES.has(f) && !voulus.has(f)).forEach((f) => { const adresses = f === 'index.html' ? ['/', '/index.html'] : [`/${f}`, ...(/\.html$/.test(f) ? [`/${f.replace(/\.html$/, '')}`] : [])]; const a = adresses.find((x) => R.regle(x)); if (a) pb.push(`${a} : fichier du site fermé par « ${R.regle(a).de} »`); });
-  ['/api/google-jeton', '/api/certificat-bio'].forEach((a) => { if (R.regle(a)) pb.push(`${a} : relais fermé par « ${R.regle(a).de} »`); });
+  ['/api/google-jeton', '/api/certificat-bio', '/api/signalement'].forEach((a) => { if (R.regle(a)) pb.push(`${a} : relais fermé par « ${R.regle(a).de} »`); });
   [...R.fixes.values(), ...R.motifs].filter((x) => x.code === 200).forEach((x) => { const v = x.vers.slice(1); if (S.has(v) || S.has(`${v}.html`) || fs.existsSync(path.join(racine, v))) pb.push(`${x.de} : l'adresse ${x.vers} existe, elle doit manquer pour répondre 404`); if (!S.has(`${v.split('/')[0]}/404.html`)) pb.push(`${x.de} : aucune page 404 à côté de ${x.vers}`); });
   fs.readdirSync(racine, { withFileTypes: true }).forEach((x) => {
     if (LOCAUX.has(x.name) || REGLAGES.has(x.name) || LISTE.ouverts.includes(x.name) || S.has(x.name) || dossiers.has(x.name)) return;
