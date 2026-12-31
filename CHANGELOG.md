@@ -2,6 +2,14 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.218.0-alpha.1 — 31/12/2026
+
+- Un récoltant fait presser dans une société qui n’est pas votre partenaire : notez-la dans la nouvelle liste « Centres de pressurage » (Paramètres › Partenaires). Elle n’est jamais proposée comme apporteur, vendeur ou client.
+- Réception de moûts : « Raisins pressés chez un tiers » dit ce que vous recevez (ses moûts, ses raisins achetés au kilo, ou une CAF individuelle). Le centre habituel et le dernier choix sont repris ; les marcs, les kilos et les produits ajoutés au pressoir sont facultatifs.
+- Les produits ajoutés au pressoir comptent dans la traçabilité, le SO₂ et la conformité du lot, avec leur n° de lot, sans toucher à votre stock.
+- Raisins achetés et pressés chez un tiers : les kilos comptent une fois dans le contrat, l’eDR et les relevés, avec le centre comme pressoir (à vérifier avant dépôt). Sans kilos, la livraison est signalée et une estimation est proposée.
+- Moût bio pressé chez un tiers : Œnotrack prévient si le centre n’a pas de certificat valable à la date du pressurage, sans bloquer. En cas de rappel d’un lot, le centre figure dans « À prévenir en amont ».
+
 ## 0.217.0-alpha.1 — 31/12/2026
 
 - Plan de vinification : plus aucune fenêtre ne s’ouvre à la création d’un lot et le plan ne crée plus d’opérations à réaliser. Celles qu’il avait créées et que personne n’a modifiées peuvent être retirées en un geste ; la question n’est posée qu’une fois à l’équipe.
