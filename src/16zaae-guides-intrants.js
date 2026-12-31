@@ -41,7 +41,7 @@ GUIDES.push(
     ] },
   { id: 'certification-bio', theme: 'intrants', modules: ['params', 'intrants'], titre: 'Vérifier un certificat bio', resume: 'Vendeurs, fournisseurs et votre exploitation : ranger le certificat, vérifier l’état officiel, voir ce qui manque.',
     mots: 'certification bio agence bio traces certificat siret suspendu arrêté fournisseur apporteur partenaire vendeur exploitation vérifier organisme attestation validité expiré raisin moût vin', etapes: [
-    { titre: 'Ranger le certificat', texte: 'Paramètres › Partenaires : ouvrez la fiche, « Certificats et attestations » › « ＋ Document » : type, organisme, dates et fichier.', module: 'params', sub: 'apporteurs', cible: '[data-partenaires-num]' },
+    { titre: 'Ranger le certificat', texte: 'Paramètres › Partenaires : ouvrez la fiche, « Certificats et attestations » › « ＋ Document » : type, organisme, dates et fichier.', module: 'params', sub: 'apporteurs', cible: guideParam('apporteurs', 'main table tr.clk || [data-partenaire-nouveau]') },
     { titre: 'Vérifier l’état officiel', texte: '« Vérifier la certification bio », sur la fiche d’un partenaire ou d’un fournisseur, interroge l’Agence Bio. La fenêtre dit ce qui part : le SIRET, sinon le nom.', module: 'params', sub: 'apporteurs', cible: '[data-cb-tout-ouvrir]' },
     { titre: 'Lire le certificat officiel', texte: 'Saisissez le n° du certificat, puis « Lire le certificat officiel » : le document et ses dates viennent de la base européenne TRACES. Relisez, puis enregistrez.' },
     { titre: 'Votre exploitation', texte: 'Paramètres › Société & opérateurs : votre certificat et votre état. Les dossiers de contrôle les reprennent.', module: 'params', sub: 'entreprise', cible: '[data-cb-exploitation]' },

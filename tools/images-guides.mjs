@@ -34,12 +34,25 @@ const empreinte = (u) => crypto.createHash('sha256').update(u).digest('hex').sli
 const dire = (V) => { V.erreurs.forEach((x) => console.error('✗', x)); console.log(`${V.n} images, ${(V.total / 1048576).toFixed(2)} Mo${V.erreurs.length ? '' : ' : dossier et manifeste concordent'}`); };
 
 if (opt('verifier') !== null) { const V = verifier(); dire(V); process.exit(V.erreurs.length ? 1 : 0); }
+process.env.LANG = 'fr_FR.UTF-8'; process.env.LANGUAGE = 'fr'; // dates des champs écrites jour/mois/année
 const { open } = await import('../test/ui.mjs'); fs.mkdirSync(DOSSIER, { recursive: true });
 const voulus = opt('guides') ? opt('guides').split(',') : null; const M = manifesteLire(); const SANS = []; const RATES = []; let ecrites = 0; let gardees = 0;
 let S = null; let A = null; // session de l'application ; atelier : page vide qui convertit et compare
 const fermer = async () => { if (S) await S.browser.close().catch(() => {}); S = null; };
+const CONFIG = fs.readFileSync(path.join(RACINE, 'config.json'), 'utf8'); // boutons des services comme sur le site (identifiants publics)
+const routes = async (route, u) => { if (!/\/config\.json/.test(u)) return false; await route.fulfill({ contentType: 'application/json', body: CONFIG }); return true; };
+// guides de l'équipe : comptes fictifs et administrateur connecté, sinon l'écran n'offre que « Créer le compte administrateur »
+const AVEC_COMPTES = new Set(['equipe-personne', 'cles-acces', 'sites-droits', 'mot-de-passe-oublie']); let comptes = false;
+async function comptesPoser(page) {
+  await page.evaluate(async () => {
+    const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const h = await mdpEmpreinte('Guide-fictif-220', 1000); securiteActiver(d, { identifiant: 'admin', nom: 'Admin (fictif)', mdp: h, secours: h });
+    [['quai', 'Quentin (fictif)', 'pf_quai'], ['chai', 'Odile (fictive)', 'pf_operateur'], ['bureau', 'Aline (fictive)', 'pf_administratif']].forEach(([i, n, p]) => utilisateurSave(d, { identifiant: i, nom: n, profilId: p, mdp: h, doitChanger: false }));
+    localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); localStorage.removeItem('oenotrack-session'); sessionStorage.removeItem('oenotrack-session');
+  });
+  await page.reload(); const c = page.locator('[data-connexion]'); await c.waitFor(); await c.locator('form input').first().fill('admin'); await c.locator('input[type=password]').first().fill('Guide-fictif-220'); await c.locator('button[type=submit]').first().click(); await page.waitForSelector('main'); await page.waitForTimeout(1500);
+}
 async function session() {
-  await fermer(); S = await open({ jeu: 'complet', date: DATE, viewport: { width: 1180, height: 820 }, finesse: FIN }); const { page } = S; page.setDefaultTimeout(8000);
+  await fermer(); S = await open({ jeu: 'complet', https: true, routes, date: DATE, viewport: { width: 1180, height: 820 }, finesse: FIN }); const { page } = S; page.setDefaultTimeout(8000); if (comptes) await comptesPoser(page);
   await page.addStyleTag({ content: '.visite,.toast,.installer-fab{visibility:hidden!important}*{animation:none!important;transition:none!important;caret-color:transparent!important}' });
   await page.evaluate(() => { try { localStorage.setItem('oenotrack-menu-lateral', 'replie'); } catch (e) { /* ignoré */ } });
   A = await S.ctx.newPage(); await A.goto('about:blank'); return page;
@@ -67,35 +80,52 @@ const rect = (page, sel) => page.evaluate((s) => { const el = visiteCible(s); if
 async function gestes(page, L) {
   let cadre = null;
   for (const [quoi, sel, val] of L) {
+    if (quoi === 'op') { const P = page.locator('[data-nouvelle-op-panneau]'); if (!(await P.count()) || !(await P.first().isVisible())) { await page.locator('[data-nouvelle-op]').first().click(); await page.waitForTimeout(300); } if (!sel) continue; await page.locator('[data-nouvelle-op-recherche]').first().fill(sel); await page.waitForTimeout(250); const bons = page.locator('[data-nouvelle-op-trouves] button').filter({ hasText: sel }); const T = (await bons.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim()); const i = T.reduce((m, x, j) => (x.length < T[m].length ? j : m), 0); await bons.nth(i).click(); await page.waitForTimeout(600); continue; }
+    if (quoi === 'ouvrir' && (await page.locator(val).count())) continue; // déjà ouvert
     const el = sel ? page.locator(sel).filter({ visible: true }).first() : null;
-    if (quoi === 'clic') await el.click(); else if (quoi === 'texte') await el.fill(val); else if (quoi === 'choix') await el.selectOption(val); else if (quoi === 'touche') await page.keyboard.press(val);
+    if (quoi === 'clic' || quoi === 'ouvrir') await el.click(); else if (quoi === 'texte') await el.fill(val); else if (quoi === 'choix') await el.selectOption(val); else if (quoi === 'touche') await page.keyboard.press(val);
     else if (quoi === 'cadre') { await el.evaluate((e) => e.scrollIntoView({ block: e.getBoundingClientRect().height > window.innerHeight * 0.5 ? 'start' : 'center' })); await page.waitForTimeout(150); const b = await el.boundingBox(); cadre = b ? { x: b.x, y: b.y, w: b.width, h: b.height, sans: val === 'sans' } : null; }
     await page.waitForTimeout(quoi === 'cadre' ? 60 : 450);
   }
   return cadre;
 }
-let page = await session();
+// fenêtres ouvertes par un geste : refermées sans rien enregistrer
+async function refermer(page, avant) {
+  for (let i = 0; i < 8; i += 1) {
+    const d = page.locator('[data-cfm-ok]'); if (await d.count()) { await d.first().click(); await page.waitForTimeout(250); continue; }
+    if ((await page.locator('.overlay').count()) <= avant) break;
+    await page.evaluate(() => { const o = [...document.querySelectorAll('.overlay')].pop(); const b = o && [...o.querySelectorAll('.sheet-h button,.sheet-f button,button')].find((x) => /(Fermer|Annuler)$/.test(x.textContent.trim()) || /Fermer/.test(x.getAttribute('aria-label') || '')); if (b) b.click(); }); await page.waitForTimeout(300);
+  }
+  await page.evaluate(() => { const m = document.querySelector('.ctxmenu,[role=menu],[data-tab-menu]'); if (m) ['pointerdown', 'mousedown', 'mouseup', 'click'].forEach((t) => document.body.dispatchEvent(new MouseEvent(t, { bubbles: true }))); }); await page.waitForTimeout(80);
+}
+comptes = !!voulus && voulus.every((x) => AVEC_COMPTES.has(x)); let page = await session();
 const tous = await page.evaluate(() => GUIDES.map((g) => ({ id: g.id, titre: g.titre, theme: g.theme, etapes: g.etapes.map((e) => ({ titre: e.titre, texte: e.texte, cible: e.cible || '' })) }))); const L = tous.filter((g) => !voulus || voulus.includes(g.id));
 for (const g of L) {
-  const t0 = Date.now();
+  const t0 = Date.now(); if (comptes !== AVEC_COMPTES.has(g.id)) { comptes = !comptes; page = await session(); }
   try {
-    await page.evaluate((id) => { window.location.hash = `guide=${id}`; }, g.id); await page.waitForSelector(`[data-guide="${g.id}"]`, { timeout: 5000 });
+    const ouvrirGuide = async () => { await page.evaluate((id) => { window.location.hash = `guide=${id}`; }, g.id); await page.waitForSelector(`[data-guide="${g.id}"]`, { timeout: 5000 }); }; await ouvrirGuide();
     const vus = await page.evaluate(() => [...document.querySelectorAll('[data-guide-montrer]')].map((b) => b.closest('[data-guide-etape]').querySelector('.font-semibold').textContent)); const rangs = vus.map((t) => g.etapes.findIndex((e) => e.titre === t));
     if (!rangs.length) { SANS.push(`${g.id} : rien à montrer`); continue; }
     await page.evaluate(() => document.querySelector('[data-guide-montrer-tout]').click()); const N = {}; let prec = ''; const dejaVues = new Set();
-    for (let k = 0; k < rangs.length; k += 1) {
-      const n = rangs[k]; await page.waitForSelector(`.visite[data-visite="${k + 1}"] [data-visite-suivant]`, { timeout: 9000, state: 'attached' }); await page.waitForTimeout(260);
-      const e = g.etapes[n]; const G = GESTES[`${g.id}.${n + 1}`]; if (!G && dejaVues.has(e.cible)) { await page.evaluate(() => document.querySelector('[data-visite-suivant]').click()); await page.waitForTimeout(100); continue; } dejaVues.add(e.cible); // une même cible n'est montrée qu'une fois par guide
+    // étapes dans l'ordre ; celles que « Me montrer » ne joue pas (sans cible) gardent l'écran de l'étape d'avant, et n'ont d'image que par un geste
+    let k = -1; const la = (j, ms) => page.waitForSelector(`.visite[data-visite="${j + 1}"] [data-visite-suivant]`, { timeout: ms, state: 'attached' });
+    // un geste a pu refermer la visite (« retour » d'un menu) : application rouverte, guide avancé jusqu'à l'étape
+    const suivre = async () => { try { await la(k, 6000); } catch (err) { page = await session(); await ouvrirGuide(); await page.evaluate(() => document.querySelector('[data-guide-montrer-tout]').click()); for (let j = 0; j < k; j += 1) { await la(j, 6000); await avancer(); } await la(k, 6000); } await page.waitForTimeout(260); }; const avancer = async () => { if (!(await page.locator('.visite [data-visite-suivant]').count())) return; await page.evaluate(() => document.querySelector('[data-visite-suivant]').click()); await page.waitForTimeout(100); };
+    for (let n = 0; n < g.etapes.length; n += 1) {
+      const e = g.etapes[n]; const G = GESTES[`${g.id}.${n + 1}`]; const jouee = rangs.includes(n); if (!jouee && (!G || k < 0)) { if (G) RATES.push(`${g.id}.${n + 1} : geste avant la première étape montrée`); continue; }
+      if (jouee) { if (k >= 0) await avancer(); k += 1; await suivre(); }
+      const deja = dejaVues.has(e.cible); dejaVues.add(e.cible); // une même cible n'est montrée qu'une fois par guide
+      if ((!G && deja) || (G && !G.length)) continue; // [] : étape laissée sans image
       let cadre = null; const avant = await page.locator('.overlay').count();
-      if (G) { await page.evaluate(() => { document.querySelectorAll('.visite').forEach((v) => { v.style.display = 'none'; }); }); try { cadre = await gestes(page, G); } catch (err) { RATES.push(`${g.id}.${n + 1} : geste — ${String(err.message).split('\n')[0]}`); } }
-      if (!cadre) cadre = await page.evaluate(() => (document.querySelector('[data-visite-sans-cible]') ? null : 1)) ? await rect(page, e.cible) : null;
+      if (G) { await page.evaluate(() => { document.querySelectorAll('.visite').forEach((v) => { v.style.display = 'none'; }); }); try { cadre = await gestes(page, G); } catch (err) { RATES.push(`${g.id}.${n + 1} : geste — ${String(err.message).split('\n').slice(0, 1)} ${(/waiting for (.*)/.exec(err.message) || [])[1] || ''}`); } }
+      if (!cadre && jouee) cadre = await page.evaluate(() => (document.querySelector('[data-visite-sans-cible]') ? null : 1)) ? await rect(page, e.cible) : null;
       if (!cadre || cadre.w < 4) SANS.push(`${g.id}.${n + 1} ${e.titre}`); else { const r = await prendre(page, cadre, g.id, n, prec); prec = r.cle; if (!r.meme) N[n] = r.v; }
-      if (G) { for (let i = 0; i < 4 && (await page.locator('.overlay').count()) > avant; i += 1) { await page.evaluate(() => { const o = [...document.querySelectorAll('.overlay')].pop(); const b = o && (o.querySelector('.sheet-x,[aria-label="Fermer"]') || [...o.querySelectorAll('button')].find((x) => /^(Fermer|Annuler)$/.test(x.textContent.trim()))); if (b) b.click(); }); await page.waitForTimeout(300); const d = page.locator('[data-cfm-ok]'); if (await d.count()) { await d.first().click(); await page.waitForTimeout(250); } } await page.evaluate(() => { document.querySelectorAll('.visite').forEach((v) => { v.style.display = ''; }); }); }
-      await page.evaluate(() => document.querySelector('[data-visite-suivant]').click()); await page.waitForTimeout(120);
+      if (G) { await refermer(page, avant); await page.evaluate(() => { document.querySelectorAll('.visite').forEach((v) => { v.style.display = ''; }); }); }
     }
+    await avancer();
     const vieilles = Object.values(M[g.id] || {}).map((v) => v.split('|')[0]).filter((f) => !Object.values(N).some((v) => v.startsWith(`${f}|`))); vieilles.forEach((f) => fs.rmSync(path.join(DOSSIER, f), { force: true })); M[g.id] = N;
-    await page.waitForSelector(`[data-guide="${g.id}"]`, { timeout: 5000 }); await page.keyboard.press('Escape'); await page.waitForTimeout(150); console.log(`${g.id} : ${Object.keys(N).length} image(s) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
-  } catch (err) { RATES.push(`${g.id} : ${String(err.message).split('\n')[0]}`); console.log('✗', g.id, String(err.message).split('\n')[0]); page = await session(); }
+    await page.waitForSelector(`[data-guide="${g.id}"]`, { timeout: 5000 }); await page.keyboard.press('Escape'); await page.waitForTimeout(200); if (await page.locator('.overlay').count()) page = await session(); console.log(`${g.id} : ${Object.keys(N).length} image(s) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  } catch (err) { if (process.env.IMAGES_DEBUG) await page.screenshot({ path: `${process.env.IMAGES_DEBUG}/${g.id}.png` }); RATES.push(`${g.id} : ${String(err.message).split('\n')[0]}`); console.log('✗', g.id, String(err.message).split('\n')[0]); page = await session(); }
 }
 await fermer(); if (!voulus) { Object.keys(M).forEach((id) => { if (!tous.some((g) => g.id === id)) delete M[id]; }); const C = cites(M); fs.readdirSync(DOSSIER).forEach((f) => { if (!C.has(f)) fs.rmSync(path.join(DOSSIER, f)); }); }
 manifesteEcrire(M); if (SANS.length) console.log(`\nSans image (rien à montrer) :\n  ${SANS.join('\n  ')}`); if (RATES.length) console.log(`\nÀ revoir :\n  ${RATES.join('\n  ')}`);

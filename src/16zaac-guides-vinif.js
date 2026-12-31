@@ -75,7 +75,7 @@ GUIDES.push(
     { titre: 'Compter les flacons', texte: 'Cave › Flacons › « 📋 Inventaire » : le nombre compté de chaque tas. « ＋ Ligne » pour des flacons trouvés ailleurs. L’écart devient un déplacement, un manquant ou un excédent.', module: 'cave', sub: 'bouteilles', cible: '[data-bt-inventaire-ouvrir] || [data-vg="cave-bouteilles"]' },
     { titre: 'Compter les flacons habillés et les cartons', texte: 'Ils sont dans la même liste : comptez les cartons pleins et les flacons à l’unité, le total se calcule.', module: 'cave', sub: 'bouteilles', cible: '[data-bt-inventaire-ouvrir] || [data-vg="cave-bouteilles"]' },
     { titre: 'Corriger le stock d’un produit', texte: 'Intrants › Stocks & arrivages › « ± Régulariser » : la quantité comptée ou l’écart, avec son motif.', module: 'intrants', sub: 'stocks', cible: '[data-regul-ouvrir]' },
-    { titre: 'Et les produits d’hygiène', texte: 'Fiche du produit › « Inventaire… » recale le stock sur la quantité comptée.', module: 'hygiene', sub: 'produits', cible: '[data-liste-produits]' },
+    { titre: 'Et les produits d’hygiène', texte: 'Fiche du produit › « Inventaire… » recale le stock sur la quantité comptée.', module: 'hygiene', sub: 'produits', cible: 'main table tr.clk || [data-liste-produits]' },
     ] },
   { id: 'zones-futs', theme: 'vinif', modules: ['cuverie'], titre: 'Ranger la cuverie en zones, créer des fûts en série', resume: 'Des contenants créés d’un coup, un plan rangé par zones, et des fûts prêtés qu’on n’oublie pas.',
     mots: 'zone fût barrique foudre série plan cuverie chai impression document alimentarité tonnelier', etapes: [

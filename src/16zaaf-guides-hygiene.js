@@ -22,7 +22,7 @@ GUIDES.push(
     { titre: 'Activer ou désactiver les alertes', texte: '« 🔔 Alertes » ou « 🔕 Sans alerte », sur chaque ligne, pour une section ou pour tout le plan. Une ligne sans alerte reste dans le plan et à l’impression.', module: 'hygiene', sub: 'plan', cible: '[data-plan-alertes-groupe="plan"] || [data-plan-alertes-ligne]' },
     { titre: 'Vérifier les échéances', texte: '« 📅 Calendrier » montre toutes les échéances à venir. « 🔮 Simuler », dans une ligne, donne les huit prochaines semaines.', module: 'hygiene', sub: 'plan', cible: '[data-plan-calendrier-ouvrir]' },
     { titre: 'Créer ses règles de fréquence', texte: '« 🧩 Règles de fréquence » : un déclencheur, des conditions et des délais, sous un nom. La règle se choisit ensuite dans chaque ligne.', module: 'hygiene', sub: 'plan', cible: '[data-regles-frequence-ouvrir]', ouvrir: '[data-plan-plus]' },
-    { titre: 'Aller plus loin', texte: 'Une règle peut aussi se déclencher avant chaque utilisation, après un contrôle non conforme, au passage à un vin plus clair ou sans le même allergène.', module: 'hygiene', sub: 'plan', cible: '[data-plan-fermetures-ouvrir]', ouvrir: '[data-plan-plus]' },
+    { titre: 'Aller plus loin', texte: 'Une règle peut aussi se déclencher avant chaque utilisation, après un contrôle non conforme, au passage à un vin plus clair ou sans le même allergène.', module: 'hygiene', sub: 'plan', cible: '[data-regles-frequence-ouvrir]', ouvrir: '[data-plan-plus]' },
     { titre: 'Noter les congés', texte: '« 🏖 Fermetures » : une échéance qui tombe pendant la fermeture passe au premier jour ouvert.', module: 'hygiene', sub: 'plan', cible: '[data-plan-fermetures-ouvrir]', ouvrir: '[data-plan-plus]' },
     ] },
   { id: 'plan-nettoyage-impression', theme: 'hygiene', modules: ['hygiene'], titre: 'Imprimer le plan de nettoyage', resume: 'Fiches à afficher, tableau ou calendrier, avec votre en-tête et vos rubriques.',
@@ -77,7 +77,7 @@ GUIDES.push(
   { id: 'produits-fiches', theme: 'hygiene', modules: ['hygiene'], titre: 'Créer les fiches des produits d’après leurs documents', resume: 'Déposez la fiche technique et la FDS : dangers, protections et doses sont lus.',
     mots: 'produit fiche technique ft fds sécurité danger pictogramme protection premiers secours créer lire document ia liste tableur facture vérifier en ligne dernière version maintenance hygiène', etapes: [
     { titre: 'Déposer les documents', texte: 'Dans les produits d’hygiène ou de maintenance, « Créer un produit… » : déposez la FT et la FDS ensemble. La fiche est préremplie : relisez-la avant d’enregistrer.', module: 'hygiene', sub: 'produits', cible: '@onglets' },
-    { titre: 'Avec ou sans l’assistant IA', texte: 'La case « Compléter la lecture avec l’assistant IA » le fait relire vos documents. Sans elle, tout est lu sur votre appareil.' },
+    { titre: 'Avec ou sans l’assistant IA', texte: '« 🤖 Compléter la lecture avec » : choisissez un assistant pour qu’il relise vos documents. Sur « Sans IA », tout est lu sur votre appareil.' },
     { titre: 'Créer plusieurs produits', texte: 'Équipements › Maintenance › « Produits et consommables » : « 🤖 Importer une liste… » lit un tableur, une facture ou une photo.' },
     { titre: 'Chercher les dernières FT et FDS', texte: '« 🔎 Vérifier en ligne » cherche la page du fournisseur et les dernières versions. Téléchargez le document, puis déposez-le : l’ancien est archivé.' },
     ] },
