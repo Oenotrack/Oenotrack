@@ -2,6 +2,23 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.222.0-beta.1 — 31/12/2026
+
+- CAF individuelle : la mention est écrite sur le ticket de pesée, le bon de pressoir et le relevé d’apports du vigneron concerné.
+- CAF individuelle : avant d’enregistrer un transfert, un ouillage, un assemblage, un tirage ou un marc, Œnotrack prévient si le vin d’un vigneron va être mélangé avec celui d’un autre. Rien n’est bloqué.
+- Comptes de vins confiés : le marc d’un vigneron en CAF individuelle propose « Mettre au compte de … », cochée d’office. Le mouvement suit le marc ; vos marcs déjà saisis ne changent pas.
+- Raisins pressés chez un tiers : kilos de la taille à part, bon de pressoir joint à son marc, et pressurage écrit sur la fiche imprimée.
+- Partenaires et fournisseurs : archivez plusieurs fiches à la fois. Dans une expédition, la fiche du destinataire est reconnue et gardée.
+- Jeu d’exemple : un vigneron en CAF individuelle et un acheteur de flacons, fictifs.
+- « Prévu au plan » s’affiche aussi au tirage, au mutage, à l’encuvage, à l’écoulage, en cuve close, au levain et à la mise en flacons, et pour chaque contenant d’une saisie groupée. Rien n’est rempli d’office.
+- Quand le plan nomme un produit autrement que votre cave, les plus proches vous sont proposés : c’est vous qui choisissez.
+- La liste d’analyses d’un stade peut s’allonger selon la couleur, le type de vin et la revendication, et avoir son propre ordre ; à la réception de moûts, chaque analyse attendue est marquée.
+- « Ma journée » rappelle les analyses attendues des lots en cave, avec « Saisir l’analyse » ; la rubrique se décoche dans les seuils.
+- Nuisibles : posez vos postes un par un sur le plan d’un bâtiment, déplacez-les, et notez le constat d’un passage en touchant chaque poste. La couleur et le signe montrent le dernier constat ; le plan s’imprime avec sa liste.
+- Fiche d’un opérateur : ses formations, avec celles à renouveler ou expirées. Seuls ceux qui saisissent dans l’Hygiène ou gèrent les comptes les voient.
+- Bulletin d’eau et attestation de formation : le document déposé est lu sur votre appareil et ses valeurs sont proposées, à cocher. Le résultat du laboratoire n’est jamais coché d’office.
+- Corrections : dans l’eDR, un livreur sans parcelle enregistrée n’affiche plus 0 kg (son dépassement n’est pas calculé, et c’est dit) ; dans les listes, la souris posée sur le menu ne change plus le choix fait au clavier.
+
 ## 0.221.0-beta.2 — 31/12/2026
 
 - La page d’accueil d’oenotrack.fr ne parle plus de l’ancienne adresse. « Emmener mes données » reste proposé à l’ancienne adresse, là où sont les données.

@@ -113,7 +113,7 @@ function ListeSelect(props) {
           {vis.length ? vis.map((o, i) => [
             o.group && (i === 0 || vis[i - 1].group !== o.group) ? <li key={`g${i}`} role="presentation" className="combo-g">{o.group}</li> : null,
             <li key={`o${i}`} id={`ls${uid}-${i}`} data-i={i} role="option" aria-selected={o.value === v} aria-disabled={o.disabled || undefined} data-liste-option={o.value}
-              className={cx('combo-o', i === hi && 'hi', o.value === v && 'sel', o.disabled && 'dis')} onMouseEnter={() => setHi(i)} onClick={() => choisir(o)}>
+              className={cx('combo-o', i === hi && 'hi', o.value === v && 'sel', o.disabled && 'dis')} onMouseMove={(e) => { if (i !== hi && (e.movementX || e.movementY)) setHi(i); }} onClick={() => choisir(o)}>
               <span className="min-w-0 liste-option" translate={o.donnee ? 'no' : undefined}>{o.label || ' '}</span>{o.sub ? <span className="combo-sub">{o.sub}</span> : null}</li>,
           ]) : <li className="combo-none">{q ? 'Aucun choix ne correspond.' : 'Aucun choix.'}</li>}
         </ul>) : null}

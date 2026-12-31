@@ -221,7 +221,7 @@ function ficheRows0(db, st, fill) {
       rows.push({ comp: e.compartiment || String(i + 1), vol: v ? hlv(v) : '', origine: [fracLabel(db, e.fractionId), lbl(db, 'cepages', e.cepageId), e.cruId ? cruName(db, e.cruId) : '', e.millesime || f.millesime || ''].filter(Boolean).join(' · '), dest: cn(d.contenantId), code: t ? t.code : '', avHL: d.contenantId ? hlv(av) : '', apHL: d.contenantId && v ? hlv(av + v) : '', ech: '☐',
         numLot: String(e.numLot || ''), fraction: e.fractionId ? fracLabel(db, e.fractionId) : '', cepage: e.cepageId ? lbl(db, 'cepages', e.cepageId) : '', cru: e.cruId ? cruName(db, e.cruId) : '', echelle: e.cruId ? eLabel(cruEchelle(db, e.cruId)) : '', millesime: String(e.millesime || f.millesime || ''), revendication: qLabel(e.qualifId || 'conv'), couleur: e.couleur ? couleurLabel(db, e.couleur) : '', parcelle: e.parcelleId ? parcelleName(db, e.parcelleId) : '',
         partenaires: (e.apporteurs || []).filter((a) => a.id).map((a) => `${apporteurName(db, a.id)}${hasNum(a.pct) ? ` (${fmt(a.pct)} %)` : ''}`).join(', ') || (ong(e).apporteurId ? apporteurName(db, ong(e).apporteurId) : ''), analyses: analysesTexte(db, e.analyses), refBon: ong(e).ref || (PO.length > 1 ? '' : f.ref || ''), citerne: f.immat || '',
-        _bloc: { apps: ficheRecApps(db, e, ong(e)), ref: String(ong(e).ref || '').trim() }, _volL: v }); // 0.216.0-alpha.1 : bloc de son apporteur (16zdb)
+        _bloc: { apps: ficheRecApps(db, e, ong(e)), ref: String(ong(e).ref || '').trim() }, _volL: v, _presse: ctFichePresse(db, f, moutOngletDe(PO, e), ong(e).apporteurId) /* 0.222 */ }); // 0.216.0-alpha.1 : bloc de son apporteur (16zdb)
     }));
   }
   // vendange : l'apport lui-même, ou les apports chargés au pressoir
@@ -379,7 +379,7 @@ function FicheRecCorps({ L, blocs, plus }) {
   const tot = sum(blocs, (b) => b.volL);
   return <>{blocs.map((b, i) => { const vides = b.vierge ? 3 + plus : 1 + (i === blocs.length - 1 ? plus : 0); return (
     <tbody key={b.cle} className="ft-corps" data-fiche-bloc={i + 1}>
-      <tr className="ft-bloc"><td colSpan={L.length}><span className="ft-bloc-l"><span className={cx('ft-bloc-nom', !b.nom && 'vide')}>{b.nom ? <span translate="no">{b.nom}</span> : <><span>Apporteur</span>{' : '}<i /></>}</span><span className={cx(!b.ref && 'vide')}><span>N° de MVV ou de bon</span>{' : '}{b.ref ? <b translate="no">{b.ref}</b> : <i />}</span></span></td></tr>
+      <tr className="ft-bloc"><td colSpan={L.length}><span className="ft-bloc-l"><span className={cx('ft-bloc-nom', !b.nom && 'vide')}>{b.nom ? <span translate="no">{b.nom}</span> : <><span>Apporteur</span>{' : '}<i /></>}</span><span className={cx(!b.ref && 'vide')}><span>N° de MVV ou de bon</span>{' : '}{b.ref ? <b translate="no">{b.ref}</b> : <i />}</span>{(b.presses || []).map((t) => <span key={t} translate="no" data-fiche-presse="">{t}</span>)}</span></td></tr>
       {b.rows.map((row, k) => <tr key={k}>{L.map((col, j) => cel(row, col, j))}</tr>)}
       {Array.from({ length: vides }, (_, k) => <tr key={`v${k}`}>{L.map((col, j) => cel(null, col, j))}</tr>)}
       {total('Total de l’apporteur', b.volL, `b${i + 1}`)}
@@ -409,6 +409,7 @@ function FichePage({ tpl: tpl0, ctx: ctx0 }) {
         <div className="fh-ver"><div className="fh2-no"><span>N° de fiche</span><b className={cx(!ctx.ordre && 'vide')}>{ctx.ordre || ' '}</b></div>{cart.map((x, i) => <div key={i} className="fh2-cart">{x.label ? `${x.label} : ` : ''}{cartoucheVal(tpl, x)}</div>)}</div>
       </div>
       {(tpl.champs || []).length ? <div className="fh-champs">{(tpl.champs || []).map((ch, i) => { const { label, k } = champParse(ch); const v = champs[label] != null && champs[label] !== '' ? champs[label] : champs[ch] != null && champs[ch] !== '' ? champs[ch] : ficheChamp(db, ch, ctx); const si = k && ctx.conds ? ctx.conds[k] : ''; return <span key={i} className="fh-ch"><b>{`${tr(label)} :`}</b>{si ? <i className="ft-si" data-fiche-si={k}>{si}</i> : null} <span className={cx('fh-val', v && 'rempli')}>{v || ' '}</span></span>; })}</div> : null}
+      {blocs ? null : ficheRecPresses(((ctx0.rows || [])[Math.max(0, (tpl0.tableaux || []).findIndex((t) => t.fill === 'reception'))]) || []).map((t) => <div key={t} className="fh-champs" data-fiche-presse=""><span className="fh-ch" translate="no">{t}</span></div>)}{/* 0.222 : pressé chez un tiers */}
       {(tpl.tableaux || []).map((t, ti) => {
         const cols = parseCols(t.cols); const L = colLeaves(cols); const rows = (ctx.rows && ctx.rows[ti]) || []; const fixes = String(t.fixes || '').split('\n').map((x) => x.trim()).filter(Boolean);
         const n = Math.max(num(t.lignes) + num(ctx.plus || 0), rows.length); if (!L.length) return null;

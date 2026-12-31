@@ -8,13 +8,19 @@ const planRepDoseLigne = (l) => (!l.produit || (l.valeur || '').includes(l.produ
 
 /* ---------- formulaire d'une opération : une ligne discrète, « Reprendre » met le produit et la quantité ---------- */
 function PlanRepLigne({ catId, f, Rd, onReprendre }) {
-  const { db, defaultDate } = useApp(); const p = useMemo(() => (planRepVoir(db) ? planRepForme(db, catId, f.portionId, f.date || defaultDate, Rd) : null), [db, catId, f.portionId, f.date, defaultDate, Rd]);
-  if (!p) return null; const avecLignes = Array.isArray(f.lignes) && p.lignes.length > 0; const repris = avecLignes && planRepRepris(f.lignes, p.lignes); const une = p.etapes.length === 1;
-  return (<div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-plan-prevu={!avecLignes ? 'texte' : repris ? 'repris' : 'a-reprendre'} title={`${p.planNom} · ${p.colonne}`}>
-    <span className="text-ink2">Prévu au plan :</span>
+  const { db, defaultDate } = useApp(); const vol = planRepVolume(f); const p = useMemo(() => (planRepVoir(db) ? planRepForme(db, catId, f.portionId, f.date || defaultDate, Rd, vol) : null), [db, catId, f.portionId, f.date, defaultDate, Rd, vol]);
+  if (!p) return null; const avecLignes = Array.isArray(f.lignes) && p.lignes.length > 0; const repris = avecLignes && planRepRepris(f.lignes, p.lignes);
+  return (<><PlanRepTexte p={p} catId={catId} etat={!avecLignes ? 'texte' : repris ? 'repris' : 'a-reprendre'} onReprendre={() => onReprendre(planRepReprendre(f.lignes, p.lignes))} />
+    {Array.isArray(f.lignes) ? <PlanRepProduits p={p} R={Rd} lignes={f.lignes} onReprendre={onReprendre} /> : null}</>);
+}
+// 0.222 : le texte seul, partagé avec les formulaires propres et les autres contenants (61hc) ; etat : texte | a-reprendre | repris
+function PlanRepTexte({ p, catId, etat, onReprendre, avant, aide }) {
+  const une = p.etapes.length === 1;
+  return (<div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-plan-prevu={etat} title={`${p.planNom} · ${p.colonne}`}>
+    {avant || <span className="text-ink2">Prévu au plan :</span>}
     <span className="min-w-0">{p.etapes.map((e, i) => { const Q = e.quantites.filter((q) => q.qty != null); return (<Fragment key={e.cle}>{i ? ' ; ' : ''}<span translate="no" data-plan-prevu-dose="">{une && norm(e.etape) === norm(OP_LABELS[catId] || '') ? '' : i ? '' : <b>{e.etape} — </b>}{e.quantites.some((q) => q.nom && e.valeur.includes(q.nom)) || !e.produit ? '' : `${e.produit} : `}{e.valeur}</span>{Q.length ? <span className="num" data-plan-prevu-qte="">{` (${Q.map(planRepQte).join(' + ')})`}</span> : null}</Fragment>); })}{p.etapes.some((e) => e.quantites.some((q) => q.qty != null)) ? <span className="text-ink2">{` pour ${fmtL(p.volL)}`}</span> : null}</span>
     {p.fait ? <span className="text-ink2" data-plan-prevu-fait="">{`déjà relevé le ${fmtDate(p.fait.date)}`}</span> : p.nb > 1 ? <span className="text-ink2">{`passage ${p.rang} sur ${p.nb}`}</span> : null}
-    {avecLignes ? (repris ? <span className="text-ok" data-plan-prevu-repris="">✓ repris</span> : <Btn size="sm" onClick={() => onReprendre(planRepReprendre(f.lignes, p.lignes))} title="Met le produit et la quantité du plan dans les intrants, à modifier si besoin" data-plan-reprendre="">Reprendre</Btn>) : null}
+    {etat === 'texte' ? null : etat === 'repris' ? <span className="text-ok" data-plan-prevu-repris="">✓ repris</span> : <Btn size="sm" onClick={onReprendre} title={aide || 'Met le produit et la quantité du plan dans les intrants, à modifier si besoin'} data-plan-reprendre="">Reprendre</Btn>}
   </div>);
 }
 

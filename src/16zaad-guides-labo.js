@@ -24,6 +24,7 @@ GUIDES.push(
     { titre: 'Choisir la liste d’un stade', texte: '« Modifier », puis pour chaque paramètre : non affiché, affiché ou attendu. Une liste se copie d’un stade à l’autre. « ↺ Valeurs d’origine » revient en arrière.', module: 'analyses', sub: 'modeles', cible: '[data-ana-ouvrir]' },
     { titre: 'Saisir une analyse', texte: 'Choisissez le lot : la liste de son stade s’affiche. « ＋ Paramètre » en ajoute un, pour cette analyse seulement.', module: 'analyses', sub: 'saisies', cible: '[data-vg="analyse-nouvelle"]' },
     { titre: 'Ce qui est attendu et manque', texte: 'La fiche du lot et celle de la cuve rappellent un paramètre attendu qui manque, avec « Saisir ». Rien n’est bloqué.' },
+    { titre: 'Adapter la liste au vin', texte: 'Dans « Modifier » : l’ordre à la saisie, et des paramètres en plus selon la couleur, le type de vin ou la revendication. « Ma journée » rappelle aussi ce qui est attendu.' }, // 0.222
     ] },
   { id: 'degustation', theme: 'labo', modules: ['degustation'], titre: 'Déguster : noter un vin ou réunir un jury', resume: 'Une note en passant, ou une séance à plusieurs, à l’aveugle, avec ses résultats.',
     mots: 'dégustation déguster fiche note sur 20 œil nez bouche arômes altérations défaut aveugle code panel jury dégustateurs vin clair séance invité résultats', etapes: [

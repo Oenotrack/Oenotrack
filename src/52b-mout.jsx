@@ -28,11 +28,12 @@ function CrusProposes({ ids, cruId, onPick }) {
 }
 // saisie des analyses d'un lot reçu (paramètres du modèle)
 // plus : paramètres ajoutés à la main (0.216.0-alpha.1), retirables tant qu'aucun moût ne les a remplis (vide)
-function AnalysesLigne({ paramIds, value, onChange, n, plus, onRetirer, vide }) {
+// attendus (0.222) : signalés un par un tant qu'ils n'ont pas de valeur
+function AnalysesLigne({ paramIds, value, onChange, n, plus, onRetirer, vide, attendus }) {
   const { db } = useApp(); const v = value || {};
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))' }}>
-      {uniq([...paramIds, ...Object.keys(v).filter((k) => hasNum(v[k]))]).map((pid) => { const p = paramDe(db, pid); return <Field key={pid} label={`${p.nom}${p.unite ? ` (${p.unite})` : ''}`}><NI value={v[pid] ?? ''} onChange={(x) => onChange({ ...v, [pid]: x })} aria-label={`${p.nom} du moût ${n}`} />{(plus || []).includes(pid) && onRetirer && vide(pid) ? <button type="button" className="linkish text-xs" data-param-retirer={pid} onClick={() => onRetirer(pid)}>Retirer</button> : null}</Field>; })}
+      {uniq([...paramIds, ...Object.keys(v).filter((k) => hasNum(v[k]))]).map((pid) => { const p = paramDe(db, pid); return <Field key={pid} label={`${p.nom}${p.unite ? ` (${p.unite})` : ''}`} help={(attendus || []).includes(pid) ? <span data-ana-attendu={pid} data-ana-attendu-etat={hasNum(v[pid]) ? 'saisi' : 'manque'} className={hasNum(v[pid]) ? undefined : 'font-semibold'}>{hasNum(v[pid]) ? 'Attendu : saisi' : 'Attendu'}</span> : null}><NI value={v[pid] ?? ''} onChange={(x) => onChange({ ...v, [pid]: x })} aria-label={`${p.nom} du moût ${n}`} />{(plus || []).includes(pid) && onRetirer && vide(pid) ? <button type="button" className="linkish text-xs" data-param-retirer={pid} onClick={() => onRetirer(pid)}>Retirer</button> : null}</Field>; })}
     </div>
   );
 }

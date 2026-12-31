@@ -52,7 +52,7 @@ const ctrlPropre = (id) => /^c_/.test(String(id || '')) && !!ctrlPieceNom(id);
 // 0.205.0-alpha.1 (audit L3a-06) : la recherche ouverte à un organisme ne montre ni clients ni vendeurs. Base réduite pour cette recherche :
 // noms des partenaires, destinataires, acheteurs et transporteurs vidés ; n° de bon, de DAE, dates et volumes gardés. Les pièces du dossier
 // (registres, sorties) gardent les noms que la réglementation demande.
-const CTRL_TIERS = ['destinataire', 'acheteur', 'client', 'transporteur', 'livraison', 'immat'];
+const CTRL_TIERS = ['destinataire', 'destRef', 'acheteur', 'client', 'transporteur', 'livraison', 'immat'];
 function ctrlDbSansTiers(db) {
   const vider = (x) => { if (Array.isArray(x)) return x.map(vider); if (!x || typeof x !== 'object') return x; const o = {}; Object.keys(x).forEach((k) => { const v = x[k]; o[k] = CTRL_TIERS.includes(k) && (typeof v === 'string' || (v && typeof v === 'object' && !Array.isArray(v))) ? (typeof v === 'string' ? '' : {}) : vider(v); }); return o; };
   const sans = ctrlSansNoms(db);

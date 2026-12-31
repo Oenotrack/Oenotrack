@@ -5,12 +5,13 @@
    Données : plansLieux[].formes[].cle = 'equip:<matériel>' | 'cont:<contenant>' (en plus des lieux et éléments), .numero (1 à 999, le même
    pour toutes les places d'un élément), .icone (code du dessin). Une version antérieure garde ces dessins et les montre « lieu supprimé ». */
 const PLAN_NUMERO_MAX = 999;
-const planPoseCle = (cle) => /^(equip|cont):./.test(String(cle || ''));
-const planPoseType = (cle) => (String(cle).startsWith('equip:') ? 'equip' : String(cle).startsWith('cont:') ? 'cont' : '');
-const planPoseId = (cle) => String(cle || '').replace(/^(equip|cont):/, '');
+// 0.222.0 : 'poste:<poste contre les nuisibles>' (34ma) — son numéro est celui du poste, il n'a qu'une place, et ne se nettoie pas
+const planPoseCle = (cle) => /^(equip|cont|poste):./.test(String(cle || ''));
+const planPoseType = (cle) => (String(cle).startsWith('equip:') ? 'equip' : String(cle).startsWith('cont:') ? 'cont' : String(cle).startsWith('poste:') ? 'poste' : '');
+const planPoseId = (cle) => String(cle || '').replace(/^(equip|cont|poste):/, '');
 // matériel ou contenant d'un dessin ; null = supprimé depuis
 function planPoseDe(db, cle) {
-  const t = planPoseType(cle); const id = planPoseId(cle); if (!t) return null;
+  const t = planPoseType(cle); const id = planPoseId(cle); if (!t) return null; if (t === 'poste') return hspLieu(db, id);
   if (t === 'equip') { const e = ((db.lists || {}).equipements || []).find((x) => x && x.id === id); return e ? { cle, type: t, nom: equipLibelle(e), zone: '' } : null; }
   const c = (db.contenants || []).find((x) => x && x.id === id); return c ? { cle, type: t, nom: compEst(c) ? compLibelle(db, c) : c.nom || '', zone: '' } : null;
 }
@@ -18,7 +19,7 @@ function planPoseDe(db, cle) {
 function planPosesChoix(db, siteId) {
   const E = ((db.lists || {}).equipements || []).filter((e) => e && equipActif(e) && (!e.siteId || e.siteId === siteId)).map((e) => planPoseDe(db, `equip:${e.id}`));
   const C = (db.contenants || []).filter((c) => c && c.siteId === siteId && c.statut !== 'archive' && !compEst(c)).map((c) => planPoseDe(db, `cont:${c.id}`));
-  return [...E, ...C].filter(Boolean).sort((a, b) => (a.type === b.type ? frCompareNum(a.nom, b.nom) : a.type === 'equip' ? -1 : 1));
+  const T = ['equip', 'cont', 'poste']; return [...E, ...C, ...hspChoix(db, siteId)].filter(Boolean).sort((a, b) => (a.type === b.type ? frCompareNum(a.nom, b.nom) : T.indexOf(a.type) - T.indexOf(b.type)));
 }
 // ---------- numéros fixes et icônes ----------
 // dessins proposés pour un élément (codes des icônes d'Œnotrack) ; vide = le numéro seul

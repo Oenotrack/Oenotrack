@@ -53,7 +53,7 @@ function Combo({ value, onChange, options, placeholder, className, disabled, aut
           {shown.length ? shown.map((o, i) => [
             o.group && (i === 0 || shown[i - 1].group !== o.group) ? <li key={`g${i}`} role="presentation" className="combo-g">{o.group}</li> : null,
             <li key={`o${o.value}`} id={`cb${uid}-${i}`} data-i={i} role="option" aria-selected={o.value === value} aria-disabled={o.disabled || undefined}
-              className={cx('combo-o', i === hi && 'hi', o.value === value && 'sel', o.disabled && 'dis')} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => choose(o)}>
+              className={cx('combo-o', i === hi && 'hi', o.value === value && 'sel', o.disabled && 'dis')} onMouseDown={(e) => e.preventDefault()} onMouseMove={(e) => { if (i !== hi && (e.movementX || e.movementY)) setHi(i); }} onClick={() => choose(o)}>
               <span className="min-w-0 truncate">{typed ? comboHl(lb(o), q) : lb(o)}</span>{o.sub ? <span className="combo-sub">{o.sub}</span> : null}
             </li>,
           ]) : <li className="combo-none">Aucun résultat{typed && q ? ` pour « ${q} »` : ''}</li>}
@@ -87,7 +87,7 @@ function ComboLibre({ value, onChange, options, placeholder, className, disabled
       <span className="combo-chevron" aria-hidden="true" />
       {open && !disabled && L.length ? (
         <ul role="listbox" className="combo-list" aria-label={ariaLabel}>
-          {list.length ? list.map((o, i) => <li key={o.value} role="option" aria-selected={o.value === value} className={cx('combo-o', i === hi && 'hi', o.value === value && 'sel')} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => choisir(o)}>
+          {list.length ? list.map((o, i) => <li key={o.value} role="option" aria-selected={o.value === value} className={cx('combo-o', i === hi && 'hi', o.value === value && 'sel')} onMouseDown={(e) => e.preventDefault()} onMouseMove={(e) => { if (i !== hi && (e.movementX || e.movementY)) setHi(i); }} onClick={() => choisir(o)}>
             <span className="min-w-0 truncate" translate="no">{o.value}</span>{o.label && o.label !== o.value ? <span className="combo-sub" translate="no">{o.label}</span> : o.sub ? <span className="combo-sub">{o.sub}</span> : null}</li>)
             : null}
           {/* 0.158.0-alpha.1 : texte nouveau gardé tel quel, dit dans le menu */}

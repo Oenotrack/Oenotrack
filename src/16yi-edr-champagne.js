@@ -88,7 +88,8 @@ function edrCalcul(db, R, a, o, d) {
   // rendement et réserve jugés sur toute la récolte (surface en production), puis répartis entre les cadres au prorata des kilos
   const haTot = surfaces.production / 100; const kgTot = sum(Object.values(L), (l) => l.kg); const resMaxHa = G.reserveRestanteKg != null ? Math.min(G.reserveMaxKg != null ? G.reserveMaxKg : G.reserveRestanteKg, G.reserveRestanteKg) : num(G.reserveMaxKg);
   // rendement de l'année non renseigné : tout est disponible, ni réserve proposée ni dépassement calculé (dit par une alerte)
-  const dispoTot = G.rendementKg != null ? G.rendementKg * haTot : kgTot; const resAutorisee = resMaxHa * haTot; const resPropTot = Math.max(0, Math.min(kgTot - dispoTot, resAutorisee));
+  // 0.222.0-beta.1 : surface inconnue, de même — sinon tous les kilos passaient en dépassement et la ligne affichait 0 kg
+  const dispoTot = G.rendementKg != null && haTot > 0 ? G.rendementKg * haTot : kgTot; const resAutorisee = resMaxHa * haTot; const resPropTot = Math.max(0, Math.min(kgTot - dispoTot, resAutorisee));
   const lignes = EDR_CADRES.flatMap(([c]) => Object.values(L).filter((l) => l.cadre === c).sort((x, y) => x.bailleur.localeCompare(y.bailleur, 'fr'))).map((l) => {
     const part = kgTot > 0 ? l.kg / kgTot : 0; const dispo = dispoTot * part;
     const ov = G.lignes[l.cle] || {}; const reserve = Math.round(hasNum(ov.reserve) ? num(ov.reserve) : resPropTot * part);
@@ -112,7 +113,7 @@ function edrCalcul(db, R, a, o, d) {
   const alertes = []; if (G.rendementKg == null) alertes.push({ k: 'rendement', msg: `Rendement disponible ${a} non renseigné : ni réserve proposée, ni dépassement calculé.` });
   else if (G.reserveMaxKg == null && G.reserveRestanteKg == null && kgTot > dispoTot + 0.5) alertes.push({ k: 'reserve_annee', msg: `Réserve au plus ${a} non renseignée : aucune réserve proposée.` });
   if ((G.reserveMaxKg != null || G.reserveRestanteKg != null) && tot('reserve') > resAutorisee + 0.5) alertes.push({ k: 'reserve', msg: `Réserve au-delà de ${fmt(Math.round(resMaxHa))} kg/ha.` });
-  if (!(haTot > 0) && kgTot > 0) alertes.push({ k: 'surface', msg: 'Surface en production inconnue : indiquez la surface des parcelles.' });
+  if (!(haTot > 0) && kgTot > 0) alertes.push({ k: 'surface', msg: 'Surface en production inconnue : dépassement non calculé. Indiquez la surface des parcelles.' });
   if (recap.some((r) => r.cafPropose && !r.cafCorrige)) alertes.push({ k: 'cafi', msg: `CAF individuelle : ${fmt(sum(recap, (r) => (r.cafCorrige ? 0 : num(r.cafPropose))))} kg proposés d’après les livraisons, à vérifier.` });
   Object.keys(TI.sans).filter(proprio).forEach((k) => { const s = TI.sans[k]; alertes.push({ k: 'tiers_kg', msg: `${s.n} moût(s) pressé(s) chez ${s.centres.join(', ')} sans tous les kilos notés : comptés en partie ou pas du tout ici (environ ${fmt(ctKgEstime(s.volL))} kg d’après les volumes, estimé).` }); });
   if (pesees.some((x) => x.tiers)) alertes.push({ k: 'tiers', msg: `Raisins pressés chez un tiers : ${CT_VERIFIER}` });

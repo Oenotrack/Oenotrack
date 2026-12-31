@@ -39,7 +39,7 @@ const docs = (page) => page.evaluate(async (ids) => { const out = {}; for (const
   await aller(page, 'pressoir'); t = await sous(page, /Contrats/);
   ok('2 : Pressoir › Contrats & apports — trois contrats atteints, une livraison hors contrat, un associé', /CA-2024-01/.test(t) && /CA-2026-01/.test(t) && /CA-2026-02/.test(t) && (await page.locator('[data-ca-hors="1"]').count()) === 1 && /A-0007/.test(t), t.slice(0, 600));
   await registre(page, 'comptes'); await page.waitForTimeout(500); t = await txt(page.locator('main'));
-  ok('2 : Registres › Comptes des partenaires — le client et ses 18,00 hL confiés', (await page.locator('[data-comptes="1"]').count()) === 1 && /Coteaux Gris/.test(t) && /18,00 hL/.test(t), t.slice(0, 600));
+  ok('2 : Registres › Comptes des partenaires — le client et ses 18,00 hL confiés (et, depuis la 0.222, le vigneron en CAF individuelle)', (await page.locator('[data-comptes="2"]').count()) === 1 && /Coteaux Gris/.test(t) && /18,00 hL/.test(t) && /Bellerive/.test(t), t.slice(0, 600));
   await declaration(page, 'recolte'); t = await txt(page.locator('main'));
   ok('2 : Registres › Récolte — déclaration 2026 en brouillon, Crémant de Loire dans le tableau, eDR Champagne', (await page.locator('[data-recolte="2026"]').count()) === 1 && (await page.locator('[data-dr-statut="brouillon"]').count()) === 1 && /Crémant de Loire/.test(t) && (await page.locator('[data-edr-section]').count()) === 1, [await page.locator('[data-dr-statut]').count(), /Crémant de Loire/.test(t), await page.locator('[data-recolte="2026"]').count(), await page.locator('[data-edr-section]').count()]);
   ok('2 : aucune erreur de la page', errors.length === 0, errors);
