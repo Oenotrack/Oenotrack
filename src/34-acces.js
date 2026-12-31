@@ -327,10 +327,12 @@ function gardeDroits(avant, apres, uid) {
     if (k === 'structureChoix') { const m = structureGardeRefus(avant.structureChoix, apres.structureChoix, uid); if (m) return refus(m); continue; } // 0.200.0-alpha.1 : niveau d'affichage de chacun
     if (k === 'impressionsPlans') { // 0.101.0-alpha.1 : mise en page de l'impression d'un plan = écriture sur le module de ce plan
       const r = impGardeRefus(avant.impressionsPlans, apres.impressionsPlans, ecr); if (r) return refus(`le profil ${nomP} ne permet pas d’enregistrer la mise en page de l’impression de ce plan`);
+      { const dI = diffParId(avant.impressionsPlans, apres.impressionsPlans).suppr; if (!supprOk(k, dI)) return refusSuppr(k, GARDE_NOMS[k]); } // 0.219.0-alpha.1 (contrôle L3a-05) : retirer pour toute l'équipe = droit « Supprimer »
       audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Mise en page de l’impression d’un plan' }); continue;
     }
     if (k === 'listesProduits') { // 0.167.0-alpha.1 : modèle de liste à imprimer = écriture sur le module de ses produits
       const r = lpGardeRefus(avant.listesProduits, apres.listesProduits, ecr); if (r) return refus(`le profil ${nomP} ne permet pas d’enregistrer un modèle de liste de ces produits`);
+      { const dL = diffParId(avant.listesProduits, apres.listesProduits).suppr; if (!supprOk(k, dL)) return refusSuppr(k, GARDE_NOMS[k]); } // 0.219.0-alpha.1 (contrôle L3a-05)
       audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Modèle de liste de produits' }); continue;
     }
     if (k === 'utilisateurs' || k === 'profils') {

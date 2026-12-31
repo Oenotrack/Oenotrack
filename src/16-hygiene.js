@@ -465,7 +465,11 @@ const FDS_ENTETE_CELL = /^(?:identification|classification|nom(?: chimique)?|sub
 const FDS_PC_RE = /((?:[<>≤≥]=?\s*|(?:\d+(?:[.,]\d+)?\s*(?:<=?|≤)\s*)?x\s*%?\s*(?:<=?|≤)\s*)?\d+(?:[.,]\d+)?\s*(?:%\s*)?(?:(?:-|–|à|a|to)\s*(?:[<>≤≥]=?\s*)?\d+(?:[.,]\d+)?)?|(?:\d+(?:[.,]\d+)?\s*(?:<=?|≤)\s*)x\s*%?\s*(?:<|≤|<=)\s*\d+(?:[.,]\d+)?)\s*%?/;
 // 0.90.0-alpha.1 (audit M-M11) : le n° CAS espacé peut être suivi de sa concentration (« 1310 - 73 - 2   10 - 20 % ») — seul un chiffre collé
 // ou un autre groupe « - n » (n° INDEX) l'écarte
-const fdsCasNorm = (l) => String(l || '').replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, '$1-$2-$3');
+// 0.219.0-alpha.1 (contrôle) : n° coupé au milieu par le PDF (« 9012 - 7 6 - 4 ») : réuni seulement si sa clé de contrôle est juste
+// (somme des chiffres × leur rang depuis la droite, modulo 10) ; sinon laissé tel quel, jamais deviné
+const fdsCasCle = (a, b, c) => { const D = `${a}${b}`.split('').reverse(); return D.reduce((x, d, i) => x + Number(d) * (i + 1), 0) % 10 === Number(c); };
+const fdsCasNorm = (l) => String(l || '').replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, '$1-$2-$3')
+  .replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d)\s+(\d)\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, (m, a, b1, b2, c) => (fdsCasCle(a, `${b1}${b2}`, c) ? `${a}-${b1}${b2}-${c}` : m));
 function fdsComposition(lignes0, F0, z, repete) {
   if (!z) return '';
   // 0.84.0-alpha.1 (contrôle sur les documents de l'exploitation) : n° CAS écrits avec des espaces (« 16731 - 55 - 8 ») ; un n° INDEX

@@ -361,7 +361,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
 
   const echOf = (items) => { const e = {}; items.forEach((x) => { const k = cruEchelle(db, x.cruId) || 'inconnu'; e[k] = (e[k] || 0) + num(x.w); }); const t = sum(Object.values(e)); if (t > 0) Object.keys(e).forEach((k) => { e[k] /= t; }); return t > 0 ? echelleInfo({ echelles: e }) : null; };
   const srcEch = (srcs) => { const parts = srcs.filter((s) => s.portionId && num(s.volL) > 0 && pOf(s.portionId)).map((s) => ({ comp: composition(db, Rd, pOf(s.portionId).lotId), w: num(s.volL) })); return parts.length ? echelleInfo(mixComp(parts)) : null; };
-  const lignesProps = { db, Rd, catId: cat.id, onChange: (l) => upd({ lignes: l }), lignes: f.lignes };
+  const lignesProps = { db, Rd, catId: cat.id, onChange: (l) => upd({ lignes: l }), lignes: f.lignes, kgVendange: ['intrant', 'suivi'].includes(type) ? vendangeKg(db, Rd, f.portionId) : null };
   const body = () => {
     switch (type) {
       case 'apport': return (<>

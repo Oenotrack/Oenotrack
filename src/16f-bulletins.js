@@ -319,12 +319,15 @@ function bulletinTavnMout(db, e) {
   if (!mout || !(db.analysesParams || []).some((p) => p && p.id === 'tap')) return e;
   V.tap = { v: x.v, op: x.op || '', label: x.label || 'TAV naturel', src: x.src || 'script' }; if (V.tavn) delete V.tavn; else delete N.tavn; return e;
 }
+// 0.219.0-alpha.1 (contrôle) : une date n'est jamais le nom d'un échantillon (« Date de prélèvement : 03/09/2026 », « le 3 septembre 2026 à 10 h 30 »)
+const BUL_REF_MOTS = /\b(?:date|le|du|au|a|vers|jour|heure|h|preleve(?:e|s|es)?|prelevement|recu(?:e|s|es)?|reception|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/g;
+const bulletinRefDate = (ref) => { const s = String(ref || ''); if (!bulletinDates(s).length) return false; return !/[a-z0-9]/.test(bulNorm(s).replace(/\b\d{1,4}[/.\- ]\d{1,2}[/.\- ]\d{1,4}\b/g, ' ').replace(/\b\d{1,2}\s*(?:h|:)\s*\d{0,2}\b/g, ' ').replace(/\b\d{1,2}(?:er)?\b|\b(?:19|20)\d{2}\b/g, ' ').replace(BUL_REF_MOTS, ' ')); };
 function bulletinAnalyser(db, R, lignes, opts) { const b = bulletinAnalyser0(db, R, lignes, opts); ((b && b.echantillons) || []).forEach((e) => bulletinTavnMout(db, e)); return b; }
 function bulletinAnalyser0(db, R, lignes, opts) {
   const o = opts || {}; const cands = o.candidats || bulletinCandidats(db, R); const texte = lignes.map((l) => l.texte).join('\n');
   const ent = bulletinEntete(texte); const dateG = bulletinDate(texte);
-  const E = []; let cur = null; let cols = null;
-  const nouvel = (ref, trouve, extra) => { cur = { ref: String(ref || '').trim().slice(0, 120), trouve: trouve || null, date: '', valeurs: {}, nouveaux: {}, notes: [], lignes: [], ...(extra || {}) }; E.push(cur); return cur; };
+  const E = []; let cur = null; let cols = null; let sansRef = null; // échantillon ouvert par une date seule : son nom reste à trouver
+  const nouvel = (ref0, trouve, extra) => { const dateSeule = bulletinRefDate(ref0); const ref = dateSeule ? (E.length ? `Échantillon ${E.length + 1}` : o.refDefaut || 'Échantillon') : ref0; cur = { ref: String(ref || '').trim().slice(0, 120), trouve: trouve || null, date: '', valeurs: {}, nouveaux: {}, notes: [], lignes: [], ...(extra || {}) }; sansRef = dateSeule ? cur : null; E.push(cur); return cur; };
   const ajouter = (e, r) => {
     if (!e || !r) return; const v0 = r.v; const par = r.paramId ? (db.analysesParams || []).find((p) => p.id === r.paramId) || {} : r.cat; const unitePar = par.unite;
     const v = Math.round(bulletinConvertir(v0, r.unite || '', unitePar || '', par.nom) * 1e5) / 1e5;
@@ -372,7 +375,8 @@ function bulletinAnalyser0(db, R, lignes, opts) {
     if (r && r.nd) { if (!cur) nouvel(o.refDefaut || 'Échantillon', null); cur.notes.push(`${r.label} : ${r.nd}`); cur.lignes.push(l.texte); return; }
     if (r) { if (!cur) nouvel(o.refDefaut || 'Échantillon', null); ajouter(cur, r); cur.lignes.push(l.texte); return; }
     const n = bulNorm(l.texte);
-    if (tr.length) { if (!cur || cur.trouve || Object.keys(cur.valeurs).length || Object.keys(cur.nouveaux).length) nouvel(l.texte, tr[0]); else { cur.trouve = tr[0]; cur.ref = `${cur.ref} · ${l.texte}`.slice(0, 120); } cols = null; }
+    if (tr.length) { if (!cur || cur.trouve || Object.keys(cur.valeurs).length || Object.keys(cur.nouveaux).length) nouvel(l.texte, tr[0]); else { cur.trouve = tr[0]; cur.ref = (sansRef === cur ? l.texte : `${cur.ref} · ${l.texte}`).slice(0, 120); sansRef = null; } cols = null; }
+    else if (sansRef && sansRef === cur && BUL_ENTETE_ECH.test(n) && /[:]\s*\S/.test(l.texte) && n.length < 90 && !bulletinRefDate(l.texte.split(/:\s*/).slice(1).join(': '))) { cur.ref = l.texte.split(/:\s*/).slice(1).join(': ').trim().slice(0, 120); sansRef = null; }
     else if (BUL_ENTETE_ECH.test(n) && /[:]\s*\S/.test(l.texte) && n.length < 90 && (!cur || Object.keys(cur.valeurs).length || Object.keys(cur.nouveaux).length)) { nouvel(l.texte.split(/:\s*/).slice(1).join(': ') || l.texte, null); cols = null; }
     const dd = bulletinDates(l.texte); if (cur && dd.length && /prel/.test(n)) cur.date = dd[0].iso;
   });
