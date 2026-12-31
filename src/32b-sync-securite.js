@@ -224,7 +224,9 @@ function securiteRestaurer(av, nd, o) {
   return preuveGarder(av, g, { motif: 'dossier', fichier: o.source || '', maintenant: o.le });
 }
 function securiteRestaurerComptes(av, nd, o) {
-  if (!av || !nd || !securiteActive(av)) return nd;
+  if (!av || !nd) return nd;
+  // 0.225 (34ka) : identifiants éteints ici, rallumés par la base reprise — les accès retirés ici le restent
+  if (!securiteActive(av)) { if (!accesRetraitsRendus(av, nd).length) return nd; const g = { ...nd, meta: { ...(nd.meta || {}) }, audit: [...(nd.audit || [])] }; ACCES_META_LOCALES.forEach((k) => { delete g.meta[k]; }); accesRetraitsGarder(av, g, { maintenant: o && o.le, source: o && o.source }); return g; }
   const admin = !!(o && o.admin); const g = { ...nd, settings: { ...(nd.settings || {}) }, meta: { ...(nd.meta || {}) } };
   // 0.211.0-alpha.1 : retour à un point de restauration — les données reviennent, les accès restent ceux d'aujourd'hui
   const point = admin && !!(o && o.point); const auj = point && securiteActive(nd);
@@ -243,5 +245,6 @@ function securiteRestaurerComptes(av, nd, o) {
   // 0.211.0-alpha.1 : seuils de conformité assouplis par une personne non administrateur : valeur d'ici gardée, un administrateur décide
   const Q = [...syncQuarantaineDe(av).filter((q) => !QD.some((x) => x.cle === q.cle) && !(o && o.dossier && SYNC_SENSIBLES.includes(q.cle))), ...QD]; if (!admin) confRetenir(Q, av, g, nd, { le: (o && o.le) || new Date().toISOString(), source: String((o && o.source) || '').slice(0, 120) }); if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q); else delete g.meta.syncQuarantaine;
   if (ret) accesRetraitsPoser(g, ret.r, ret);
+  if (admin && securiteActive(nd) && !point) accesRetraitsGarder(av, g, { maintenant: o && o.le, source: o && o.source, journal: nd.audit }); // 0.225 (34ka)
   return g;
 }

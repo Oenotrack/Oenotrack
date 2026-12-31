@@ -440,7 +440,7 @@ function gardeDocsNoter(db, verdicts, tailles) {
   (db.docs || []).forEach((d) => {
     const v = verdicts && verdicts[d.id]; if (!v) return; n += 1;
     if (!(v.statut === 'ok' && d.garde && d.garde.statut === 'nettoye')) d.garde = d.garde && d.garde.original ? { ...v, original: d.garde.original } : v; // le premier original reste la référence
-    const t = tailles && tailles[d.id]; if (t > 0) d.taille = t;
+    const t = tailles && tailles[d.id]; if (t > 0) { d.taille = t; if (docShaDe(d.id)) d.sha256 = docShaDe(d.id); else delete d.sha256; } // 0.225 (33ka)
   });
   return okr({ n });
 }

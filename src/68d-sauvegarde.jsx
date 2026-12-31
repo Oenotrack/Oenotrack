@@ -123,6 +123,7 @@ function RestaurerCorps({ s, db, sans, abimes }) {
     `Elle remplace TOUTES les données actuelles de ce navigateur (${resumeBase(db)}), réglages compris.`,
     'Les corrections, les mois validés et les déclarations déposées d’avant restent lisibles dans Registres › Écritures et corrections.',
     'Les documents de l’ancienne base sont effacés de ce navigateur et le dossier de synchronisation est délié (son contenu n’est pas modifié).',
+    ...(() => { const n = accesRetraitsNoms(db, s.db); return n.length ? [`Accès retirés sur cet appareil, qui le restent : ${n.slice(0, 6).join(', ')}${n.length > 6 ? '…' : ''}.`] : []; })(), // 0.225 (34ka)
     ...(abimes && abimes.base ? ['⚠ Ce fichier a été modifié ou abîmé depuis son enregistrement : sa base ne correspond plus à son empreinte. Prenez une autre sauvegarde si vous en avez une.'] : []),
     ...(abimes && abimes.documents.length ? [`⚠ Documents abîmés dans ce fichier, qui ne seront pas repris : ${abimes.documents.length}.`] : []),
     ...(sans ? [`Les ${sans} document(s) cités ne sont pas dans ce fichier (base seule) : ils restent ceux de ce navigateur.`] : []),

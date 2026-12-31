@@ -111,13 +111,13 @@ function baseImportee(av, nd, o) {
       garde.forEach((cle) => { const v = syncSensibleLire(av, cle); syncSensibleEcrire(g, cle, v === undefined ? undefined : clone(v)); });
       if (garde.length) g.audit = syncAuditReunir(av.audit, nd.audit, { archives: typeof auditArchivesCles === 'function' ? auditArchivesCles(g) : null }).liste;
       const Q = syncQuarantaineDe(av); if (!admin) confRetenir(Q, av, g, nd, { le: o.maintenant || new Date().toISOString(), source: String(o.fichier || '').slice(0, 120) }); // 0.211.0-alpha.1 : seuils assouplis
-      if (admin && !garde.length) retires = accesInactifsGarder(av, g, o.maintenant); // 0.211.0-alpha.1 : un compte désactivé ici ne redevient pas actif
+      if (admin && !garde.length) retires = accesRetraitsGarder(av, g, { ...o, source: o.fichier }); // 0.211.0-alpha.1 : un compte désactivé ici ne redevient pas actif ; 0.225 : compte supprimé, appareil retiré (34ka)
       if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q);
-    }
+    } else retires = accesRetraitsGarder(av, g, { ...o, source: o.fichier }); // 0.225 : identifiants éteints ici, rallumés par le fichier
     g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g);
   }
   profilsTracesSuivre(g, garde.includes('profils') ? av : null); // 0.205.0-alpha.1 (audit L1-08)
-  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}${retires.length ? ` — gardé(s) désactivé(s) : ${retires.join(', ').slice(0, 120)}` : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
+  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}${retires.some((r) => 'actif' in r.avant) ? ` — gardé(s) désactivé(s) : ${retires.filter((r) => 'actif' in r.avant).map((r) => r.nom).join(', ').slice(0, 120)}` : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
   g.meta.souche = baseSoucheNouvelle('import', o); // 0.103.0-alpha.2 : nouvelle souche (toute la base est remplacée)
   return preuveGarder(av, g, { ...o, par: securiteActive(g) ? o.uid : '', motif: 'import' }); // 0.209.0-alpha.1 (audit L5-06)
 }
