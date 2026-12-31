@@ -57,7 +57,7 @@ let fichierChiffre = null;
 // 3. Drive chiffré (OneDrive simulé) : un appareil sans la clé reprend les données après le mot de passe ; base réécrite chiffrée
 {
   const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src'); global.window = { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} } };
-  const files = fs.readdirSync(dir).filter((f) => /\.js$/.test(f) && !/^(32-sync|33-cloud)/.test(f)).sort();
+  const files = fs.readdirSync(dir).filter((f) => /^[123].*\.js$/.test(f)).sort();
   const L = new Function('React', files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '') + '\n;return { normalizeDb, sampleDb, chiffrementDeriver, chiffrementReglageNouveau, chiffrerTexte, enveloppeChiffree };')({});
   const base = L.normalizeDb(L.sampleDb()); base.meta.exemple = false; base.contenants[0].nom = 'Cuve du Drive chiffré';
   const k = await L.chiffrementDeriver(MDP, null, 1000); base.settings.chiffrement = await L.chiffrementReglageNouveau(k);
