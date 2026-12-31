@@ -12,7 +12,7 @@
 // 0.208.0-alpha.1 (audit L8-02, L8-05) : le programme, les données de référence et les langues sont des fichiers à part (app/), nommés par leur
 // empreinte et rangés avec React dans LIBS_COEUR — installation tout ou rien : la page et tous ses fichiers, ou l'ancienne version. Un fichier
 // déjà gardé par la version précédente et resté le même est repris de sa copie, après contrôle : seuls les fichiers changés sont téléchargés.
-const VERSION = 'oenotrack-0.219.0-alpha.1-7e2c1433';
+const VERSION = 'oenotrack-0.219.0-alpha.1-cbd45d62';
 // page de l'application : une seule adresse demandée (« ./ »), une seule copie (« ./index.html »)
 const PAGE_ADRESSE = './';
 const PAGE_CLE = './index.html';

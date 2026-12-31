@@ -66,6 +66,8 @@ try {
     return c.outerHTML;
   }, SANS_JS);
   fs.writeFileSync(path.join(dossier, 'accueil-noscript.html'), accueil);
-  if (errors.length) { console.error('erreurs de page :', errors.slice(0, 3)); process.exitCode = 1; }
+  // l'archive du code source répond 404 exprès (plus haut) : le navigateur l'écrit dans sa console, ce n'est pas une erreur de la page
+  const vraies = errors.filter((e) => !/Failed to load resource: the server responded with a status of 404/.test(e));
+  if (vraies.length) { console.error('erreurs de page :', vraies.slice(0, 3)); process.exitCode = 1; }
   console.log('pages fixes :', PAGES.map((p) => `${p[1]}.html`).join(', '), '+ accueil sans JavaScript');
 } finally { await browser.close(); }

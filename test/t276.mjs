@@ -34,9 +34,9 @@ const recevoir = async (page, btn) => { const [dl] = await Promise.all([page.wai
   // 4. production
   await onglet(page, /Production/); await page.locator('select[data-dp-type]').selectOption('negociant'); await w(); await page.locator('[data-dp-creer]').click(); await w(700); await page.locator('[data-vd-ouvrir="production"]').click(); await w(); f = haut(page);
   ok('4. production : même contrôle avant le fichier (AOC Champagne à vérifier)', (await f.locator('[data-vd-fichier="production"]').count()) === 1 && /Comité Champagne|AOC Champagne/.test(await txt(f)), await txt(f)); await page.screenshot({ path: SC + '/shots/t276-production.png' });
-  // le jeu d'exemple a tous ses n° depuis la 0.218 : on retire celui du site pour revoir le fichier fermé
-  await page.keyboard.press('Escape'); await w(); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); d.sites.forEach((s) => { delete s.codeDouane; }); localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); }); await page.reload(); await w(1500);
-  await onglet(page, /Production/); await page.locator('[data-vd-ouvrir="production"]').click(); await w(); f = haut(page); ok('4. production : n° de site manquant, fichier fermé', await f.locator('[data-vd-enregistrer]').isDisabled() && /N° de site de la douane/.test(await txt(f)), await txt(f));
+  // le jeu d'exemple a tous ses n° depuis la 0.218 : on retire ceux des fournisseurs pour revoir le fichier fermé
+  await page.keyboard.press('Escape'); await w(); await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); d.apporteurs.forEach((x) => { x.ident = ''; if (x.titre) x.titre.ident = ''; }); localStorage.setItem('oenotrack-db-v2', JSON.stringify(d)); }); await page.reload(); await w(1500);
+  await onglet(page, /Production/); await page.locator('[data-vd-ouvrir="production"]').click(); await w(); f = haut(page); ok('4. production : n° EVV d’un fournisseur manquant, fichier fermé', await f.locator('[data-vd-enregistrer]').isDisabled() && /N° EVV \(CVI, dix caractères\) du fournisseur/.test(await txt(f)), await txt(f));
   await page.keyboard.press('Escape'); await w();
   // 5. DAES
   await onglet(page, /Titres de mouvement/); await page.locator('[data-titres-reglages]').first().click(); await w(); f = haut(page); await f.locator('[data-titre-certifie]').fill('FR0123456789A'); await f.locator('button.btn-primary').last().click(); await w(700);
