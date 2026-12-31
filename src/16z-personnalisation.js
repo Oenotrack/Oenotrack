@@ -76,7 +76,6 @@ const PERSO_QUESTIONS = [
   { id: 'degorgement', mode: 'avance', section: 'chai', type: 'oui_non', texte: 'Dégorgez-vous sur place ?', si: (r) => _persoMousse(r) && persoTirageIci(r), secondes: 8 },
   { id: 'equipements', mode: 'avance', section: 'chai', type: 'oui_non', texte: 'Suivre l’entretien et la maintenance des équipements ?', auto: PERSO_AUTO, secondes: 8 },
   { id: 'plan', mode: 'avance', section: 'vins', type: 'oui_non', texte: 'Utiliser un plan de vinification (doses par cépage, revendication et fraction) ?', auto: PERSO_AUTO, secondes: 10 },
-  { id: 'planProposer', mode: 'avance', section: 'vins', type: 'oui_non', texte: 'À chaque nouveau lot, proposer les étapes du plan à prévoir ?', aide: 'Exemple : après un pressurage ou une entrée de moûts, Œnotrack propose d’ajouter à « À réaliser » les étapes du plan de vinification pour ce lot (débourbage, levurage, sulfitage…), avec leurs doses. Vous choisissez celles que vous gardez.', si: (r) => r.plan !== false, secondes: 10 },
   { id: 'referentiel', mode: 'avance', section: 'revendications', type: 'oui_non', texte: 'Alerter quand un intrant ou une dose dépasse un cahier des charges ?', secondes: 10 },
   { id: 'operateurs', mode: 'avance', section: 'equipe', type: 'liste', texte: 'Personnes qui réalisent les opérations (une par ligne)', aide: 'Prénom et nom ; elles signent les opérations, fiches et contrôles.', secondes: 40 },
   { id: 'verrou', mode: 'avance', section: 'equipe', type: 'nombre', texte: 'Verrouillage automatique après (minutes d’inactivité)', si: (r) => r.acces === 'equipe', min: 0, max: 480, secondes: 8 },
@@ -109,7 +108,7 @@ function persoDefauts(db, ctx) {
   const statuts = S0.defini ? [...structureStatutsDeTypes(S0.types), ...(S0.types.includes('prestataire') ? ['prestataire'] : [])] : Array.isArray(e.statuts) && e.statuts.length ? e.statuts : [dt.statut || 'recoltant'];
   const base = { nom: e.nom || '', regions, appellations: apps, statut: statuts, niveau: S0.defini ? S0.niveau : neuve ? 'essentiel' : 'complet', suivis: [...(caActif(db) ? ['contrats'] : []), ...(pcActif(db) ? ['clients'] : [])], types, tirage: !mousse ? ['aucun'] : moduleActif(db, 'tirage') ? ['sur_place'] : ['aucun'], pressoir: moduleActif(db, 'pressoir'), revendications: neuve && !qs.some((id) => !['conv', 'bio', 'dem'].includes(id)) ? ['conv'] : qs.length ? qs : ['conv'], /* 0.200.0-alpha.1 : BIO et Demeter plus cochés d'office sur une base neuve */ hygiene: moduleActif(db, 'hygiene'),
     codeBio: (qualifList(db).find((q) => q.id === 'bio') || {}).codeAgrement || '', acces: securiteActive(db) ? 'equipe' : 'seul', donnees: 'vide', administratif: { adresse: e.adresse || '', evv: d.cvi || '', accise: d.accise || '', codeRecoltant: dt.codeRecoltant || d.civc || '' }, cave: moduleActif(db, 'cave'), degorgement: moduleActif(db, 'degorgement'), equipements: persoModuleRegle(db, 'equipements'),
-    plan: persoModuleRegle(db, 'plan'), planProposer: typeof schemasReglage === 'function' ? schemasReglage(db).proposer : true, referentiel: typeof refActif === 'function' ? refActif(db) : true, operateurs: '', verrou: securiteReglages(db).verrouMin, campagne: `${new Date().getFullYear()}-08-01`, onglet: (db.settings && db.settings.ongletDefaut) || 'vinification' };
+    plan: persoModuleRegle(db, 'plan'), referentiel: typeof refActif === 'function' ? refActif(db) : true, operateurs: '', verrou: securiteReglages(db).verrouMin, campagne: `${new Date().getFullYear()}-08-01`, onglet: (db.settings && db.settings.ongletDefaut) || 'vinification' };
   // 0.57.0-alpha.1 : réponses gardées par une version antérieure du questionnaire, converties
   if (prev.region && !prev.regions) prev.regions = [prev.region]; delete prev.region;
   if (typeof prev.statut === 'string') prev.statut = [prev.statut]; if (typeof prev.tirage === 'string') prev.tirage = [prev.tirage];
@@ -153,7 +152,7 @@ function persoPlan(db, mode, reponses, ctx) {
   const r = { ...(reponses || {}) }; const Q = persoQuestions(mode, r, ctx); const a = (id) => Q.some((q) => q.id === id); const ch = [];
   const pousser = (groupe, label, apres) => ch.push({ groupe, label, apres });
   const mousse = _persoMousse(r); const modules = {};
-  const plan = { mode, entreprise: {}, profil: null, modules, revendications: null, drm: {}, declaration: {}, operateurs: [], campagne: null, referentiel: null, schemasProposer: null, verrouMin: null, ongletDefaut: null, baseVide: a('donnees') && r.donnees === 'vide', changements: ch };
+  const plan = { mode, entreprise: {}, profil: null, modules, revendications: null, drm: {}, declaration: {}, operateurs: [], campagne: null, referentiel: null, verrouMin: null, ongletDefaut: null, baseVide: a('donnees') && r.donnees === 'vide', changements: ch };
   if (a('nom') && String(r.nom || '').trim()) { plan.entreprise.nom = String(r.nom).trim().slice(0, 120); pousser('exploitation', 'Nom de l’exploitation', plan.entreprise.nom); }
   const adm = (a('administratif') && r.administratif && typeof r.administratif === 'object') ? r.administratif : {}; const admV = (k) => String(adm[k] == null ? '' : adm[k]).trim();
   if (admV('adresse')) { plan.entreprise.adresse = admV('adresse').slice(0, 200); pousser('exploitation', 'Adresse', plan.entreprise.adresse); }
@@ -192,7 +191,6 @@ function persoPlan(db, mode, reponses, ctx) {
   // n° de récoltant = n° de ressortissant CIVC : un seul champ, repris par la DRM (CIVC) et les déclarations de tirage
   if (admV('codeRecoltant') && persoAocChampagne(r)) { plan.drm.civc = admV('codeRecoltant').slice(0, 40); plan.declaration.codeRecoltant = plan.drm.civc; }
   if (Object.keys(plan.drm).length) pousser('donnees', 'Identifiants douaniers et interprofessionnels', Object.values(plan.drm).join(' · '));
-  if (a('planProposer')) { plan.schemasProposer = r.planProposer !== false; pousser('vins', 'Étapes du plan proposées à la création des lots', plan.schemasProposer ? 'oui' : 'non'); }
   if (a('operateurs')) { plan.operateurs = persoOperateurs(plan.baseVide ? {} : db, r.operateurs); if (plan.operateurs.length) pousser('equipe', 'Opérateurs ajoutés', plan.operateurs.map((o) => `${o.prenom} ${o.nom}`.trim()).join(', ')); }
   if (a('verrou') && hasNum(r.verrou)) { plan.verrouMin = Math.max(0, Math.min(480, Math.round(num(r.verrou)))); pousser('equipe', 'Verrouillage automatique', `${plan.verrouMin} min`); }
   if (a('campagne') && isoOK(r.campagne)) { const y = Number(r.campagne.slice(0, 4)); plan.campagne = { nom: `${y}-${y + 1}`, debut: r.campagne, fin: addDays(`${y + 1}${r.campagne.slice(4)}`, -1) }; pousser('donnees', 'Campagne', `${plan.campagne.nom} (${fmtDate(plan.campagne.debut)} → ${fmtDate(plan.campagne.fin)})`); }
@@ -237,7 +235,6 @@ function persoAppliquer(db, plan, uid) {
   if (plan.referentiel != null && refActif(db) !== !!plan.referentiel) { refActiver(db, plan.referentiel); compter(); }
   if (Object.keys(plan.drm || {}).length) { let r = drmReglageSet(db, plan.drm); if (!r.ok) { const { accise, ...reste } = plan.drm; void accise; r = drmReglageSet(db, reste); } compter(); } // accise invalide : les autres identifiants sont gardés
   if (Object.keys(plan.declaration || {}).length) { declarationTirageReglagesSet(db, plan.declaration); compter(); }
-  if (plan.schemasProposer != null && schemasReglage(db).proposer !== !!plan.schemasProposer) { db.settings.schemas = { ...((db.settings && db.settings.schemas) || {}), proposer: !!plan.schemasProposer }; compter(); }
   (plan.operateurs || []).forEach((o) => { if ((db.operateurs || []).some((x) => operateurCle(x.prenom, x.nom) === operateurCle(o.prenom, o.nom))) return; const r = operateurSave(db, o, null); if (r.ok) n += 1; });
   if (plan.campagne && !(db.campagnes || []).some((c) => c.debut <= plan.campagne.debut && c.fin >= plan.campagne.debut)) { const r = campCreate(db, plan.campagne.nom, plan.campagne.debut, plan.campagne.fin); if (r.ok) { db.settings.campagneActive = plan.campagne.nom; compter(); } }
   if (plan.verrouMin != null && securiteActive(db) && securiteReglages(db).verrouMin !== plan.verrouMin) { securiteRegler(db, { verrouMin: plan.verrouMin }); compter(); }
@@ -327,17 +324,17 @@ const VISITE_CHAPITRES = [
     { cible: '[data-vg="ops-catalogue"] || [data-ops-catalogue]', droit: 'technique', titre: 'Catalogue des opérations', texte: 'Vos opérations, leurs couleurs de vin, leurs champs, le changement de stade et la fiche imprimée.', sub: 'catalogue' },
   ] },
   { id: 'previsions', titre: 'À réaliser & fiches', module: 'previsions', etapes: [
-    { cible: '[data-previsions-recherche]', lit: true, titre: 'Opérations à réaliser', texte: 'Les opérations prévues (dont les étapes du plan de vinification), validées une fois faites.' },
+    { cible: '[data-previsions-recherche]', lit: true, titre: 'Opérations à réaliser', texte: 'Les opérations prévues, validées une fois faites.' },
     { cible: '[data-vg="fiche-jour"]', titre: 'Fiches de travail', texte: 'Fiche du jour par type d’opération, fiches d’une sélection, modèles de fiches.' },
   ] },
   { id: 'plan', titre: 'Plan de vinification', module: 'plan', etapes: [
     { cible: '[data-planv-edit] thead || [data-planv-tableau] thead || [data-planv-edit], [data-planv-tableau]', lit: true, titre: 'Le plan', texte: 'Étapes, produits et doses par groupe de cépages, revendication et fraction ; chaque case se modifie sur place.', sub: 'plan' },
-    { cible: '[data-planv-nouveau-type]', droit: 'technique', sub: 'plan', titre: 'Un plan par type de vin', texte: 'Créé depuis le Vignoble : cépages, fractions et revendications en colonnes ; un clic sur une case choisit les intrants et leur dose, qui préremplissent ensuite les opérations sur les cuves.' }, // 0.51.0-alpha.1
+    { cible: '[data-planv-nouveau-type]', droit: 'technique', sub: 'plan', titre: 'Un plan par type de vin', texte: 'Créé depuis le Vignoble : cépages, fractions et revendications en colonnes ; un clic sur une case choisit les intrants et leur dose. Le plan est un repère : il ne crée aucune opération.' }, // 0.51.0-alpha.1
     { cible: '[data-planv-focus]', lit: true, sub: 'plan', titre: 'Parcours d’une qualité', texte: 'Choisissez une colonne : les autres s’effacent ; une case hors règles (label, dose maximale, cahier des charges) est surlignée avec son motif.' },
-    { cible: '[data-planv-tableau] tbody tr:nth-child(3) || [data-planv-edit] tbody tr:nth-child(3) || [data-planv-tableau], [data-planv-edit]', lit: true, sub: 'plan', titre: 'Étape exclue', texte: 'Une case peut dire « Non autorisé » ou « Non souhaité », avec son motif : l’étape n’est alors pas proposée aux lots de cette colonne.' }, // 0.208.0-alpha.1
+    { cible: '[data-planv-tableau] tbody tr:nth-child(3) || [data-planv-edit] tbody tr:nth-child(3) || [data-planv-tableau], [data-planv-edit]', lit: true, sub: 'plan', titre: 'Étape exclue', texte: 'Une case peut dire « Non autorisé » ou « Non souhaité », avec son motif : l’étape ne compte alors pas parmi celles des lots de cette colonne.' }, // 0.208.0-alpha.1
     { cible: '[data-planv-variante]', sub: 'plan', titre: 'Variantes', texte: 'Un plan adapté à des partenaires, crus, échelles, revendications ou cépages ; la variante la plus précise s’applique.' },
     { cible: '[data-planv-importer]', sub: 'plan', titre: 'Import d’un tableur', texte: 'Reprenez votre plan Excel tel quel.' },
-    { cible: '[data-planv-proposer]', sub: 'plan', titre: 'À la création d’un lot', texte: 'Les étapes du plan sont proposées, dans l’ordre, comme opérations à réaliser.' },
+    { cible: '[data-planv-variante] || [data-planv-edit] thead || [data-planv-tableau] thead', lit: true, sub: 'plan', titre: 'Où lire le plan', texte: 'Dans le formulaire d’une opération (« Prévu au plan », bouton « Reprendre »), sur la fiche du lot et de la cuve (étapes cochées d’après les opérations saisies) et dans « Ma journée » (prochaine étape de chaque lot).' } /* 0.217.0-alpha.1 */,
   ] },
   { id: 'tirage', titre: 'Tirages', module: 'tirage', etapes: [
     { cible: '[data-tirage-calcul] > :first-child || [data-tirage-calcul]', titre: 'Calculer le tirage', texte: 'Du vin aux cols ou des cols au vin : levain, liqueur, sucre et VRTP prévisionnel. Le point de tirage se choisit pour chaque cuvée ; le profil (levain, titre de liqueur, saccharose) se règle dans Paramètres › Calculs œnologiques.', sub: 'preparer' },

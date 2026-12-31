@@ -13,6 +13,7 @@ const JOURNEE_SECTIONS = [
   { id: 'previsions', label: 'Opérations à réaliser', icone: '📋' },
   { id: 'releves', label: 'Relevés de fermentation', icone: '🌡' },
   { id: 'ouillages', label: 'Ouillages', icone: '⤓' },
+  { id: 'plan', label: 'Prochaine étape du plan de vinification', icone: '🗂' }, // 0.217.0-alpha.1 : une ligne par lot, jamais une opération créée (16sd)
   { id: 'hygiene', label: 'Hygiène et maintenance', icone: '🧽' },
   // 0.178.0-alpha.1 (choix validé) : quatre rubriques de plus (16jja)
   { id: 'echantillons', label: 'Échantillons à envoyer', icone: '📤' },
@@ -81,10 +82,10 @@ function journeeTaches(db, jour, voir) {
 function maJournee(db, R, opts) {
   const o = opts || {}; const jour = o.aujourdhui || todayISO(); const voir = typeof o.voir === 'function' ? o.voir : () => true;
   const S = suiviSeuils(db); const chai = voir('cuverie') || voir('ops'); const marques = journeeMarques(db); const rappels = suiviRappels(db); // 0.128.0-alpha.1 : rubrique désactivée dans les seuils = jamais rappelée
-  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' ? voir('analyses') : chai)).map((s) => {
+  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' ? voir('analyses') : s.id === 'plan' ? chai && voir('plan') : chai)).map((s) => {
     let lignes = [];
     try {
-      lignes = s.id === 'previsions' ? journeePrevisions(db, jour) : s.id === 'releves' ? journeeReleves(db, R, jour, S) : s.id === 'ouillages' ? journeeOuillages(db, R, jour, S) : s.id === 'hygiene' ? journeeTaches(db, jour, voir)
+      lignes = s.id === 'previsions' ? journeePrevisions(db, jour) : s.id === 'releves' ? journeeReleves(db, R, jour, S) : s.id === 'ouillages' ? journeeOuillages(db, R, jour, S) : s.id === 'plan' ? journeePlan(db, R, jour) : s.id === 'hygiene' ? journeeTaches(db, jour, voir)
         : s.id === 'echantillons' ? journeeAEnvoyer(db, jour) : s.id === 'resultats' ? journeeResultats(db, jour, S) : s.id === 'stock' ? journeeStock(db, jour) : s.id === 'bio' ? journeeBio(db, jour, voir) : s.id === 'retours' ? journeeRetours(db, jour) : journeeNsf(db, jour);
       // relevés et ouillages : leurs marques sont déjà lues avec l'intervalle du seuil
       if (s.id !== 'releves' && s.id !== 'ouillages') lignes = lignes.filter((l) => !journeeMarquee(marques, l, jour));
@@ -111,11 +112,11 @@ const journeeAutres = (autres) => (autres || []).filter((x) => !JOURNEE_DETAILLE
    - opération à réaliser (ou saisie groupée planifiée) : annulée (elle reste dans « À réaliser & fiches », filtre « Annulées ») ;
    - relevé de fermentation, ouillage : ligne écartée (db.journeeEcartes), elle revient au prochain relevé ou ouillage dû ;
    - 0.178.0-alpha.1 : vérification périodique, échantillon, résultat attendu, stock, certificat NSF : ligne écartée aussi (elle revient
-     quand son échéance ou son état change) ; « Vu » (sans raison, jusqu'à la prochaine échéance) et « Remettre » dans 16jja. */
+     quand son échéance ou son état change ; prochaine étape du plan de vinification : quand l'étape change, 0.217) ; « Vu » (sans raison, jusqu'à la prochaine échéance) et « Remettre » dans 16jja. */
 const JOURNEE_MOTIF_DEFAUT = 'Données importées : antérieur à la reprise';
 const JOURNEE_ECARTES_MAX = 2000;
 const journeeEcartable = (l) => !!l && !!l.sorte && (l.sorte !== 'tache' || !!l.tache);
-const JOURNEE_SORTES_ETAT = ['echantillon', 'resultat', 'stock', 'nsf', 'retour', 'bio'];
+const JOURNEE_SORTES_ETAT = ['echantillon', 'resultat', 'stock', 'nsf', 'retour', 'bio', 'plan'];
 // ce que deviendront les lignes choisies → { taches, previsions, releves, ouillages, autres, n }
 function journeeEcartBilan(lignes) {
   const b = { taches: 0, previsions: 0, releves: 0, ouillages: 0, autres: 0, n: 0 };

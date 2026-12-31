@@ -115,7 +115,7 @@ function OpFormChoix(props) {
   return <OpFormSaisie {...props} />;
 }
 function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, prevId: prevId0, fromPrev, gid, prevGid, ligne, onFait, reprise }) {
-  const tel = useTel(); const { db, R, toast, confirm, defaultDate, openFiche, moi, uid, secu, openSchema, openGroupe, openOp, openEnsuite } = useApp();
+  const tel = useTel(); const { db, R, toast, confirm, defaultDate, openFiche, moi, uid, secu, openGroupe, openOp, openEnsuite } = useApp();
   const act = useActFiche(); const erreur = useErreurFiche(); // 0.48.0-alpha.1 : erreurs affichées sous le champ de la fiche
   // 0.99.0-alpha.1 (lot 3 de l'audit des opérations) : la même opération dans plusieurs contenants. gid = correction d'une saisie groupée,
   // prevGid = validation d'un groupe planifié (la première opération tient le formulaire, les autres sont les « autres contenants ») ;
@@ -154,8 +154,6 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
     if (!old && plan0 && plan0.schema && s.portionId !== undefined) { const Rp = getR(db, s.date || defaultDate); if (!Rp.portions[s.portionId]) { const pp = Object.values(Rp.portions).filter((x) => x.lotId === plan0.schema.lotId && x.vol > 0.5).sort((a, b) => b.vol - a.vol)[0]; if (pp) s.portionId = pp.id; } }
     if (!old && !prevId) Object.assign(s, choixUnique(db, getR(db, isoOK(s.date) ? s.date : undefined), type, cat.id, s)); // 0.200.0-alpha.1 : un seul lot, une seule cuve → déjà choisis
     if (!old && !prevId) formulaireDefauts(db, cat.id, type, s, preset || {}); // valeurs par défaut réglées pour ce formulaire
-    // 0.51.0-alpha.1 : intrants et quantités préremplis d'après le plan de vinification du lot (colonne, ligne de l'opération), modifiables
-    if (!old && !prevId && s.portionId && Array.isArray(s.lignes) && !s.lignes.some((x) => x && x.produitId) && !(preset && preset.lignes)) { const pre = planVinifPrefill(db, cat.id, s.portionId, s.date || defaultDate); if (pre && pre.lignes.length) s.lignes = pre.lignes; }
     if (!old && !(Array.isArray(s.operateurs) && s.operateurs.length) && moi) s.operateurs = [moi]; // opérateur de cet appareil, sauf opérateurs déjà prévus
     if (!old && preset && preset.code) s.codifAuto = null; // code imposé : la règle de codification ne le remplace pas (0.41.0-alpha.1)
     if (!old && !(preset && preset.code)) {
@@ -180,19 +178,6 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   });
   const Rd = useRd(db, f.date, exclus.length ? exclus : editId);
   const RdDe = useRdDates(db, f.date, Rd, exclus.length ? exclus : editId); // 0.173.0-alpha.1 : état à la date propre d'une ligne
-  // 0.69.0-alpha.1 (audit des doses du plan) : avant, les doses du plan n'étaient reprises qu'à l'ouverture, quand la cuve était déjà
-  // choisie ; une opération ouverte depuis le journal (cuve choisie ensuite) n'avait qu'un rappel. Désormais, quand la cuve, la date ou le
-  // volume changent et que les intrants n'ont pas été touchés (vides, ou encore ceux proposés par le plan), les doses du plan les remplacent.
-  const planAuto = useRef(null); const reprisLe = useRef(!!reprise);
-  useEffect(() => {
-    if (reprisLe.current) { reprisLe.current = false; planAuto.current = ''; return; } // saisie reprise : intrants gardés tels quels
-    if (ligne || old || prevId || (preset && preset.lignes) || !Array.isArray(f.lignes) || !f.portionId) return;
-    const vides = !f.lignes.some((x) => x && x.produitId); const intacts = planAuto.current !== null && canon(f.lignes) === planAuto.current;
-    if (!vides && !intacts) { if (planAuto.current === null) planAuto.current = canon(f.lignes); return; } // saisie de l'utilisateur ou préremplissage de l'ouverture : gardés
-    const pre = planVinifPrefill(db, cat.id, f.portionId, f.date || defaultDate); if (!pre || !pre.lignes.length) return;
-    if (canon(pre.lignes) === canon(f.lignes)) { planAuto.current = canon(f.lignes); return; }
-    planAuto.current = canon(pre.lignes); setF((x) => ({ ...x, lignes: pre.lignes }));
-  }, [f.portionId, f.date, f.lignes, cat.id]); // eslint-disable-line react-hooks/exhaustive-deps
   /* 0.208.0-alpha.1 : lignes du plan qui excluent cette opération, ou l'un de ses intrants, pour les lots choisis (rappel, jamais un refus) */
   const exclusPlan = useMemo(() => (old || ligne || !f.portionId ? [] : planVinifExclusForme(db, cat.id, f, defaultDate)), [db, cat.id, f.portionId, f.date, f.lignes, f.multi]); // eslint-disable-line react-hooks/exhaustive-deps
   // 0.58.0-alpha.1 : n° de chaque moût reçu proposé par la règle « Lots de moûts reçus » (codification à deux niveaux) ; un n° retouché
@@ -361,8 +346,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       return r1; });
     if (r && r.ok) { engage.current = true; toast(`${pvV && (pvV.warnings.length || pvV.alerts.length) ? 'Opération validée — des avertissements sont à vérifier dans le journal.' : prevId ? 'Opération validée : retirée de la liste « À réaliser ».' : old ? 'Opération modifiée.' : 'Opération validée.'}${old ? '' : nDocs()}${planifs.length ? ` ${planifs.map((x) => `« ${opDef(db, x.catId).label} » planifié le ${fmtDate(x.date)}.`).join(' ')}` : ''}`); onClose();
       if (suite === true && suivantOK && openOp) openOp(cat.id, degSuivantPreset(f), null, { cle: Date.now() }); // 0.104.0-alpha.1 : lot suivant, mêmes réglages
-      else if (!old && r.op && openEnsuite) { const P = ensuitePropositions(db, cat.id, f, fcContexte(db, Rd, f)); if (P.length) openEnsuite({ opId: r.op.id, props: P }); } // 0.117.0-alpha.1 : « Ensuite ? »
-      if (!old && ['pressurage', 'entree_mout'].includes(type) && r.op && schemasReglage(db).proposer && lotsCreesPar(r.op).length && openSchema) openSchema({ opId: r.op.id, auto: true }); } // schéma de vinification proposé (0.31.0-alpha.1)
+      else if (!old && r.op && openEnsuite) { const P = ensuitePropositions(db, cat.id, f, fcContexte(db, Rd, f)); if (P.length) openEnsuite({ opId: r.op.id, props: P }); } /* 0.117.0-alpha.1 : « Ensuite ? » */ }
   };
   const sourcesQ = (srcs, preps) => { const qs = [...srcs.map((s) => lotQ(s.portionId)), ...(preps || []).map((u) => (Rd.preps[u.prepId] || {}).qualif)].filter(Boolean); return qs.length ? minQualif(qs) : 'conv'; };
   const mixed = (srcs, preps) => { const qs = uniq([...srcs.map((s) => lotQ(s.portionId)), ...(preps || []).map((u) => (Rd.preps[u.prepId] || {}).qualif)].filter(Boolean)); return qs.length > 1 ? qs : null; };
@@ -774,7 +758,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       {departOffice && !lecture ? <p className="help" data-choix-depart="">Seule cuve qui convient : choisie d’office, à changer si besoin.</p> : null}
       {lecture || ligne ? null : <DejaFaitNotice db={db} Rd={Rd} type={type} catId={cat.id} f={f} autres={estMulti ? builtM.map((x) => x.g) : []} sauf={[editId, ...exclus]} />}{/* 0.206.0-alpha.1 (audit L6a-03) : déjà fait aujourd'hui sur cette cuve (jamais un refus) */}
       {lecture ? null : <PlanExclusNotice exclus={exclusPlan} />}
-      {!old && !ligne && Array.isArray(f.lignes) && f.portionId ? <PlanPrefillNotice catId={cat.id} f={f} onApply={(l) => upd({ lignes: l })} /> : null}
+      {!old && !ligne && f.portionId ? <PlanRepLigne catId={cat.id} f={f} Rd={Rd} onReprendre={(l) => upd({ lignes: l })} /> : null}{/* 0.217.0-alpha.1 : « Prévu au plan », rien n'est rempli d'office */}
       {!old && f.ia ? <IaPrerempliNotice ia={f.ia} /> : old && old.ia ? <div className="mb-2"><IaTrace ia={old.ia} /></div> : null /* 0.49.0-alpha.1 : formulaire prérempli par l'IA, opération proposée par l'IA (S4) */}
       {prevId ? <Notice tone="info" title="Opération à réaliser">Après l’opération, corrigez avec les valeurs réelles relevées (sur la fiche remplie, par exemple) puis « ✓ Valider ». « Enregistrer (à réaliser) » la garde en attente.</Notice> : null}
       <FormCfgCtx.Provider value={cfgv}>

@@ -37,7 +37,7 @@ function ChampsPlusBloc() {
   const c = useContext(FormCfgCtx); const p = c && c.plus; const I = (p && p.ins) || {}; const K = Object.keys(I);
   const n = sum(K, (k) => I[k].n); const nR = sum(K, (k) => I[k].r); const nPerso = sum(K.filter((k) => I[k].perso), (k) => I[k].n);
   const [ouvert, setOuvert] = useState(false); const vu = useRef(0);
-  // un champ rangé vient d'être rempli (valeur d'une opération corrigée, valeur par défaut, plan de vinification, lecture par l'IA) : bloc ouvert
+  // un champ rangé vient d'être rempli (valeur d'une opération corrigée, valeur par défaut, lecture par l'IA) : bloc ouvert
   useEffect(() => { if (nR > vu.current) setOuvert(true); vu.current = nR; }, [nR]);
   if (!p) return null;
   const essentiel = !!(c.cfg && (c.cfg.allege || []).length);

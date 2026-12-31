@@ -215,12 +215,12 @@ function planVinifCasesSaisie(p, etendue) {
   return out;
 }
 
-/* ============ 0.43.0-alpha.2 : PLANS CONDITIONNELS, ÉTAPES ORDONNÉES PROPOSÉES À LA CRÉATION D'UN LOT, SCHÉMAS CONVERTIS ============
+/* ============ 0.43.0-alpha.2 : PLANS CONDITIONNELS, ÉTAPES ORDONNÉES D'UN LOT, SCHÉMAS CONVERTIS ============
    - plan.conditions = { apporteurs, crus, echelles, revendications, cepages, fractions, etats } (listes d'identifiants ; vides = toutes) :
      un plan sans condition est le plan général ; une variante ne vaut que pour les lots qui satisfont toutes ses conditions, et la plus
-     précise (poids des critères) l'emporte à la création d'un lot
-   - ligne d'étape : opId (opération du catalogue créée « à réaliser » ; deviné d'après l'étape), ordre = ordre du tableau, jamais de J+n
-   - prévision créée : statut « à réaliser », sansDate (date = création du lot, gardée pour les versions antérieures), ordre, plan { id,
+     précise (poids des critères) l'emporte
+   - ligne d'étape : opId (opération du catalogue reliée ; devinée d'après l'étape), ordre = ordre du tableau, jamais de J+n
+   - 0.217.0-alpha.1 : le plan ne crée plus d'opération à réaliser (16sd) ; celles des versions d'avant : statut « à réaliser », sansDate (date = création du lot, gardée pour les versions antérieures), ordre, plan { id,
      colonne, ligneId } et schema { id, nom, lotId, etapeId, rang, nb, le } (fiche du lot, retrait des étapes à réaliser)
    - schémas de vinification (16m) existants : convertis une fois en variantes (ids pv-sch-<id du schéma>), db.schemas gardé tel quel */
 const PLANV_CRITERES = [['apporteurs', 'Partenaires', 5], ['crus', 'Crus', 4], ['echelles', 'Échelle des crus', 3], ['revendications', 'Revendications', 2], ['cepages', 'Cépages', 1], ['fractions', 'Fractions', 1], ['etats', 'État sanitaire', 1]];
@@ -257,7 +257,7 @@ function planVinifOpDevine(db, etape) {
 // 0.131.0-alpha.1 : une ligne reliée à une opération fusionnée mène à l'opération gardée
 const planVinifOpDe = (db, l) => opFusionVers(l && l.opId && opDef(db, l.opId) ? l.opId : planVinifOpDevine(db, l && l.etape));
 // étapes d'un plan pour un lot, dans l'ordre du tableau : section en cours, valeur de la colonne, opération, quantité ; seules les étapes
-// qui ont une valeur dans la colonne du lot sont proposées ; « retenue » par défaut si une opération correspond
+// qui ont une valeur dans la colonne du lot sont rendues ; « retenue » si une opération correspond
 function planVinifEtapes(db, R, p, col, volL) {
   if (!p || !col) return []; let section = ''; const out = [];
   (p.lignes || []).forEach((l) => {
@@ -268,24 +268,6 @@ function planVinifEtapes(db, R, p, col, volL) {
     out.push({ ligne: l, section, valeur: v, opId, def, base: def ? def.base : '', quantite: planVinifQuantite(v, volL), doses, famille: (p0 && p0.famille) || (typeof catFamilleDevine === 'function' ? catFamilleDevine(`${l.produit || ''} ${l.etape || ''}`) || '' : ''), retenue: !!def, rang: out.length + 1 });
   });
   return out;
-}
-// quantité dans l'unité du produit (g, kg, mL, L, cL) ; null si les unités ne se convertissent pas
-function planVinifQteProduit(q, unite) {
-  if (!q) return null; const enBase = { g: 1, kg: 1000, mL: 1, L: 1000 }[q.unite]; const base = ['g', 'kg'].includes(q.unite) ? 'g' : 'mL';
-  const fac = { g: ['g', 1], kg: ['g', 1000], mg: ['g', 0.001], mL: ['mL', 1], ml: ['mL', 1], cL: ['mL', 10], cl: ['mL', 10], L: ['mL', 1000], l: ['mL', 1000] }[unite];
-  if (!fac || fac[0] !== base || !enBase) return null; return Math.round((q.qte * enBase / fac[1]) * 1000) / 1000;
-}
-// items : [{ type, date, f, resume, notes, ligneId, rang }] (préparés par l'interface) ; tout ou rien ; les étapes restent dans l'ordre
-function planVinifAppliquer(db, lotId, p, colKey, items) {
-  if (!lotId || !p || !p.id) return fail('Plan de vinification introuvable.'); if (!(items || []).length) return fail('Aucune étape retenue.');
-  for (let i = 0; i < items.length; i += 1) { const it = items[i] || {}; if (!isoOK(it.date)) return fail(`Étape ${i + 1} : date de création du lot invalide.`); if (!OP_LABELS[it.type]) return fail(`Étape ${i + 1} : type d’opération inconnu.`); }
-  const ids = []; const le = todayISO();
-  for (let i = 0; i < items.length; i += 1) {
-    const it = items[i]; const r = previsionSave(db, it, null); if (!r.ok) return fail(`Étape ${i + 1} : ${r.msg}`);
-    const x = db.previsions.find((y) => y.id === r.id); x.sansDate = true; x.ordre = i + 1; x.plan = { id: p.id, colonne: colKey || '', ligneId: it.ligneId || '' };
-    x.schema = { id: p.id, nom: p.nom, lotId, etapeId: it.ligneId || '', rang: i + 1, nb: items.length, le, plan: true }; ids.push(r.id);
-  }
-  return okr({ ids });
 }
 // une prévision venue d'un plan n'a pas de date : jamais « en retard »
 const previsionEnRetard = (x, jour) => !!x && x.statut === 'prevue' && !x.sansDate && x.date <= (jour || todayISO());
