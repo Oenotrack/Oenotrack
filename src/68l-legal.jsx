@@ -23,6 +23,8 @@ function useCodeSourceLocal() {
 const Ext = ({ href, children }) => { if (!href) return null; const u = lienNorm(href); return u ? <a className="linkish break-words" href={u} target="_blank" rel="noopener noreferrer">{children || href}</a> : <span className="break-words">{children || href}</span>; };
 const Mail = ({ m }) => (m.editeur.email ? <a className="linkish" href={`mailto:${m.editeur.email}`}>{m.editeur.email}</a> : <span className="legal-vide">adresse de contact à compléter</span>);
 const AComp = ({ children }) => <span className="legal-vide">{children || 'à compléter'}</span>;
+// 0.220.0-beta.1 : le site officiel a deux adresses (18c-adresses.js) — l'une en lien, l'autre nommée ; un autre site n'a que la sienne
+const SiteAdresses = ({ m }) => { let o = ''; try { o = new URL(m.site).origin; } catch (e) { o = ''; } if (!adrRole(o)) return <Ext href={m.site}>{nomSite(m)}</Ext>; const p = adrSite(); const autre = p === ADR_NOUVELLE ? ADR_ANCIENNES[0] : ADR_NOUVELLE; return <><Ext href={p}>{adrNom(p)}</Ext> (aussi à l’adresse {adrNom(autre)})</>; };
 const nomSite = (m) => (m.site ? lienCourt(m.site).replace(/\/…$/, '') : 'ce site');
 
 /* ---------- les textes ---------- */
@@ -32,9 +34,9 @@ function MentionsDoc({ m }) {
     <div className="legal-doc" data-legal="mentions">
       <h2>Mentions légales</h2>
       {manque.length ? <div className="legal-note">Mentions en cours de mise en place : {manque.join(', ')}.</div> : null}
-      <p>{m.site ? <><Ext href={m.site}>{nomSite(m)}</Ext> permet</> : 'Ce site permet'} d’utiliser Œnotrack, logiciel gratuit de traçabilité de cuverie et de chai.</p>
+      <p>{m.site ? <><SiteAdresses m={m} /> permet</> : 'Ce site permet'} d’utiliser Œnotrack, logiciel gratuit de traçabilité de cuverie et de chai.</p>
       <h3>Éditeur du site</h3>
-      {part ? <p>Site édité à titre non professionnel{e.nom ? <> par <b>{e.nom}</b></> : null}.{!e.nom ? ' Conformément à l’article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique, ses coordonnées ont été communiquées à l’hébergeur.' : ''}{e.adresse ? <> Adresse : {e.adresse}.</> : null}</p>
+      {part ? <p>Site édité à titre non professionnel{e.nom ? <> par <b>{e.nom}</b></> : null}.{!e.nom || !e.adresse ? ' Conformément à l’article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique, ses coordonnées ont été communiquées à l’hébergeur.' : ''}{e.adresse ? <> Adresse : {e.adresse}.</> : null}</p>
         : <p><b>{e.nom || <AComp>nom ou raison sociale</AComp>}</b>{e.statut === 'association' ? ' (association)' : ''}<br />{e.adresse || <AComp>adresse</AComp>}{e.tel ? <><br />Téléphone : {e.tel}</> : e.statut === 'pro' ? <><br />Téléphone : <AComp /></> : null}{e.immatriculation ? <><br />{e.immatriculation}</> : null}</p>}
       <p>Contact : <Mail m={m} /></p>
       <p>Directeur de la publication : {e.directeur || e.nom || (part ? 'l’éditeur du site' : <AComp />)}</p>
@@ -119,6 +121,8 @@ function ConfidentialiteDoc({ m }) {
       <h3>7 quater. Certification bio de vos opérateurs (facultatif)</h3>{/* 0.215.0-alpha.1 */}
       <p data-legal-certif-bio="">Rien ne part sans votre geste. « Vérifier la certification bio » envoie à l’Agence Bio (annuaire public des opérateurs bio de France) une seule information à la fois : le n° bio, sinon le SIRET, sinon le nom de l’opérateur. Sa réponse contient aussi des noms de personnes, des téléphones, des courriels et des adresses : Œnotrack ne les montre pas et ne les garde pas ; il retient seulement le nom et le SIRET de l’opérateur, son n° bio, l’organisme certificateur, l’état de la certification, ses dates et le lien publié. « Lire le certificat officiel » envoie le n° du certificat à la base TRACES de la Commission européenne, par un relais de ce site qui ne garde rien ; il compte seulement, en mémoire et pour quelques minutes, les demandes de chaque adresse Internet. « Ouvrir dans TRACES » ouvre leur site dans un nouvel onglet.</p>
       <p data-legal-poste="">Les identifiants et le verrouillage organisent le travail de l’équipe (qui fait quoi, droits par module) : ils ne protègent pas les données contre une personne laissée seule devant un poste ouvert, qui peut lire toute la base avec les outils du navigateur. Ne laissez jamais un visiteur seul devant le poste ; sur un poste partagé, ajoutez le mot de passe de l’appareil (Paramètres › Sauvegarde &amp; Drive).</p>{/* 0.92.0-alpha.1 (audit S-M2) */}
+      <h3>7 quinquies. Changement d’adresse du site</h3>{/* 0.220.0-beta.1 */}
+      <p data-legal-adresse="">Le site officiel répond à deux adresses, oenotrack.fr et oenotrack.pages.dev. Un navigateur range les données de chacune à part. « Emmener mes données » les copie de l’une à l’autre dans votre navigateur, après votre accord sur les deux pages : rien ne passe par un serveur, et l’éditeur ne reçoit rien. Les connexions à vos services, les clés et les mots de passe de l’appareil ne sont pas copiés. L’ancienne copie reste sur votre appareil, chiffrée comme avant, jusqu’à ce que vous l’effaciez. Avant de vous y conduire, l’ancienne adresse vérifie que la nouvelle répond.</p>
       <h3>8. Cookies et stockage local</h3>
       <p>Œnotrack n’utilise <b>aucun cookie</b>. Il garde dans votre navigateur seulement ce qui est nécessaire au service que vous utilisez : votre base et vos documents ; vos préférences (thème, affichage, choix d’impression) ; votre session et votre identifiant de connexion ; les liaisons avec votre Drive ; le réglage de l’assistant IA et le journal de ses envois (date, usage, service, taille ; jamais le contenu) ; l’enregistreur de stabilité (mémoire utilisée, écran ouvert, messages d’erreur ; jamais une donnée de l’exploitation) ; le cadastre des communes que vous avez téléchargées ; la copie de l’application pour un usage hors connexion. Ces éléments, strictement nécessaires, ne demandent pas de consentement. Vous pouvez les effacer depuis les réglages du navigateur : vos données Œnotrack seront alors supprimées de cet appareil.</p>
       <h3>9. Vos droits</h3>
@@ -134,9 +138,10 @@ function CguDoc({ m }) {
     <div className="legal-doc" data-legal="cgu">
       <h2>Conditions générales d’utilisation</h2>
       <h3>1. Objet</h3>
-      <p>Ces conditions encadrent l’utilisation d’Œnotrack sur {m.site ? <Ext href={m.site}>{nomSite(m)}</Ext> : 'ce site'} et de l’application installée depuis ce site. Utiliser Œnotrack vaut acceptation de ces conditions.</p>
+      <p>Ces conditions encadrent l’utilisation d’Œnotrack sur {m.site ? <SiteAdresses m={m} /> : 'ce site'} et de l’application installée depuis ce site. Utiliser Œnotrack vaut acceptation de ces conditions.</p>
       <h3>2. Le service</h3>
-      <p>Œnotrack est un logiciel qui aide à enregistrer et tracer le travail de la cuverie et du chai : contenants, lots, opérations, assemblages, tirage, dégorgement, intrants, hygiène, analyses, registres. Il est <b>gratuit</b> et ne demande aucun compte auprès de l’éditeur. C’est une version <b>en cours de test (alpha)</b> : des fonctions peuvent changer et des erreurs subsister.</p>
+      <p>Œnotrack est un logiciel qui aide à enregistrer et tracer le travail de la cuverie et du chai : contenants, lots, opérations, assemblages, tirage, dégorgement, intrants, hygiène, analyses, registres. Il est <b>gratuit</b> et ne demande aucun compte auprès de l’éditeur. C’est une version de test ouverte à tous (<b>bêta ouverte</b>) : elle est complète et utilisable, mais des fonctions peuvent changer et des erreurs subsister.</p>
+      <p>Pendant la bêta, gardez vos registres habituels en parallèle et une copie récente de vos données. Les documents réglementaires marqués « expérimental » (DRM, déclarations, titres de mouvement…) sont des préparations : vérifiez chaque valeur avant tout dépôt.</p>
       <h3>3. Accès</h3>
       <p>Une connexion internet est nécessaire pour ouvrir le site la première fois ; l’application installée fonctionne ensuite aussi hors connexion. L’éditeur peut faire évoluer, interrompre ou arrêter le site à tout moment (maintenance, évolution), sans préavis ni indemnité, et ne garantit pas sa disponibilité.</p>
       <h3>4. Vos données et vos sauvegardes</h3>

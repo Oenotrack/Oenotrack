@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://oenotrack.pages.dev">oenotrack.pages.dev</a> ·
+  <a href="https://oenotrack.pages.dev">oenotrack.pages.dev</a> (bientôt oenotrack.fr) ·
   <a href="CHANGELOG.md">Nouveautés</a> ·
   <a href="#mettre-œnotrack-en-ligne">Mettre en ligne</a> ·
   <a href="#développement">Développement</a> ·
@@ -28,7 +28,7 @@
 </p>
 
 > [!NOTE]
-> Œnotrack est en **version de test (alpha)** : gardez vos registres habituels en parallèle et faites des sauvegardes régulières.
+> Œnotrack est en **bêta ouverte** : complet et utilisable, mais encore à l’essai. Gardez vos registres habituels en parallèle et enregistrez souvent une copie de vos données. Contact : contact@oenotrack.fr.
 
 ---
 
@@ -413,13 +413,21 @@ Les coordonnées du site se mettent dans `config.json`, rubrique `mentions` :
 - Hébergeurs connus : `ovh`, `o2switch`, `scaleway`, `netlify`, `github`, `cloudflare` ; sinon `nom`, `adresse`, `tel`.
 - Gardez les identifiants Drive déjà présents dans le même fichier. Après un changement de la rubrique `mentions`, refaites le paquet pour mettre à jour les pages fixes.
 
-### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.pages.dev)
+### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.pages.dev et oenotrack.fr)
 
 - Les identifiants du site officiel sont dans le `config.json` de la racine et repris par `tools/paquet-web.py` (`CONFIG_VIDE=1` : paquet sans identifiants, pour un autre hébergement). Ils désignent l’application, pas une personne : **communs à tous les utilisateurs**, qui se connectent chacun à leur propre compte et n’autorisent que l’accès à leurs fichiers. Ce ne sont pas des secrets (jamais de « client secret » ni d’« App secret »).
-- Ils ne fonctionnent qu’à l’adresse déclarée (`https://oenotrack.pages.dev`) : un autre hébergement déclare la sienne ou crée ses propres identifiants, à mettre dans son `config.json`.
-- **Connexion Google permanente (0.95)** : le site officiel a un petit relais (`functions/api/google-jeton.js`, Cloudflare Pages Functions) qui garde le **secret client** de Google — dans les variables chiffrées du projet Cloudflare (`GOOGLE_CLIENT_SECRET`), jamais dans le dépôt — et renouvelle l’accès sans fenêtre ni clic. Il ne garde rien et ne voit aucune donnée : les fichiers vont directement du navigateur au Drive. À déclarer chez Google : URI de redirection `https://oenotrack.pages.dev/` et `https://oenotrack.pages.dev/index.html`, application « En production ». Sans relais (autre hébergement, `CONFIG_VIDE=1`) ou sans secret, la connexion Google dure une heure et se renouvelle au premier clic.
+- Ils ne fonctionnent qu’aux adresses déclarées (`https://oenotrack.pages.dev`, et `https://oenotrack.fr` une fois ajoutée chez chaque service) : un autre hébergement déclare la sienne ou crée ses propres identifiants, à mettre dans son `config.json`.
+- **Connexion Google permanente (0.95)** : le site officiel a un petit relais (`functions/api/google-jeton.js`, Cloudflare Pages Functions) qui garde le **secret client** de Google — dans les variables chiffrées du projet Cloudflare (`GOOGLE_CLIENT_SECRET`), jamais dans le dépôt — et renouvelle l’accès sans fenêtre ni clic. Il ne garde rien et ne voit aucune donnée : les fichiers vont directement du navigateur au Drive. À déclarer chez Google : URI de redirection `https://oenotrack.pages.dev/` et `https://oenotrack.pages.dev/index.html` (les deux mêmes avec `https://oenotrack.fr`), application « En production ». Sans relais (autre hébergement, `CONFIG_VIDE=1`) ou sans secret, la connexion Google dure une heure et se renouvelle au premier clic.
 - Page d’accueil déclarée : `https://oenotrack.pages.dev/` ; politique de confidentialité : `https://oenotrack.pages.dev/confidentialite.html` ; conditions d’utilisation : `https://oenotrack.pages.dev/cgu.html`.
 - **Google** : l’accès au Drive est une autorisation « restreinte » ; au-delà des utilisateurs de test, la vérification de l’application est nécessaire (justification, vidéo de démonstration). **Dropbox** : 500 utilisateurs en mode développement, puis demande de production. **Microsoft** (Entra ID) : multi-annuaire et comptes personnels.
+
+### 8. Deux adresses : oenotrack.fr et oenotrack.pages.dev
+
+- Le même projet Cloudflare Pages sert les deux adresses, avec les mêmes fichiers. **Un navigateur range les données par adresse** : une base saisie sur l’une n’apparaît pas sur l’autre.
+- `config.json` › `adresse.active` (`false` au départ) : à passer à `true` seulement quand `https://oenotrack.fr` répond et que les services de connexion connaissent cette adresse. L’ancienne propose alors d’emmener les données, les nouvelles étiquettes QR portent la nouvelle adresse et un visiteur sans données y est conduit. Rien n’est à changer ailleurs ; remettre `false` arrête tout.
+- `passage.html` est la même page que `index.html`, servie sans l’en-tête `Cross-Origin-Opener-Policy` (`_headers`) : sans cela les deux adresses ne peuvent pas se parler. Ne bloquez pas `/passage`.
+- L’ancienne adresse reste en service : les étiquettes QR déjà collées y mènent.
+- Mise en service pas à pas : [docs/beta/PRET.md](docs/beta/PRET.md).
 
 ## Développement
 

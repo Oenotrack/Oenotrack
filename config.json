@@ -13,8 +13,16 @@
     "appKey": "43h2q6x44ykd09t",
     "dossierApplication": true
   },
+  "adresse": {
+    "active": false
+  },
   "mentions": {
     "site": "https://oenotrack.pages.dev",
+    "editeur": {
+      "statut": "particulier",
+      "nom": "Romain Gréfils",
+      "email": "contact@oenotrack.fr"
+    },
     "hebergeur": {
       "id": "cloudflare"
     }

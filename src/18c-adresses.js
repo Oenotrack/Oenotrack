@@ -1,0 +1,37 @@
+/* ============ LES DEUX ADRESSES D'ŒNOTRACK (0.220.0-beta.1) ============
+   Le site officiel répond à deux adresses servies par le même projet : https://oenotrack.fr (la nouvelle) et https://oenotrack.pages.dev
+   (l'ancienne, gardée en service : étiquettes QR collées, favoris, applications déjà installées). Un navigateur range les données par
+   adresse : une base saisie sur l'une n'apparaît PAS sur l'autre. D'où trois règles :
+   - rien ne change tant que l'interrupteur « adresse.active » de config.json est éteint (nom de domaine pas encore relié : aucune panne) ;
+   - allumé, l'ancienne adresse propose d'emmener les données (30g-demenagement.js), les nouvelles étiquettes portent la nouvelle adresse, et
+     un visiteur sans aucune donnée est conduit à la nouvelle, seulement après avoir vérifié qu'elle répond ;
+   - les adresses sont écrites ici, jamais lues dans config.json : un réglage ne peut pas envoyer une base ailleurs. Comparaison exacte
+     (protocole, nom, port) : une adresse d'essai « branche.oenotrack.pages.dev » n'est ni l'une ni l'autre.
+   www.oenotrack.fr : redirigé chez l'hébergeur ; s'il ne l'était pas, il est traité comme une ancienne adresse. */
+const ADR_NOUVELLE = 'https://oenotrack.fr';
+const ADR_ANCIENNES = ['https://oenotrack.pages.dev', 'https://www.oenotrack.fr'];
+const adrIci = () => { try { return window.location.origin || ''; } catch (e) { return ''; } };
+const adrRole = (origine) => (origine === ADR_NOUVELLE ? 'nouvelle' : ADR_ANCIENNES.includes(origine) ? 'ancienne' : '');
+const adrNom = (origine) => String(origine || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+// interrupteur du site (config.json › adresse.active) : seulement la valeur true
+const adrConfigActive = (config) => !!(config && config.adresse && config.adresse.active === true);
+const adrActive = () => { try { return adrConfigActive(CLOUD_CONFIG_FICHIER); } catch (e) { return false; } };
+// adresse à écrire et à conseiller : la nouvelle dès l'interrupteur allumé, ou quand on y est déjà
+const adrSite = (origine, active) => ((active === undefined ? adrActive() : active) || (origine === undefined ? adrIci() : origine) === ADR_NOUVELLE ? ADR_NOUVELLE : OENOTRACK_SITE);
+// adresse des nouvelles étiquettes QR : celle de l'ancien site devient la nouvelle (même page, même élément) ; toute autre reste telle quelle
+function adrBaseQr(base, active) {
+  const s = String(base || '').trim(); if (!s || !(active === undefined ? adrActive() : active)) return s;
+  try { const u = new URL(s); if (!ADR_ANCIENNES.includes(u.origin)) return s; return `${ADR_NOUVELLE}${u.pathname}${u.search}${u.hash}`; } catch (e) { return s; }
+}
+// la nouvelle adresse sert-elle bien Œnotrack, interrupteur allumé compris ? (même fichier des deux côtés ; panne, 521, autre site : non)
+const ADR_SONDE_MS = 8000;
+async function adrSonder(fetchFn) {
+  const F = fetchFn || (typeof fetch === 'function' ? fetch : null); if (!F) return false;
+  try {
+    const o = { cache: 'no-store', credentials: 'omit', redirect: 'error', mode: 'cors' }; if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(ADR_SONDE_MS);
+    const r = await F(`${ADR_NOUVELLE}/config.json`, o); if (!r || !r.ok) return false; return adrConfigActive(await r.json());
+  } catch (e) { return false; }
+}
+// visiteur de l'ancienne adresse conduit à la nouvelle sans rien lui demander : seulement s'il n'a RIEN ici, ni base ni retour de connexion en
+// cours, et pas dans l'application installée (son icône mène ici)
+const adrConduire = (o) => !!(o && o.role === 'ancienne' && o.active && o.neuf && o.accueil && !o.installee && !/[?&](code|error|state|emmener)=/.test(String(o.recherche || '')));

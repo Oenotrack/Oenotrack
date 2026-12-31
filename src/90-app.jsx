@@ -185,6 +185,7 @@ function App() {
     return d.montrer ? 'premier' : null;
   });
   const entrer = () => { const premiere = accueil === 'premier' && first.current.neuf && !((dbRef.current || {}).settings || {}).personnalisation; try { window.localStorage.setItem(ACCUEIL_KEY, 'vu'); } catch (e) { /* ignoré */ } setAccueil(null); try { window.scrollTo(0, 0); } catch (e) { /* ignoré */ } if (premiere) setQuestionnaire({ premiere: true }); };
+  useAdrConduire(baseVierge(db), accueil); // 0.220.0-beta.1 : visiteur sans rien ici, conduit à la nouvelle adresse
   const revoirAccueil = () => { setAccueil('revoir'); try { window.scrollTo(0, 0); } catch (e) { /* ignoré */ } };
   // 0.152.0-alpha.1 : adresse retouchée aussi après le recul de l'historique (la page légale fermée retire son étape)
   const sansLienLegal = () => { if (legalOngletDeHash(window.location.hash)) retourAdresse(window.location.pathname + window.location.search); };
@@ -209,6 +210,7 @@ function App() {
   const act = useCallback((fn, okMsg, opts) => {
     // 0.89.0-alpha.1 (audit E-C1) : un nombre ambigu ou mal écrit encore à l'écran → rien n'est enregistré (refus montré sous le champ)
     if (!(opts && (opts.systeme || opts.annuler)) && nombresRefusMontrer()) { const rn = fail(NOMBRE_REFUS_ENREGISTRER); toast(rn.msg, 'bad'); try { ficheErreur(rn); } catch (e) { /* ignoré */ } return rn; }
+    if (DM_ETAT.lecture && !(opts && opts.systeme)) { const rl = fail(DM_LECTURE_MSG); toast(rl.msg, 'bad'); return rl; } // 0.220.0-beta.1 : ancienne copie en consultation
     const avant = dbRef.current; const d = clone(avant); let r;
     try { r = fn(d); } catch (e) { console.error(e); r = fail('Erreur interne : ' + e.message); }
     if (r && r.ok === false) { if (!(r.archive && archiveProposer(r, () => actRef.current(fn, okMsg, opts)))) /* 0.216.0-alpha.1 : suppression refusée → archiver ; fournisseur archivé → remettre (43f) */ toast(r.msg, 'bad'); try { ficheErreur(r); } catch (e) { /* ignoré */ } return r; } // 0.48.0-alpha.1 : erreur aussi dans la fiche ouverte (sous le champ)
@@ -438,7 +440,7 @@ function App() {
 
   /* ----- sauvegarde / restauration / réinitialisation ----- */
   // remplacer toute la base (réinitialiser, exemple, restauration) : droit « Sauvegardes et Drive » ; une base sans identifiants garde ceux d'ici
-  const autoriseBase = () => { if (!securiteActive(dbRef.current) || peut(dbRef.current, sessionRef.current, 'sauvegarde')) return true; toast('Droits insuffisants : réservé aux profils « Sauvegardes et Drive ».', 'bad'); return false; };
+  const autoriseBase = () => { if (DM_ETAT.lecture) { toast(DM_LECTURE_MSG, 'bad'); return false; } if (!securiteActive(dbRef.current) || peut(dbRef.current, sessionRef.current, 'sauvegarde')) return true; toast('Droits insuffisants : réservé aux profils « Sauvegardes et Drive ».', 'bad'); return false; };
   // 0.58.0-alpha.2 (audit A3) : restauration par un non-administrateur (droit « Sauvegardes et Drive ») → comptes, profils, sécurité, chiffrement,
   // assistant IA commun et documents expérimentaux de l'appareil gardés ; le journal des accès reçu s'ajoute au journal actuel (securiteRestaurer)
   const garderSecurite = (nd, quoi, point) => {
@@ -568,7 +570,7 @@ function App() {
       <a className="saut-contenu" href="#contenu" onClick={(e) => { e.preventDefault(); const m = document.getElementById('contenu'); if (m) m.focus(); }}>Aller au contenu</a>
       <header className="topbar">
         <div className="wrap hdr-ligne flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
-          <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire />
+          <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire /><BetaPastille />{/* 0.220.0-beta.1 */}
           {themeLogoVoulu(db) && (db.entreprise || {}).logo ? <span className="hdr-logo" data-hdr-logo=""><CompanyLogo maxH={30} maxW={110} /></span> : null}
           <div className="hdr-camp ml-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2"><span className="lbl mb-0">Campagne</span>
@@ -600,6 +602,7 @@ function App() {
         {!storeOK && loadDbIllisible() ? <div className="wrap pb-3"><Notice tone="bad" title="Base de cet appareil illisible : rien n’est enregistré par-dessus">La base enregistrée sur cet appareil n’a pas pu être lue. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Restaurez une sauvegarde (Paramètres › Sauvegarde & Drive).</Notice></div> : null}
         {!storeOK && !loadDbIllisible() ? (() => { const m = stockageMessage(coffreBaseInfo().erreur); return <div className="wrap pb-3" data-stockage-echec={coffreBaseInfo().erreur || 'refus'}><Notice tone="bad" title={m.titre}>{m.texte}</Notice></div>; })() : null}
         {storeOK && stockage.alerte ? <div className="wrap pb-3 no-print" data-stockage-alerte=""><Notice tone="warn" title={`Espace de stockage du navigateur utilisé à ${fmt(stockage.pct, 0)} %`}>Au-delà, les modifications ne pourraient plus être enregistrées sur cet appareil. Exportez la base complète et libérez de la place (documents joints archivés, autres sites, disque). <button type="button" className="linkish" onClick={() => setTab('params', 'sauvegarde')}>Sauvegarde & Drive</button></Notice></div> : null}
+        <AdresseBandeau cache={!!questionnaire || verrouille} />{/* 0.220.0-beta.1 : nouvelle adresse (68zd) */}
         <CloudClairBandeau />{/* 0.92.0-alpha.1 (audit S-M4) : dossier de synchronisation en clair */}
         <CloudBandeau />{/* 0.74.0-alpha.2 : connexion au Drive à renouveler, visible sur tous les écrans */}
         <CloudAttenteBandeau />{/* 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil — choix attendu avant toute réunion */}
@@ -788,4 +791,4 @@ class ModuleBoundary extends React.Component {
 }
 
 // 0.38.0-alpha.1 : le coffre de l'appareil s'ouvre avant l'application (base et secrets déchiffrés en mémoire)
-ReactDOM.createRoot(document.getElementById('root')).render(<OngletPorte><CoffrePorte><Boundary><ErreurAffichageTest ou="application" /><App /></Boundary></CoffrePorte></OngletPorte>); // un seul onglet actif (0.38.0-alpha.3)
+ReactDOM.createRoot(document.getElementById('root')).render(<OngletPorte><CoffrePorte><Boundary><ErreurAffichageTest ou="application" />{dmPage(window.location.pathname) && adrRole(adrIci()) === 'nouvelle' ? <PassagePage /> : <DemenageePorte><App /></DemenageePorte>}</Boundary></CoffrePorte></OngletPorte>); // un seul onglet actif (0.38.0-alpha.3)

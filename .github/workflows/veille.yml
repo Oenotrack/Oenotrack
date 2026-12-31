@@ -1,5 +1,6 @@
 # Veille d'Œnotrack — 0.211.0-alpha.1 : chaque lundi, le site officiel sert-il bien les fichiers du dépôt, et une faille a-t-elle été
 # publiée dans une bibliothèque ou un outil ? Un échec prévient le propriétaire du dépôt par le courriel habituel de GitHub.
+# 0.220.0-beta.1 : les deux adresses, oenotrack.fr dès que l'interrupteur « adresse.active » de config.json est allumé.
 # À part des tests d'une demande de fusion : un avis publié entre-temps ne doit pas bloquer une livraison sans rapport.
 name: Veille
 on:

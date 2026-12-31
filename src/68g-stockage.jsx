@@ -613,7 +613,7 @@ function CloudCard() {
   return (
     <section className="card sync-card p-4" aria-labelledby="svc">
       <div className="flex flex-wrap items-center gap-3"><div className="sauv-ic" aria-hidden="true">☁️</div><h3 id="svc" className="text-lg font-semibold">Stockage sur votre Drive</h3></div>
-      {c.integre ? <Notice tone="info" title="À utiliser dans Œnotrack en ligne">Ici, dans claude.ai, la page ne peut pas se connecter à Google Drive, OneDrive ou Dropbox. Ouvrez Œnotrack en ligne (oenotrack.pages.dev) : la connexion s’y fait en un clic et le dossier choisi devient le stockage de vos données, partagé entre vos appareils et vos collaborateurs. En attendant, la synchronisation par fichier (plus bas) fonctionne ici.</Notice>
+      {c.integre ? <Notice tone="info" title="À utiliser dans Œnotrack en ligne">Ici, dans claude.ai, la page ne peut pas se connecter à Google Drive, OneDrive ou Dropbox. Ouvrez Œnotrack en ligne (oenotrack.fr ou oenotrack.pages.dev) : la connexion s’y fait en un clic et le dossier choisi devient le stockage de vos données, partagé entre vos appareils et vos collaborateurs. En attendant, la synchronisation par fichier (plus bas) fonctionne ici.</Notice>
         : !c.lie ? <p className="text-sm">Reliez Œnotrack à votre Drive et choisissez un dossier : les données y sont enregistrées automatiquement et partagées entre vos appareils. Chaque personne se connecte avec son propre compte au même dossier partagé ; les saisies faites en même temps sont réunies.</p> : null}
       {statut}
       {c.lie ? <CloudClairEtat /> : null}

@@ -22,13 +22,15 @@ const IA_LOCAL_OS = [['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux'
 // origine à autoriser : celle de la page (https://oenotrack.pages.dev…). 0.58.0-alpha.2 (audit A8) : plus jamais « * » (toutes les pages web
 // pourraient alors parler au modèle) — fichier ouvert depuis l'ordinateur (origine « null ») : le site officiel, que le guide invite à utiliser
 const iaLocalFichierSeul = (o) => { const s = String(o || '').trim(); return !s || s === 'null' || /^file:/i.test(s); };
-function iaLocalOrigine(o) { const s = String(o || '').trim(); return iaLocalFichierSeul(s) ? OENOTRACK_SITE : s.replace(/\/+$/, ''); }
+function iaLocalOrigine(o) { const s = String(o || '').trim(); return iaLocalFichierSeul(s) ? adrSite('') : s.replace(/\/+$/, ''); }
+// 0.220.0-beta.1 : les deux adresses d'Œnotrack autorisées ensemble une fois la nouvelle ouverte (rien à refaire après avoir emmené ses données)
+const iaLocalOrigines = (o) => { const x = iaLocalOrigine(o); return x === ADR_NOUVELLE || (adrActive() && adrRole(x)) ? [ADR_NOUVELLE, OENOTRACK_SITE].join(',') : x; };
 // commande qui autorise Œnotrack à appeler Ollama (variable OLLAMA_ORIGINS), selon le système
 // 0.68.0-alpha.2 (audit des prompts, lot 3, P1-7) : et allonge le contexte (OLLAMA_CONTEXT_LENGTH) : Ollama ne garde par défaut que 4 096
 // jetons et coupe le DÉBUT d'une demande plus longue (consignes comprises) — la seule demande de codification en compte environ 4 000
 const IA_LOCAL_CONTEXTE = 16384; const IA_LOCAL_CONTEXTE_DEFAUT = 4096;
 function iaLocalCommandeOllama(os, origine) {
-  const o = iaLocalOrigine(origine); const n = IA_LOCAL_CONTEXTE;
+  const o = iaLocalOrigines(origine); const n = IA_LOCAL_CONTEXTE;
   if (os === 'mac') return `launchctl setenv OLLAMA_ORIGINS "${o}"\nlaunchctl setenv OLLAMA_CONTEXT_LENGTH ${n}`;
   if (os === 'linux') return `sudo systemctl edit ollama.service\n# ajoutez sous [Service] :\nEnvironment="OLLAMA_ORIGINS=${o}"\nEnvironment="OLLAMA_CONTEXT_LENGTH=${n}"\nsudo systemctl restart ollama`;
   return `setx OLLAMA_ORIGINS "${o}"\nsetx OLLAMA_CONTEXT_LENGTH ${n}`;
@@ -37,7 +39,7 @@ function iaLocalCommandeOllama(os, origine) {
 function iaLocalEtapes(outilId, os, origine) {
   const T = iaLocalDef(outilId) || IA_LOCAUX[0]; const o = iaLocalOrigine(origine); const osNom = (IA_LOCAL_OS.find((x) => x[0] === os) || IA_LOCAL_OS[0])[1];
   // 0.58.0-alpha.2 : fichier seul (cuverie.html ouvert depuis l'ordinateur) → site officiel ou adresse http://localhost ; n'autoriser que l'adresse d'Œnotrack
-  const fichier = iaLocalFichierSeul(origine) ? `Œnotrack est ouvert ici comme un fichier de l’ordinateur : un fichier ne peut pas être autorisé seul. Ouvrez Œnotrack sur le site officiel (${OENOTRACK_SITE}, déjà rempli ci-dessous) ou servez-le à une adresse http://localhost, puis reprenez cette étape depuis cette adresse. ` : '';
+  const fichier = iaLocalFichierSeul(origine) ? `Œnotrack est ouvert ici comme un fichier de l’ordinateur : un fichier ne peut pas être autorisé seul. Ouvrez Œnotrack sur le site officiel (${adrSite('')}, déjà rempli ci-dessous) ou servez-le à une adresse http://localhost, puis reprenez cette étape depuis cette adresse. ` : '';
   if (T.id === 'lmstudio') return [
     { id: 'installer', titre: 'Installer LM Studio', texte: `Téléchargez LM Studio pour ${osNom} sur son site officiel, puis installez-le comme un logiciel ordinaire (gratuit).`, lien: T.site },
     { id: 'modele', titre: 'Télécharger un modèle', texte: 'Ouvrez LM Studio, cliquez sur la loupe (« Discover »), cherchez le modèle conseillé ci-dessous et cliquez sur « Download ». Le téléchargement est long (plusieurs Go) : une seule fois.', modeles: T.modeles },

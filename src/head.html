@@ -141,6 +141,13 @@
    impression), celles de la charte de base (ardoise et or champagne). Aucune règle de curseur ni d'effet au survol sur le logo ou ses bulles. */
 .oe-logo{display:block;flex:none;max-width:100%;height:auto}
 .brand-logo{display:flex;align-items:center;min-width:0}.topbar .brand-logo{flex:none}
+/* 0.220.0-beta.1 — pastille « Bêta ouverte » près du logo : couleur du texte de l'endroit, zone libre du logo gardée (≥ la barre du E), appui de 44 px */
+.beta-pastille{position:relative;flex:none;display:inline-flex;align-items:center;margin-left:12px;padding:3px 9px;border:1.5px solid currentColor;border-radius:999px;background:none;color:inherit;font:600 12px/1.2 var(--font-ui,inherit);letter-spacing:.01em;white-space:nowrap;cursor:pointer}
+.beta-pastille::after{content:"";position:absolute;inset:-11px -8px}
+.beta-pastille:hover{background:color-mix(in srgb,currentColor 12%,transparent)}.beta-pastille:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.logo-beta{display:flex;align-items:center;min-width:0}.accueil-marque .accueil-titre{flex:0 1 330px;min-width:0}
+@media (max-width:1024px){.topbar .beta-pastille{margin-left:0;padding:2px 7px;font-size:11px}}
+@media print{.beta-pastille{display:none!important}}
 .oe-sablier{display:inline-flex;vertical-align:-5px;margin-right:6px}.oe-sablier .oe-logo{max-width:none}
 .topbar{--oe-logo-trait:var(--oe-logo-trait-bande);--oe-logo-t:var(--oe-logo-t-bande);--oe-logo-bulles:var(--oe-logo-bulles-bande)}
 .report,.fiche{--oe-logo-trait:#1E242B;--oe-logo-t:#8C6E2F;--oe-logo-bulles:#B49249}
