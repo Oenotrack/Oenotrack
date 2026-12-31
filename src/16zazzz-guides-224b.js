@@ -19,7 +19,7 @@
   texte('nuisibles-eau-formation', 'Rappels et contrôle', 'Ce qui est à renouveler apparaît dans « Ma journée ». Le dossier « Services d’hygiène » reprend les trois sujets et le plan des postes ; il ne donne le nom des personnes formées que si vous cochez la case.');
 
   // vendanges, partenaires
-  etape('caf-individuelle', { titre: 'Relire avant la déclaration', texte: 'Registres › Vins de vos clients : le compte du vigneron suit ses marcs et ses moûts. Comparez-le à la colonne « CAF individuelle » de la récolte avant de déposer.', module: 'registres', sub: 'comptes', cible: '[data-comptes]' });
+  etape('caf-individuelle', { si: (db) => pcActif(db), titre: 'Relire avant la déclaration', texte: 'Registres › Vins de vos clients : le compte du vigneron suit ses marcs et ses moûts. Comparez-le à la colonne « CAF individuelle » de la récolte avant de déposer.', module: 'registres', sub: 'comptes', cible: '[data-comptes]' });
   etape('presse-ailleurs', { titre: 'Reprendre une liste de centres', texte: 'Vous avez déjà la liste dans un tableur ? « 📥 Importer un tableur… », à côté de « Centres de pressurage » : chaque ligne passe par une revue, rien n’est écrit sans votre accord.', module: 'params', sub: 'apporteurs', cible: '[data-imp-ouvrir="centres"] || [data-centre-nouveau]' });
   etape('reprendre-fichiers', { titre: 'Les centres de pressurage', texte: 'Même page que les partenaires, bouton à côté de « Centres de pressurage » : nom, commune, n° d’agrément et contact, avec la même revue.', module: 'params', sub: 'apporteurs', cible: '[data-imp-ouvrir="centres"] || [data-centre-nouveau]' });
 
