@@ -11854,7 +11854,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       L.docExpEstExperimental('declarationProduction') && !L.docExpActif(L.emptyDb(), 'declarationProduction') && L.REG_VUES_DECL.production === 'declarationProduction' && /vue === 'production' \? <ProductionVue \/>/.test(lireR('src/67j-registres-pages.jsx')) /* 0.188.0-alpha.1 : Registres › Déclarations */
       && L.VISITE_CHAPITRES.some((c) => c.etapes.some((e) => e.sub === 'production')) && /id: 'declaration-production'/.test(lireR('src/69-trace.jsx')));
     // ---------- calcul sur le jeu d'exemple
-    const d0 = L.normalizeDb(L.exempleDonnees()); L.syncConfig(d0); const R0 = L.getR(C(d0));
+    const d0 = L.normalizeDb(L.exempleDonnees()); d0.ops = d0.ops.filter((o) => !o.pressages); /* 0.218.0-alpha.1 : sans la réception pressée chez un tiers */ L.syncConfig(d0); const R0 = L.getR(C(d0));
     const cN = L.dpCalcul(d0, R0, 2026, 'negociant'); const lg = (c, nom) => c.lignes.find((l) => l.nom === nom);
     t('201. calcul du négociant : une ligne par produit et par fournisseur (3), vos propres réceptions exclues ; raisins, volume issu sans les rebêches, rebêches, moûts',
       cN.lignes.length === 3 && !cN.lignes.some((l) => L.drEstPropre(d0, l.partenaireId)) && lg(cN, 'EARL Marchand').kg === 8000 && lg(cN, 'EARL Marchand').volRaisins === 4600 && lg(cN, 'EARL Marchand').rebeche === 110
@@ -12071,7 +12071,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     const brut = N.exempleDb();
     t('199. données embarquées (35c) à jour : exempleDonnees() rend exactement exempleDb()', J(N.exempleDonnees()) === J(brut));
     const d = L.normalizeDb(C(brut)); L.syncConfig(d); const R = L.replay(d); const lot = (code) => d.lots.find((l) => l.code === code); const apt = (nom) => d.apporteurs.find((a) => a.nom === nom);
-    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement').length && J(fx.docs) === J(d.docs) && !(R.illisibles || []).length);
+    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement' && !o.pressages /* 0.218.0-alpha.1 */).length && J(fx.docs) === J(d.docs) && !(R.illisibles || []).length);
     // ---------- Crémant de Loire, liqueur de chaptalisation
     { const cl = d.lists.appellations.find((a) => a.ref && a.ref.id === 'loire:cremant de loire'); const l = lot('PCL26-01-C');
       const lch = Object.values(R.preps).find((p) => p.code === 'LCH-26-01'); const s11 = d.contenants.find((c) => c.nom === 'Cuve S11 (liqueurs)');
@@ -12095,9 +12095,9 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
     // ---------- déclaration de récolte
     { const x = d.declarationsRecolte[0]; const cols = L.drColonnes(d, R, x); const e = L.edrDeclaration(d, R, x); const rel = L.drReleveVendeurs(d, R, 2026); const cl = d.lists.appellations.find((a) => a.ref && a.ref.id === 'loire:cremant de loire');
       const mdm = d.parcelles.find((p) => p.nom === 'Mont des Moulins');
-      t('199. déclaration de récolte 2026 en brouillon (document activé) : vos domaines (Tuffeaux, Lefèvre), Crémant de Loire et moûts vendus (ligne H), eDR Champagne avec un fermage, relevés de trois vendeurs (métayage en espèces)',
+      t('199. déclaration de récolte 2026 en brouillon (document activé) : vos domaines (Tuffeaux, Lefèvre), Crémant de Loire et moûts vendus (ligne H), eDR Champagne avec un fermage, relevés de quatre vendeurs, dont un pressé chez un tiers (métayage en espèces)',
         L.docExpActif(d, 'declarationRecolte') && x.statut === 'brouillon' && x.date === '2026-12-15' && L.drReglage(d).propres.length === 2 && cols.some((c) => c.cle === L.drCle(cl.id, 'blanc') && c.v.E === 2500)
-        && cols.some((c) => c.v.E - c.v.K === 200) && !!e && e.lignes.some((k) => k.cadre === 'II' && k.ares === 42.5) && rel.length === 3 && mdm.faireValoir === 'metayage_especes' && mdm.partage === 0.75,
+        && cols.some((c) => c.v.E - c.v.K === 200) && !!e && e.lignes.some((k) => k.cadre === 'II' && k.ares === 42.5) && rel.length === 4 && rel.filter((v) => v.produits.some((q) => q.tiers)).length === 1 && mdm.faireValoir === 'metayage_especes' && mdm.partage === 0.75,
         [cols.map((c) => [c.cle, c.v.E, c.v.K]), e && e.lignes.map((k) => k.cadre)]); }
     // ---------- documents joints fictifs
     { const D = d.docs.filter((x) => /^docex-/.test(x.id)); const V = [];
