@@ -37,12 +37,15 @@ const JAUGE_COEF_DEFAUT = 0.025;
 const jaugeCoef = (db) => { const e = coefEtat(db, 'jaugeCoef20'); return e && e.valeur !== null && !e.hors ? e.valeur : JAUGE_COEF_DEFAUT; };
 const jaugeA20 = (volL, tempC, coefPct) => Math.round((num(volL) / (1 + (num(coefPct) / 100) * (num(tempC) - JAUGE_REF_C))) * 10) / 10;
 // correction gardée avec un jaugeage ; null si le volume a été changé depuis par une version qui ne la connaît pas
-const jaugeTempDe = (op) => { const x = op && op.type === 'jaugeage' && op.jaugeTemp; return x && hasNum(x.tempC) && hasNum(x.mesureL) && Math.abs(num(x.corrigeL) - num(op.volMesure)) < 1 ? x : null; };
-const jaugeTempForm = (db, o) => { const x = jaugeTempDe(o); return { jt20: !!x, jtTempC: x ? String(x.tempC).replace('.', ',') : '', jtCoef: x ? num(x.coefPct) : '', ...(x ? { volMesure: String(x.mesureL) } : {}) }; };
+// 0.224 : aussi une réception de vin en cuve (op.volL) et une réception de moûts (total des moûts versés, 16wl)
+const jaugeTempVol = (op) => (!op ? null : op.type === 'jaugeage' ? num(op.volMesure) : op.type === 'reprise' ? num(op.volL) : op.type === 'entree_mout' ? sum(op.entrees || [], (e) => num(e && e.volL)) : null);
+const jaugeTempDe = (op) => { const v = jaugeTempVol(op); const x = v !== null && op.jaugeTemp; return x && hasNum(x.tempC) && hasNum(x.mesureL) && Math.abs(num(x.corrigeL) - v) < 1 ? x : null; };
+// k : champ du volume mesuré dans le formulaire (volMesure d'un jaugeage, volL d'une réception de vin)
+const jaugeTempForm = (db, o, k) => { const x = jaugeTempDe(o); return { jt20: !!x, jtTempC: x ? String(x.tempC).replace('.', ',') : '', jtCoef: x ? num(x.coefPct) : '', ...(x && k !== null ? { [k || 'volMesure']: String(x.mesureL) } : {}) }; };
 // champs de l'opération : { volMesure, jaugeTemp } | { msg, champ } | {} (case décochée)
-function jaugeTempSpec(db, f) {
+function jaugeTempSpec(db, f, k) {
   if (!(f && f.jt20)) return {}; if (!hasNum(f.jtTempC)) return { msg: 'Indiquez la température du vin dans la cuve.', champ: 'jtTempC' }; const t = num(f.jtTempC); if (!(t >= -5 && t <= 45)) return { msg: 'Température entre −5 et 45 °C.', champ: 'jtTempC' };
-  const coefPct = hasNum(f.jtCoef) ? num(f.jtCoef) : jaugeCoef(db); const corrigeL = jaugeA20(f.volMesure, t, coefPct); return { volMesure: corrigeL, jaugeTemp: { tempC: t, coefPct, mesureL: num(f.volMesure), corrigeL } };
+  const coefPct = hasNum(f.jtCoef) ? num(f.jtCoef) : jaugeCoef(db); const c = k || 'volMesure'; const corrigeL = jaugeA20(f[c], t, coefPct); return { [c]: corrigeL, jaugeTemp: { tempC: t, coefPct, mesureL: num(f[c]), corrigeL } };
 }
 
 /* ---------- pasteurisation en flacons ----------

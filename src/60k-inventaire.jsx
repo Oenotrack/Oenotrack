@@ -10,19 +10,19 @@ function InventaireSheet({ siteId, contIds: contIds0, onClose, onFait }) {
   const contIds = useMemo(() => contIds0 || (sit.limite && !site ? db.contenants.filter((c) => sit.sitePermis(c.siteId)).map((c) => c.id) : undefined), [contIds0, sit, site, db]);
   const [date, setDate] = useState(defaultDate); const [mes, setMes] = useState({}); const [operateurs, setOperateurs] = useState(moi ? [moi] : []); const [notes, setNotes] = useState('');
   const [typeId, setTypeId] = useState(() => ((db.lists.typesPerte || []).some((t) => t.id === 'ecart') ? 'ecart' : ((db.lists.typesPerte || [])[0] || {}).id || ''));
-  const Rd = useRd(db, date, null);
+  const Rd = useRd(db, date, null); const [temps, setTemps] = useState({ actif: false, tempC: '', par: {} }); // 0.224 : volumes ramenés à 20 °C (16wl)
   const L = useMemo(() => inventaireLignes(db, Rd, { siteId: site, contIds }), [db, Rd, site, contIds]);
-  const res = useMemo(() => inventaireEcarts(db, Rd, L, mes), [db, Rd, L, mes]);
+  const res = useMemo(() => inventaireEcarts(db, Rd, L, mes, inventaireTemps(db, temps)), [db, Rd, L, mes, temps]);
   const ecartDe = (cid) => res.ecarts.find((e) => e.contId === cid) || null; const erreurDe = (cid) => res.erreurs.find((e) => e.contId === cid) || null;
   const siteNom = site ? ((db.sites || []).find((s) => s.id === site) || {}).nom || '' : '';
   const valider = () => {
-    const r = act((d) => inventaireEnregistrer(d, { date, siteId: site, contIds, mesures: mes, typeId, operateurs, notes }, { par: uid, maintenant: new Date().toISOString() }),
+    const r = act((d) => inventaireEnregistrer(d, { date, siteId: site, contIds, mesures: mes, temps, typeId, operateurs, notes }, { par: uid, maintenant: new Date().toISOString() }),
       res.ecarts.length ? `Inventaire : ${res.mesurees} contenant(s) mesuré(s), ${res.ecarts.length} écart(s) enregistré(s) en jaugeages.` : `Inventaire : ${res.mesurees} contenant(s) mesuré(s), aucun écart — rien à enregistrer.`);
     if (r && r.ok) { onClose(); if (onFait) onFait(); }
     return r;
   };
-  const sections = () => [{ head: ['Contenant', 'Lot(s)', 'Volume attendu (hL)', 'Volume mesuré (hL)', 'Hauteur ou creux (cm)', 'Observations'],
-    rows: L.map((l) => [l.nom, l.portions.map((p) => p.code).join(', '), fmt(l.attenduL / 100, 2), '', '', '']), vide: 'Aucun contenant avec du vin à cette date.' }];
+  const sections = () => [{ head: ['Contenant', 'Lot(s)', 'Volume attendu (hL)', 'Volume mesuré (hL)', 'Hauteur ou creux (cm)', ...(temps.actif ? ['Température (°C)'] : []), 'Observations'],
+    rows: L.map((l) => [l.nom, l.portions.map((p) => p.code).join(', '), fmt(l.attenduL / 100, 2), '', '', ...(temps.actif ? [''] : []), '']), vide: 'Aucun contenant avec du vin à cette date.' }];
   return (
     <FormSheet droit="ops" wide title="Inventaire de cave" sub={contIds0 ? `${L.length} contenant(s) sélectionné(s)` : siteNom ? `Site : ${siteNom}` : sit.limite ? 'Tous vos sites' : 'Tous les sites'} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.ecarts.length})`}
       extraFooter={<span className="mr-auto"><ImprimerListe nom="inventaire" titre="Feuille d’inventaire de cave" sub={`${siteNom || 'Cave'} · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></span>}>
@@ -33,14 +33,16 @@ function InventaireSheet({ siteId, contIds: contIds0, onClose, onFait }) {
           <div><OperateursPicker value={operateurs} onChange={setOperateurs} /></div>
         </div>
         <Aide id="inventaire" resume="Saisissez le volume mesuré des contenants jaugés ; laissez vides ceux qui ne l’ont pas été." titre="Comment ça marche">Chaque contenant qui contient du vin à cette date est listé avec le volume attendu d’après les opérations saisies. Seuls les contenants dont le volume mesuré diffère de l’attendu (au-delà de 0,5 L) reçoivent un jaugeage, qui recale leur stock ; les autres ne changent pas. Les jaugeages sont réunis dans le journal sous « Inventaire de cave ». Un contenant vide dans Œnotrack mais plein en cave se saisit par une réception de vin.</Aide>
+        {L.length ? <InventaireTemp temps={temps} setTemps={setTemps} /> : null}
         {L.length ? <div className="tblwrap tbl-cartes" data-champ="mesures"><table className="tbl" data-inventaire-table="">
-          <thead><tr><th>Contenant</th><th>Lot(s)</th><th className="r">Volume attendu (hL)</th><th>Volume mesuré (hL)</th><th className="r">Écart</th></tr></thead>
+          <thead><tr><th>Contenant</th><th>Lot(s)</th><th className="r">Volume attendu (hL)</th><th>Volume mesuré (hL)</th>{temps.actif ? <th>Température (°C)</th> : null}<th className="r">Écart</th></tr></thead>
           <tbody>{L.map((l) => { const e = ecartDe(l.contId); const er = erreurDe(l.contId); const v = mes[l.contId]; const mesure = v !== undefined && v !== '' && hasNum(v);
             return (<tr key={l.contId} data-inventaire-ligne={l.contId} data-champ={`mesures.${l.contId}`}>
               <td className="tc-titre" translate="no"><b>{l.nom}</b></td><td translate="no"><span className="tc-l" translate="yes">Lot(s)</span>{l.portions.map((p) => p.code).join(', ')}{l.portions.length > 1 ? <span className="text-xs text-ink2" translate="yes"> · l’écart est porté par le lot principal</span> : null}</td>
               <td className="r num"><span className="tc-l">Volume attendu (hL)</span>{fmt(l.attenduL / 100, 2)}</td>
               <td style={{ minWidth: 120 }}><span className="tc-l">Volume mesuré (hL)</span><VI value={v === undefined ? '' : String(v)} onChange={(x) => setMes((m) => ({ ...m, [l.contId]: x }))} aria-label={`Volume mesuré — ${l.nom}`} data-inventaire-mesure={l.contId} /></td>
-              <td className="r num" data-inventaire-ecart={l.contId}><span className="tc-l">Écart</span>{er ? <Chip tone="bad" title={er.msg}>à jauger lot par lot</Chip> : e ? <Chip tone={e.ecartL < 0 ? 'warn' : 'info'}>{`${e.ecartL > 0 ? '+' : '−'} ${fmtL(Math.abs(e.ecartL))}`}</Chip> : mesure ? <Chip tone="ok">conforme</Chip> : '—'}</td>
+              {temps.actif ? <td style={{ minWidth: 100 }} data-champ={`temps.${l.contId}`}><span className="tc-l">Température (°C)</span><NI value={temps.par[l.contId] || ''} onChange={(x) => setTemps((t) => ({ ...t, par: { ...t.par, [l.contId]: x } }))} placeholder={temps.tempC || ''} aria-label={`Température — ${l.nom}`} data-inventaire-temp={l.contId} /></td> : null}
+              <td className="r num" data-inventaire-ecart={l.contId}><span className="tc-l">Écart</span>{er && er.temp ? <Chip tone="warn" title={er.msg}>température ?</Chip> : er ? <Chip tone="bad" title={er.msg}>à jauger lot par lot</Chip> : e ? <Chip tone={e.ecartL < 0 ? 'warn' : 'info'}>{`${e.ecartL > 0 ? '+' : '−'} ${fmtL(Math.abs(e.ecartL))}`}</Chip> : mesure ? <Chip tone="ok">conforme</Chip> : '—'}</td>
             </tr>); })}</tbody>
         </table></div> : <Empty>Aucun contenant avec du vin à cette date.</Empty>}
         <p className="text-sm" data-inventaire-bilan="">{`${res.mesurees} contenant(s) mesuré(s) sur ${L.length} · ${res.ecarts.length} écart(s) à enregistrer`}{res.ecarts.length ? <span className="num"> · <span>{`Écart total : ${sum(res.ecarts, (e) => e.ecartL) >= 0 ? '+' : '−'} ${fmtL(Math.abs(sum(res.ecarts, (e) => e.ecartL)))}`}</span></span> : null}</p>

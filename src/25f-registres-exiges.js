@@ -149,7 +149,7 @@ const rxOps = (db) => { const P = {}; (db.ops || []).forEach((o) => { if (o) P[o
 const RAISINS_DELAI_J = 15; const RAISINS_RESTE_KG = 0.5;
 function raisinsNonPresses(db, R, date) {
   const D = date && date < todayISO() ? date : todayISO(); const RD = !date || date >= todayISO() ? R || getR(db) : getR(db, date);
-  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: opDe(db, r.id) || null, reste: r2(num(r.kg) - num(r.used)) })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
+  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: opDe(db, r.id) || null, reste: r2(num(r.kg) - num(r.used) - sechPeseeAuSechage(db, r.id)) /* 0.224 : raisins mis à sécher, pas encore pressés : ils ne sont pas oubliés */ })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
 }
 function regExComptes(db, R, o) {
   const x = o || {}; const du = (x.P && x.P.du) || ''; const ok = x.ok || ((d) => tabDateDans(d, x.P)); const J = regExJournal(db, R); const P = rxOps(db); const T = {};

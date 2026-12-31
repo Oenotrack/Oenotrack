@@ -19,6 +19,7 @@ function HabExpedierSheet({ ids, expId, onClose }) {
         {seul ? <Field label="Flacons expédiés" champ="nb" help={c ? `Soit ${fmt(c.cartons)} carton(s)${c.unites ? ` et ${fmt(c.unites)} flacon(s)` : ''}. Laissez vide pour tout expédier.` : 'Laissez vide pour tout expédier.'}><NI entier value={f.nb} onChange={(v) => upd({ nb: v })} placeholder={fmt(total)} aria-label="Flacons expédiés" data-hab-expedier-nb="" /></Field> : <div />}</G>
       <G><Field label="Destinataire" champ="destinataire"><ComboLibre value={f.destinataire} onChange={(v) => upd({ destinataire: v })} options={noms} aria-label="Destinataire" /><DestFicheNote texte={f.destinataire} garde={old ? old.destRef : null} /></Field>
         <Field label="Référence (commande, DAE…)" champ="ref"><TI value={f.ref} onChange={(v) => upd({ ref: v })} aria-label="Référence de l’expédition" /></Field></G>
+      {uniq(H.map((h) => (habillageFini(db, h) || {}).id).filter(Boolean)).map((x) => <ElevageCartonNotice key={x} fini={finiDe(db, x)} date={f.date} expedie />)}{/* 0.224 */}
       <PcCompteCase type="carton" f={f} upd={upd} old={old} />{/* 0.181.0-alpha.1 : expédition rendue à un client */}
     </div>
   </FormSheet>);

@@ -44,13 +44,14 @@ function BtChamps({ db, Rd, type, f, upd, avec, lecture }) {
 }
 
 /* autres lots de la même saisie (étapes de cave, sorties de bouteilles) : une opération par lot, enregistrées ensemble */
-function BtAutres({ db, Rd, type, f, setF, lignesB, sim, lecture, principalKo, versPlace, RdDe, pieces, setPieces }) {
+// cibles (0.224) : lots proposés à la place des seuls lots en cave — pasteurisation : lots finis (« fini:… ») et lots en cave (pasteurCibles)
+function BtAutres({ db, Rd, type, f, setF, lignesB, sim, lecture, principalKo, versPlace, RdDe, pieces, setPieces, cibles }) {
   const M = Array.isArray(f.btLots) ? f.btLots : []; const nb = btRemplies(f).length; const champ = btLotChamp(type);
   const maj = (cle, patch) => setF((x) => ({ ...x, btLots: (Array.isArray(x.btLots) ? x.btLots : []).map((m) => (m.cle === cle ? { ...m, ...patch } : m)) }));
   const ajouter = () => setF((x) => ({ ...x, btLots: [...(Array.isArray(x.btLots) ? x.btLots : []), btLigneVide()].slice(0, BT_MULTI_MAX) }));
   const retirer = (cle) => setF((x) => ({ ...x, btLots: (x.btLots || []).filter((m) => m.cle !== cle) }));
   const lots = btLots(Rd).sort((a, b) => frCompareNum((Rd.lots[a.lotId] || {}).code, (Rd.lots[b.lotId] || {}).code));
-  const optLots = () => lots.map((t) => ({ value: t.lotId, label: `${(Rd.lots[t.lotId] || {}).code || ''} · ${fmt(t.nb)} flacons` }));
+  const optLots = () => cibles ? cibles.map((o) => pasteurOption(o)) : lots.map((t) => ({ value: t.lotId, label: `${(Rd.lots[t.lotId] || {}).code || ''} · ${fmt(t.nb)} flacons` }));
   const aPlaces = emplacements(db).some((e) => !e.masque);
   // 0.181.0-alpha.1 : date et heure propres à chaque lot, caisses propres à chaque lot (même type de caisse que le premier)
   const TD = useLignesDatees(f, M); const enCaisses = type === 'etape' && !!f.rangement && f.rangement.mode === 'caisse';
@@ -66,13 +67,13 @@ function BtAutres({ db, Rd, type, f, setF, lignesB, sim, lecture, principalKo, v
         <thead><tr><th>Lot</th>{TD.actif ? <><th>Date</th><th>Heure</th></> : null}<th>{enCaisses ? 'Caisses' : 'Flacons'}</th><th>Flacons concernés</th>{versPlace && aPlaces ? <th>Destination</th> : null}<th /></tr></thead>
         <tbody>{M.map((m, i) => {
           const y = lignesB.find((z) => z.a.cle === m.cle) || null; const RL = RdDe ? RdDe(ligneDate(f, m)) : Rd; const t = m.lotId ? RL.tir[m.lotId] : null; const OR = t ? btDeRangOptions(db, t, btFiltreOp({ format: m.format, deStade: m.deStade, dePlace: m.dePlace })) : []; const rg = y ? lignesB.indexOf(y) + 1 : -1; const dep = sim && sim.ok && rg > 0 ? sim.parOp[rg] || [] : [];
-          const nS = t ? btParStade(db, t).length : 0; const P = t ? btParPlace(db, t) : []; const nP = P.length > 1 || P.some((x) => x.place); const nF = t ? tirRestants(t).length : 0; const code = (Rd.lots[m.lotId] || {}).code || `lot ${i + 2}`;
+          const nS = t ? btParStade(db, t).length : 0; const P = t ? btParPlace(db, t) : []; const nP = P.length > 1 || P.some((x) => x.place); const nF = t ? tirRestants(t).length : 0; const fx = cibles && m.lotId ? finiDe(db, pasteurCible(m.lotId).finiId || '') : null; /* 0.224 : lot fini */ const code = (fx || Rd.lots[m.lotId] || {}).code || `lot ${i + 2}`;
           return (<tr key={m.cle} data-bt-autre={i} data-champ={`btLots.${i}`}>
-            <td className="tc-titre" style={{ minWidth: 210 }}><span className="tc-l">Lot</span><SI value={m.lotId} onChange={(v) => maj(m.cle, { lotId: v, format: '', deStade: '', dePlace: '', deRangChoix: undefined })} placeholder="Lot de flacons…" options={blocOptions(db, optLots(), 'lot')} disabled={lecture || !!m.editId} aria-label={`Lot ${i + 2}`} data-bt-autre-lot={i} /></td>
-            {TD.actif ? <DateLigneCellules f={f} x={m} onChange={(v) => maj(m.cle, v)} lecture={lecture} nom={code} i={i} absent={!!m.lotId && !(t && t.nb > 0)} /> : null}
+            <td className="tc-titre" style={{ minWidth: 210 }}><span className="tc-l">Lot</span><SI value={m.lotId} onChange={(v) => maj(m.cle, { lotId: v, format: '', deStade: '', dePlace: '', deRangChoix: undefined })} placeholder="Lot de flacons…" options={blocOptions(db, optLots(), (v) => (v.startsWith('fini:') ? ['fini', v.slice(5)] : ['lot', v]))} disabled={lecture || !!m.editId} aria-label={`Lot ${i + 2}`} data-bt-autre-lot={i} /></td>
+            {TD.actif ? <DateLigneCellules f={f} x={m} onChange={(v) => maj(m.cle, v)} lecture={lecture} nom={code} i={i} absent={!!m.lotId && !fx && !(t && t.nb > 0)} /> : null}
             {enCaisses ? <td style={{ minWidth: 220 }}><span className="tc-l">Caisses</span><BtLigneCaisses db={db} f={f} m={m} t={t} maj={(x) => maj(m.cle, x)} lecture={lecture} code={code} i={i} /></td> : <td style={{ minWidth: 110 }}><span className="tc-l">Flacons</span><NI entier value={m.nb || ''} onChange={(v) => maj(m.cle, { nb: v })} placeholder={type === 'etape' ? 'toutes' : ''} disabled={lecture} aria-label={`Nombre de flacons, ${code}`} data-bt-autre-nb={i} /></td>}
             <td style={{ minWidth: 200 }}><span className="tc-l">Flacons concernés</span><span className="grid gap-1">
-              {t ? <BtStock db={db} t={t} court /> : null}
+              {t ? <BtStock db={db} t={t} court /> : null}{fx ? <PasteurFiniLigne fini={fx} m={m} date={ligneDate(f, m)} maj={(x) => maj(m.cle, x)} lecture={lecture} code={code} /> : null}
               {nF > 1 ? <SI plain value={m.format || ''} onChange={(v) => maj(m.cle, { format: v })} options={[{ value: '', label: type === 'etape' ? 'Tous les formats' : 'Format…' }, ...btOptionsFormat(t)]} disabled={lecture} aria-label={`Format, ${code}`} /> : null}
               {nS > 1 ? <SI plain value={m.deStade || ''} onChange={(v) => maj(m.cle, { deStade: v })} options={btOptionsStade(db, t, 'État : indifférent')} disabled={lecture} aria-label={`État des flacons, ${code}`} /> : null}
               {nP ? <SI plain value={m.dePlace || ''} onChange={(v) => maj(m.cle, { dePlace: v })} options={btOptionsPlace(db, t).map((o, k) => (k ? o : { ...o, label: 'Emplacement : indifférent' }))} disabled={lecture} aria-label={`Emplacement d’origine, ${code}`} /> : null}
