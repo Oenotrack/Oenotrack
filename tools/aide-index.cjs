@@ -12,9 +12,10 @@ function typescript() {
   throw new Error('typescript 6 introuvable (npm ci) : l’index du code pour « Comment faire ? » ne peut pas être fait');
 }
 // hors de l'index : données et traductions ; guides, visite et notes de version (l'application les a déjà, avec leurs conditions) ; jeux d'exemple
-const HORS = new Set([...DONNEES.flatMap(([, F]) => F), '16za-guides.js', '16zazi-recherche-guides-donnees.js', '17b-langues.js', '35-seed.js', '35b-exemple.js', '16k-catalogues.js', '42a-logo-anime.js', '16r-bibliotheques.js', '48-chartes-data.js', '10d-chartes-donnees.js']);
+const HORS = new Set([...DONNEES.flatMap(([, F]) => F), '16za-guides.js', '16zazi-recherche-guides-donnees.js', '17b-langues.js', '35-seed.js', '35b-exemple.js', '16k-catalogues.js', '42a-logo-anime.js', '16r-bibliotheques.js', '48-chartes-data.js', '10d-chartes-donnees.js', '16zazzc-guides-images-donnees.js']);
+const GUIDES_RE = /^16zaa[a-j]-guides-/; // 0.220.0-alpha.1 : guides rangés un thème par fichier
 const HORS_NOMS = new Set(['CHANGELOG', 'GUIDES', 'GUIDES_THEMES', 'VISITE_CHAPITRES', 'ACCUEIL_FONCTIONS']);
-const pris = (f) => !estTable(f) && !HORS.has(f) && !/-trad-/.test(f);
+const pris = (f) => !estTable(f) && !HORS.has(f) && !GUIDES_RE.test(f) && !/-trad-/.test(f);
 const MAX = 2400; // taille d'un extrait : au-delà, il est coupé en plusieurs
 const CODE_MAX = 520; const COND_MAX = 110;
 const PREFIXES = { 51: 'ops', 52: 'ops', 53: 'ops', 60: 'cuverie', 61: 'cuverie', 62: 'ops', 63: 'cave', 64: 'analyses', 65: 'intrants', 66: 'hygiene', 67: 'registres', 68: 'params', 69: 'trace' };

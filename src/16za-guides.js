@@ -1,6 +1,6 @@
 /* ============ GUIDES « COMMENT FAIRE ? » (0.56.0-alpha.1 ; 0.220.0-alpha.1 : bibliothèque relue, dix thèmes) ============
    Bibliothèque de guides pas à pas, dans le code (jamais dans la base), lisibles sans IA. Un fichier par thème : 16zaaa-guides-prise.js à
-   16zaaj-guides-donnees.js (un `GUIDES.push(…)` chacun) ; ce fichier-ci garde les thèmes, les renvois et les fonctions communes.
+   16zaaj-guides-reglages.js (un `GUIDES.push(…)` chacun) ; ce fichier-ci garde les thèmes, les renvois et les fonctions communes.
    Un guide appartient à un thème (GUIDES_THEMES) et à un ou plusieurs modules (`modules` : tous affichés et autorisés, sinon il n'est pas
    proposé) ; une étape a un titre court, un texte (GUIDE_TEXTE_MAX caractères au plus), et éventuellement l'écran à ouvrir (`module`, `sub`,
    `sub2` ou `clic` comme la visite guidée) et l'élément à montrer (`cible`, même syntaxe que VISITE_CHAPITRES : « A || B », « @onglets »,
