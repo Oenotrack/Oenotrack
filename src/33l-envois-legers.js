@@ -26,7 +26,7 @@ const COMPR_FORMAT = 'oenotrack-compresse'; const COMPR_VERSION = 1; const COMPR
 const COMPR_MAGIC = [0x4f, 0x45, 0x4e, 0x47, 0x5a, 0x31]; // « OENGZ1 »
 const COMPR_MAX = 500 * 1024 * 1024; // un texte plus long ne tient pas dans une chaîne du navigateur
 const COMPR_RATIO = 200; const COMPR_LIBRE = 16 * 1024 * 1024; // au-delà de 16 Mo, au plus 200 fois la taille compressée (une base : 5 à 30 fois)
-const COMPR_LIT_DEPUIS = '0.224.0-alpha.1'; // première version qui lit ces deux formes
+const COMPR_LIT_DEPUIS = '0.224.0-beta.1'; // première version qui lit ces deux formes
 // n° de format le plus élevé que cette version sait ouvrir
 const FICHIER_FORMATS = { 'oenotrack-sauvegarde': 1, 'oenotrack-chiffre': COMPR_CHIFFRE_VERSION, [COMPR_FORMAT]: COMPR_VERSION };
 const COMPR_TEXTES = {
