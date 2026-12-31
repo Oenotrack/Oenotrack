@@ -75,6 +75,8 @@ jobs:
           node tools/lier-outils.cjs
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
           npx playwright install --with-deps chromium
+          # police de l'application et lecture des PDF : sans elles, des essais de largeur et de pages échouent ici et passent ailleurs
+          sudo apt-get install -y --no-install-recommends fonts-inter poppler-utils
       - name: Construction et paquet du site
         run: |
           node tools/moteurs-geles.cjs restaurer
