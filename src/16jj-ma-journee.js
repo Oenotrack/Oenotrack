@@ -80,7 +80,8 @@ function journeeTaches(db, jour, voir) {
 }
 // « Ma journée » → { jour, sections [{ id, label, icone, lignes, n }], n, tons { bad, warn, info }, tone }
 // voir(module) : module affiché et autorisé (absent = tous)
-function maJournee(db, R, opts) {
+function maJournee(db, R, opts) { return avecLectures(db, () => avecCuvesCloses(db, () => maJourneeLire(db, R, opts))); } // 0.223.0-beta.1 : analyses et cuves closes lues une fois (20c)
+function maJourneeLire(db, R, opts) {
   const o = opts || {}; const jour = o.aujourdhui || todayISO(); const voir = typeof o.voir === 'function' ? o.voir : () => true;
   const S = suiviSeuils(db); const chai = voir('cuverie') || voir('ops'); const marques = journeeMarques(db); const rappels = suiviRappels(db); // 0.128.0-alpha.1 : rubrique désactivée dans les seuils = jamais rappelée
   const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'suivis' ? journeeSuivisVus(db, voir) /* 0.220.0-alpha.1 ; 0.223 : et le plan d'action (34n) */ : s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' || s.id === 'analyses' ? voir('analyses') : s.id === 'plan' ? chai && voir('plan') : chai)).map((s) => {

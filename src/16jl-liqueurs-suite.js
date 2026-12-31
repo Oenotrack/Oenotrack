@@ -56,7 +56,7 @@ function liqSo2Prep(db, R, prepId, date) {
 const analyseAutreCuve = (db, a, contId) => (a && a.contenantId && a.contenantId !== contId ? contName(db, a.contenantId) : '');
 // dernière valeur d'un paramètre analysé pour un lot à une date
 function liqDerniereValeur(db, lotId, param, date) {
-  let best = null; (db.analyses || []).forEach((a) => { if (!a || a.lotId !== lotId || (date && a.date > date) || !a.valeurs || !hasNum(a.valeurs[param])) return; if (!best || a.date >= best.date) best = { date: a.date, v: num(a.valeurs[param]) }; });
+  let best = null; analysesLues(db, 'lotId', lotId).forEach((a) => { if (!a || a.lotId !== lotId || (date && a.date > date) || !a.valeurs || !hasNum(a.valeurs[param])) return; if (!best || a.date >= best.date) best = { date: a.date, v: num(a.valeurs[param]) }; });
   return best;
 }
 // 0.112.0-alpha.1 — plafond de SO₂ total du vin fini selon sa teneur en sucre (dosage, donc mention) et les labels du lot : plafond de la

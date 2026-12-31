@@ -2,18 +2,51 @@
 // Chaque élément (opération, lot, contenant, analyse, réglage…) est comparé à la dernière version commune aux deux côtés :
 // ce qui n'a changé que d'un côté est repris tel quel ; ce qui a changé des deux côtés est un conflit : la version la plus
 // récente est gardée et l'autre est conservée dans le journal de synchronisation (rien n'est perdu).
+// 0.223.0-beta.1 : l'élément est recopié avec ses clés rangées puis écrit d'un coup par le navigateur (quatre fois plus rapide) — mêmes caractères
+// qu'avant. Ce que JSON.stringify écrirait autrement (clé qui est un nombre entier, case vide d'une liste, fonction) passe par l'ancienne écriture.
+const CANON_NON = {}; const CANON_ENTIER = /^\d+$/;
+function canonRange(v) {
+  if (v === null || typeof v !== 'object') return typeof v === 'function' || typeof v === 'symbol' || v === undefined ? CANON_NON : v;
+  if (Array.isArray(v)) { const n = v.length; const r = new Array(n); for (let i = 0; i < n; i += 1) { const x = canonRange(v[i]); if (x === CANON_NON) return x; r[i] = x; } return r; }
+  const K = Object.keys(v); for (let i = 1; i < K.length; i += 1) if (!(K[i - 1] < K[i])) { K.sort(); break; }
+  const r = {}; for (let i = 0; i < K.length; i += 1) { const k = K[i]; const x = v[k]; if (x === undefined) continue; if (k === '__proto__' || CANON_ENTIER.test(k)) return CANON_NON; const y = canonRange(x); if (y === CANON_NON) return y; r[k] = y; }
+  return r;
+}
 const canon = (v) => {
   if (v === null || v === undefined || typeof v !== 'object') return JSON.stringify(v === undefined ? null : v);
-  if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`;
+  const r = canonRange(v); if (r !== CANON_NON) return JSON.stringify(r);
+  if (Array.isArray(v)) return `[${v.map((x) => canon(x)).join(',')}]`;
   return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`;
 };
-const hash36 = (s) => {
-  let h1 = 0xdeadbeef ^ s.length; let h2 = 0x41c6ce57 ^ s.length;
-  for (let i = 0; i < s.length; i += 1) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+// même réponse que canon(a) === canon(b), sans écrire les deux textes (réunion de deux grandes bases : trois comparaisons par élément)
+function canonEgal(a, b) {
+  if (a === b) return true; const oa = a !== null && typeof a === 'object'; const ob = b !== null && typeof b === 'object';
+  if (!oa || !ob) { if (typeof a === 'string' && typeof b === 'string') return false; return oa === ob && canon(a) === canon(b); }
+  const ta = Array.isArray(a); if (ta !== Array.isArray(b)) return false;
+  if (ta) {
+    if (a.length !== b.length) return canon(a) === canon(b);
+    for (let i = 0; i < a.length; i += 1) { const x = a[i]; const y = b[i]; if (x === undefined || y === undefined || typeof x === 'function' || typeof y === 'function' || typeof x === 'symbol' || typeof y === 'symbol') return canon(a) === canon(b); if (!canonEgal(x, y)) return false; }
+    return true;
+  }
+  const K = Object.keys(a); let n = 0; for (let i = 0; i < K.length; i += 1) { const x = a[K[i]]; if (x === undefined) continue; if (!Object.prototype.hasOwnProperty.call(b, K[i])) return false; const y = b[K[i]]; if (y === undefined || !canonEgal(x, y)) return false; n += 1; }
+  const J = Object.keys(b); let m = 0; for (let i = 0; i < J.length; i += 1) if (b[J[i]] !== undefined) m += 1; return n === m;
+}
+const hash36 = (s) => hash36Morceaux([s]);
+// empreinte d'un texte donné en morceaux : celle du texte entier, sans jamais l'écrire d'un seul tenant
+function hash36Morceaux(P) {
+  let n = 0; P.forEach((s) => { n += s.length; }); let h1 = 0xdeadbeef ^ n; let h2 = 0x41c6ce57 ^ n;
+  for (let p = 0; p < P.length; p += 1) { const s = P[p]; for (let i = 0; i < s.length; i += 1) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36);
-};
+}
+// canon(o) en morceaux : une liste d'éléments est écrite élément par élément (une base de dix campagnes fait vingt millions de caractères)
+function canonMorceaux(o) {
+  const P = ['{']; Object.keys(o).filter((k) => o[k] !== undefined).sort().forEach((k, i) => {
+    P.push(`${i ? ',' : ''}${JSON.stringify(k)}:`); const v = o[k]; if (!Array.isArray(v) || v.length < 20) { P.push(String(canon(v))); return; }
+    P.push('['); for (let j = 0; j < v.length; j += 1) { const x = j in v ? canon(v[j]) : ''; P.push(`${j ? ',' : ''}${x === undefined ? '' : x}`); } P.push(']');
+  }); P.push('}'); return P;
+}
 // réglages propres à chaque appareil (vue en cours) : jamais synchronisés
 const SYNC_LOCAL = { settings: ['siteActif', 'campagneActive'] };
 // clé d'identité des éléments sans identifiant
@@ -70,7 +103,12 @@ const syncNom = (cle, n) => { const x = SYNC_NOMS[cle.split('.')[0]] || ['élém
 function syncEmpreinte(db) {
   if (!db) return '';
   const { meta, ...rest } = db; const st = { ...(rest.settings || {}) }; SYNC_LOCAL.settings.forEach((k) => { delete st[k]; });
-  return hash36(canon({ ...rest, settings: st }));
+  return hash36Morceaux(canonMorceaux({ ...rest, settings: st }));
+}
+// 0.223.0-beta.1 : deux bases de même contenu (ce que couvre l'empreinte), sans écrire ni hacher les deux textes
+function syncMemeContenu(a, b) {
+  if (!a || !b) return syncEmpreinte(a) === syncEmpreinte(b); const net = (db) => { const { meta, ...rest } = db; const st = { ...(rest.settings || {}) }; SYNC_LOCAL.settings.forEach((k) => { delete st[k]; }); return { ...rest, settings: st }; };
+  return canonEgal(net(a), net(b));
 }
 const syncLibelle = (cle, x) => {
   if (!x || typeof x !== 'object') return '';
@@ -116,8 +154,8 @@ const syncTextes = (a) => a === undefined || (Array.isArray(a) && a.every((x) =>
 const SYNC_CLES_PIEGE = ['__proto__', 'constructor', 'prototype'];
 // fusion à trois voies d'une valeur (b : base commune, ou undefined au premier contact)
 function syncValeur(aBase, b, l, r) {
-  const cl = canon(l); const cr = canon(r); if (cl === cr) return { v: l, k: 'egal' };
-  if (aBase) { const cb = canon(b); if (cl === cb) return { v: r, k: 'recu' }; if (cr === cb) return { v: l, k: 'envoye' }; }
+  if (canonEgal(l, r)) return { v: l, k: 'egal' };
+  if (aBase) { if (canonEgal(l, b)) return { v: r, k: 'recu' }; if (canonEgal(r, b)) return { v: l, k: 'envoye' }; }
   return { k: 'conflit' };
 }
 // fiches de catalogue (intrants, fournisseurs, produits d'hygiène) modifiées des deux côtés : fusion champ par champ quand les
@@ -186,7 +224,7 @@ const SYNC_ENTIERS = ['ops'];
 // champs d'une opération sans effet sur le rejeu : réunis même quand l'autre appareil a changé les volumes
 const SYNC_OPS_LIBRES = ['notes', 'operateurs', 'champs', 'ia', 'verifie', 'verifiePar', 'verifieLe', 'modifLe', 'modifieLe', 'modifPar', 'par', 'le', 'motif', 'ref', 'documents'];
 function syncOpsFusionnables(b, l, r) {
-  if (!syncEstObj(b)) return false; const ch = (x) => [...new Set([...Object.keys(x), ...Object.keys(b)])].filter((k) => canon(x[k]) !== canon(b[k]) && !SYNC_OPS_LIBRES.includes(k));
+  if (!syncEstObj(b)) return false; const ch = (x) => [...new Set([...Object.keys(x), ...Object.keys(b)])].filter((k) => !canonEgal(x[k], b[k]) && !SYNC_OPS_LIBRES.includes(k));
   return !(ch(l).length && ch(r).length); // un seul appareil a touché aux volumes, dates ou contenants
 }
 function syncCollection(cle, B, L, R, ctx) {
@@ -556,7 +594,7 @@ function syncFusion(B, L, R, opts) {
   const nb = (o) => Object.values(o).reduce((a, n) => a + n, 0);
   // 0.205.0-alpha.1 : jamais rendus appliqués pour autant — la valeur d'ici revient, l'attente reste (seul un nouveau changement reçu passe)
   if (Lici !== L) syncQuarantaineDe(Lici).forEach((q) => { if (SYNC_SENSIBLES.includes(q.cle) && canon(syncSensibleLire(out, q.cle)) === canon(syncSensibleLire(L, q.cle))) { const v = syncSensibleLire(Lici, q.cle); syncSensibleEcrire(out, q.cle, v === undefined ? undefined : clone(v)); } });
-  return { db: out, recus: st.recus, envoyes: st.envoyes, nRecus: nb(st.recus), nEnvoyes: nb(st.envoyes), supprEnvoyees: st.supprEnvoyees, supprRecues: st.supprRecues, conflits, gagnant, marquesRetirees: parMarques.retires, marquesGardees: parMarques.gardes, retenus: ctx.retenus, doublons, doublonsCodes: doubles.map((x) => ({ cle: x.cle, nom: x.nom, code: x.code })), dedoublonnes, identique: syncEmpreinte(out) === syncEmpreinte(R) && syncEmpreinte(out) === syncEmpreinte(L) };
+  return { db: out, recus: st.recus, envoyes: st.envoyes, nRecus: nb(st.recus), nEnvoyes: nb(st.envoyes), supprEnvoyees: st.supprEnvoyees, supprRecues: st.supprRecues, conflits, gagnant, marquesRetirees: parMarques.retires, marquesGardees: parMarques.gardes, retenus: ctx.retenus, doublons, doublonsCodes: doubles.map((x) => ({ cle: x.cle, nom: x.nom, code: x.code })), dedoublonnes, identique: syncMemeContenu(out, R) && syncMemeContenu(out, L) };
 }
 // journal des conflits : reprendre la version écartée d'un élément
 const k0Interdit = (c) => [c.cle, c.id].some((x) => /(^|\.)(__proto__|constructor|prototype)(\.|$)/.test(String(x)));

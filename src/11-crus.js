@@ -43,7 +43,7 @@ function DEFAULT_CRUS() {
   Object.keys(CRUS_SRC.autre).forEach((dep) => CRUS_SRC.autre[dep].split('|').forEach((n) => push(n, 'autre', dep)));
   return out.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
-const cruById = (db, id) => (db.crus || []).find((c) => c.id === id) || null;
+const cruById = (db, id) => elementDe(db.crus, id) || null;
 const cruName = (db, id) => (id ? (cruById(db, id) || { nom: `(${id})` }).nom : '—');
 const cruEchelle = (db, id) => { const c = id ? cruById(db, id) : null; return c ? c.echelle : null; };
 const cruMatch = (c, q) => { const t = norm(q).trim(); return !t || norm(`${c.nom} ${c.alias || ''} ${c.dep || ''}`).includes(t); };

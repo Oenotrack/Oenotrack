@@ -118,7 +118,7 @@ function liqSaisieControle(db, spec, old, seq) {
 
 // SO₂ total d'une préparation d'après sa dernière analyse à une date (mg/L) ou null — 0.108 : préparations analysées
 function liqSo2Analyse(db, prepId, date) {
-  let best = null; (db.analyses || []).forEach((a) => { if (!a || a.prepId !== prepId || (date && a.date > date)) return; const v = a.valeurs && a.valeurs.so2t; if (!hasNum(v)) return; if (!best || a.date >= best.date) best = { date: a.date, v: num(v) }; });
+  let best = null; analysesLues(db, 'prepId', prepId).forEach((a) => { if (!a || a.prepId !== prepId || (date && a.date > date)) return; const v = a.valeurs && a.valeurs.so2t; if (!hasNum(v)) return; if (!best || a.date >= best.date) best = { date: a.date, v: num(v) }; });
   return best ? best.v : null;
 }
 

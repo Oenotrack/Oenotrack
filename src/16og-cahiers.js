@@ -120,7 +120,7 @@ function cdcAlertesLot(db, R, lotId) {
   return out;
 }
 const opTouchesLot = (R, op, lotId) => ((R && R.opsByLot && R.opsByLot[lotId]) || []).some((x) => x === op.id || (x && x.id === op.id));
-function derniereValeurLot(db, lotId, param) { const A = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs[param])).sort(byDate); return A.length ? num(A[A.length - 1].valeurs[param]) : null; }
+function derniereValeurLot(db, lotId, param) { const A = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs[param])).sort(byDate); return A.length ? num(A[A.length - 1].valeurs[param]) : null; }
 // parcelle : cépage et rendement en kg/ha (pesées de la parcelle sur une campagne)
 function cdcAlertesParcelle(db, R, parcelleId, camp) {
   const out = []; const p = (db.parcelles || []).find((x) => x && x.id === parcelleId); if (!p || !p.appellationId) return out;

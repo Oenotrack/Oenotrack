@@ -225,7 +225,7 @@ function ctBioReceptions(db) {
 }
 // conformité d'un lot bio, comme pour les vendeurs : l'absence de certificat n'est signalée que si au moins un document de centre est rangé
 function confCentresBio(db, R, lotId) {
-  if (!ctCentres(db).length) return []; const suivi = fdDocs(db, CT_DOMAINE).length > 0; if (!suivi && !ctCentres(db).some((c) => cbAlerte(c))) return []; const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
+  if (!ctCentres(db).length) return []; const suivi = fdDocs(db, CT_DOMAINE).length > 0; if (!suivi && !ctCentres(db).some((c) => cbAlerte(c))) return []; const fini = elementDe(db.lotsFinis, lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
   const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...ancestors(db, src)]); const m = {};
   ctBioReceptions(db).filter((r) => r.lotIds.some((x) => ids.has(x))).forEach((r) => { const e = ctBioEtat(db, r.cid, r.date); if (!e || e.ok || (!suivi && !e.arret)) return; const x = (m[r.cid] = m[r.cid] || { type: 'centreBio', centreId: r.cid, partenaire: e.centre.nom, valeur: 0, date: '', ops: [] }); if (x.ops.includes(r.opId)) return; x.ops.push(r.opId); x.valeur += 1; if (r.date >= x.date) { x.date = r.date; x.fin = e.doc ? e.doc.fin : ''; if (e.arret) x.arret = e.arret; else delete x.arret; } });
   return Object.values(m).sort((a, b) => frCompareNum(a.partenaire, b.partenaire));
