@@ -1,5 +1,5 @@
 // 0.137.0-alpha.1 : jeu d'exemple complété — Crémant de Loire et liqueur de chaptalisation, client qui confie son vin, contrats d'achat et
-// coopérative, déclaration de récolte 2026 (eDR, relevés), six documents joints fictifs écrits sur l'appareil à l'ouverture (jamais
+// coopérative, déclaration de récolte 2026 (eDR, relevés), sept documents joints fictifs écrits sur l'appareil à l'ouverture (jamais
 // réécrits), rechargement du jeu, anglais. Données fictives.
 import { open, declaration, registre } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
@@ -8,7 +8,7 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
 const SOUS = 'main [role=tablist] [role=tab]';
 const aller = async (page, id) => { await page.click('#tab-' + id); await page.waitForTimeout(450); };
 const sous = async (page, re) => { await page.locator(SOUS).filter({ hasText: re }).first().click(); await page.waitForTimeout(500); return txt(page.locator('main')); };
-const IDS = ['docex-fds-sk', 'docex-ft-lev', 'docex-fds-meche', 'docex-ticket', 'docex-jauge', 'docex-ordre'];
+const IDS = ['docex-fds-sk', 'docex-ft-lev', 'docex-fds-meche', 'docex-ticket', 'docex-jauge', 'docex-ordre', 'docex-bl'];
 const docs = (page) => page.evaluate(async (ids) => { const out = {}; for (const id of ids) { const b = await docGet(id); out[id] = b ? b.size : 0; } return out; }, IDS);
 
 { // ---- bureau, en français ----
@@ -16,7 +16,7 @@ const docs = (page) => page.evaluate(async (ids) => { const out = {}; for (const
   // 1. documents fictifs écrits sur l'appareil
   let D = {}; for (let k = 0; k < 20; k++) { D = await docs(page); if (Object.values(D).every((n) => n > 0)) break; await page.waitForTimeout(300); }
   const meta = await page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')).docs.filter((d) => /^docex-/.test(d.id)).map((d) => [d.id, d.taille]));
-  ok('1 : six PDF fictifs écrits sur l’appareil à l’ouverture du jeu d’exemple, de la taille notée dans la base', meta.length === 6 && meta.every(([id, t]) => D[id] === t), [D, meta]);
+  ok('1 : sept PDF fictifs écrits sur l’appareil à l’ouverture du jeu d’exemple, de la taille notée dans la base', meta.length === 7 && meta.every(([id, t]) => D[id] === t), [D, meta]);
   const avant = await page.evaluate(async () => { const b = await docGet('docex-jauge'); return new Uint8Array(await b.arrayBuffer()).slice(0, 8).join(','); });
   ok('1 : un vrai PDF (en-tête %PDF-1.4)', avant === [37, 80, 68, 70, 45, 49, 46, 52].join(','), avant);
   // un document déjà présent n'est jamais réécrit : on le remplace ici par un autre contenu, puis le jeu est rechargé
@@ -30,7 +30,7 @@ const docs = (page) => page.evaluate(async (ids) => { const out = {}; for (const
   await page.reload(); await page.waitForTimeout(2500);
   const rec = await docs(page); ok('1 : document effacé de l’appareil : réécrit à l’ouverture suivante', rec['docex-jauge'] > 100, rec);
   await page.waitForTimeout(7000); const g = await page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')).docs.filter((d) => /^docex-/.test(d.id)).map((d) => d.garde && d.garde.statut));
-  ok('1 : documents acceptés par la garde (aucun signalé)', g.length === 6 && g.every((s) => s === 'ok'), g);
+  ok('1 : documents acceptés par la garde (aucun signalé)', g.length === 7 && g.every((s) => s === 'ok'), g);
   // 2. ce que le jeu montre de plus
   await aller(page, 'cuverie'); let t = await txt(page.locator('main'));
   ok('2 : Cuverie — le chai de Saumur a ses cuves S10 et S11', /Chai de Saumur 19 contenants/.test(t), t.slice(0, 400));

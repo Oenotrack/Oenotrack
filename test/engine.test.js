@@ -13762,7 +13762,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     const brut = N.exempleDb();
     t('199. données embarquées (35c) à jour : exempleDonnees() rend exactement exempleDb()', J(N.exempleDonnees()) === J(brut));
     const d = L.normalizeDb(C(brut)); L.syncConfig(d); const R = L.replay(d); const lot = (code) => d.lots.find((l) => l.code === code); const apt = (nom) => d.apporteurs.find((a) => a.nom === nom);
-    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length + 5 /* 0.222 : pesée, marc et fins de fermentation du vigneron en CAF individuelle ; 0.224 : pesée mise à sécher */ === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement' && !o.pressages /* 0.218.0-alpha.1 */).length && J(fx.docs) === J(d.docs) && !(R.illisibles || []).length);
+    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length + 5 /* 0.222 : pesée, marc et fins de fermentation du vigneron en CAF individuelle ; 0.224 : pesée mise à sécher */ === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement' && !o.pressages /* 0.218.0-alpha.1 */).length && J(fx.docs) === J(d.docs.filter((x) => x.id !== 'docex-bl' /* 0.225 : bon de livraison */)) && !(R.illisibles || []).length);
     // ---------- Crémant de Loire, liqueur de chaptalisation
     { const cl = d.lists.appellations.find((a) => a.ref && a.ref.id === 'loire:cremant de loire'); const l = lot('PCL26-01-C');
       const lch = Object.values(R.preps).find((p) => p.code === 'LCH-26-01'); const s11 = d.contenants.find((c) => c.nom === 'Cuve S11 (liqueurs)');
