@@ -8096,7 +8096,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
   { /* 261. 0.195.0-alpha.1 : déclarations — fichiers pour VENDANGES (récolte, négociant vinificateur, cave coopérative), produits associés de la récolte, DAES (documents expérimentaux) */
     const J = (x) => JSON.parse(JSON.stringify(x)); const NOW = '2026-11-20T09:00:00.000Z'; const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'); const AV261 = '0.194.0-alpha.1';
     const T5 = (s) => ['en', 'es', 'it', 'de', 'pt'].every((lg) => { const x = L.traduire(s, lg); return x && x !== s; });
-    const base = () => { const d = L.normalizeDb(L.exempleDonnees()); L.syncConfig(d); d.sites.find((s) => s.id === 'site345').codeDouane = '5100000099001'; return d; };
+    const base = () => { const d = L.normalizeDb(L.exempleDonnees()); d.ops = d.ops.filter((o) => !o.pressages); /* 0.218.0-alpha.1 : sans la réception pressée chez un tiers (Saumur, troisième site) */ L.syncConfig(d); d.sites.find((s) => s.id === 'site345').codeDouane = '5100000099001'; return d; };
     const dest = (dr) => Object.values(dr.destinations || {}).flat().forEach((x) => { x.ident = 'FR5100000088'; });
     // 1. textes
     { const X = [L.VD_MENTION, L.VD_CHAMPAGNE, 'Code produit à indiquer.', 'Superficie de la récolte à indiquer.', 'Votre n° EVV (CVI, dix caractères) manque : Paramètres › Identité de la société.', 'Motif de modification inconnu.', 'Achat sans raisins ni moûts.', 'Le format n’accepte qu’un seul bailleur vinificateur par produit (ligne J).', 'La somme des sites n’égale pas le volume du produit : corrigez la répartition.', ...L.TM_DEST_DAES.map((x) => x[1])];

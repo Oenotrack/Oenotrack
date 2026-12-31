@@ -265,9 +265,9 @@ function iaMoutLire(db, v, codes) {
   });
   if (ecartes) alertes.push(`${ecartes} compartiment(s) au volume illisible ou incohérent : écarté(s).`);
   const total = mouts.reduce((s, m) => s + m.volL, 0); if (total > 60000) return fail('Volumes lus incohérents (plus de 600 hL pour une citerne) : rien n’est prérempli.');
-  if (!mouts.length && !entete.ref && !entete.apporteurId) return fail('Rien d’exploitable sur ce document.');
   const pr = v.pressurage && typeof v.pressurage === 'object' ? v.pressurage : null; let pressage = null; // 0.218.0-alpha.1 : pressé chez un tiers
   if (pr) { const nom = iadTexte(pr.centre, 120); const C = nom ? iadRapprocher(nom, sansArchives(ctCentres(db)).map((c) => ({ id: c.id, noms: [c.nom] })), { seuil: 0.8 }) : null; const dp = pr.date ? iadDate(pr.date) : null; const kg = iadNombre(pr.kilos); const x = { nom, centreId: C ? C.id : '', date: dp && !dp.mois ? dp.iso : '', num: iadTexte(pr.marc, 40), kg: kg > 0 && kg < 200000 ? iadSaisie(kg) : '' }; if (x.nom || x.date || x.num || x.kg) pressage = x; if (nom && !C) nonReconnus.centre = nom; }
+  if (!mouts.length && !entete.ref && !entete.apporteurId && !pressage) return fail('Rien d’exploitable sur ce document.');
   return okr({ entete, mouts, total, pressage, incertains: uniq(incertains), alertes, nonReconnus, document: v.document || '' });
 }
 
