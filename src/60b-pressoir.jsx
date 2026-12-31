@@ -64,7 +64,7 @@ function PeseeIaLecture({ upd, lu, setLu, ia: trace }) {
   };
   return (
     <div className="space-y-2" data-pesee-ia="">
-      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le ticket / le bon / le DAE</IaFichierBouton>{trace ? <IaTrace ia={trace} /> : null}</div>
+      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le ticket / le bon / le MVV</IaFichierBouton>{trace ? <IaTrace ia={trace} /> : null}</div>
       <IaLectureNotice x={lu} libelles={PESEE_IA_LIBELLES} />
     </div>
   );

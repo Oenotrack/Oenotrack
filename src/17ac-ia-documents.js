@@ -158,7 +158,7 @@ function iaReceptionLire(db, v, codes, opts) {
 /* ---------- IA03 : ticket de pesée, bon de livraison, DAE ---------- */
 const IA_PESEE_CHAMPS = ['date', 'heure', 'apporteur', 'cru', 'parcelle', 'cepage', 'poids', 'caisses', 'tap', 'numero'];
 const IA_PESEE_SCHEMA = { type: 'object', properties: {
-  document: { type: 'string', enum: ['ticket', 'bon', 'dae', 'autre'], nullable: true }, numero: { type: 'string', maxLength: 40, nullable: true },
+  document: { type: 'string', enum: ['ticket', 'bon', 'mvv', 'dae', 'autre'], nullable: true }, numero: { type: 'string', maxLength: 40, nullable: true },
   date: { type: 'string', maxLength: 40, nullable: true }, heure: { type: 'string', maxLength: 10, nullable: true },
   apporteurCode: { type: 'string', maxLength: 12, nullable: true }, apporteur: { type: 'string', maxLength: 120, nullable: true },
   cruCode: { type: 'string', maxLength: 12, nullable: true }, cru: { type: 'string', maxLength: 80, nullable: true },
@@ -168,7 +168,7 @@ const IA_PESEE_SCHEMA = { type: 'object', properties: {
   caisses: { type: ['integer', 'null'] }, tap: { type: ['number', 'null'] },
   incertains: { type: 'array', maxItems: 12, items: { type: 'string', maxLength: 20 } } }, required: ['poidsNetKg'] };
 const IA_MOUT_SCHEMA = { type: 'object', properties: {
-  document: { type: 'string', enum: ['ticket', 'bon', 'dae', 'autre'], nullable: true }, numero: { type: 'string', maxLength: 40, nullable: true },
+  document: { type: 'string', enum: ['ticket', 'bon', 'mvv', 'dae', 'autre'], nullable: true }, numero: { type: 'string', maxLength: 40, nullable: true },
   date: { type: 'string', maxLength: 40, nullable: true }, immatriculation: { type: 'string', maxLength: 20, nullable: true },
   apporteurCode: { type: 'string', maxLength: 12, nullable: true }, apporteur: { type: 'string', maxLength: 120, nullable: true }, millesime: { type: ['integer', 'null'] },
   compartiments: { type: 'array', maxItems: 20, items: { type: 'object', properties: {
@@ -193,10 +193,10 @@ function iaPeseePrompt(db, mode) {
   const Pa = iadListeCodee('L', (db.parcelles || []).filter((p) => p && p.id && p.actif !== false), (p) => p.nom, 200);
   const Ce = iadListeCodee('V', ((db.lists && db.lists.cepages) || []).filter((c) => c && c.id), (c) => c.label, 40);
   const mout = mode === 'mout';
-  const system = `Tu lis ${mout ? 'un bon de livraison, un DAE ou un document d’accompagnement d’une citerne de moûts' : 'un ticket de pesée, un bon de livraison ou un DAE de raisins'} livrés à une cave de Champagne (photo ou PDF). ${IAD_CONSIGNE}`;
+  const system = `Tu lis ${mout ? 'un bon de livraison, un MVV (mouvement vitivinicole) ou un autre document d’accompagnement d’une citerne de moûts' : 'un ticket de pesée, un bon de livraison ou un MVV (mouvement vitivinicole) de raisins'} livrés à une cave de Champagne (photo ou PDF). ${IAD_CONSIGNE}`;
   const listes = `Partenaires (apporteurs) de la cave (code | nom) :\n${A.texte}\n\nCrus (villages) de la cave (code | nom) :\n${C.texte}\n\n${mout ? '' : `Parcelles (code | nom) :\n${Pa.texte}\n\n`}Cépages (code | nom) :\n${Ce.texte}\n\n`;
   const consigne = mout
-    ? 'Lis : le n° du bon ou du DAE, la date de livraison, l’immatriculation de la citerne, le partenaire (expéditeur), et pour chaque compartiment : son n°, le volume avec son unité (L, hL ou m3), le cépage, la fraction telle qu’écrite (cuvée, taille, rebêche…), le cru et le millésime. '
+    ? 'Lis : le n° du MVV, sinon celui du bon, la date de livraison, l’immatriculation de la citerne, le partenaire (expéditeur), et pour chaque compartiment : son n°, le volume avec son unité (L, hL ou m3), le cépage, la fraction telle qu’écrite (cuvée, taille, rebêche…), le cru et le millésime. '
       + 'Pour le partenaire, le cru et le cépage, donne le code de la liste s’il correspond (apporteurCode, cruCode, cepageCode), sinon null, et toujours le nom tel qu’écrit.'
       + ' Le partenaire est l’expéditeur des moûts : jamais le transporteur ni la cave destinataire.'
     : 'Lis : le n° du ticket ou du bon, la date et l’heure de la pesée, le partenaire (apporteur), le cru (village), la parcelle, le cépage, le poids brut, la tare et le poids net en kg, le nombre de caisses et le TAP (% vol.) s’il est écrit. '

@@ -18,10 +18,38 @@ h2{font-size:28px;line-height:1.2;margin:12px 0 16px}h3{font-size:18px;margin:22
 footer{border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:inherit}</style>
 </head>
 <body>
-<header><a href="./">Œnotrack</a><span>Traçabilité de cuverie et de chai</span></header>
+<header><a href="./">Œnotrack</a><span data-lien="0">Traçabilité de cuverie et de chai</span></header>
 <main data-page="mentions">
+<div class="legal-note" data-legal-langues=""><p lang="en">This text is in French: only the French version is authoritative. Your browser’s translation feature can help you read it.</p><p lang="es">Este texto está en francés: solo la versión francesa da fe. La traducción de su navegador puede ayudarle a leerlo.</p><p lang="it">Questo testo è in francese: fa fede solo la versione francese. La traduzione del vostro browser può aiutarvi a leggerlo.</p><p lang="de">Dieser Text ist auf Französisch: Maßgeblich ist allein die französische Fassung. Die Übersetzung Ihres Browsers kann Ihnen beim Lesen helfen.</p><p lang="pt">Este texto está em francês: só a versão francesa faz fé. A tradução do seu navegador pode ajudá-lo a lê-lo.</p></div>
 <h2>Mentions légales</h2><p><a class="linkish break-words" href="https://oenotrack.pages.dev/" target="_blank" rel="noopener noreferrer">oenotrack.pages.dev</a> permet d’utiliser Œnotrack, logiciel gratuit de traçabilité de cuverie et de chai.</p><h3>Éditeur du site</h3><p>Site édité à titre non professionnel. Conformément à l’article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique, ses coordonnées ont été communiquées à l’hébergeur.</p><p>Contact : <span class="legal-vide">adresse de contact à compléter</span></p><p>Directeur de la publication : l’éditeur du site</p><h3>Hébergeur</h3><p><b>Cloudflare, Inc. (Cloudflare Pages)</b><br>101 Townsend Street, San Francisco, CA 94107, États-Unis<br><a class="linkish break-words" href="https://pages.cloudflare.com/" target="_blank" rel="noopener noreferrer">pages.cloudflare.com</a></p><h3>Propriété intellectuelle</h3><p>Œnotrack, son code, son nom et son logo sont protégés par le droit d’auteur : tous droits réservés. Son utilisation est gratuite, dans les conditions de sa licence d’utilisation (voir « Code source &amp; licence »). Les composants d’autres auteurs restent sous leur propre licence.</p><h3>Données personnelles</h3><p>Œnotrack enregistre vos données dans votre navigateur, pas chez l’éditeur : voir la page « Confidentialité ».</p><h3>Signaler un problème</h3><p>Erreur, contenu illicite, faille de sécurité : écrivez à <span class="legal-vide">adresse de contact à compléter</span>.</p><p class="legal-petit" data-legal-maj="mentions">Mise à jour : 06/12/2026.</p>
 </main>
-<footer><a href="./">Accueil</a><span>Mentions légales</span><a href="confidentialite.html">Politique de confidentialité</a><a href="cgu.html">Conditions générales d’utilisation</a><a href="licence.html">Code source &amp; licence</a></footer>
+<footer><a href="./" data-lien="1">Accueil</a><span data-lien="2">Mentions légales</span><a href="confidentialite.html" data-lien="3">Politique de confidentialité</a><a href="cgu.html" data-lien="4">Conditions générales d’utilisation</a><a href="licence.html" data-lien="5">Code source &amp; licence</a></footer>
+<script>(function(){const LANGUES = [
+  { id: 'fr', nom: 'Français', locale: 'fr-FR' },
+  { id: 'en', nom: 'English', locale: 'en-GB' },
+  { id: 'es', nom: 'Español', locale: 'es-ES' },
+  { id: 'it', nom: 'Italiano', locale: 'it-IT' },
+  { id: 'de', nom: 'Deutsch', locale: 'de-DE' },
+  { id: 'pt', nom: 'Português', locale: 'pt-PT' },
+];
+const LANGUE_KEY = 'oenotrack-langue';
+const langueConnue = (id) => LANGUES.some((l) => l.id === id);
+// première langue connue de la liste du navigateur (navigator.languages : « en-GB », « pt-BR »…)
+// 0.208.0-alpha.1 : appareil réglé dans une langue qu'Œnotrack n'a pas (néerlandais, japonais…) → anglais ; appareil qui ne dit rien → français
+function langueDuNavigateur(liste) {
+  const L = (Array.isArray(liste) ? liste : [liste]).map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
+  for (const x of L) { const k = x.split(/[-_]/)[0]; if (langueConnue(k)) return k; }
+  return L.length ? 'en' : 'fr';
+}
+// langue au démarrage : celle choisie sur cet appareil ; sinon le français pour qui utilisait déjà Œnotrack (base présente), sinon celle du navigateur
+function langueInitiale({ stockee, base, navigateur } = {}) {
+  if (langueConnue(stockee)) return stockee;
+  if (base) return 'fr';
+  return langueDuNavigateur(navigateur);
+}
+var s=null,n=[];try{s=localStorage.getItem(LANGUE_KEY);}catch(e){}try{n=navigator.languages&&navigator.languages.length?Array.from(navigator.languages):[navigator.language];}catch(e){}
+var l=langueInitiale({stockee:s,navigateur:n}),T={"en":["Tank room and winery traceability","Home","Legal notice","Privacy policy","Terms of use","Source code & licence"],"es":["Trazabilidad de depósitos y bodega","Inicio","Aviso legal","Política de privacidad","Condiciones generales de uso","Código fuente y licencia"],"it":["Tracciabilità di vasche e cantina","Pagina iniziale","Note legali","Informativa sulla privacy","Condizioni generali d’uso","Codice sorgente e licenza"],"de":["Rückverfolgbarkeit für Tankraum und Keller","Startseite","Impressum","Datenschutzerklärung","Nutzungsbedingungen","Quellcode & Lizenz"],"pt":["Rastreabilidade de cubas e adega","Início","Aviso legal","Política de privacidade","Condições gerais de utilização","Código-fonte e licença"]}[l],z=document.querySelector('[data-legal-langues]');
+if(l==='fr'){z.remove();return;}z.querySelectorAll('p').forEach(function(p){if(p.lang!==l)p.remove();});
+document.querySelectorAll('[data-lien]').forEach(function(e){e.lang=l;e.textContent=T[Number(e.getAttribute('data-lien'))];});})();</script>
 </body>
 </html>

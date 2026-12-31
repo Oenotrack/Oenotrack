@@ -75,7 +75,7 @@ function TraceEtapes({ onCible, qInit, cibleInit, sansDocs /* 0.190.0-alpha.1 : 
   return (
     <div data-trace-etapes="">
       <div className="card mb-3 p-3">
-        <Field label="Chercher à n’importe quelle étape, du raisin au dégorgé" help="N° de pesée (« pesée 12 ») ou de marc (« marc 3 »), code de lot, lot fini, cuve, apporteur, cru ou lieu-dit, n° de bon ou de DAE, n° de lot d’un intrant, d’un produit d’hygiène ou de maintenance, document, date (21/09/2026)…">
+        <Field label="Chercher à n’importe quelle étape, du raisin au dégorgé" help="N° de pesée (« pesée 12 ») ou de marc (« marc 3 »), code de lot, lot fini, cuve, apporteur, cru ou lieu-dit, n° de bon, de MVV ou de DAE, n° de lot d’un intrant, d’un produit d’hygiène ou de maintenance, document, date (21/09/2026)…">
           <input className="inp" value={q} onChange={(e) => { setQ(e.target.value); }} placeholder="ex. pesée 12, P26-03, LF-26-001, Cuve 07, DAE 26FR…" aria-label="Rechercher une étape" autoFocus />
         </Field>
         {q.trim() && !res.length && !lotsP.length ? <p className="help mt-2">Rien trouvé : essayez un autre repère.</p> : null}
