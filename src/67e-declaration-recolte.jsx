@@ -72,6 +72,7 @@ function RecolteVue() {
         {lect ? null : <Btn kind="primary" onClick={() => act((x) => ddAppareil(x, 'declarationsRecolte', drDeclCreer(x, a, uid), appareilInfo().nom), 'Brouillon de déclaration préparé.')} data-dr-creer="">{`Préparer la déclaration de récolte ${a}`}</Btn>}
       </div>}
     </Sec>
+    {profilChampagneSeul(profilRegions(db)) ? null : <VciSec vue="recolte" />}{/* 0.225 : pas de VCI en Champagne */}
     <Sec title={`Relevés pour vos vendeurs (${a})`} data-dr-releves={rel.length}
       right={rel.length ? <><Btn onClick={() => setReleve('tous')} data-dr-releves-imprimer="">🖨 Tous les relevés</Btn><Btn title={rel.length > 1 ? 'Tous les vendeurs dans un seul fichier : à garder pour vous' : undefined} onClick={() => drExporterExcel(drReleveFeuilles(db, R, a), rel.length > 1 ? `releves-vendeurs-${a}-A-GARDER` : `releves-vendeurs-${a}`, toast)} data-dr-releves-tableur="">⬇ Exporter (Excel)</Btn></> : null}>
       <p className="help mb-2">{DR_MENTION_RELEVE}</p>
