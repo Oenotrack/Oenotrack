@@ -30,7 +30,8 @@ const tirFormatNom = (f) => { const x = tirageFormat(f); return x ? x.label : 'A
 // bouteilles encore sur lattes par format : [{ format, nb, L }] (lot repris en bouteilles : un seul format inconnu)
 const tirRestants = (t) => (t && t.restants ? Object.keys(t.restants).filter((k) => t.restants[k] > 0).map((k) => ({ format: k, nb: t.restants[k], L: num((t.formatsL || {})[k]) || (tirageFormat(k) || {}).L || 0.75 })) : []);
 const R_FINIS = new WeakSet(); // états rejoués terminés (0.38.0-alpha.3, voir contParts)
-function replay(db, upTo, opts) {
+function replay(db, upTo, opts) { return avecLectures(db, () => rejouer(db, upTo, opts)); } // 0.223.0-beta.1 : analyses rangées pendant le rejeu (20c)
+function rejouer(db, upTo, opts) {
   syncConfig(db);
   const R = { upTo: upTo || null, volTraite: {}, fusions: {}, alias: {}, lots: {}, portions: {}, pinfo: {}, contVol: {}, preps: {}, tir: {}, raisins: {}, arrUsed: {}, apps: [], warn: {}, flows: [], prepUse: [], opsByLot: {}, capOver: {}, stadeHist: {},
     conc: {}, concDir: {}, concPrep: {}, tirVol: {}, so2Ev: {}, depass: {}, arrRegul: {}, mises: {}, etapeConts: {}, finiVol: {},
@@ -75,8 +76,8 @@ function replay(db, upTo, opts) {
   const fluxDepot = (op, kind, marque) => liesDepots(op).forEach((d) => { if (!d.hors || !(d.recupId || d.envoiDist)) return; liesSourcesDepot(db, R, op, d.volL).forEach((s) => { flow(op, kind, s.volL, { lotId: s.lotId, [marque]: true }); flow(op, d.envoiDist ? 'sortie' : 'perte', -s.volL, { typeId: d.typeId, lotId: s.lotId, ...(d.envoiDist ? { envoi: true, motif: 'Prestations viniques' } : { recup: true }) }); }); });
   // lots d'origine des lies prises dans un lot de lies, à cette date (composition d'un jus filtré, sans boucle quand ce jus rejoint le vin d'origine)
   const liesEclat = (lotId, v) => { const A = (R.liesApports[lotId] || []).filter((a) => a.lotId !== lotId && a.volL > 0); const t = sum(A, (a) => a.volL); return t > 0 && lotEstLies(R.lots[lotId]) ? A.map((a) => ({ lotId: a.lotId, volL: (v * a.volL) / t })) : [{ lotId, volL: v }]; };
-  let prepCuve = false;
-  const contTotal = (cid) => sum(IX.deCuve(cid), (p) => p.vol) + (!prepCuve ? 0 : sum(Object.values(R.preps).filter((p) => p.contenantId === cid && p.remaining > 0), (p) => p.remaining)); // 0.109.0-alpha.1 : liqueur stockée comprise
+  let prepCuve = false; const LQ = rejeuLiqueurs(R); // 0.223.0-beta.1 : liqueurs rangées par cuve (20a)
+  const contTotal = (cid) => sum(IX.deCuve(cid), (p) => p.vol) + (!prepCuve ? 0 : LQ.volume(cid)); // 0.109.0-alpha.1 : liqueur stockée comprise
   const checkCap = (op, cid) => {
     const c = cont[cid]; if (!c) return;
     const t = contTotal(cid);
@@ -123,7 +124,7 @@ function replay(db, upTo, opts) {
     const p = { id, lotId, contenantId: cid, vol, since: op.date };
     IX.poser(id, p); R.pinfo[id] = { lotId, contenantId: cid }; R.concP[id] = { ...(inc || R.conc[lotId] || {}) }; lotConcMaj(lotId);
     const others = IX.deCuve(cid).filter((q) => q.lotId !== lotId);
-    { const lq = prepCuve ? liqEnContenant(R, cid) : null; if (lq) warn(op, `${cont[cid] ? cont[cid].nom : 'Contenant'} contient la liqueur ${lq.code} (${fmtL(lq.remaining)}) : vin versé dans une cuve de liqueur.`); } // 0.109.0-alpha.1
+    { const lq = prepCuve ? LQ.dans(cid) : null; if (lq) warn(op, `${cont[cid] ? cont[cid].nom : 'Contenant'} contient la liqueur ${lq.code} (${fmtL(lq.remaining)}) : vin versé dans une cuve de liqueur.`); } // 0.109.0-alpha.1
     if (others.length && !(op && cuvesAuto.has(`${op.id}|${cid}`)) && !(op && op.lie && op.lie.pour === 'lies')) warn(op, `${cont[cid] ? cont[cid].nom : 'Contenant'} contient déjà un autre lot (${others.map((q) => (R.lots[q.lotId] || {}).code).join(', ')}).`);
     return p;
   };
@@ -335,9 +336,9 @@ function replay(db, upTo, opts) {
         R.preps[op.prepId] = { id: op.prepId, code: op.code, ptype: op.ptype, qualif: op.qualifId, vol: num(op.volL), remaining: num(op.volL), date: op.date, opId: op.id, srcLot,
           compo: { vin: vinP, liqueur: liqUse, eau: eauP, autre: Math.max(0, num(op.volL) - vinP - liqUse - eauP) } };
         { const pp = R.preps[op.prepId]; const tt = liqTitreOp(op); if (tt) pp.titreGL = tt; const tr = liqTitrePerime(op); if (tr) { pp.titreReel = tr; warn(op, `Titre recalculé ${fmt(tr, 0)} g/L d’après le sucre et le volume, différent du titre noté (${fmt(tt, 0)} g/L).`); } // 0.109.0-alpha.1 : titre gardé, cuve de stockage
-          if (op.contenantId && cont[op.contenantId]) { const cid = op.contenantId; const vin = sum(IX.deCuve(cid), (x) => x.vol); const lq = liqEnContenant(R, cid);
+          if (op.contenantId && cont[op.contenantId]) { const cid = op.contenantId; const vin = sum(IX.deCuve(cid), (x) => x.vol); const lq = LQ.dans(cid);
             if (vin > 0.5) warn(op, `${cont[cid].nom} contient du vin (${fmtL(vin)}) : la liqueur ne peut pas y être stockée.`); if (lq) warn(op, `${cont[cid].nom} contient déjà la liqueur ${lq.code}.`);
-            pp.contenantId = cid; prepCuve = true; checkCap(op, cid); } else if (op.contenantId) warn(op, 'Cuve de stockage de la liqueur introuvable.'); }
+            pp.contenantId = cid; LQ.noter(cid, op.prepId); prepCuve = true; checkCap(op, cid); } else if (op.contenantId) warn(op, 'Cuve de stockage de la liqueur introuvable.'); }
         if (srcLot && num(op.volL) > 0) { const c = srcConc || R.conc[srcLot] || {}; const f = Math.min(1, num(op.sourceVolL) / num(op.volL)); const k = {}; for (const x in c) k[x] = c[x] * f; R.concPrep[op.prepId] = k; }
         applyLignes(op, op.lignes, { kind: 'prep', prepId: op.prepId, vol: num(op.volL), qualif: op.qualifId });
         break;
@@ -349,7 +350,7 @@ function replay(db, upTo, opts) {
         const eau = num(op.eauL); const autre = num(op.autreL); const ajout = vin + liq + eau + autre;
         p.vol += ajout; p.remaining += ajout; p.compo = p.compo || prepCompoVide(); p.compo.vin += vin; p.compo.liqueur += liq; p.compo.eau += eau; p.compo.autre += autre;
         if (hasNum(op.volMesureL) && num(op.volMesureL) >= 0) { const ecart = num(op.volMesureL) - p.remaining; p.remaining = num(op.volMesureL); p.ecartL = (p.ecartL || 0) + ecart; }
-        if (op.versContenantId) { const cid = op.versContenantId; if (!cont[cid]) warn(op, 'Cuve de destination introuvable.'); else { if (sum(IX.deCuve(cid), (x) => x.vol) > 0.5) warn(op, `${cont[cid].nom} contient du vin : la liqueur ne peut pas y être transférée.`); p.contenantId = cid; prepCuve = true; checkCap(op, cid); } } // 0.109.0-alpha.1
+        if (op.versContenantId) { const cid = op.versContenantId; if (!cont[cid]) warn(op, 'Cuve de destination introuvable.'); else { if (sum(IX.deCuve(cid), (x) => x.vol) > 0.5) warn(op, `${cont[cid].nom} contient du vin : la liqueur ne peut pas y être transférée.`); p.contenantId = cid; LQ.noter(cid, op.prepId); prepCuve = true; checkCap(op, cid); } } // 0.109.0-alpha.1
         applyLignes(op, op.lignes, { kind: 'prep', prepId: op.prepId, vol: p.remaining, qualif: p.qualif });
         p.suivi = (p.suivi || 0) + 1; break;
       }

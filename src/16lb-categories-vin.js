@@ -124,7 +124,7 @@ const CAT_TITRES_PARAMS = { sucres: ['sucres', 'sucresReducteurs'] };
 // k : tav | sucres | tap | av → { v, date, source: 'analyse' | 'operation' | 'origine', sousType? } ou null ; date : jamais une valeur d'après
 function lotTitre(db, R, lotId, k, date, profondeur) {
   if (!lotId) return null; const ks = CAT_TITRES_PARAMS[k] || [k]; let an = null;
-  const A = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && (!date || String(a.date || '') <= date)).sort(byDate);
+  const A = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && (!date || String(a.date || '') <= date)).sort(byDate);
   ks.some((x) => { const L = A.filter((a) => hasNum(a.valeurs[x])); if (!L.length) return false; an = { v: num(L[L.length - 1].valeurs[x]), date: L[L.length - 1].date || '', source: 'analyse' }; return true; });
   const o = R && R.titres && R.titres[lotId] && R.titres[lotId][k]; if (o && (!date || o.date <= date) && (!an || o.date >= an.date)) return { v: o.v, date: o.date, source: 'operation', sousType: o.sousType };
   if (an || num(profondeur) >= 6) return an;

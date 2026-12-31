@@ -11,6 +11,19 @@ function elementDe(L, id) {
   P = { n: L.length, M: new Map() }; L.forEach((x, i) => { if (x && x.id !== undefined && !P.M.has(x.id)) P.M.set(x.id, i); }); PLACE_DE.set(L, P); return bon();
 }
 const opDe = (db, id) => elementDe(db && db.ops, id);
+// 0.223.0-beta.1 : analyses rangées par lot (ou par préparation) pendant un calcul (rejeu, conformité des lots) — chaque dégorgement ou liqueur
+// versée relisait toutes les analyses de la cave. Rend les analyses de id dans l'ordre de db.analyses, ou toute la liste hors d'un calcul :
+// l'appelant garde toujours sa propre condition (lotId, date, valeurs), donc le même résultat dans les deux cas.
+let LECTURES = null; const LUES_VIDE = Object.freeze([]);
+function avecLectures(db, fn) {
+  const avant = LECTURES; const T = db && db.analyses; if (!Array.isArray(T) || T.length < 40 || (avant && avant.T === T && avant.n === T.length)) return fn();
+  LECTURES = { T, n: T.length }; try { return fn(); } finally { LECTURES = avant; }
+}
+function analysesLues(db, cle, id) {
+  const T = (db && db.analyses) || []; const X = LECTURES; if (!X || X.T !== T || X.n !== T.length) return T;
+  let M = X[cle]; if (!M) { M = X[cle] = new Map(); T.forEach((a) => { if (!a) return; const L = M.get(a[cle]); if (L) L.push(a); else M.set(a[cle], [a]); }); }
+  return M.get(id) || LUES_VIDE;
+}
 // calcul en cours : lots dont une prise de mousse en cuve close est enregistrée, lus une seule fois pendant fn (lotEstCuveClose)
 let CUVES_CLOSES_LUES = null;
 function avecCuvesCloses(db, fn) {

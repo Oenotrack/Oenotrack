@@ -177,12 +177,12 @@ function lotIntrantsCumul(db, R, lotId) {
 // SO₂ total d'un lot à une date, pendant le rejeu (0.38.0-alpha.3, lot fini issu d'un dégorgement) : dernière analyse jusqu'à cette date et
 // ajouts depuis, sinon ajouts cumulés
 function so2Herite(db, R, lotId, date) {
-  const an = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && a.date <= date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
+  const an = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && a.date <= date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
   const ev = ((R.so2Ev || {})[lotId] || []).filter((x) => x.date <= date);
   return an ? num(an.valeurs.so2t) + sum(ev.filter((x) => x.date >= an.date), (x) => x.mgL) : (((R.conc || {})[lotId] || {})['@so2'] || 0) * 10;
 }
 function so2TotalEstime(db, R, lotId) {
-  const an = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && (!R.upTo || a.date <= R.upTo)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop() || null;
+  const an = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && (!R.upTo || a.date <= R.upTo)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop() || null;
   const ev = (R.so2Ev || {})[lotId] || []; const cumul = (((R.conc || {})[lotId] || {})['@so2'] || 0) * 10; // g/hL de SO₂ → mg/L
   const pf = plafondSo2Lot(db, R, lotId);
   if (an) { const apres = ev.filter((x) => x.date >= an.date); /* le jour de l'analyse : correction faite après le prélèvement */ const depuis = sum(apres, (x) => x.mgL); const estime = num(an.valeurs.so2t) + depuis; return { analyse: an, base: num(an.valeurs.so2t), depuis, ajouts: apres, estime, cumul, plafond: pf, depasse: !!(pf && estime > pf.valeur + 1e-9) }; }
