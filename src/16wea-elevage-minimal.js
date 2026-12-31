@@ -53,7 +53,7 @@ function elvControle(db, R, lotIds, date) {
       const D = L.map((x) => { const fin = elvIso(x.fin, recolte) || (x.dureeMois && depart ? ajouterMois(depart, x.dureeMois) : ''); const mise = elvIso(x.mise, recolte) || (fin && x.flaconsMois ? ajouterMois(fin, -x.flaconsMois) : fin); return { ...x, finLe: fin, miseLe: mise, venteLe: elvIso(x.vente, recolte) }; });
       const avec = D.filter((x) => x.miseLe).sort((x, y) => (x.miseLe < y.miseLe ? -1 : x.miseLe > y.miseLe ? 1 : 0)); const p = avec[0] || D[0]; const partiel = L.length < B.length; // un vin du même cahier n'a pas de durée : simple rappel
       const reste = p.miseLe ? elvReste(date, p.miseLe) : null; const statut = !p.miseLe ? 'texte' : reste ? (partiel ? 'rappel' : 'avant') : 'ok';
-      out.push({ appId: a.appId, appellation: a.label, lotId: id, texte: p.texte, pour: p.pour, fin: p.finLe, mise: p.miseLe, flaconsMois: p.flaconsMois, reste, vente: p.venteLe, recolte, source: cdc.source || '', statut,
+      out.push({ appId: a.appId, appellation: a.label, lotId: id, texte: p.texte, pour: p.pour, fin: p.finLe, mise: p.miseLe, flaconsMois: p.flaconsMois, reste, vente: p.venteLe, recolte, source: cdc.source || '', statut, partiel, tous: (avec.length ? avec : [p]).map((x) => ({ pour: x.pour, fin: x.finLe, vente: x.venteLe })) /* 0.224 (16web) */,
         autres: avec.slice(1).filter((x) => x.miseLe !== p.miseLe && x.miseLe > date).map((x) => ({ pour: x.pour, fin: x.miseLe })),
         msg: reste ? `« ${a.label} » : élevage jusqu’au ${fmtDate(p.miseLe)} au moins, ${elvResteTexte(reste)}.` : p.miseLe ? `« ${a.label} » : élevage minimal terminé depuis le ${fmtDate(p.miseLe)}.` : `« ${a.label} » : durée d’élevage à vérifier.` });
     });

@@ -58,7 +58,8 @@ function opSummary(db, R, op) {
   const c = rC(op, champsTexte(op, true)); const t = opSummary1(db, R, op); const j = rX(jaugesTexte(db, op)); const tm = rX(tmOpTexte(db, op)); const cm = rN(entreesChampsTexte(op, true)); return [t, c, cm, j, tm].filter(Boolean).join(' · '); // 0.133.0-alpha.1 : titre de mouvement relié // + champs personnalisés (0.16.0-alpha.1), mesures de jaugeage (0.17.0-alpha.1)
 }
 function opSummary1(db, R, op) {
-  const t = opSummary0(db, R, op); if (op.type === 'etape' || (!op.stade && !op.couleur)) return t;
+  const jt = op.type === 'reprise' || op.type === 'entree_mout' ? jaugeTempDe(op) : null; // 0.224 : volume reçu ramené à 20 °C
+  const t = `${opSummary0(db, R, op)}${jt ? ` · ${rT('mesuré {a} à {c} °C', { a: rL(jt.mesureL), c: rF(jt.tempC, 1) })}` : ''}`; if (op.type === 'etape' || (!op.stade && !op.couleur)) return t;
   const v = [op.stade ? rT('stade : {a}', { a: rS(db, op.stade, true) }) : '', op.couleur && VIN_CREE.includes(op.type) && op.type !== 'entree_mout' ? rCo(db, op.couleur).toLowerCase() : ''].filter(Boolean).join(', ');
   return v ? `${t} · ${VIN_CREE.includes(op.type) ? v : `→ ${v}`}` : t;
 }
