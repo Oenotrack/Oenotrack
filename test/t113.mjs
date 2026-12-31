@@ -172,15 +172,15 @@ for (const [nom, viewport] of [['bureau', VP.bureau], ['telephone', VP.telephone
 {
   const { browser, page, errors } = await open({ init: { content: "try { if (!localStorage.getItem('oenotrack-langue')) localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" }, viewport: VP.bureau });
   await ouvrirAide(page); let t = await txt(page.locator('[data-comment-faire]'));
-  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage & second fermentation/i.test(t) && /Prepare and propagate a tirage yeast starter/.test(t) && !/Préparer et propager|Comment ça|Votre question/.test(t), t.slice(0, 400));
+  ok('anglais : thèmes et guides traduits, aucun texte français des guides', /Tirage, cellar & shipping/i.test(t) && /My path, in order/.test(t) && !/Préparer et propager|Comment ça|Votre question/.test(t), t.slice(0, 400));
   await page.locator('[data-guides-recherche]').fill('passkey'); await page.waitForTimeout(300);
   ok('… recherche dans la langue de l’interface (« passkey »)', (await page.locator('[data-guide-ouvrir-guide="cles-acces"]').count()) === 1);
   await ouvrirGuide(page, 'liqueur');
   t = await txt(page.locator('[data-guide="liqueur"]'));
-  ok('… guide traduit (étapes, boutons)', /Prepare a liqueur de tirage/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
+  ok('… guide traduit (étapes, boutons)', /Dissolve a liqueur/.test(t) && /Open the screen/.test(t) && /Show me/.test(t) && !/Ouvrir l’écran|Me montrer/.test(t), t.slice(0, 300));
   await page.locator('[data-guide-montrer-tout]').click(); await attendre(page, 0, '[data-guide]'); await page.waitForTimeout(200);
   t = await txt(page.locator('[data-visite-cote]'));
-  ok('… bulle de « Me montrer » traduite (titre du guide, étape)', /Prepare a liqueur de tirage/.test(t) && /Calculate the preparation/.test(t) && /Back to the guide/.test(t), t);
+  ok('… bulle de « Me montrer » traduite (titre du guide, étape)', /Dissolve a liqueur/.test(t) && /Calculate the preparation/.test(t) && /Back to the guide/.test(t), t);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); await ouvrirVisite(page); await page.locator('[data-visite-chapitre="tirage"]').click(); await attendre(page, 0, '[data-visite-sommaire]'); await page.waitForTimeout(200);
   t = await txt(page.locator('[data-visite-cote]'));
   ok('… visite en anglais : titre du chapitre et étape traduits', /Tirage · step/.test(t) && !/bottling\)/.test(t) /* 0.58.0-alpha.2 : « Tirage » seul en anglais */ && /Calculate the tirage/.test(t), t);
