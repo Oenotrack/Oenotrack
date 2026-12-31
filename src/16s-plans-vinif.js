@@ -122,12 +122,15 @@ function planVinifQuantite(t, volL) {
 // ---------- colonne du plan qui s'applique à un lot (cépage majoritaire, revendication, fraction) ----------
 function planVinifColonnePourLot(db, R, p, lotId) {
   const l = (R && R.lots && R.lots[lotId]) || null; if (!l || !p) return { col: null, manque: ['lot'] };
-  const k0 = lotCriteres(db, R, lotId); const G = planVinifListe(p.groupes); const F = planVinifListe(p.fractions); const manque = [];
-  const k = ['goutte', 'presse'].includes(l.fractionId) ? { ...k0, fraction: l.fractionId } : k0; // 0.53.0-alpha.1 : vin de goutte, vin de presse (fraction propre au lot)
+  const k0 = lotCriteres(db, R, lotId); return planVinifColonneDe(db, p, ['goutte', 'presse'].includes(l.fractionId) ? { ...k0, fraction: l.fractionId } : k0, l.qualif); // 0.53.0-alpha.1 : vin de goutte, vin de presse (fraction propre au lot)
+}
+// colonne d'après des critères seuls : { cepage, cepages { id: part }, fraction }, revendication (0.222 : vendange pas encore encuvée)
+function planVinifColonneDe(db, p, k, qualif) {
+  const G = planVinifListe(p.groupes); const F = planVinifListe(p.fractions); const manque = [];
   let g = G.find((x) => k.cepage && (x.cepages || []).includes(k.cepage)) || null;
   if (!g) { const parts = Object.keys(k.cepages || {}).filter((c) => k.cepages[c] > 0); const tous = G.filter((x) => parts.length && parts.every((c) => (x.cepages || []).includes(c))); g = tous.length === 1 ? tous[0] : (G.length === 1 ? G[0] : null); }
   if (!g) manque.push('cepage');
-  const r = planVinifListe(p.revendications).find((x) => x.id === l.qualif) || null; if (!r) manque.push('revendication');
+  const r = planVinifListe(p.revendications).find((x) => x.id === qualif) || null; if (!r) manque.push('revendication');
   let f = F.find((x) => k.fraction && (x.fractions || []).includes(k.fraction)) || null;
   if (!f && k.fraction && typeof fracRole === 'function') { const role = fracRole(db, k.fraction); f = F.find((x) => (x.fractions || []).some((y) => fracRole(db, y) === role)) || null; }
   if (!f && F.length === 1) f = F[0]; if (!f) manque.push('fraction');
@@ -249,7 +252,11 @@ function planVinifPourLotChoix(db, R, lotId) {
   return { criteres: k, proposes: L.map((x) => x.p), meilleur: L.length ? L[0].p : null, score: L.length ? L[0].score : -1 };
 }
 // opération du catalogue d'après le libellé de l'étape (« Sulfitage », « Levurage », « FML »…) ; '' si rien ne correspond
-const PLANV_OPS_MOTS = [[/sulfit|so2|so₂/, 'sulfitage'], [/enzym/, 'enzymage'], [/flottation/, 'flottation'], [/debourb/, 'debourbage'], [/levur/, 'levurage'], [/chaptal|enrichi/, 'enrichissement'], [/\bfml\b|malolact|bacteri/, 'ensemencement_fml'], [/nutri|activateur/, 'nutrition'], [/rechauff/, 'rechauffage'], [/froid|stabilisation a froid/, 'froid'], [/tartriq|\bcmc\b|\bkpa\b/, 'stab_tartrique'], [/filtr/, 'filtration'], [/centrifug/, 'centrifugation'], [/collage|bentonite/, 'collage'], [/desacidif/, 'desacidification'], [/acidif/, 'acidification'], [/thermoregul|temperature|suivi/, 'suivi'], [/soutirage/, 'soutirage'], [/batonnage/, 'batonnage'], [/degustation|controle/, 'degustation']];
+const PLANV_OPS_MOTS = [[/sulfit|so2|so₂/, 'sulfitage'], [/enzym/, 'enzymage'], [/flottation/, 'flottation'], [/debourb/, 'debourbage'], [/levur/, 'levurage'], [/chaptal|enrichi/, 'enrichissement'], [/\bfml\b|malolact|bacteri/, 'ensemencement_fml'], [/nutri|activateur/, 'nutrition'], [/rechauff/, 'rechauffage'], [/froid|stabilisation a froid/, 'froid'], [/tartriq|\bcmc\b|\bkpa\b/, 'stab_tartrique'], [/filtr/, 'filtration'], [/centrifug/, 'centrifugation'], [/collage|bentonite/, 'collage'], [/desacidif/, 'desacidification'], [/acidif/, 'acidification'], [/thermoregul|temperature|suivi/, 'suivi'], [/soutirage/, 'soutirage'], [/batonnage/, 'batonnage'], [/degustation|controle/, 'degustation'],
+  // 0.222 : opérations à formulaire propre, reconnues au nom de l'étape (« Liqueur de tirage » n'est pas un tirage, « Prise de mousse » seule non plus)
+  [/pressurage des marcs|vin de presse/, 'pressurage_marcs'], [/encuvage/, 'encuvage'], [/ecoulage|decuvage/, 'ecoulage'], [/mutage/, 'mutage'], [/cuve close/, 'prise_mousse_cuve'], [/^ levain/, 'alimentation'], [/^ mise en (?:bouteille|flacon)|embouteillage/, 'mise_bouteille'], [/^ tirage/, 'tirage']];
+// opérations à formulaire propre qu'une étape du plan peut décrire, en plus de celles de la liste (certaines n'y sont pas proposées)
+const PLANV_OPS_PROPRES = ['encuvage', 'ecoulage', 'pressurage_marcs', 'mutage', 'prise_mousse_cuve', 'suivi_cuve_close', 'arret_cuve_close', 'alimentation', 'tirage', 'mise_bouteille'];
 function planVinifOpDevine(db, etape) {
   const t = ` ${catCle(etape || '')} `; if (/^ volume /.test(t)) return '';
   const m = PLANV_OPS_MOTS.find(([re]) => re.test(t)); const id = m ? m[1] : ''; return id && opDef(db, id) ? id : '';

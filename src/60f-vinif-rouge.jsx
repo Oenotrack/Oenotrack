@@ -71,6 +71,7 @@ function EncuvageForm({ editId, onClose, reprise }) {
           {old && old.couleur && couleur !== old.couleur ? <span className="help" data-encuvage-couleur-suivie=""> La goutte et la presse déjà enregistrées suivront.</span> : null}</CF>{/* 0.203.0-alpha.1 (audit L6c-07) */}
         {ceps.length ? <CF k="rendements" group label="Rendement d’encuvage (L pour 100 kg, à vérifier)"><div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>{ceps.map((c) => <Field key={c} label={lbl(db, 'cepages', c)}><NI value={hasNum(f.rendements[c]) ? f.rendements[c] : String(rougeRendement(db, c)).replace('.', ',')} onChange={(v) => setF((x) => ({ ...x, rendements: { ...x.rendements, [c]: v } }))} aria-label={`Rendement ${lbl(db, 'cepages', c)}`} /></Field>)}</div></CF> : null}
         {est.kg > 0 ? <div className="card p-3 text-sm" data-encuvage-estimation=""><span>{`${fmt(est.kg)} kg → volume estimé `}</span><b className="num">{fmtL(est.volL)}</b></div> : null}
+        <PlanRepForme catId="encuvage" f={{ ...f, couleur, rendements: rend }} R={R0} old={old} />{/* 0.222 */}
         <G><CF k="code" label="Code du lot de vendange"><TI value={f.code} onChange={(v) => set('code', v)} /></CF><CF k="designation" label="Désignation"><TI value={f.designation} onChange={(v) => set('designation', v)} placeholder="ex. Pinot noir parcelle des Chaillots" /></CF></G>
         <CodifCode db={db} Rd={R0} type="pressurage" f={f} upd={(patch) => setF((x) => ({ ...x, ...patch }))} old={old} stadeFixe="vendange_cuve" ctxFixe={ctxC} />{/* 0.62.0-alpha.1 */}
         {FP.fin}
@@ -101,6 +102,7 @@ function RougeSortieForm({ sousType, portionId, editId, onClose, reprise }) {
       <FormCfgCtx.Provider value={FP.cfgv}><div className="space-y-3" data-rouge-sortie={sousType}>{FP.barre}{FP.debut}
         <G><CF k="date" label="Date"><DI value={f.date} onChange={(v2) => set('date', v2)} /></CF><CF k="heure" label="Heure"><TI value={f.heure} onChange={(v2) => set('heure', v2)} placeholder="hh:mm" /></CF></G>
         <CF k="portionId" label="Cuve de vendange"><SI value={f.portionId} onChange={(v2) => set('portionId', v2)} options={opts} aria-label="Cuve de vendange" /><ChoixSeulNote on={vendOffice} texte="Seule vendange en cuve : choisie d’office." /></CF>
+        <PlanRepForme catId={sousType} f={f} R={R0} old={old} />{/* 0.222 */}
         <G><CF k="volL" label={goutte ? 'Vin de goutte mesuré (hL)' : 'Vin de presse mesuré (hL)'}><NI value={f.volHL} onChange={(v2) => set('volHL', v2)} aria-label="Volume mesuré (hL)" /></CF>
           <CF k="destId" label="Cuve de destination"><SI value={f.destId} onChange={(v2) => set('destId', v2)} options={rougeOptsCuves(db, f.destId).filter((o) => !p || o.value !== p.contenantId)} aria-label="Cuve de destination" /><ChoixSeulNote on={destOffice} texte="Seule cuve vide à cette date : choisie d’office, à changer si besoin." /></CF></G>
         <CsDejaFait forme={goutte ? 'ecoulage' : 'presse'} date={f.date} conts={[(p || {}).contenantId]} sauf={editId} />{/* 0.212.0-alpha.1 */}
