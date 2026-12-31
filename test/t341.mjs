@@ -8,7 +8,7 @@ const CHARTES = [...new Set([...fs.readFileSync(new URL('../src/head.html', impo
 const br = await navigateur(); const erreurs = []; const suivre = (p) => { p.on('pageerror', (e) => erreurs.push(e.message)); return p; };
 try {
   { // 1. interrupteur éteint : rien ne change, même si la nouvelle adresse est en panne
-    const S = { active: false, panne: true }; const ctx = await contexte(br, S); const p = suivre(await ctx.newPage()); await p.goto(`${ANCIENNE}/`); await pret(p); await p.waitForTimeout(800);
+    const S = { active: false, panne: true }; const ctx = await contexte(br, S, { etape: 'alpha' }); const p = suivre(await ctx.newPage()); await p.goto(`${ANCIENNE}/`); await pret(p); await p.waitForTimeout(800);
     ok('interrupteur éteint : aucun bandeau, aucune adresse nouvelle appelée, aucune pastille en alpha', !(await p.locator('[data-adresse-bandeau]').count()) && !(await p.locator('[data-beta]').count()) && !S.appels.some((u) => u.startsWith(NOUVELLE)));
     await ctx.close();
   }
@@ -30,7 +30,7 @@ try {
   ok('nouvelle page : accord demandé, mêmes nombres, rien d’enregistré avant', /Recevoir vos données/.test(await txt(q.locator('main'))) && await q.evaluate(() => coffreLire(STORAGE_KEY)) === null && await p.locator('[data-dm-direct="accord"]').count() === 1); await cap(q, 'passage-accord'); await cap(p, 'ancienne-accord');
   await q.click('[data-passage-refuser]'); await p.waitForSelector('[data-dm-direct="arrete"]'); ok('refus sur la nouvelle page : rien enregistré là-bas, rien changé ici', await q.evaluate(() => coffreLire(STORAGE_KEY)) === null && await p.evaluate(() => localStorage.getItem('oenotrack-demenagee')) === null); await q.close();
   [q] = await Promise.all([ctx.waitForEvent('page'), p.click('[data-dm-ouvrir]')]); suivre(q); await q.waitForSelector('[data-passage="accord"]', { timeout: 60000 }); await q.click('[data-passage-accepter]'); await q.waitForSelector('[data-passage="fait"]', { timeout: 60000 }); await p.waitForSelector('[data-demenagement="fait"]');
-  ok('passage : tout est arrivé, recompté des deux côtés', !/✗/.test(await txt(q.locator('[data-dm-comptes]'))) && !/✗/.test(await txt(p.locator('[data-dm-comptes]')))); await cap(q, 'passage-fait'); await cap(p, 'ancienne-fait');
+  ok('passage : tout est arrivé, recompté des deux côtés', !/≠/.test(await txt(q.locator('[data-dm-comptes]'))) && !/≠/.test(await txt(p.locator('[data-dm-comptes]')))); await cap(q, 'passage-fait'); await cap(p, 'ancienne-fait');
   await q.click('[data-passage-ouvrir]'); await pret(q); await q.waitForSelector('.topbar'); const apres = await compte(q); const docs = await q.evaluate(async () => { const d = loadDb().db; let k = 0; for (const x of d.docs) { const b = await docGetLocal(x.id); if (b && b.size) k += 1; } return k; });
   ok('nouvelle adresse : la base, les documents et les réglages de l’appareil sont là ; plus de bandeau', JSON.stringify(apres) === JSON.stringify(avant) && docs === avant.documents && await q.evaluate(() => localStorage.getItem('oenotrack-cuverie-vue')) === 'cartes' && !(await q.locator('[data-adresse-bandeau]').count()), { apres, docs });
   ok('rangée chiffrée à la nouvelle adresse ; aucun secret emmené', await q.evaluate(() => /"format":"oenotrack-coffre"/.test(localStorage.getItem(STORAGE_KEY)) && !localStorage.getItem('oenotrack-cloud') && !localStorage.getItem('oenotrack-session')));

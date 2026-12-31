@@ -20,7 +20,7 @@ const CODE_MAX = 520; const COND_MAX = 110;
 const PREFIXES = { 51: 'ops', 52: 'ops', 53: 'ops', 60: 'cuverie', 61: 'cuverie', 62: 'ops', 63: 'cave', 64: 'analyses', 65: 'intrants', 66: 'hygiene', 67: 'registres', 68: 'params', 69: 'trace' };
 const plat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
 // commentaire : sans décor ni numéros de version entre parenthèses, qui n'aident pas à répondre
-const commentaire = (t) => plat(t.replace(/^\s*(?:\/\*+|\/\/+)|\*+\/\s*$/g, '').replace(/^\s*(?:\*|\/\/)\s?/gm, '').replace(/={4,}|-{4,}/g, ' ')).replace(/\((?:\d+\.\d+(?:\.\d+)?(?:-alpha\.\d+)?)(?:[^()]{0,160})\)/g, '').replace(/\b\d+\.\d+\.\d+-alpha\.\d+ : /g, '').replace(/\s+([,.)])/g, '$1').replace(/ {2,}/g, ' ').trim();
+const commentaire = (t) => plat(t.replace(/^\s*(?:\/\*+|\/\/+)|\*+\/\s*$/g, '').replace(/^\s*(?:\*|\/\/)\s?/gm, '').replace(/={4,}|-{4,}/g, ' ')).replace(/\((?:\d+\.\d+(?:\.\d+)?(?:-(?:alpha|beta|rc)\.\d+)?)(?:[^()]{0,160})\)/g, '').replace(/\b\d+\.\d+\.\d+-(?:alpha|beta|rc)\.\d+ : /g, '').replace(/\s+([,.)])/g, '$1').replace(/ {2,}/g, ' ').trim();
 const estPhrase = (t) => /[a-zà-ÿœ’']{2,}[  ][a-zà-ÿœ«(’']/i.test(t) && t.length >= 8 && !/^[\w-]+(?: [\w:[\]/.()%-]+)+$/.test(t.replace(/[à-ÿœ’«»]/g, '')) || (/[à-ÿœ’«»…]/i.test(t) && /[a-z]{3}/i.test(t) && /\s/.test(t));
 const technique = (t) => /^(?:https?:|data:|[.#[@]|M\d)|<\/?[a-z]|\{[^}]*:[^}]*\}|__|=>|&&|^[\d\s.,%-]+$/.test(t);
 

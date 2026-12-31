@@ -19,7 +19,7 @@ function useAdrConfig() { const [, setN] = useState(0); useEffect(() => { const 
 function DmComptes({ bilan, apres }) {
   const A = dmBilanNorm(bilan); const B = apres ? dmBilanNorm(apres) : null;
   return (<table className="tbl text-sm" data-dm-comptes=""><thead><tr><th>Contenu</th><th className="num">{B ? 'Avant' : 'Nombre'}</th>{B ? <th className="num">À la nouvelle adresse</th> : null}</tr></thead>
-    <tbody>{DM_COMPTES.map(([k, nom]) => <tr key={k} data-dm-compte={k}><td>{nom}</td><td className="num">{fmt(A[k], 0)}</td>{B ? <td className="num">{fmt(B[k], 0)}{A[k] === B[k] ? <span className="text-ok"> ✓</span> : <b className="text-bad"> ✗</b>}</td> : null}</tr>)}</tbody></table>);
+    <tbody>{DM_COMPTES.map(([k, nom]) => <tr key={k} data-dm-compte={k}><td>{nom}</td><td className="num">{fmt(A[k], 0)}</td>{B ? <td className="num">{fmt(B[k], 0)}{A[k] === B[k] ? <span className="text-ok"> ✓</span> : <b className="text-bad"> ≠</b>}</td> : null}</tr>)}</tbody></table>);
 }
 const DmSuites = () => (<div className="text-sm" data-dm-suites=""><p className="font-semibold">Ensuite, à la nouvelle adresse</p>
   <ol className="ml-5 list-decimal space-y-1"><li>Reliez de nouveau le dossier de votre Drive ou de l’entreprise, si vous en utilisez un.</li><li>Activez de nouveau l’empreinte, le visage ou le code PIN (Paramètres › Utilisateurs & droits).</li><li>Installez l’application depuis la nouvelle adresse, puis supprimez l’ancienne icône.</li><li>Refaites la même chose sur chacun de vos appareils.</li></ol></div>);
