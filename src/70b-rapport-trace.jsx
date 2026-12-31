@@ -45,7 +45,7 @@ function RapportTraceRendu({ rap, sous, perso, noir }) {
     </div>
     {rap.partiesTrop ? <p className="muted" data-rt-trop={rap.partiesTrop.n}>{`Rapport d’un seul tenant : ${fmt(rap.partiesTrop.n)} lots dans cette période, une page par lot jusqu’à ${rap.partiesTrop.max} lots. Choisissez une période plus courte.`}</p> : null}
     {(rap.parties || []).map((x, i) => <div key={i} className={cx('rt-partie rpt-item', i > 0 && 'pdf-break')} data-rt-partie={i}><h1 className="rt-partie-t">{x.titre}</h1>{x.sous ? <p className="muted" translate="no">{x.sous}</p> : null}<RtBlocsRendus rap={x} perso={perso ? { ...perso, part: `${i}#` } : null} /></div>)}
-    {(rap.contexte || []).map((t, k) => <div key={k} className="rt-contexte" data-rt-contexte={k}>{t.titre ? <h3>{t.titre}</h3> : null}<RtTable t={t} id={rtTableId('ctx', k)} perso={perso} /></div>)}
+    {(rap.contexte || []).map((t, k) => <div key={k} className="rt-contexte" data-rt-contexte={k}>{t.titre ? <h3>{t.titre}</h3> : null}<RtTable t={t} id={rtTableId('ctx', k)} perso={perso} />{t.note ? <p className="muted" data-rt-note="">{t.note}</p> : null}</div>)}
     <RtBlocsRendus rap={rap} perso={perso} />
   </>);
 }

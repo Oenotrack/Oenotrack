@@ -54,8 +54,8 @@ function TraceLotsTable({ rows, showApps }) {
   return <TblCartes data-trace-tbl="" rows={rows} empty="Aucun lot concerné." cols={[
     { h: 'Lot', r: (r) => <LotLink id={r.lotId} /> }, { h: 'Désignation', cls: 'hm', r: (r) => r.lot.designation },
     { h: 'Stade', cls: 'hm', r: (r) => <StadeChip id={(R.lots[r.lot.id] || r.lot).stade} compact /> },
-    { h: 'Lien', r: (r) => (r.direct === undefined ? null : r.direct ? <Chip tone="bad">ajout direct</Chip> : <Chip tone="warn">par assemblage{r.from && r.from.length ? ` (${uniq(r.from).map((x) => lotCode(db, R, x)).join(', ')})` : ''}</Chip>) },
-    { h: 'Part estimée', cls: 'r', r: (r) => <span className="num">{pct(r.share, r.share < 0.1 ? 1 : 0)}</span> },
+    { h: 'Lien', r: (r) => (r.direct === undefined ? null : r.direct ? <Chip tone="bad">ajout direct</Chip> : r.lien ? <Chip tone="warn"><span>par une liqueur, un levain, un ouillage ou des lies</span></Chip> /* 0.219.0-alpha.1 */ : <Chip tone="warn">par assemblage{r.from && r.from.length ? ` (${uniq(r.from).map((x) => lotCode(db, R, x)).join(', ')})` : ''}</Chip>) },
+    { h: 'Part estimée', cls: 'r', r: (r) => (r.lien ? <span>non connue</span> : <span className="num">{pct(r.share, r.share < 0.1 ? 1 : 0)}</span>) },
     { h: 'En stock', cls: 'r', r: (r) => <span className="num">{r.vol > 0.5 ? fmtL(r.vol) : ''}{r.bottles ? `${r.vol > 0.5 ? ' · ' : ''}${fmt(r.bottles)} bt` : ''}{r.vol <= 0.5 && !r.bottles ? '—' : ''}</span> },
     { h: 'Où ?', r: (r) => <span className="flex flex-wrap gap-1">{r.conts.map((c) => <ContLink key={c} id={c} />)}</span> },
     { h: 'Conformité', r: (r) => <ConformiteChip alertes={lotConformite(db, R, r.lot.id)} /> },

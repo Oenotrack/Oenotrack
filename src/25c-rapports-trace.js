@@ -198,9 +198,11 @@ function rtContexte(db, R, P, C) {
     T.push({ titre: 'Lots du fournisseur recherchés', cols: [['Produit'], ['Fournisseur'], ['N° de lot fournisseur'], ['DDM', 'd'], ['Reçu le', 'd'], ['Quantité reçue', 'n', 2], ['Utilisée', 'n', 2], ['Reste', 'n', 2], ['Unité'], ['Ajouts', 'n', 0]],
       rows: res.arrs.map((x) => [p.nom || '', fournisseurNom(db, x.a.fournisseurId || p.fournisseurId), x.a.numLot || '', x.a.dluo || '', x.a.date || '', num(x.a.qty), x.utilise, Math.max(0, x.reste), p.unite || '', x.nApps]), vide: 'Aucun lot du fournisseur pour ce produit.' });
     T.push({ titre: 'Lots de vin concernés', cols: [['N° de lot'], ['Désignation'], ['Portée'], ['Part concernée', 'p'], ['Volume en cave', 'L'], ['Flacons sur lattes', 'n', 0], ['Cuves']],
-      rows: res.lots.map((r) => [r.lot.code || '', r.lot.designation || '', r.direct ? 'a reçu le produit' : 'lot dérivé', r.share, r.vol, r.bottles, rtCuves(db, R, r.lotId)]), vide: 'Ce lot du fournisseur n’a été ajouté à aucun lot.' });
+      rows: res.lots.map((r) => [r.lot.code || '', r.lot.designation || '', r.direct ? 'a reçu le produit' : 'lot dérivé', r.lien ? '' : r.share, r.vol, r.bottles, rtCuves(db, R, r.lotId)]), vide: 'Ce lot du fournisseur n’a été ajouté à aucun lot.' });
     T.push({ titre: 'Lots finis concernés', cols: [['N° de lot fini'], ['Désignation'], ['Date', 'd'], ['Flacons', 'n', 0], ['Portée'], ['Part concernée', 'p']],
       rows: res.finis.map((x) => [x.fini.code || '', x.fini.designation || '', x.fini.date || '', num(x.fini.nb), x.direct ? 'a reçu le produit' : 'issu d’un lot concerné', x.share]), vide: 'Aucun lot fini concerné.' });
+    // 0.219.0-alpha.1 : lots tirés avant l'ajout, dits à part
+    if (res.avant.length) T.push({ titre: RAPPEL_AVANT_TITRE, note: RAPPEL_AVANT_NOTE, cols: RAPPEL_AVANT_ENTETES.map((h, i) => (i === 3 || i === 4 ? [h, 'd'] : [h])), rows: rappelAvant(db, R, res), vide: '' });
   }
   return T;
 }
@@ -423,7 +425,7 @@ function rtFeuilles(rap, info) {
   const tete = [[rap.titre || ''], [rap.sous || ''], [], ['Exploitation', i.exploitation || ''], ['Modèle de rapport', (rap.modele && rap.modele.nom) || 'Blocs choisis'], ['Édité le', i.date ? fmtDate(i.date) : ''], ['Lots du rapport', p.cibles || 0], ['Lots d’origine', p.amont || 0], ['Lots dérivés', p.aval || 0], ['Lots finis', p.finis || 0], ['Opérations', p.ops || 0], ['Ajouts d’intrants', p.ajouts || 0]];
   if (p.du) tete.push(['Période', `${fmtDate(p.du)} – ${fmtDate(p.au)}`]);
   if (rtNonInclusTexte(rap)) tete.push([], ['Rubriques non incluses (droits de la personne qui l’a composé)', rtNonInclusTexte(rap)]);
-  (rap.contexte || []).forEach((t) => { tete.push([], [t.titre || ''], ...rtTableLignes(t)); });
+  (rap.contexte || []).forEach((t) => { tete.push([], [t.titre || ''], ...rtTableLignes(t)); if (t.note) tete.push([t.note]); });
   const F = [{ nom: rtFeuilleNom('Rapport', pris), lignes: tete }];
   if ((rap.parties || []).length) { // 0.171.0-alpha.1 : une feuille par bloc, chaque lot ou contenant l'un sous l'autre
     rap.parties[0].blocs.forEach((b0, i) => { const L = []; rap.parties.forEach((p1, n) => { const b = p1.blocs[i]; if (n) L.push([]); L.push([p1.titre || '']); b.tables.forEach((t) => { if (t.titre) L.push([t.titre]); rtTableLignes(t).forEach((r) => L.push(r)); if (t.note) L.push([t.note]); }); }); F.push({ nom: rtFeuilleNom(b0.court || b0.titre, pris), lignes: L }); });
