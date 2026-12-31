@@ -153,7 +153,6 @@ function niveauModule(db, uid, mod) {
   if (u.audit && u.audit.auditId) return 'aucun'; // 0.84.0-alpha.1 : compte auditeur sur place — seulement l'espace auditeur
   if (p.speciaux && p.speciaux.utilisateurs) return 'ecriture';
   if (mod === 'formations') return (p.modules || {}).hygiene === 'ecriture' ? 'ecriture' : 'aucun'; // 0.220.0-alpha.1 : formations du personnel — qui saisit dans l'Hygiène (ou gère les comptes, plus haut)
-  if (mod === 'registres' && dfinLaboRegistres(p)) return 'lecture'; // 0.223
   if (DFIN_IDS.includes(mod)) return profilDroitsFins(p)[mod]; // 0.205.0-alpha.1 : contrats d'achat, réglages techniques, seuils de conformité (34h)
   let v = (p.modules || {})[mod]; if (v === undefined && mod === 'pressoir') v = (p.modules || {}).ops; // profil d'avant l'onglet Pressoir : droits des opérations
   if (v === undefined && mod === 'equipements') v = (p.modules || {}).hygiene; // profil d'avant l'onglet Équipements (0.28.0-alpha.1) : droits de l'Hygiène (maintenance)
@@ -163,9 +162,7 @@ function niveauModule(db, uid, mod) {
   return v === 'ecriture' || v === 'lecture' || v === 'aucun' ? v : (MODULES_DEFAUT.includes(mod) ? 'lecture' : 'ecriture');
 }
 // niveau d'un module dans un profil (affichage et modification des profils), avec les mêmes reprises pour les profils d'avant un onglet
-// 0.223 : profilNiveauBrut = valeur écrite ; profilNiveau ajoute la lecture des Registres du profil « Laboratoire » d'origine (34h)
-const profilNiveau = (p, mod) => (mod === 'registres' && dfinLaboRegistres(p) ? 'lecture' : profilNiveauBrut(p, mod));
-const profilNiveauBrut = (p, mod) => { const m = (p && p.modules) || {}; let v = m[mod]; if (v === undefined && mod === 'pressoir') v = m.ops; if (v === undefined && mod === 'equipements') v = m.hygiene; if (v === undefined && mod === 'plan') v = m.ops; if (v === undefined && mod === 'mise') v = m.tirage; if (v === undefined && mod === 'degustation') v = m.analyses; return v === 'ecriture' || v === 'lecture' || v === 'aucun' ? v : 'lecture'; };
+const profilNiveau = (p, mod) => { const m = (p && p.modules) || {}; let v = m[mod]; if (v === undefined && mod === 'pressoir') v = m.ops; if (v === undefined && mod === 'equipements') v = m.hygiene; if (v === undefined && mod === 'plan') v = m.ops; if (v === undefined && mod === 'mise') v = m.tirage; if (v === undefined && mod === 'degustation') v = m.analyses; return v === 'ecriture' || v === 'lecture' || v === 'aucun' ? v : 'lecture'; };
 const peutModule = (db, uid, mod, niv) => { const n = niveauModule(db, uid, mod); return niv === 'ecriture' ? n === 'ecriture' : n !== 'aucun'; };
 function peut(db, uid, droit) {
   if (!securiteActive(db)) return true;
@@ -244,7 +241,6 @@ function profilSave(db, s, id) {
     const p = profilDe(db, id); if (!p) return fail('Profil introuvable.'); if (p.fixe && !speciaux.utilisateurs) return fail('Le profil Administrateur garde tous les droits.');
     const avant = clone(p); Object.assign(p, { nom, description: s.description || '', modules, speciaux }); if (s.degustation !== undefined) { const dg = profilDgDroitsNorm(s.degustation); if (dg) p.degustation = dg; else delete p.degustation; } // 0.119.0-alpha.1 : droits de dégustation (absent = gardés)
     if (s.droitsFins !== undefined) { const df = profilDroitsFinsNorm(s.droitsFins, p.droitsFins); if (df) p.droitsFins = df; } profilDroitsFinsFiger(avant, p); // 0.205.0-alpha.1 : droits à part
-    dfinLaboFiger(p, modules); // 0.223 : accès aux Registres retiré exprès
     if (!adminsActifs(db).length) { Object.assign(p, avant); return fail('Il faut garder au moins un administrateur actif.'); } return okr({ id });
   }
   const rid = nid(db, 'pf'); const dgP = profilDgDroitsNorm(s.degustation); const dfP = profilDroitsFinsNorm(s.droitsFins); db.profils.push({ id: rid, nom, description: s.description || '', modules, speciaux, ...(dgP ? { degustation: dgP } : {}), ...(dfP ? { droitsFins: dfP } : {}) }); return okr({ id: rid });

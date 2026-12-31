@@ -11,7 +11,6 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - Nouvelle opération « Pasteurisation en flacons » (température, durée), pour des flacons en cave ou finis ; à afficher dans le catalogue des opérations.
 - Plan d’action : dans un contrôle ou un audit, chaque écart reçoit une action, un responsable, une échéance, une date de réalisation et sa preuve jointe ; les actions à mener sont rappelées dans « Ma journée », réunies dans Traçabilité › Contrôles, et imprimées avec l’audit.
 - Produit d’hygiène rappelé par son fournisseur : les cuves, le matériel, les lieux et les vins concernés sont retrouvés d’après les dates d’emploi, même quand le n° de lot n’a pas été noté (Traçabilité › Contrôles › Rappel d’un lot, ou la fiche du produit).
-- Profil « Laboratoire » d’origine : il consulte aussi les Registres ; un profil que vous avez réglé ne change pas.
 - Fiches techniques et de sécurité : la lecture automatique au dépôt se coupe sur chaque appareil, avec un bouton « Lire » ; les allergènes et les revendications trouvés dans une fiche sont de nouveau proposés.
 - Formulaires : trois nouveaux types de champ — photo (jointe à l’opération), contenant et intrant (simples références, sans décompte de stock) ; dans les listes modifiées directement dans la page, un refus s’affiche aussi sous le champ.
 - Équipements utilisés : le matériel habituel de l’opération est proposé et se coche d’un geste ; rien n’est coché à votre place.
