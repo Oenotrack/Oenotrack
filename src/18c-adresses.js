@@ -46,6 +46,14 @@ async function adrSonder(fetchFn) {
     const r = await F(`${ADR_NOUVELLE}/config.json`, o); if (!r || !r.ok) return false; return adrConfigActive(await r.json());
   } catch (e) { return false; }
 }
+// réponse de la sonde retenue pour la page : « emmener » n'est proposé que si la nouvelle adresse sait recevoir (le site de test reçoit une
+// version avant le site validé : entre les deux, la page de passage n'existe pas encore là-bas)
+const ADR_ETAT = { prete: false, sonde: null };
+function adrPreteSonder(fetchFn) {
+  if (ADR_ETAT.prete) return Promise.resolve(true);
+  if (!ADR_ETAT.sonde) ADR_ETAT.sonde = adrSonder(fetchFn).then((ok) => { ADR_ETAT.prete = ok; ADR_ETAT.sonde = null; return ok; });
+  return ADR_ETAT.sonde;
+}
 // visiteur de l'ancienne adresse conduit à la nouvelle sans rien lui demander : seulement s'il n'a RIEN ici, ni base ni retour de connexion en
 // cours, et pas dans l'application installée (son icône mène ici)
 const adrConduire = (o) => !!(o && o.role === 'ancienne' && o.active && o.neuf && o.accueil && !o.installee && !/[?&](code|error|state|emmener)=/.test(String(o.recherche || '')));

@@ -15,6 +15,12 @@ const dmIos = () => installSysteme(installUa(), installTactile()) === 'ios';
 const dmLienNouvelle = (hash) => `${ADR_NOUVELLE}/${hash || ''}`;
 // config.json arrive un instant après l'ouverture : relu à ce moment
 function useAdrConfig() { const [, setN] = useState(0); useEffect(() => { const f = () => setN((x) => x + 1); window.addEventListener('oenotrack-config', f); return () => window.removeEventListener('oenotrack-config', f); }, []); return adrActive(); }
+// ancienne adresse : vrai une fois que la nouvelle a répondu, réglage allumé (sinon ni bandeau, ni carte ; de nouveau essayé au retour du réseau)
+function useAdrPrete() {
+  const active = useAdrConfig(); const utile = active && adrRole(adrIci()) === 'ancienne' && !DM_ETAT.lecture; const [prete, setPrete] = useState(ADR_ETAT.prete);
+  useEffect(() => { if (!utile || prete) return undefined; let vivant = true; const f = () => adrPreteSonder().then((ok) => { if (vivant && ok) setPrete(true); }); f(); window.addEventListener('online', f); return () => { vivant = false; window.removeEventListener('online', f); }; }, [utile, prete]);
+  return utile && prete;
+}
 // comptes, en deux colonnes si l'on compare
 function DmComptes({ bilan, apres }) {
   const A = dmBilanNorm(bilan); const B = apres ? dmBilanNorm(apres) : null;
@@ -131,7 +137,7 @@ function DemenagementSheet({ onClose }) {
 
 /* ---------- bandeaux ---------- */
 function AdresseBandeau({ cache }) {
-  const { db, setTab } = useApp(); const active = useAdrConfig(); const role = adrRole(adrIci()); const [ouvert, setOuvert] = useState(() => role === 'ancienne' && !DM_ETAT.lecture && /[?&]emmener=1\b/.test(window.location.search)); const [tard, setTard] = useState(() => dmLs(DM_TARD_CLE)); const [vu, setVu] = useState(() => dmLs(DM_VU_CLE));
+  const { db, setTab } = useApp(); const active = useAdrPrete(); const role = adrRole(adrIci()); const [ouvert, setOuvert] = useState(() => role === 'ancienne' && !DM_ETAT.lecture && /[?&]emmener=1\b/.test(window.location.search)); const [tard, setTard] = useState(() => dmLs(DM_TARD_CLE)); const [vu, setVu] = useState(() => dmLs(DM_VU_CLE));
   useEffect(() => { if (/[?&]emmener=1\b/.test(window.location.search)) retourAdresse(window.location.pathname + window.location.hash); const f = () => setOuvert(true); window.addEventListener(DM_EMMENER_EVT, f); return () => window.removeEventListener(DM_EMMENER_EVT, f); }, []);
   if (cache || !role) return null;
   const fiche = ouvert ? <DemenagementSheet onClose={() => setOuvert(false)} /> : null; const vierge = baseVierge(db);
@@ -153,11 +159,11 @@ const AnciennesDonneesLien = ({ className }) => <a className={className} href={`
 // page de présentation de la nouvelle adresse, à la toute première ouverture
 function AnciennesDonneesAccueil() { const { db } = useApp(); if (adrRole(adrIci()) !== 'nouvelle' || !baseVierge(db)) return null; return <div data-accueil-anciennes=""><Notice tone="info" title="Vous utilisiez déjà Œnotrack ? Vos données ne sont pas perdues"><AnciennesDonneesTexte /><span className="mt-2 block"><AnciennesDonneesLien className="btn btn-sm" /></span></Notice></div>; }
 // Paramètres › Sauvegarde & Drive : toujours proposé sur l'ancienne adresse, même après « Plus tard »
-function AdresseCarte() { const active = useAdrConfig(); if (!active || adrRole(adrIci()) !== 'ancienne' || DM_ETAT.lecture) return null; return <section className="card space-y-2 p-4" data-adresse-carte=""><h3 className="text-lg font-semibold">{`Nouvelle adresse : ${adrNom(ADR_NOUVELLE)}`}</h3><p className="text-sm">Vos données sont ici, dans ce navigateur. Emmenez-les en une fois, puis travaillez seulement là-bas.</p><Btn libre onClick={dmEmmenerOuvrir}>Emmener mes données</Btn></section>; }
+function AdresseCarte() { const active = useAdrPrete(); if (!active || adrRole(adrIci()) !== 'ancienne' || DM_ETAT.lecture) return null; return <section className="card space-y-2 p-4" data-adresse-carte=""><h3 className="text-lg font-semibold">{`Nouvelle adresse : ${adrNom(ADR_NOUVELLE)}`}</h3><p className="text-sm">Vos données sont ici, dans ce navigateur. Emmenez-les en une fois, puis travaillez seulement là-bas.</p><Btn libre onClick={dmEmmenerOuvrir}>Emmener mes données</Btn></section>; }
 // visiteur sans rien ici : conduit à la nouvelle adresse, une fois vérifié qu'elle répond (jamais pendant une saisie : présentation encore affichée)
 function useAdrConduire(neuf, accueil) {
   const active = useAdrConfig(); const vue = useRef(accueil); vue.current = accueil;
-  useEffect(() => { const o = () => adrConduire({ role: adrRole(adrIci()), active: adrActive(), neuf, accueil: vue.current === 'premier', installee: estInstallee(), recherche: window.location.search }); if (!o()) return undefined; let vivant = true; adrSonder().then((ok) => { if (vivant && ok && o()) window.location.replace(dmLienNouvelle(window.location.hash)); }); return () => { vivant = false; }; }, [active]);
+  useEffect(() => { const o = () => adrConduire({ role: adrRole(adrIci()), active: adrActive(), neuf, accueil: vue.current === 'premier', installee: estInstallee(), recherche: window.location.search }); if (!o()) return undefined; let vivant = true; adrPreteSonder().then((ok) => { if (vivant && ok && o()) window.location.replace(dmLienNouvelle(window.location.hash)); }); return () => { vivant = false; }; }, [active]);
 }
 
 /* ---------- ancienne copie marquée ---------- */
