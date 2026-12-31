@@ -14,9 +14,9 @@ function ficheAPerimees(db, R, ops) {
   });
   return out;
 }
-// « 0,5 /hL » : pièces par hectolitre (null : pas à la pièce, ou volume inconnu)
+// « 0,5 u/hL » : pièces par hectolitre (null : pas à la pièce, ou volume inconnu)
 const dosePieces = (qty, unite, volL) => (unite === 'u' && num(qty) > 0 && num(volL) > 0 ? num(qty) / (num(volL) / 100) : null);
-const dosePiecesTexte = (d) => (d === null || d === undefined ? '' : `${fmt(d, d < 1 ? 3 : 2)} u/hL`);
+const dosePiecesTexte = (d) => (d === null || d === undefined ? '' : `${fmt(d, d < 1 ? 3 : 2).replace(/(,\d*?)0+$/, '$1').replace(/,$/, '')} u/hL`);
 // kilos de vendange dans une cuve encuvée, à la date de l'état rejoué ; null : pas une vendange en cuve, déjà écoulée, ou kilos inconnus
 function vendangeKg(db, R, portionId) {
   const p = R && R.portions ? R.portions[portionId] : null; const lot = p ? (R.lots || {})[p.lotId] : null; if (!lot || lot.fractionId !== 'vendange' || !(p.vol > 0)) return null;
