@@ -164,7 +164,7 @@ function IaLectureNotice({ x, libelles, titre }) {
 const iaDoute = (x, ...champs) => (x && champs.some((c) => (x.incertains || []).includes(c)) ? 'ia-doute' : undefined);
 
 /* ---------- IA03 : entrée de moûts depuis le bon de livraison ou le DAE (onglet du partenaire affiché) ---------- */
-const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de MVV ou de bon', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment' };
+const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de MVV ou de bon', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment', centre: 'Centre de pressurage' };
 // formulaire prérempli : en-tête (date, citerne), partenaire et n° de bon de l'onglet affiché, moûts de cet onglet (ses moûts vides sont
 // remplacés, les autres gardés) ; rien n'est enregistré
 function moutIaAppliquer(f0, lu, nvLigne, actif, trace) {

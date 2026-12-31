@@ -136,7 +136,7 @@ function caControle(db, s) {
   const g = fin ? { prix: rp.prix, ...(pl ? { prixLignes: pl.lignes } : {}) } : finPrixSaisie(db, x);
   const reste = { ...x }; ['prix', 'prixLignes'].forEach((k) => { if (!fin && !(k in g)) delete reste[k]; });
   return { contrat: { ...reste, partenaireId: p.id, type, statut, campagneDebut: d.v, campagneFin: f.v, ...dates, parentId: parent, courtierId: courtier,
-    numeroInterpro: caTexte(x.numeroInterpro, 60), centrePressurage: caTexte(x.centrePressurage, 120), tacite: !!x.tacite, preavis: caTexte(x.preavis, 200),
+    numeroInterpro: caTexte(x.numeroInterpro, 60), centrePressurage: caTexte(x.centrePressurage, 120), ...(x.centreId !== undefined ? { centreId: ctCentre(db, x.centreId) ? x.centreId : '' } : {}) /* 0.218.0-alpha.1 */, tacite: !!x.tacite, preavis: caTexte(x.preavis, 200),
     reserveProp: !!x.reserveProp, objet: ro.objet, ...g, notes: caTexte(x.notes, 2000) } };
 }
 function caSave(db, s, id, uid, maintenant) {
@@ -287,7 +287,7 @@ const CA_ETATS = { aucun: ['Rien reçu', ''], reste: ['Reste à livrer', 'info']
 function caAlertes(db, lignes, hors) {
   const A = [];
   lignes.forEach((l) => { if (l.etat === 'depasse') A.push({ tone: 'warn', contratId: l.contrat.id, msg: `Contrat ${l.contrat.numero} (${apporteurName(db, l.contrat.partenaireId)}) : ${caQteTexte(l.recu, l.unite)} reçus pour ${caQteTexte(l.engage, l.unite)} engagés (${caQteTexte(l.max, l.unite)} au plus).` }); });
-  const sk = lignes.flatMap((l) => l.items).filter((r) => r.tiers && r.tiers.sansKg); if (sk.length) A.push({ tone: 'warn', k: 'tiersSansKg', msg: `${sk.length} livraison(s) pressée(s) chez un tiers sans tous les kilos notés : complétez l’entrée de moûts (environ ${fmt(sum(sk, (r) => r.tiers.estimeKg))} kg d’après les volumes, estimé).` }); // 0.218.0-alpha.1
+  const sk = [...lignes.flatMap((l) => l.items), ...hors].filter((r) => r.tiers && r.tiers.sansKg); if (sk.length) A.push({ tone: 'warn', k: 'tiersSansKg', msg: `${sk.length} livraison(s) pressée(s) chez un tiers sans tous les kilos notés : complétez l’entrée de moûts (environ ${fmt(sum(sk, (r) => r.tiers.estimeKg))} kg d’après les volumes, estimé).` }); // 0.218.0-alpha.1
   if (hors.length) A.push({ tone: 'warn', msg: `${hors.length} livraison(s) d’un partenaire sous contrat ne correspondent à aucun de ses contrats.` });
   return A;
 }

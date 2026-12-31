@@ -162,6 +162,7 @@ function dpAlertes(db, l) {
   if (!nat) A.push({ k: 'ident', msg: `Indiquez le n° EVV (CVI) ${l.type === 'cooperative' ? 'de l’apporteur' : 'du fournisseur (ou son n° de TVA hors de France)'} : fiche du partenaire, champ « Identifiant ».` });
   else if (nat === 'inconnu') A.push({ k: 'ident', msg: 'Le n° EVV (CVI) compte 10 caractères ; un n° de TVA commence par le code du pays.' });
   else if (nat === 'tva' && l.type === 'cooperative') A.push({ k: 'ident', msg: 'Un apporteur de cave coopérative se déclare par son n° EVV (CVI).' });
+  if (l.tiers) A.push({ k: 'tiers', msg: `Pressé chez ${l.tiers.centres.join(', ')} : ${CT_VERIFIER}` }); // 0.218.0-alpha.1
   if (!String(l.code || '').trim()) A.push({ k: 'code', msg: 'Code produit à indiquer.' });
   if (!l.zone) A.push({ k: 'zone', msg: 'Zone de récolte à choisir.' });
   if (!(l.ares > 0)) A.push({ k: 'ares', msg: 'Superficie inconnue : indiquez la surface des parcelles du partenaire ou saisissez-la.' });

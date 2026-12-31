@@ -5,8 +5,8 @@ let ARCHIVE_OUVRIR = null;
 const archiveOuvrir = (x) => { if (!ARCHIVE_OUVRIR || !x) return false; ARCHIVE_OUVRIR(x); return true; };
 // refus d'une modification (act) qui propose une suite : vrai si la fenêtre s'ouvre (le refus y est écrit), faux sinon (message ordinaire)
 const archiveProposer = (r, reprendre) => { const a = r && r.archive; if (!a || (a.quoi === 'remettre' && !a.suite)) return false; return archiveOuvrir({ ...a, refus: r.msg, reprendre }); };
-const useArchiveEcrit = (d) => { const D = useContext(DroitCtx); const f = useFdLecture(d === 'partenaires' ? 'intrants' : d); return d === 'partenaires' ? D.ecrit('params') : !f; };
-const archiveMots = (d) => (d === 'partenaires' ? { fait: 'Partenaire archivé.', remis: 'Partenaire remis dans les listes.' } : { fait: 'Fournisseur archivé.', remis: 'Fournisseur remis dans les listes.' });
+const useArchiveEcrit = (d) => { const D = useContext(DroitCtx); const p = d === 'partenaires' || d === CT_DOMAINE; const f = useFdLecture(p ? 'intrants' : d); return p ? D.ecrit('params') : !f; };
+const archiveMots = (d) => (d === CT_DOMAINE ? { fait: 'Centre archivé.', remis: 'Centre remis dans les listes.' } : d === 'partenaires' ? { fait: 'Partenaire archivé.', remis: 'Partenaire remis dans les listes.' } : { fait: 'Fournisseur archivé.', remis: 'Fournisseur remis dans les listes.' });
 function useArchiveRemettre() { const { act, uid } = useApp(); return (d, id) => act((x) => archiveRemettre(x, d, id, { uid }), archiveMots(d).remis); }
 
 function ArchiveHote() {

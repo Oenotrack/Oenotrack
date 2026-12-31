@@ -195,6 +195,7 @@ function drColonne(db, c, d) {
 function drAlertes(db, c) {
   const A = []; const v = c.v; const dests = (c.destinations || []); const somme = sum(dests, (x) => num(x.volL)) + v.K;
   if (c.motif && v.E > 0) A.push({ k: 'motif', msg: 'Motif d’absence de récolte indiqué alors que la récolte totale n’est pas nulle (ligne F ou E à revoir).' });
+  if (c.tiers) A.push({ k: 'tiers', msg: `Pressé chez ${c.tiers.centres.join(', ')} : ${CT_VERIFIER}` }); // 0.218.0-alpha.1
   if (!c.motif && !(v.E > 0)) A.push({ k: 'vide', msg: 'Ni récolte totale (E) ni motif d’absence (F).' });
   // 0.200.0-alpha.1 : raisins vendus d'après vos opérations
   dests.filter((x) => x.auto).forEach((x) => A.push({ k: 'G', msg: `${fmt(x.kg)} kg de raisins vendus à ${x.nom || '?'} : indiquez le volume de vin obtenu (relevé de l’acheteur) dans la destination, ligne G.` }));

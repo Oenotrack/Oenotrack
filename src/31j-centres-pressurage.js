@@ -262,7 +262,7 @@ function ctPressuragesLots(db, lotIds) {
         g.volL += v; if (mc && num(mc.kg) > 0) g.kg += num(mc.kg) * v / totL; if (!g.lotIds.includes(l.lotId)) g.lotIds.push(l.lotId); m.set(k, g); }); })); m.forEach((g) => out.push(g)); });
   return out.sort((a, b) => String(a.date || a.reception).localeCompare(String(b.date || b.reception)));
 }
-const ctProduitTexte = (x) => [x.nom, x.qty == null ? '' : `${fmt(x.qty, 2)} ${ctUniteNom(x.unite)}`, x.numLot ? `lot ${x.numLot}` : ''].filter(Boolean).join(' ');
+const ctProduitTexte = (x) => `${[x.nom, x.qty == null ? '' : `${fictifNb(x.qty)} ${ctUniteNom(x.unite)}`].filter(Boolean).join(' ')}${x.numLot ? ` (lot ${x.numLot})` : ''}`;
 const ctPressurageTexte = (g) => [g.num ? `marc ${g.num}` : '', g.kgMarc ? `${fmt(g.kgMarc)} kg` : '', (g.produits || []).map(ctProduitTexte).join(', ')].filter(Boolean).join(' · ');
 // un moût, en une phrase : centre, dates, n° de marc et kilos (registre des apports, résumé d'une opération)
 function ctMoutTexte(db, op, e) {

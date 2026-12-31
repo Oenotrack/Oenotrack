@@ -26,7 +26,7 @@ function CentreForm({ id, preset, onClose, onSaved }) {
   const save = () => { const r = act((d) => ctSave(d, f, id, uid), id ? 'Centre de pressurage modifié.' : 'Centre de pressurage ajouté.'); if (r.ok) { if (onSaved) onSaved(r.id); onClose(); } return r; }; const L = useMemo(() => (id ? ctReceptions(db, id) : []), [db, id]);
   const rec = id ? (db.apporteurs || []).filter((a) => a && Array.isArray(a.centresPressurage) && a.centresPressurage.includes(id)) : [];
   return (
-    <FormSheet title={id ? `Modifier ${c.nom}` : 'Nouveau centre de pressurage'} sub="Société qui a pressé les raisins d’un de vos récoltants. Elle n’est ni votre apporteur, ni votre vendeur, ni votre client." onClose={onClose} onSave={save} droit="params">
+    <FormSheet title={id ? `Modifier ${c.nom}` : 'Nouveau centre de pressurage'} sub="Société qui a pressé les raisins d’un de vos récoltants, sans être votre partenaire." onClose={onClose} onSave={save} droit="params">
       <div className="space-y-3" data-centre-form={id || 'nouveau'}>
         <Field label="Nom" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus maxLength={120} aria-label="Nom du centre" /></Field>
         <ArchiveNomAvis domaine={CT_DOMAINE} nom={f.nom} id={id} onRemis={(x) => { if (id) return; if (onSaved) onSaved(x); onClose(); }} /><ArchiveBloc domaine={CT_DOMAINE} id={id} />
@@ -86,13 +86,13 @@ function CtBioNotice({ f, tabs }) {
   return <div data-centre-bio={E.length}><Notice tone="warn" title="Certificat bio du centre de pressurage">{E.map((e) => <div key={e.centre.id}>{e.msg}</div>)}<div className="help">Réception enregistrable : ce n’est qu’un rappel.</div></Notice></div>;
 }
 function CtMarcProduit({ x, i, j, maj, retirer, champ }) {
-  const { db } = useApp(); const options = useMemo(() => [...CT_PRODUITS_USUELS.map((v) => ({ value: v, label: v })), ...(db.produits || []).filter((p) => p && p.categorie !== 'sec' && !p.archive && p.actif !== false).map((p) => ({ value: p.nom, label: p.nom, sub: 'de votre liste' }))], [db.produits]); const n = `${j + 1} du marc ${i + 1}`;
+  const { db } = useApp(); const options = useMemo(() => [...CT_PRODUITS_USUELS.map((v) => ({ value: v, label: v })), ...(db.produits || []).filter((p) => p && p.categorie !== 'sec' && !p.archive && p.actif !== false).map((p) => ({ value: p.nom, label: p.nom, sub: 'dans votre liste' }))], [db.produits]);
   const nommer = (v) => { const p = (db.produits || []).find((y) => y && y.nom === v); const so2 = /^so₂|sulfit|so2/i.test(v); const b = p && CT_UNITE_BASE[p.unite]; maj({ nom: v, produitId: p ? p.id : '', ...(so2 ? { unite: 'mgSO2/L' } : b && !ctUniteOk(p.unite, x.unite) ? { unite: b[0] === 'v' ? 'mL/hL' : 'g/hL' } : x.unite === 'mgSO2/L' ? { unite: 'g/hL' } : {}) }); };
   return (<div className="grid items-end gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,130px),1fr))' }} data-marc-produit={j}>
-    <Field label="Produit" champ={`${champ}.nom`}><ComboLibre value={x.nom} onChange={nommer} options={options} placeholder="ex. SO₂ (sulfitage)" aria-label={`Produit ${n}`} /></Field>
-    <Field label="Dose ou quantité" champ={`${champ}.qty`}><NI value={x.qty} onChange={(v) => maj({ qty: v })} aria-label={`Dose ou quantité du produit ${n}`} /></Field>
-    <Field label="Unité" champ={`${champ}.unite`}><SI plain value={x.unite} onChange={(v) => maj({ unite: v })} options={CT_UNITES} aria-label={`Unité du produit ${n}`} /></Field>
-    <Field label="N° de lot (facultatif)"><span className="flex gap-1"><TI value={x.numLot} onChange={(v) => maj({ numLot: v })} maxLength={60} aria-label={`N° de lot du produit ${n}`} /><Btn size="sm" onClick={retirer} aria-label={`Retirer le produit ${n}`}>✕</Btn></span></Field>
+    <Field label="Produit" champ={`${champ}.nom`}><ComboLibre value={x.nom} onChange={nommer} options={options} placeholder="ex. SO₂ (sulfitage)" aria-label={`Produit ${j + 1} du marc ${i + 1}`} /></Field>
+    <Field label="Dose ou quantité" champ={`${champ}.qty`}><NI value={x.qty} onChange={(v) => maj({ qty: v })} aria-label={`Dose ou quantité du produit ${j + 1} du marc ${i + 1}`} /></Field>
+    <Field label="Unité" champ={`${champ}.unite`}><SI plain value={x.unite} onChange={(v) => maj({ unite: v })} options={CT_UNITES} aria-label={`Unité du produit ${j + 1} du marc ${i + 1}`} /></Field>
+    <Field label="N° de lot (facultatif)"><span className="flex gap-1"><TI value={x.numLot} onChange={(v) => maj({ numLot: v })} maxLength={60} aria-label={`N° de lot du produit ${j + 1} du marc ${i + 1}`} /><Btn size="sm" onClick={retirer} aria-label={`Retirer le produit ${j + 1} du marc ${i + 1}`}>✕</Btn></span></Field>
   </div>);
 }
 // tab : onglet ; pid : son apporteur ; lignes : [{ e, i }] de l'onglet ; sauf : opération corrigée
@@ -100,7 +100,7 @@ function CtPresseBloc({ f, setF, tab, pid, lignes, sauf, docs }) {
   const { db } = useApp(); const X = (f.pressages || {})[tab]; const x = X || { centreId: '', cas: '', dou: '', le: '', marcs: [] }; const ch = `pressages.${tab}`; const M = x.marcs || []; const propre = !!pid && drEstPropre(db, pid);
   const poser = (patch) => setF((y) => { const X0 = y.pressages || {}; const c = X0[tab] || { centreId: '', cas: '', dou: '', le: '', marcs: [] }; return { ...y, pressages: { ...X0, [tab]: { ...c, ...(typeof patch === 'function' ? patch(c) : patch), auto: false } } }; });
   const vider = () => setF((y) => { const Y = { ...(y.pressages || {}) }; delete Y[tab]; return { ...y, pressages: Y, entrees: y.entrees.map((e) => (lignes.some((l) => y.entrees[l.i] === e) && e.marcs ? { ...e, marcs: undefined } : e)) }; });
-  const centre = (v) => { if (!v) { poser({ centreId: '' }); return; } const p = ctPropose(db, pid, f.date, sauf); poser((c) => ({ centreId: v, nomLu: undefined, ...(c.cas || propre ? {} : { cas: p.cas, dou: p.dou, le: p.le }) })); };
+  const centre = (v) => { if (!v) { poser({ centreId: '' }); return; } const p = ctPropose(db, pid, f.date, sauf ? sauf.id : undefined); poser((c) => ({ centreId: v, nomLu: undefined, ...(c.cas || propre ? {} : { cas: p.cas, dou: p.dou, le: p.le }) })); };
   const marc = (k, patch) => poser((c) => ({ marcs: c.marcs.map((m, i) => (i === k ? { ...m, ...patch } : m)) })); const H = ctHabituels(db, pid).filter((c) => !estArchive(ctCentre(db, c)));
   const lier = (l, id, oui) => setF((y) => ({ ...y, entrees: y.entrees.map((e, i) => { if (i !== l.i) return e; const tous = M.map((m) => m.id); const av = Array.isArray(e.marcs) ? e.marcs.filter((m) => tous.includes(m)) : tous; const nv = oui ? uniq([...av, id]) : av.filter((m) => m !== id); return { ...e, marcs: nv.length && nv.length < tous.length ? nv : undefined }; }) }));
   const vol = sum(lignes.filter((l) => fracRole(db, l.e.fractionId) !== 'rebeche'), (l) => sum(l.e.dests || [], (d) => d.volL)); const kg = sum(M, (m) => num(m.kg)); const manque = x.cas === 'raisins' && x.centreId && (!M.length || M.some((m) => !(num(m.kg) > 0))); const est = ctKgEstime(vol); const plein = !!x.centreId || M.length > 0;
