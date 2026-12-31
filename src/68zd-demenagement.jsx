@@ -18,7 +18,7 @@ function useAdrConfig() { const [, setN] = useState(0); useEffect(() => { const 
 // comptes, en deux colonnes si l'on compare
 function DmComptes({ bilan, apres }) {
   const A = dmBilanNorm(bilan); const B = apres ? dmBilanNorm(apres) : null;
-  return (<table className="tbl text-sm" data-dm-comptes=""><thead><tr><th>{B ? 'Contenu' : 'Ce qui est enregistré ici'}</th><th className="num">{B ? 'Avant' : 'Nombre'}</th>{B ? <th className="num">À la nouvelle adresse</th> : null}</tr></thead>
+  return (<table className="tbl text-sm" data-dm-comptes=""><thead><tr><th>Contenu</th><th className="num">{B ? 'Avant' : 'Nombre'}</th>{B ? <th className="num">À la nouvelle adresse</th> : null}</tr></thead>
     <tbody>{DM_COMPTES.map(([k, nom]) => <tr key={k} data-dm-compte={k}><td>{nom}</td><td className="num">{fmt(A[k], 0)}</td>{B ? <td className="num">{fmt(B[k], 0)}{A[k] === B[k] ? <span className="text-ok"> ✓</span> : <b className="text-bad"> ✗</b>}</td> : null}</tr>)}</tbody></table>);
 }
 const DmSuites = () => (<div className="text-sm" data-dm-suites=""><p className="font-semibold">Ensuite, à la nouvelle adresse</p>
@@ -111,7 +111,7 @@ function DemenagementSheet({ onClose }) {
         {mode === 'direct' ? <div className="space-y-2" data-dm-direct={P.etape}>
           {echec ? <Notice tone={P.etape === 'arrete' || P.etape === 'fermee' ? 'info' : 'warn'} title={echec[0]}>{echec[1]}{P.raison === 'protegee' ? <span className="mt-1 block" data-dm-protegee="">La nouvelle adresse contient déjà une base protégée par des identifiants. Enregistrez un fichier ici, puis importez-le là-bas en étant connecté.</span> : null}</Notice> : null}
           {P.etape === 'ecart' ? <DmComptes bilan={P.avant} apres={P.apres} /> : null}
-          {!enCours ? <><p className="text-sm">Une page de {adrNom(ADR_NOUVELLE)} s’ouvre dans un autre onglet et demande votre accord. Vos données passent d’une page à l’autre dans ce navigateur, sans aucun serveur. Laissez les deux pages ouvertes.</p>{ios ? <Notice tone="warn">Sur iPhone et iPad, l’application installée garde ses données à part : passez plutôt par un fichier.</Notice> : null}<Btn kind="primary" libre onClick={P.ouvrir} data-dm-ouvrir="">{echec ? 'Recommencer' : 'Emmener mes données'}</Btn></> : null}
+          {!enCours ? <><p className="text-sm">Une page d’{adrNom(ADR_NOUVELLE)} s’ouvre dans un autre onglet et demande votre accord. Vos données passent d’une page à l’autre dans ce navigateur, sans aucun serveur. Laissez les deux pages ouvertes.</p>{ios ? <Notice tone="warn">Sur iPhone et iPad, l’application installée garde ses données à part : passez plutôt par un fichier.</Notice> : null}<Btn kind="primary" libre onClick={P.ouvrir} data-dm-ouvrir="">{echec ? 'Recommencer' : 'Emmener mes données'}</Btn></> : null}
           {P.etape === 'attente' ? <p className="text-sm" role="status"><Sablier /><span>Ouverture de la nouvelle page…</span></p> : null}
           {P.etape === 'attente' && P.long ? <Notice tone="warn" title="La nouvelle page ne répond pas">Vérifiez qu’elle est ouverte et qu’elle ne demande rien (autre onglet d’Œnotrack, mot de passe de l’appareil). Si rien ne vient, passez par un fichier.</Notice> : null}
           {P.etape === 'accord' ? <Notice tone="info" title="Donnez votre accord sur l’autre page">{`Allez dans l’onglet ${adrNom(ADR_NOUVELLE)} et touchez « Recevoir mes données ».`}</Notice> : null}
