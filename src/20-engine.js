@@ -313,7 +313,8 @@ function replay(db, upTo, opts) {
         if (np) applyLignes(op, op.lignes, { kind: 'portion', portionId: np.id, lotId: op.lotId, contenantId: op.destId, vol: np.vol, qualif: R.lots[op.lotId] && R.lots[op.lotId].qualif });
         break;
       }
-      case 'etape': if (R.lots[op.lotId]) { if (op.newType) R.lots[op.lotId].type = op.newType;
+      case 'etape': if (op.finiId) { const fi = finiDe(db, op.finiId); if (fi) touch(op, fi.sourceLotId); else warn(op, 'Lot fini introuvable.'); break; } // 0.223 : pasteurisation de flacons finis
+        if (R.lots[op.lotId]) { if (op.newType) R.lots[op.lotId].type = op.newType;
         { const tb = R.tir[op.lotId]; // 0.103.0-alpha.1 : étape sur des bouteilles — seules les bouteilles concernées changent de stade ou d'emplacement ; le lot garde le stade des moins avancées
           if (tb && tb.nb > 0 && btTas(tb).length) {
             const fini = hasNum(op.nb) && num(op.nb) > 0; const F = btFiltreOp(op, op.newStade && !op.deStade && fini ? { sauf: op.newStade } : {}); const vers = btPlaceChamp(op.versPlace);

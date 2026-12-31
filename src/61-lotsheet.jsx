@@ -301,6 +301,7 @@ function FiniSheet({ id, onClose }) {
       <CodesLot kind="fini" x={f} />
       {apports.length ? <Sec title="Transvasages versés dans ce lot" className="mb-5"><div data-fini-apports={apports.length}><Tbl rows={apports} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Flacons ajoutés', r: (o) => <span translate="no">{transvasageFlaconsTexte(transvasageFormats(o))}</span> }, { h: 'Flacons vidés', cls: 'r', r: (o) => <span className="num">{fmt(o.nb)}</span> }, { h: 'Opérateur(s)', r: (o) => <OperateursChips ids={o.operateurs} /> }]} /></div></Sec> : null}
       <FiniReplisTexte id={f.id} />
+      <FiniPasteurTexte fini={f} />{/* 0.223 */}
       <FlaconsRangTexte s={{ type: 'fini', id: f.id }} />
       {lit('degorgement', 'mise', 'trace', 'registres') ? <HabillagesDuFini fini={f} /> : null}
       {lit('intrants', 'trace') ? <ConsoDuLot cible={{ type: 'fini', id: f.id }} /> : null}

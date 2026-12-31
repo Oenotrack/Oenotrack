@@ -91,6 +91,7 @@ const FORMULAIRES_ORIGINE = {
   mise_pupitre: { perso: [foL('oremuagepupitre', 'Remuage prévu', ['À la main', 'Autre'])] },
   mise_caisse: { perso: [foT('oetiquettecaisse', 'Repère des caisses')] },
   mise_gyropalette: { perso: [foN('ocaissesgyro', 'Caisses par gyropalette', '', { min: 0 })] },
+  pasteurisation_flacons: { champs: { newStade: FO_MASQUE, couleur: FO_MASQUE, newType: FO_MASQUE }, perso: [foN('otemppasteur', 'Température atteinte dans le flacon', '°C', { min: 0, max: 100 }), foD('odureepasteur', 'Durée du palier', ['min', 'h']), foL('omoyenpasteur', 'Matériel', ['Tunnel', 'Bain-marie', 'Autre'], FO_R), foN('otemprefroidi', 'Température après refroidissement', '°C', FO_R)] },
   controle_mousse: { perso: [foN('opressionmousse', 'Pression dans le flacon', 'bar', { min: 0 }), foN('otempmousse', 'Température de la mesure', '°C'), foN('osucresres', 'Sucres résiduels', 'g/L', { min: 0 }), foN('otemoins', 'Flacons contrôlés', '', { min: 0 }), foL('omesuremousse', 'Appareil de mesure', ['Aphromètre', 'Capsule à manomètre', 'Autre'], FO_R)] },
   prelevement_bouteilles: { perso: [foL('ousageprel', 'Destination du prélèvement', ['Dégustation', 'Laboratoire', 'Œnothèque', 'Échantillon commercial', 'Autre'])] },
   vente_lattes: { perso: [FO_DOC, { ...FO_TRANSPORTEUR, replie: true }] },
