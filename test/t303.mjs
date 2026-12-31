@@ -45,7 +45,7 @@ const large = (page) => page.evaluate(() => document.documentElement.scrollWidth
   await page.locator('[data-guides-recherche]').first().fill('non sécurisée'); await page.waitForTimeout(400);
   ok('« Comment faire ? » : « non sécurisée » mène au guide de l’accès à Google Drive', /Relier Google Drive : accès réduit ou étendu/.test(await txt(page.locator('.overlay').last())));
   await page.locator('.overlay').last().locator('button', { hasText: 'Relier Google Drive : accès réduit ou étendu' }).first().click(); await page.waitForTimeout(400);
-  ok('guide : quatre étapes, l’adresse officielle à vérifier', /Pourquoi l’accès est réduit/.test(await txt(page.locator('.overlay').last())) && /oenotrack\.pages\.dev/.test(await txt(page.locator('.overlay').last())) && /Revenir à l’accès réduit/.test(await txt(page.locator('.overlay').last())));
+  ok('guide : quatre étapes, l’adresse officielle à vérifier', /Pourquoi l’accès est réduit/.test(await txt(page.locator('.overlay').last())) && /oenotrack\.fr/.test(await txt(page.locator('.overlay').last())) && /Revenir à l’accès réduit/.test(await txt(page.locator('.overlay').last())));
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.evaluate(() => { localStorage.setItem('oenotrack-langue', 'en'); }); await page.reload(); await page.waitForTimeout(2500);
   await page.click('#tab-params'); await page.waitForTimeout(500); await page.locator('[data-params-item="sauvegarde"]').first().click(); await page.waitForTimeout(700);

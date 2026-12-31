@@ -12,11 +12,11 @@
 // 0.208.0-alpha.1 (audit L8-02, L8-05) : le programme, les données de référence et les langues sont des fichiers à part (app/), nommés par leur
 // empreinte et rangés avec React dans LIBS_COEUR — installation tout ou rien : la page et tous ses fichiers, ou l'ancienne version. Un fichier
 // déjà gardé par la version précédente et resté le même est repris de sa copie, après contrôle : seuls les fichiers changés sont téléchargés.
-const VERSION = 'oenotrack-0.221.0-beta.1-b54c4579';
+const VERSION = 'oenotrack-0.221.0-beta.1-26161701';
 // page de l'application : une seule adresse demandée (« ./ »), une seule copie (« ./index.html »)
 const PAGE_ADRESSE = './';
 const PAGE_CLE = './index.html';
-const PAGE_EMPREINTE = 'ubeijywULTxiuLSj8FM5RyF/QtXNVbv2PhbOcjqVMWg='; // SHA-256 (base64) des octets entre les deux repères
+const PAGE_EMPREINTE = 'Kuh/tgm/4WkP6UJaWkl/sbHreGa0/fPyR3bq+kEY6Xc='; // SHA-256 (base64) des octets entre les deux repères
 const PAGE_MARQUE = '<meta name="oenotrack-bibliotheques"';
 const PAGE_DEBUT = '<!--oenotrack:debut-->';
 const PAGE_FIN = '<!--oenotrack:fin-->';
