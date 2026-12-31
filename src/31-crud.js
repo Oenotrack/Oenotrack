@@ -651,6 +651,7 @@ function richListCont(db, key, op, id, patch) {
     const n = listUsage(db, key, id); if (n) return fail(`Utilisé ${n} fois : renommez-le ou masquez-le plutôt que de le supprimer.`);
     if (L.length <= 1) return fail('Gardez au moins un élément.'); db.lists[key] = L.filter((x) => x.id !== id); if (key === 'echelles') db.lists[key].forEach((x, k) => { x.rang = k + 1; });
     if (key === 'stades') db.lists.stadesMelanges = stadeMelanges(db).filter((r) => r.a !== id && r.b !== id && r.r !== id);
+    if (key === 'stades') anaStRetirerStade(db, id); // 0.217.0-alpha.1
     return okr();
   }
   return fail('Action inconnue.');
@@ -848,6 +849,7 @@ function analyseSave(db, s, id) {
   { const m = analyseBornesControle(db, valeurs, old0 && old0.valeurs); if (m) return fail(m, { champ: 'valeurs' }); } // 0.198.0-alpha.1 (audit E-M1)
   const item = { date: s.date, lotId: s.lotId || '', contenantId: s.prepId ? '' : (s.contenantId || ''), modeleId: s.modeleId || '', valeurs, notes: s.notes || '' };
   if (s.prepId) { if (!(getR(db).preps || {})[s.prepId]) return fail('Préparation introuvable.', { champ: 'lotId' }); item.prepId = s.prepId; item.lotId = ''; } else if (id) item.prepId = undefined;
+  if ('listeStade' in s) item.listeStade = s.listeStade && !item.modeleId ? String(s.listeStade).slice(0, 40) : undefined; // 0.217.0-alpha.1 : liste du stade à la saisie
   if (essai && !s.prepId && !s.lotId) { item.lotId = ''; item.contenantId = ''; item.fictifId = essai.fictifId || undefined; item.degId = essai.degId || undefined; item.degEchId = essai.degEchId || undefined; }
   else if (id) { item.fictifId = undefined; item.degId = undefined; item.degEchId = undefined; }
   // 0.178.0-alpha.1 : résultats saisis à la main depuis la fiche d'un échantillon — l'analyse le garde, il passe « reçu »
@@ -867,6 +869,7 @@ function paramSave(db, s, id) {
 }
 function paramDelete(db, id) {
   if (db.analyses.some((a) => a.valeurs && a.valeurs[id] != null) || (db.ops || []).some((o) => o && o.type === 'entree_mout' && (o.entrees || []).some((e) => e && e.analyses && e.analyses[id] != null))) return fail('Des analyses utilisent ce paramètre.'); // 0.216.0-alpha.1 : analyses des moûts reçus comprises
+  anaStRetirerParam(db, id); // 0.217.0-alpha.1 : retiré des listes de chaque stade
   db.analysesParams = db.analysesParams.filter((p) => p.id !== id); db.analysesModeles.forEach((m) => { m.paramIds = m.paramIds.filter((x) => x !== id); }); return okr();
 }
 function modeleSave(db, s, id) {
