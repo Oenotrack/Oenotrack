@@ -61,7 +61,7 @@ function famille(fichier, n, t) {
     if (ts.isArrayLiteralExpression(p) && p.elements.length === 6 && p.elements.every((e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && p.elements.includes(prec) && fichier === '10ba-qr-fiche.js') return 'langues';
     if (ts.isJsxAttribute(p) && i < 4) { const c = p.name.text || p.name.escapedText || ''; if (!ATTRS_TEXTE.test(c)) return 'code'; }
     if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && i < 3 && p.expression !== prec) { const e = p.expression; const c = ts.isPropertyAccessExpression(e) ? e.name.text : ts.isIdentifier(e) ? e.text : ''; if (APPELS_CODE.test(c)) return 'code'; }
-    if (ts.isCallExpression(p) && p.expression !== prec && /^(stabErreur|docErreurNoter)$/.test(p.expression.getText())) return 'code'; // relevé technique de l'enregistreur de stabilité
+    if (ts.isCallExpression(p) && p.expression !== prec && /^(stabErreur|docErreurNoter|sigFr)$/.test(p.expression.getText())) return 'code'; // relevé technique de l'enregistreur de stabilité
     if (ts.isBinaryExpression(p) && i < 2 && /^[!=]==?$/.test(p.operatorToken.getText())) return 'code';
     if (ts.isThrowStatement(p) || ts.isCaseClause(p) || ts.isTypeOfExpression(p)) return 'code';
     if ((ts.isVariableDeclaration(p) || ts.isFunctionDeclaration(p)) && nomDe(p)) { const c = nomDe(p);

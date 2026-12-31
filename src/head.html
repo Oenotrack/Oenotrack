@@ -200,6 +200,11 @@
 .accueil-pied{margin-top:auto;border-top:1px solid var(--line);padding:14px 16px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;color:var(--ink2);font-size:12px;text-align:center}
 .appfoot-presentation{background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .appfoot-presentation:hover{opacity:1;color:var(--accent)}
+/* 0.220.0-beta.1 : signaler un problème, problèmes connus, soutien — liens du pied de page, de la connexion et de la présentation */
+.sig-liens{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px}
+.sig-lien,.sig-liens button{background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.sig-lien:hover,.sig-liens button:hover{color:var(--accent)}
+@media (pointer:coarse){.sig-lien,.sig-liens button{min-height:44px;display:inline-flex;align-items:center}}
 /* langue de l'interface (0.24.0-alpha.1) */
 .langue-choix{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
 .langue-choix select.inp,.langue-choix .liste-champ.inp{width:auto;min-width:0;padding-right:28px}

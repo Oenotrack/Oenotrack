@@ -7,8 +7,8 @@
 // 0.203.0-alpha.1 (audit L7-04) : date de la dernière modification réelle de chaque texte (68l-legal.jsx), avec l'empreinte du texte ce jour-là —
 // après une retouche : node tools/textes-legaux.cjs --dater (un essai du moteur refuse un texte changé sans nouvelle date)
 const LEGAL_TEXTES = {
-  mentions: { maj: '2026-12-06', empreinte: '371dcf0e1131bbcc' },
-  confidentialite: { maj: '2026-12-31', empreinte: 'da8aceecc61c31e4' },
+  mentions: { maj: '2026-12-31', empreinte: '29158c8e8213a89e' },
+  confidentialite: { maj: '2026-12-31', empreinte: '88f14d3d3e3f18ad' },
   cgu: { maj: '2026-12-25', empreinte: '33ad6ea088157ca1' },
   licence: { maj: '2026-12-27', empreinte: 'de5808638f95cb08' },
   reglementation: { maj: '2026-12-03', empreinte: '065f38f83d3d3067' },
