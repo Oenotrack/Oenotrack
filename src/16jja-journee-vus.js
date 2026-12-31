@@ -16,7 +16,7 @@ const journeeMarques = (db) => new Map((Array.isArray(db && db.journeeEcartes) ?
 function journeeSig(l) {
   if (!l) return ''; if (l.sorte === 'prevision' || l.sorte === 'groupe' || l.sorte === 'retour') return l.date || '';
   if (l.sorte === 'stock') return [l.negatif ? 'negatif' : '', l.bas ? 'bas' : '', ...(l.perimes || []).map((x) => `p:${x}`), ...(l.bientot || []).map((x) => `b:${x}`)].filter(Boolean).join('|');
-  if (l.sorte === 'nsf' || l.sorte === 'bio') return `${l.etat}|${l.prochaine || ''}`; return '';
+  if (l.sorte === 'nsf' || l.sorte === 'bio') return `${l.etat}|${l.prochaine || ''}`; if (l.sorte === 'plan') return `${l.planId}|${l.ligneId}`; return ''; // plan de vinification (0.217) : jusqu'à l'étape suivante
 }
 // M : journeeMarques(db) ; intervalle : jours d'un relevé ou d'un ouillage (marques d'avant la 0.178 comprises)
 function journeeMarquee(M, l, jour, intervalle) {
@@ -66,6 +66,7 @@ function journeeObjet(db, R, l) {
   if (l.sorte === 'prevision' || l.sorte === 'groupe') { const p = (db.previsions || []).find((x) => x && x.id === (l.prevId || (l.prevIds || [])[0])); return p ? `${opNom(p)}${l.sorte === 'groupe' ? ` (${l.prevIds.length})` : p.resume ? ` — ${p.resume}` : ''}`.slice(0, 300) : ''; }
   if (l.sorte === 'retour') { const x = mpDe(db, l.pretId); return x ? [mpNom(db, x), mpTiers(db, x)].filter(Boolean).join(' · ') : ''; } // 0.199.0-alpha.1
   if (l.sorte === 'bio') return l.nom || ''; // 0.215.0-alpha.1
+  if (l.sorte === 'plan') return [lots([l.lotId]), l.etape].filter(Boolean).join(' · '); // 0.217.0-alpha.1
   if (l.sorte === 'releve' || l.sorte === 'ouillage') return [contName(db, l.contId), lots(l.lotId ? [l.lotId] : l.lotIds)].filter(Boolean).join(' · ');
   if (l.sorte === 'echantillon' || l.sorte === 'resultat') { const e = echDe(db, l.echId); return e ? `${e.code} · ${echCibleTexte(db, RR, e)}` : ''; }
   if (l.sorte === 'stock') { const p = hygDef(db, l.produitId); return p ? p.nom : ''; } if (l.sorte === 'nsf') { const p = maintProdDef(db, l.produitId); return p ? p.nom : ''; }
@@ -125,7 +126,7 @@ function journeeVoir(db, cles, o) {
 // → [{ cle, genre: 'vu' | 'ecarte', sorte, objet, par, le, quand, motif, jusqua, source: 'marque' | 'acquit' | 'prevision', actif }] du plus récent au plus ancien
 function journeeEcartsListe(db, aujourdhui) {
   const jour = aujourdhui || todayISO(); const S = suiviSeuils(db); const lim = addDays(jour, -JOURNEE_ECARTS_JOURS); const R = getR(db); const out = [];
-  const genre = { fr: 'releve', ou: 'ouillage', ec: 'echantillon', er: 'resultat', hs: 'stock', ns: 'nsf', rt: 'retour', cb: 'bio', t: 'tache', p: 'prevision', pg: 'groupe' };
+  const genre = { fr: 'releve', ou: 'ouillage', ec: 'echantillon', er: 'resultat', hs: 'stock', ns: 'nsf', rt: 'retour', cb: 'bio', pl: 'plan', t: 'tache', p: 'prevision', pg: 'groupe' };
   journeeMarques(db).forEach((m) => {
     const k = m.id.split(':')[0]; const sorte = m.sorte || genre[k] || ''; const it = k === 'fr' ? S.releveJours : k === 'ou' ? S.ouillageJours : 0;
     const actif = isoOK(m.jusqua) ? jour < m.jusqua : it ? joursEntre(m.le, jour) < it : m.le >= addDays(jour, -365); if (!actif) return;

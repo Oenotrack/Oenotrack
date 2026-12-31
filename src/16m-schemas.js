@@ -55,11 +55,18 @@ function schemaDupliquer(db, id, uid) { const s = schemasDe(db).find((x) => x.id
 
 /* ---------- critères d'un lot : cépage majoritaire, fraction, état sanitaire des raisins pressés ---------- */
 const majoritaire = (m) => { const k = Object.keys(m || {}).filter((x) => x !== '?' && m[x] > 0).sort((a, b) => m[b] - m[a])[0]; return k && m[k] >= 0.5 ? k : ''; };
+// 0.217.0-alpha.1 : pressurages par lot créé et pesées, indexés une fois par état rejoué (« Ma journée » lit la colonne du plan de chaque lot)
+const PRESS_IX = new WeakMap();
+function pressurageIndex(db, R) {
+  let x = R && typeof R === 'object' ? PRESS_IX.get(R) : null; if (x) return x; x = { lots: new Map(), ops: new Map() };
+  (db.ops || []).forEach((o) => { if (!o) return; x.ops.set(o.id, o); if (o.type !== 'pressurage') return; uniq([o.parentLotId, ...(o.fractions || []).map((f) => f && f.lotId)].filter(Boolean)).forEach((id) => { const L = x.lots.get(id); if (L) L.push(o); else x.lots.set(id, [o]); }); });
+  if (R && typeof R === 'object') PRESS_IX.set(R, x); return x;
+}
 function lotEtatSanitaire(db, R, lotId) {
   // pressurages qui ont créé ce lot (fraction ou pressée) : état des pesées de vendange pressées, au prorata des kg
-  const ops = (db.ops || []).filter((o) => o.type === 'pressurage' && (o.parentLotId === lotId || (o.fractions || []).some((f) => f.lotId === lotId)));
+  const ix = pressurageIndex(db, R); const ops = ix.lots.get(lotId) || [];
   let kg = 0; let alt = 0; let connu = 0;
-  ops.forEach((o) => (o.charges || []).forEach((c) => { const a = (db.ops || []).find((x) => x.id === c.apportId); const k = num(c.kg); kg += k; const e = a && a.pesee && a.pesee.etat; if (e) { connu += k; if (e !== 'sain') alt += k; } }));
+  ops.forEach((o) => (o.charges || []).forEach((c) => { const a = ix.ops.get(c.apportId); const k = num(c.kg); kg += k; const e = a && a.pesee && a.pesee.etat; if (e) { connu += k; if (e !== 'sain') alt += k; } }));
   if (!kg || !connu) return '';
   return alt / kg >= 0.1 ? 'altere' : 'sain';
 }
@@ -111,7 +118,7 @@ function schemaPlan(db, R, s, lot, choix) {
 const schemaDoseTexte = (e) => (hasNum(e.dose) ? `${fmt(e.dose, Number.isInteger(num(e.dose)) ? 0 : 2)} ${e.unite === 'so2' ? 'g/hL de SO₂' : e.unite || ''}`.trim() : '');
 
 /* ---------- schéma appliqué à un lot : opérations à réaliser marquées p.schema { id, nom, lotId, etapeId, rang, nb, le } ---------- */
-const schemasReglage = (db) => { const s = (db && db.settings && db.settings.schemas) || {}; return { proposer: s.proposer !== false }; };
+/* settings.schemas.proposer (0.31 à 0.216) : gardé dans la base, plus lu depuis la 0.217.0-alpha.1 */
 const schemaPrevsDuLot = (db, lotId) => (db.previsions || []).filter((p) => p && p.schema && p.schema.lotId === lotId).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.schema.rang || 0) - (b.schema.rang || 0)));
 const schemaOpsDuLot = (db, lotId) => (db.ops || []).filter((o) => o && o.schema && o.schema.lotId === lotId);
 // lots sans schéma (ni opération à réaliser ni opération réalisée venue d'un schéma) : à qui proposer un schéma

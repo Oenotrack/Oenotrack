@@ -5,7 +5,7 @@
    - données : l.valeurs[clé] = « Non autorisé » ou « Non souhaité » (texte de la case, lu par toutes les versions) et
      l.exclus = { [clé]: { type, motif?, source?, par, le } }. Le texte de la case fait foi : une version antérieure qui y écrit une dose
      ou la vide rend l'exclusion sans effet ; un « Non autorisé » écrit par elle (ou lu dans un tableur) est reconnu sans l.exclus ;
-   - une case exclue n'a pas de dose, n'est ni proposée à la création d'un lot (planVinifEtapes) ni préremplie (planVinifPrefill) ; à la
+   - une case exclue n'a pas de dose, n'est jamais une étape du lot (planVinifEtapes, 16sd) ; à la
      saisie de son opération, ou d'un intrant de sa famille, sur un lot de sa colonne : rappel (planVinifExclusSaisie), jamais un refus ;
    - propositions (planVinifExclusProposes) : case vide d'une revendication dont le référentiel ou une règle de l'exploitation refuse
      l'intrant de la ligne ; toujours à confirmer, jamais posée seule ; un intrant admis sous condition n'est pas proposé, sa condition

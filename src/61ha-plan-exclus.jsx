@@ -56,7 +56,7 @@ function PlanExcluChamps({ plan, ligne, cles, type, motif, setMotif, portee, set
     <Field label="Motif (facultatif)"><TI value={motif} onChange={setMotif} maxLength={PLANV_EXCLU_MOTIF_MAX} placeholder={type === 'non_autorise' ? 'ex. cahier des charges du label' : 'ex. levures indigènes'} aria-label="Motif (facultatif)" data-planv-exclu-motif-champ="" /></Field>
     {P.length > 1 ? <div className="space-y-1"><div className="lbl">Où ?</div><div className="flex flex-wrap gap-2" role="group" aria-label="Où ?">{P.map((x) => <Btn key={x.id} size="sm" kind={portee === x.id ? 'primary' : undefined} aria-pressed={portee === x.id} onClick={() => setPortee(x.id)} data-planv-portee={x.id}>{x.n ? `${x.label} (${x.n})` : x.label}</Btn>)}</div></div> : null}
     {pleines ? <Notice tone="warn" title="Doses remplacées"><span data-planv-exclu-remplace={pleines}>{`${pleines} case(s) déjà remplie(s) : leur contenu sera remplacé.`}</span></Notice> : null}
-    <p className="help">L’étape ne sera ni proposée à la création d’un lot de ces colonnes, ni préremplie ; un rappel s’affiche si quelqu’un saisit l’opération, sans la bloquer.</p>
+    <p className="help">L’étape ne comptera pas parmi celles des lots de ces colonnes ; un rappel s’affiche si quelqu’un saisit l’opération, sans la bloquer.</p>
   </div>);
 }
 /* formulaire d'une opération : lignes du plan qui l'excluent pour les lots choisis */

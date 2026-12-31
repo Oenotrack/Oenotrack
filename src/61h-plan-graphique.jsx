@@ -93,7 +93,7 @@ function PlanDosesSheet({ plan, ligne, cles, onClose }) {
         {mention ? null : <Btn size="sm" onClick={() => setItems([...items, { produitId: '', dose: '', unite: 'g/hL' }])} data-planv-doses-ajouter="">＋ Intrant</Btn>}
         {cles.length > 1 && (!mention || portee === 'cases') ? <div className="space-y-1" data-champ="cases"><div className="lbl">Cases concernées</div>{cles.map((c) => <div key={c.key}><Check checked={choix.includes(c.key)} onChange={(v) => setChoix(v ? [...choix, c.key] : choix.filter((k) => k !== c.key))} label={planVinifCaseLabel(plan, ligne, c)} /></div>)}</div> : null}
         {A.length && !mention ? <Notice tone="warn" title="Hors règles (enregistrement possible)"><ul className="list-disc pl-5" data-planv-doses-alertes="">{A.map((a, i) => <li key={i}>{a.msg}</li>)}</ul></Notice> : null}
-        {mention ? null : <p className="help">Ces doses préremplissent les opérations saisies sur les lots de cette colonne (quantité = dose × volume de la cuve), toujours modifiables ; les règles des labels, de l’UE et des cahiers des charges restent contrôlées à la saisie.</p>}
+        {mention ? null : <p className="help">Ces doses s’affichent dans le formulaire des opérations saisies sur les lots de cette colonne (quantité = dose × volume de la cuve) ; « Reprendre » les y met, rien n’est rempli d’office. Les règles des labels, de l’UE et des cahiers des charges restent contrôlées à la saisie.</p>}
       </div>
     </Sheet>
   );
@@ -116,14 +116,4 @@ function PlanNouveauType({ onClose, onCree }) {
       </div>
     </Sheet>
   );
-}
-// formulaire d'opération : doses du plan pour la cuve choisie
-function PlanPrefillNotice({ catId, f, onApply }) {
-  const { db, defaultDate } = useApp(); const pre = useMemo(() => planVinifPrefill(db, catId, f.portionId, f.date || defaultDate), [db, catId, f.portionId, f.date, defaultDate]);
-  if (!pre) return null; const ec = planVinifEcarts(pre, f.lignes); const nom = (id) => (planVinifProd(db, id) || {}).nom || '?';
-  const applique = !ec.length;
-  return (<div className="mb-3" data-plan-prefill={applique ? 'applique' : 'ecart'}><Notice tone={applique ? 'info' : 'warn'} title="📋 Plan de vinification">
-    <div><span translate="no">{pre.planNom}</span><span>{` — ${pre.etape} · `}</span><span translate="no">{pre.colonne}</span><span>{` : ${pre.items.map((x) => `${nom(x.produitId)} ${planVinifNb(x.dose)} ${x.unite}`).join(', ')} pour ${fmtL(pre.volL)}.`}</span></div>
-    {applique ? <div className="text-xs">Quantités préremplies d’après le plan, modifiables.</div> : <div className="mt-1 flex flex-wrap items-center gap-2"><span className="text-xs">{ec.map((e) => (e.manque ? `${nom(e.produitId)} absent` : `${nom(e.produitId)} : ${fmt(e.saisi, 2)} au lieu de ${fmt(e.prevu, 2)}`)).join(' · ')}</span><Btn size="sm" onClick={() => onApply(pre.lignes)} data-plan-prefill-appliquer="">Appliquer les doses du plan</Btn></div>}
-  </Notice></div>);
 }
