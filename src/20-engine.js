@@ -333,7 +333,7 @@ function rejouer(db, upTo, opts) {
         prepLotsAjout(op.prepId, [srcLot]); // 0.88.0-alpha.1 (audit M-M1) : lot d'origine du vin de la préparation
         let liqUse = 0; L0(op.prepUses).forEach((u) => { const pr = usePrep(op, u, null); if (pr) { liqUse += num(u.volL); prepEntree(op.prepId, { prepId: pr.id, volL: num(u.volL) }); prepLotsAjout(op.prepId, [...(R.prepLots[pr.id] || [])]); } });
         const vinP = srcLot ? num(op.sourceVolL) : 0; const eauP = num(op.eauL);
-        R.preps[op.prepId] = { id: op.prepId, code: op.code, ptype: op.ptype, qualif: op.qualifId, vol: num(op.volL), remaining: num(op.volL), date: op.date, opId: op.id, srcLot,
+        LQ.naitre(op.prepId); R.preps[op.prepId] = { id: op.prepId, code: op.code, ptype: op.ptype, qualif: op.qualifId, vol: num(op.volL), remaining: num(op.volL), date: op.date, opId: op.id, srcLot,
           compo: { vin: vinP, liqueur: liqUse, eau: eauP, autre: Math.max(0, num(op.volL) - vinP - liqUse - eauP) } };
         { const pp = R.preps[op.prepId]; const tt = liqTitreOp(op); if (tt) pp.titreGL = tt; const tr = liqTitrePerime(op); if (tr) { pp.titreReel = tr; warn(op, `Titre recalculé ${fmt(tr, 0)} g/L d’après le sucre et le volume, différent du titre noté (${fmt(tt, 0)} g/L).`); } // 0.109.0-alpha.1 : titre gardé, cuve de stockage
           if (op.contenantId && cont[op.contenantId]) { const cid = op.contenantId; const vin = sum(IX.deCuve(cid), (x) => x.vol); const lq = LQ.dans(cid);

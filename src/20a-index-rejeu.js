@@ -36,14 +36,16 @@ function rejeuIndex(R) {
   return { deCuve, deLot, noter, poser, retirer, changees, debut: () => { touchees = new Map(); }, fin: () => { touchees = null; }, cuves: () => [...parCuve.keys()] };
 }
 // 0.223.0-beta.1 : liqueurs stockées en cuve, rangées par cuve pendant un rejeu — le volume de chaque cuve relisait toutes les préparations de
-// la base (560 pour dix campagnes) à chaque opération. noter(cid, id) à chaque fois qu'une préparation est posée dans une cuve ; la cuve, le
-// reste et la préparation elle-même sont toujours relus dans R.preps. Plus d'une liqueur dans la même cuve : ancien calcul, donc même ordre.
+// la base (560 pour dix campagnes) à chaque opération. naitre(id) avant l'écriture d'une préparation dans R.preps, noter(cid, id) quand elle est
+// posée dans une cuve ; la cuve, le reste et la préparation elle-même sont toujours relus dans R.preps. Même ordre que Object.values(R.preps).
 function rejeuLiqueurs(R) {
-  const parCuve = new Map(); const ici = (cid, mini) => { const S = parCuve.get(cid); const out = []; if (S) S.forEach((id) => { const p = R.preps[id]; if (p && p.contenantId === cid && p.remaining > mini) out.push(p); }); return out; };
+  const parCuve = new Map(); const rangs = new Map();
+  const avant = (a, b) => { const ea = rjEntier(a); const eb = rjEntier(b); return ea >= 0 || eb >= 0 ? (ea < 0 ? 1 : eb < 0 ? -1 : ea - eb) : rangs.get(a) - rangs.get(b); };
+  const ici = (cid, mini) => { const S = parCuve.get(cid); if (!S) return []; const I = []; S.forEach((id) => { const p = R.preps[id]; if (p && p.contenantId === cid && p.remaining > mini) I.push(id); }); if (I.length > 1) I.sort(avant); return I.map((id) => R.preps[id]); };
   return {
+    naitre: (id) => { const k = String(id); if (!rangs.has(k)) rangs.set(k, rangs.size); },
     noter: (cid, id) => { const S = parCuve.get(cid); if (S) S.add(String(id)); else parCuve.set(cid, new Set([String(id)])); },
-    volume: (cid) => { const L = ici(cid, 0); return L.length < 2 ? sum(L, (p) => p.remaining) : sum(Object.values(R.preps).filter((p) => p.contenantId === cid && p.remaining > 0), (p) => p.remaining); },
-    dans: (cid) => { if (!cid) return null; const L = ici(cid, LIQ_RESTE_MIN_L); return L.length < 2 ? L[0] || null : liqEnContenant(R, cid); },
+    volume: (cid) => sum(ici(cid, 0), (p) => p.remaining), dans: (cid) => (cid ? ici(cid, LIQ_RESTE_MIN_L)[0] || null : null),
   };
 }
 // événements des contenants (plans d'hygiène) après une opération : seules les cuves touchées sont relues ; une revendication changée sans
