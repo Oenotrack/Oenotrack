@@ -38,7 +38,10 @@ header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1
 h2{font-size:28px;line-height:1.2;margin:12px 0 16px}h3{font-size:18px;margin:22px 0 6px}ul{padding-left:22px}
 .legal-bref{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px 16px;margin:0 0 12px}.legal-note{border-left:3px solid var(--accent);padding:6px 12px;background:var(--surface);margin:0 0 12px}
 .legal-petit{font-size:13px;color:var(--ink2)}.legal-vide{color:var(--ink2);font-style:italic}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-footer{border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:inherit}`;
+footer{border-top:1px solid var(--line);font-size:13px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:inherit}
+/* icônes dessinées (src/40-icones.jsx) : sans ces règles, un dessin prend toute la largeur de la page ; mêmes règles que src/head.html */
+.oei{display:inline-block;white-space:nowrap;width:1.2em;height:1.08em;vertical-align:-.205em;line-height:1.08em}.oei-svg{display:inline-block;vertical-align:top;width:1.08em;height:1.08em;margin:0 .06em}
+.oei-t{display:inline-block;vertical-align:top;width:1.2em;height:1.08em;margin-left:-1.2em;opacity:0;overflow:hidden}.oei-c{fill:currentColor}.oei-a{fill:var(--accent)}.oei-d{fill:var(--accent);fill-opacity:.36}`;
 const nav = (cur) => PAGES.map(([, f, t], i) => (f === cur ? `<span data-lien="${i + 2}">${echap(t)}</span>` : `<a href="${f}.html" data-lien="${i + 2}">${echap(t)}</a>`)).join('');
 // 0.205.0-alpha.1 (audit L3a-07, L8) : logo au repos — saisi en pleine animation, il changeait la page à chaque construction, et rien ne permettait de
 // vérifier que la page publiée vient bien des sources (tools/verifier-publication.cjs)
