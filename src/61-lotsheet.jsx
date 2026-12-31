@@ -203,6 +203,7 @@ function LotSheet({ id, onClose }) {
     fermentation: <FermentationSection lotId={id} />,
     composition: <Sec title="Composition calculée" className="mb-5">
         <CompBlock comp={comp} />
+        <SechLotTexte id={id} />{/* 0.223 : raisins séchés avant le pressurage */}
         <div className="help mt-1">Calculée récursivement au prorata des volumes engagés dans chaque assemblage, jusqu’aux apports de vendange et entrées de moûts (cru, apporteur). Le classement d’un mélange est celui du cru de rang le plus bas.</div>
       </Sec>,
     portions: <Sec title="Cuves du lot (contenant + volume)" className="mb-5" right={sit.masque ? <SitesAussiAilleurs x={lot} /> : null}>

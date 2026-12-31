@@ -89,7 +89,7 @@ function sechSave(db, s, id, uid, maintenant) {
   if (new Set(L.map((c) => c.apportId)).size !== L.length) return fail('Une même pesée apparaît deux fois.', { champ: 'charges' });
   const pris = {}; if (old) sechMarcs(db, id).forEach(({ x }) => (x.charges || []).forEach((c) => { pris[c.apportId] = (pris[c.apportId] || 0) + num(c.kg); }));
   for (let i = 0; i < L.length; i += 1) {
-    const c = L[i]; const o = opDe(db, c.apportId); const n = o ? regNum(o) || '?' : '?'; if (!o || o.type !== 'apport') return fail('Pesée introuvable.', { champ: `charges.${i}.apportId` });
+    const c = L[i]; const o = opDe(db, c.apportId); const n = o ? regNum(o) || '?' : '?'; if (!o || o.type !== 'apport') return fail('Pesée introuvable.', { champ: `charges.${i}.apportId` }); if (peseeRefusee(o)) return fail(`La pesée n° ${n} est refusée.`, { champ: `charges.${i}.apportId` });
     if (o.date > s.date) return fail(`La pesée n° ${n} est du ${fmtDate(o.date)}, après la mise à sécher.`, { champ: `charges.${i}.apportId` });
     if (!(num(c.kg) > 0)) return fail('Indiquez les kilos mis à sécher.', { champ: `charges.${i}.kg` }); const d = sechPeseeDispo(db, c.apportId, id || '');
     if (num(c.kg) > d + 0.5) return fail(`Pesée n° ${n} : ${fmt(c.kg)} kg demandés pour ${fmt(d)} kg disponibles.`, { champ: `charges.${i}.kg` });
