@@ -25,7 +25,7 @@ const CT_CAS = [
   { id: 'raisins', label: 'Vous achetez ses raisins, pressés là-bas', court: 'raisins achetés', aide: 'Le contrat et les déclarations comptent les kilos pressés : notez-les.' },
   { id: 'cafi', label: 'CAF individuelle : ses moûts restent à lui', court: 'CAF individuelle', aide: 'Vous les vinifiez pour lui : ni achat, ni votre récolte.' },
 ];
-const CT_VERIFIER = 'À vérifier auprès du Comité Champagne et des douanes : la façon de déclarer des raisins pressés chez un tiers n’est écrite dans aucun texte lu par Œnotrack.';
+const CT_VERIFIER = 'À vérifier auprès de votre interprofession (Comité Champagne…) et des douanes : la façon de déclarer des raisins pressés chez un tiers n’est écrite dans aucun texte lu par Œnotrack.';
 const ctCasDef = (id) => CT_CAS.find((x) => x.id === id) || null;
 const ctTxt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 120);
 

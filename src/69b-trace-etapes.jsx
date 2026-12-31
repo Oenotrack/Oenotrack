@@ -46,7 +46,7 @@ function traceNomCible(db, R, c, res) { const x = (res || []).find((y) => y.type
 function TraceResultats({ res, cible, onChoisir }) {
   return (<div className="mt-3 space-y-2" data-trace-resultats="">{ETAPES_TRACE.filter(([e]) => res.some((x) => x.etape === e)).map(([e, el]) => (
     <div key={e}><div className="lbl mb-1">{ETAPE_ICONES[e]} {el}</div>
-      <div className="flex flex-wrap gap-1.5">{res.filter((x) => x.etape === e).map((x) => <button key={`${x.type}${x.id}`} type="button" className={cx('chip', cible && cible.type === x.type && cible.id === x.id && 'chip-info')} onClick={() => onChoisir({ type: x.type, id: x.id })} data-resultat={x.id} title={x.sous || ''}><b>{x.titre}</b>{x.date ? <span className="ml-1 text-ink2">{fmtDate(x.date)}</span> : null}</button>)}</div></div>))}</div>);
+      <div className="flex flex-wrap gap-1.5">{res.filter((x) => x.etape === e).map((x) => <button key={`${x.type}${x.id}`} type="button" className={cx('chip', cible && cible.type === x.type && cible.id === x.id && 'chip-info')} onClick={() => onChoisir({ type: x.type, id: x.id })} data-resultat={x.id} title={x.sous || ''}><b>{x.titre}</b>{x.detail ? <span className="ml-1">{x.detail}</span> : null}{x.date ? <span className="ml-1 text-ink2">{fmtDate(x.date)}</span> : null}</button>)}</div></div>))}</div>);
 }
 // etapes : ordre et choix des étapes montrées (question « D'où vient ce flacon ? ») ; sans : toutes, du raisin à l'expédition
 function TraceChaineSec({ cible, ch, nom, onChoisir, onSaisie, etapes }) {
