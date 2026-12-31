@@ -61,7 +61,7 @@ function StudioView() {
         <Tbl rows={ap.melanges || []} empty="Aucune couleur d’assemblage personnalisée : la couleur est calculée automatiquement." cols={[
           { h: 'Couleur', r: (m) => <ColorInp label={m.nom} value={m.couleur} onChange={(v) => setAp({ melanges: ap.melanges.map((x) => (x.id === m.id ? { ...x, couleur: v } : x)) })} /> },
           { h: 'Nom', r: (m) => <b>{m.nom}</b> }, { h: 'Cépages (exactement)', r: (m) => m.cepages.map((c) => lbl(db, 'cepages', c)).join(' + ') },
-          { h: '', r: (m) => <Btn size="sm" kind="danger" onClick={() => setAp({ melanges: ap.melanges.filter((x) => x.id !== m.id) }, 'Couleur d’assemblage retirée.')}>Retirer</Btn> }]} />
+          { h: '', r: (m) => <LigneActions titre={m.nom} supprLibre suppression="Retirer…" onSupprimer={() => suppr(`Retirer la couleur « ${m.nom} » ?`, (d) => apparenceSet(d, { melanges: (d.apparence.melanges || []).filter((x) => x.id !== m.id) }), 'Couleur d’assemblage retirée.', { corps: 'La couleur sera de nouveau calculée automatiquement.', ok: 'Retirer' })} /> }]} />
         <div className="card mt-3 flex flex-wrap items-end gap-3 p-3">
           <Field label="Nom" className="min-w-[160px] flex-1"><TI value={mx.nom} onChange={(v) => setMx({ ...mx, nom: v })} placeholder="ex. Blanc de noirs" /></Field>
           <Group label="Cépages de l’assemblage"><div className="flex flex-wrap gap-3">{db.lists.cepages.map((c) => <Check key={c.id} checked={mx.cepages.includes(c.id)} onChange={(v) => setMx({ ...mx, cepages: v ? [...mx.cepages, c.id] : mx.cepages.filter((x) => x !== c.id) })} label={c.label} />)}</div></Group>

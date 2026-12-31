@@ -86,12 +86,12 @@ function hygNettoyer(s) {
 function hygProduitSave(db, s, id) {
   if (!Array.isArray(db.produitsHygiene)) db.produitsHygiene = [];
   const it = hygNettoyer(s || {});
-  if (!it.nom) return fail('Nom du produit requis.');
+  if (!it.nom) return fail('Nom du produit requis.', { champ: 'nom' });
   if (!id) it.nom = nomCasse(it.nom); // 0.76.0-alpha.1
   { const N = hygNsfSpec(s, id ? hygDef(db, id) : null); if (N.msg) return fail(N.msg, { champ: N.champ }); Object.assign(it, N.o); } // 0.182.0-alpha.1 : certificat NSF
-  if (nameTaken(db.produitsHygiene, it.nom, id)) return fail(`Le produit d’hygiène « ${it.nom} » existe déjà.`);
-  if ([it.concMin, it.concMax].some((v) => v != null && v < 0)) return fail('Concentration d’emploi : valeur positive attendue.');
-  if (it.concMin != null && it.concMax != null && it.concMin > it.concMax) return fail('Concentration d’emploi : le minimum dépasse le maximum.');
+  if (nameTaken(db.produitsHygiene, it.nom, id)) return fail(`Le produit d’hygiène « ${it.nom} » existe déjà.`, { champ: 'nom' });
+  if ([it.concMin, it.concMax].some((v) => v != null && v < 0)) return fail('Concentration d’emploi : valeur positive attendue.', { champ: 'conc' });
+  if (it.concMin != null && it.concMax != null && it.concMin > it.concMax) return fail('Concentration d’emploi : le minimum dépasse le maximum.', { champ: 'conc' });
   const now = todayISO();
   if (id) { const p = db.produitsHygiene.find((x) => x.id === id); if (!p) return fail('Produit introuvable.'); Object.assign(p, it, { modifLe: now }); if (typeof hygListesAssurer === 'function') hygListesAssurer(db, { hygTypes: [it.type] }); if (typeof fdProduitRelier === 'function') fdProduitRelier(db, 'hygiene', id); if (typeof fdFabricantRelier === 'function') fdFabricantRelier(db, 'hygiene', id); return okr({ id }); } // champs inconnus (version plus récente) gardés
   if (typeof hygListesAssurer === 'function') hygListesAssurer(db, { hygTypes: [it.type] }); // 0.83.0-alpha.1 : nature connue des versions antérieures
@@ -465,7 +465,11 @@ const FDS_ENTETE_CELL = /^(?:identification|classification|nom(?: chimique)?|sub
 const FDS_PC_RE = /((?:[<>≤≥]=?\s*|(?:\d+(?:[.,]\d+)?\s*(?:<=?|≤)\s*)?x\s*%?\s*(?:<=?|≤)\s*)?\d+(?:[.,]\d+)?\s*(?:%\s*)?(?:(?:-|–|à|a|to)\s*(?:[<>≤≥]=?\s*)?\d+(?:[.,]\d+)?)?|(?:\d+(?:[.,]\d+)?\s*(?:<=?|≤)\s*)x\s*%?\s*(?:<|≤|<=)\s*\d+(?:[.,]\d+)?)\s*%?/;
 // 0.90.0-alpha.1 (audit M-M11) : le n° CAS espacé peut être suivi de sa concentration (« 1310 - 73 - 2   10 - 20 % ») — seul un chiffre collé
 // ou un autre groupe « - n » (n° INDEX) l'écarte
-const fdsCasNorm = (l) => String(l || '').replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, '$1-$2-$3');
+// 0.219.0-alpha.1 (contrôle) : n° coupé au milieu par le PDF (« 9012 - 7 6 - 4 ») : réuni seulement si sa clé de contrôle est juste
+// (somme des chiffres × leur rang depuis la droite, modulo 10) ; sinon laissé tel quel, jamais deviné
+const fdsCasCle = (a, b, c) => { const D = `${a}${b}`.split('').reverse(); return D.reduce((x, d, i) => x + Number(d) * (i + 1), 0) % 10 === Number(c); };
+const fdsCasNorm = (l) => String(l || '').replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, '$1-$2-$3')
+  .replace(/(?<![\d-]\s*)(\d{2,7})\s*-\s*(\d)\s+(\d)\s*-\s*(\d)(?!\d)(?!\s*-\s*\d)/g, (m, a, b1, b2, c) => (fdsCasCle(a, `${b1}${b2}`, c) ? `${a}-${b1}${b2}-${c}` : m));
 function fdsComposition(lignes0, F0, z, repete) {
   if (!z) return '';
   // 0.84.0-alpha.1 (contrôle sur les documents de l'exploitation) : n° CAS écrits avec des espaces (« 16731 - 55 - 8 ») ; un n° INDEX

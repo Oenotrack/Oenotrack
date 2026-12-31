@@ -17,7 +17,7 @@ function RtTablePerso({ t, id, perso }) { // perso.part : partie du rapport (un 
   perso.filtresRef.current[`${perso.part || ''}${id}`] = T.filtres; const x = rtTableReglee(t, T.reglage, T.filtres, perso.P);
   const libelles = {}; cles0.forEach((k, i) => { libelles[k] = t.cols[i][0]; });
   const valeurs = (k) => () => { const i = cles0.indexOf(k); return tabValeursDistinctes((t.rows || []).map((r) => rtCellule(r[i], t.cols[i]))); };
-  if (!t.rows.length) return <div className="muted">{t.vide || 'Aucune donnée.'}</div>;
+  if (!t.rows.length) return <div className="muted">{t.vide || 'Rien à afficher ici pour l’instant.'}</div>;
   return (<>
     <TabBarre T={T} n={x.rows.length} total={x.total} onColonnes={() => setColonnesOuvert(true)}><button type="button" className="linkish text-sm" data-tab-colonnes-ouvrir="" onClick={() => setColonnesOuvert(true)}>Colonnes, tri et filtres…</button></TabBarre>
     {!x.rows.length ? <div className="muted" data-tab-vide="">Aucune ligne pour cette période ou ces filtres.</div> : (<table className="rt-table" data-tab={id}><thead><tr>{x.cols.map((c, i) => <TabTh key={x.cles[i]} T={T} cle={x.cles[i]} label={c[0]} style={rtColDroite(c) ? { textAlign: 'right' } : undefined} valeurs={valeurs(x.cles[i])} onColonnes={() => setColonnesOuvert(true)}>{c[0]}</TabTh>)}</tr></thead>
@@ -26,7 +26,7 @@ function RtTablePerso({ t, id, perso }) { // perso.part : partie du rapport (un 
   </>);
 }
 function RtTableNu({ t }) {
-  if (!t.rows.length) return <div className="muted">{t.vide || 'Aucune donnée.'}</div>;
+  if (!t.rows.length) return <div className="muted">{t.vide || 'Rien à afficher ici pour l’instant.'}</div>;
   return (<table className="rt-table"><thead><tr>{t.cols.map((c, i) => <th key={i} style={rtColDroite(c) ? { textAlign: 'right' } : undefined}>{c[0]}</th>)}</tr></thead>
     <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} style={rtColDroite(t.cols[j]) ? { textAlign: 'right', whiteSpace: 'nowrap' } : rtCourt(v) ? { whiteSpace: 'nowrap' } : undefined}>{rtCellule(v, t.cols[j])}</td>)}</tr>)}</tbody></table>);
 }
@@ -45,7 +45,7 @@ function RapportTraceRendu({ rap, sous, perso, noir }) {
     </div>
     {rap.partiesTrop ? <p className="muted" data-rt-trop={rap.partiesTrop.n}>{`Rapport d’un seul tenant : ${fmt(rap.partiesTrop.n)} lots dans cette période, une page par lot jusqu’à ${rap.partiesTrop.max} lots. Choisissez une période plus courte.`}</p> : null}
     {(rap.parties || []).map((x, i) => <div key={i} className={cx('rt-partie rpt-item', i > 0 && 'pdf-break')} data-rt-partie={i}><h1 className="rt-partie-t">{x.titre}</h1>{x.sous ? <p className="muted" translate="no">{x.sous}</p> : null}<RtBlocsRendus rap={x} perso={perso ? { ...perso, part: `${i}#` } : null} /></div>)}
-    {(rap.contexte || []).map((t, k) => <div key={k} className="rt-contexte" data-rt-contexte={k}>{t.titre ? <h3>{t.titre}</h3> : null}<RtTable t={t} id={rtTableId('ctx', k)} perso={perso} /></div>)}
+    {(rap.contexte || []).map((t, k) => <div key={k} className="rt-contexte" data-rt-contexte={k}>{t.titre ? <h3>{t.titre}</h3> : null}<RtTable t={t} id={rtTableId('ctx', k)} perso={perso} />{t.note ? <p className="muted" data-rt-note="">{t.note}</p> : null}</div>)}
     <RtBlocsRendus rap={rap} perso={perso} />
   </>);
 }

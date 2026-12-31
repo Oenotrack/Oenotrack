@@ -13,7 +13,7 @@ const tables = fs.readdirSync(SRC).filter((f) => /^17[b-z][a-z]*-|^17z\d{4}-trad
 // OENOTRACK_TABLES_EN_PLUS=fichier1.js:fichier2.js : tables en cours de rédaction, hors de src/ (contrôlées avec les autres)
 const enPlus = String(process.env.OENOTRACK_TABLES_EN_PLUS || '').split(':').filter(Boolean);
 const L = new Function(tables.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).concat(enPlus.map((f) => fs.readFileSync(f, 'utf8'))).join('\n') + '\n;return { traduire, TRAD_TABLE, TRAD_MOTIFS, tradControle };')();
-if (process.argv[2] === '--controle') { const pb = L.tradControle(); console.log(pb.length ? pb.join('\n') : 'Tables : aucun problème.'); process.exit(pb.length ? 1 : 0); }
+if (require.main === module && process.argv[2] === '--controle') { const pb = L.tradControle(); console.log(pb.length ? pb.join('\n') : 'Tables : aucun problème.'); process.exit(pb.length ? 1 : 0); }
 const LGS = ['en', 'es', 'it', 'de', 'pt'];
 const motifsConnus = new Set(L.TRAD_MOTIFS.map((r) => r[0])); const lignes = new Set(L.TRAD_TABLE.map((r) => r[0]));
 // termes gardés en français dans les autres langues (vocabulaire champenois, noms propres)
@@ -161,6 +161,7 @@ function extraire(fichier) {
 // ni les fichiers de données (référentiels, relevés, dessins : textes « à vérifier » gardés en français) — le passage complet prenait
 // plus de cinq minutes et restait bloqué sur 16t-referentiel.js
 const DONNEES = /-donnees\.js$|^48-chartes-data\.js$|^42a-logo-anime\.js$/;
+if (require.main !== module) { module.exports = { extraire, L, ts, SRC, estTable: (f) => tables.includes(f) }; return; } // 0.219.0-alpha.1 : lu par tools/traductions-sans-usage.cjs
 const ARGS = process.argv.slice(2); const TOUT = ARGS.includes('--tout'); const RESUME = ARGS.includes('--resume'); const choisis = ARGS.filter((a) => !a.startsWith('--'));
 const fichiers = choisis.length ? choisis : fs.readdirSync(SRC).filter((f) => /\.(js|jsx)$/.test(f) && !/^17[b-z][a-z]*-|^17z\d{4}-trad-/.test(f) && !DONNEES.test(f)).sort();
 const nb = {};

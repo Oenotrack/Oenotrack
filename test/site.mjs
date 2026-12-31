@@ -1,19 +1,22 @@
 // Le paquet du site servi comme chez l'hébergeur (0.208.0-alpha.1) — pour les essais du site découpé (t315) : compression, ETag et revalidation,
-// règles de _headers, page rendue à la place d'un fichier absent, pannes au choix ; compte ce qui est vraiment transmis.
-import fs from 'fs'; import path from 'path'; import http from 'http'; import crypto from 'crypto'; import zlib from 'zlib';
+// règles de _headers et de _redirects (suivies avant de chercher un fichier ; page 404 du dossier demandé à la place), page rendue à la place d'un fichier absent, pannes au choix ; compte ce qui est vraiment transmis.
+import fs from 'fs'; import path from 'path'; import http from 'http'; import crypto from 'crypto'; import zlib from 'zlib'; import { createRequire } from 'module';
+const FERMES = createRequire(import.meta.url)('../tools/chemins-fermes.cjs'); // 0.219.0-alpha.1 : règles de _redirects lues comme l'hébergeur
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const COMPRESSE = /\.(html|m?js|css|json|webmanifest|svg|wasm)$/;
 const memo = new Map(); // contenu → compressé (les mêmes fichiers reviennent d'une version à l'autre)
 // { dossier, port } → { adresse, changer(dossier), pannes, journal, transmis(filtre), vider(), fermer() }
 // pannes : [{ re, quoi: 'page' (page d'accueil à la place du fichier) | '404' | 'coupe' | 'muet' | 'modifie' }] ; retardMs : attente avant chaque réponse
 export async function servirSite({ dossier, port }) {
-  const S = { dossier, pannes: [], journal: [], retardMs: 0 }; const ouvertes = new Set();
+  const S = { dossier, pannes: [], journal: [], retardMs: 0, relais: 503 }; const ouvertes = new Set();
   const regles = () => { const f = path.join(S.dossier, '_headers'); const R = []; if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split('\n').forEach((l) => { if (/^\S/.test(l)) R.push([new RegExp(`^${l.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), {}]); else if (/^\s+\S/.test(l)) { const [, k, v] = /^\s+([^:]+):\s*(.*)$/.exec(l); R[R.length - 1][1][k] = v; } }); return R; };
   const srv = http.createServer((q, r) => { setTimeout(() => {
-    let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const panne = S.pannes.find((x) => x.re.test(p)); if (panne && panne.quoi === 'muet') return;
+    let p = q.url.split('?')[0]; const fr = path.join(S.dossier, '_redirects'); const regle = fs.existsSync(fr) ? FERMES.lire(fs.readFileSync(fr, 'utf8')).regle(p) : null;
+    if (regle) { const absente = path.join(S.dossier, regle.vers.split('/')[1], '404.html'); const o = regle.code === 200 && fs.existsSync(absente) ? fs.readFileSync(absente) : null; S.journal.push({ p, code: o ? 404 : 200, octets: o ? o.length : 0 }); r.writeHead(o ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(o || fs.readFileSync(path.join(S.dossier, 'index.html'))); return; }
+    p = decodeURIComponent(p); if (p.endsWith('/')) p += 'index.html'; const panne = S.pannes.find((x) => x.re.test(p)); if (panne && panne.quoi === 'muet') return;
     const dit = (code, h, corps) => { S.journal.push({ p, code, octets: corps ? corps.length : 0 }); r.writeHead(code, h); r.end(corps); };
     if (panne && panne.quoi === '404') { dit(404, { 'Content-Type': 'text/html' }, Buffer.from('<h1>404</h1>')); return; }
-    if (p.startsWith('/api/')) { dit(503, { 'Content-Type': 'application/json' }, Buffer.from('{}')); return; } // relais de connexion : pas d'essai ici
+    if (p.startsWith('/api/')) { dit(S.relais, { 'Content-Type': 'application/json' }, Buffer.from('{}')); return; } // relais de connexion : pas d'essai ici (405 : en service, refuse un GET)
     let f = path.join(S.dossier, p); if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(S.dossier, 'index.html');
     let o = fs.readFileSync(f); if (panne && panne.quoi === 'coupe') o = o.subarray(0, Math.floor(o.length / 2)); if (panne && panne.quoi === 'modifie') o = Buffer.from(o.toString('utf8').replace(/"[^"]{3}/, '"xyz'));
     const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' }; regles().forEach(([re, H]) => { if (re.test(p)) Object.assign(h, H); });

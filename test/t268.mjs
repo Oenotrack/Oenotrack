@@ -48,9 +48,9 @@ const pdfTexte = (f, nom) => { const p = `${SC}/t268-${nom}.pdf`; fs.writeFileSy
   await page.locator('main button', { hasText: 'Exporter (Excel)' }).click(); f = await enregistre(page); let w = f ? XLSX.utils.sheet_to_json(XLSX.read(f.octets).Sheets[XLSX.read(f.octets).SheetNames[0]], { header: 1 }) : [];
   ok('3. classeur : mentions en tête, titres, totaux ; dates neutres', w[0] && w[0][0] === 'Société' && w.some((r) => r[0] === 'Date' && r.includes('Provenance ou destinataire')) && w.some((r) => r[0] === 'Solde') && w.some((r) => r[0] === '2026-10-22') && w.some((r) => /^Document expérimental/.test(r[1] || '')) && /EXPERIMENTAL/.test(f.nom), [w.slice(0, 8), f && f.nom]);
   await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); let c = f ? f.octets.toString('utf8') : '';
-  ok('3. CSV : première ligne = titres, rien d’autre par défaut', /^﻿?Date;Campagne;Nature/.test(c) && !/Société/.test(c));
+  ok('3. CSV : première ligne = titres, rien d’autre par défaut', /^﻿?Date;Nature/.test(c) && !/Société/.test(c));
   await page.locator('[data-registre-fin-csv] input').check(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); c = f ? f.octets.toString('utf8') : '';
-  ok('3. … avec l’option : totaux et mentions à la fin, titres toujours en première ligne', /^﻿?Date;Campagne;Nature/.test(c) && /\r\nSolde;/.test(c) && /\r\nSociété;/.test(c));
+  ok('3. … avec l’option : totaux et mentions à la fin, titres toujours en première ligne', /^﻿?Date;Nature/.test(c) && /\r\nSolde;/.test(c) && /\r\nSociété;/.test(c));
   // 4. bilan matière
   await registre(page, 'bilan');
   ok('4. bilan : flacons sur lattes équilibrés (mises et flacons finis à part)', !/écart -?\d/.test(await txt(page.locator('main'))), (await txt(page.locator('main'))).slice(-500));

@@ -90,8 +90,8 @@ await inps.nth(0).fill('Hugo'); await inps.nth(1).fill('Perrin'); await inps.nth
 await top().locator('.sheet-f button:text-is("Enregistrer")').click(); await page.waitForTimeout(400);
 ok('ajout : Hugo Perrin dans la liste', (await toast()).includes('Hugo Perrin') && (await sec.innerText()).includes('Hugo Perrin'), await toast());
 const rowH = sec.locator('tbody tr', { hasText: 'Hugo Perrin' });
-ok('suppression possible seulement si inutilisé', (await rowH.locator('button:text-is("Supprimer")').count()) === 1 && (await sec.locator('tbody tr', { hasText: 'Julien Morel' }).locator('button', { hasText: 'Suppr.' }).count()) === 0);
-await rowH.locator('button:text-is("Supprimer")').click(); await page.waitForTimeout(200); await page.locator('[role=alertdialog] button:text-is("Supprimer")').click(); await page.waitForTimeout(300);
+ok('suppression possible seulement si inutilisé', (await rowH.locator('[data-ligne-menu]').count()) === 1 && (await sec.locator('tbody tr', { hasText: 'Julien Morel' }).locator('[data-ligne-menu]').count()) === 0);
+await rowH.locator('[data-ligne-menu]').click(); await page.locator('[data-ligne-supprimer]').click(); await page.waitForTimeout(200); await page.locator('[role=alertdialog] button:text-is("Supprimer")').click(); await page.waitForTimeout(300);
 ok('suppression : Hugo Perrin retiré', !(await sec.innerText()).includes('Hugo Perrin'));
 await page.screenshot({ path: SH + '/t30-societe.png', fullPage: false });
 

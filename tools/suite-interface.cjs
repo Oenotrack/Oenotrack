@@ -2,18 +2,23 @@
 // (Playwright / Chromium), plusieurs à la fois, et dit lesquels échouent (code de sortie non nul, ou « ✗ » dans leur journal).
 //   node tools/suite-interface.cjs                 toute la suite (4 à la fois)
 //   node tools/suite-interface.cjs -j 2 t12 t165   seulement ces tests, 2 à la fois
+//   node tools/suite-interface.cjs -p 2/6           la deuxième part de six (0.219.0-alpha.1 : suite de nuit, une machine par part)
 // Avant : node build.mjs (dist/cuverie.html) et, pour t38, t73, t119, t301, t315 et t324, python3 tools/paquet-web.py (dist/web). Ne pas reconstruire dist/
 // pendant que la suite tourne. Journaux et captures : $OENOTRACK_TESTS (par défaut /tmp/oenotrack-tests), sous-dossier suite/.
 // test/t37.mjs (documents privés de l'exploitation) n'est jamais dans le dépôt : il n'est pas lancé.
 const fs = require('fs'); const path = require('path'); const { spawn } = require('child_process');
 const RACINE = path.join(__dirname, '..'); const A = process.argv.slice(2);
-let J = 4; const voulus = []; for (let i = 0; i < A.length; i++) { if (A[i] === '-j') J = Math.max(1, parseInt(A[++i], 10) || 4); else voulus.push(A[i].replace(/\.mjs$/, '').replace(/^test\//, '')); }
+let J = 4; let part = null; const voulus = []; for (let i = 0; i < A.length; i++) { if (A[i] === '-p') { const m = /^(\d+)\/(\d+)$/.exec(A[++i] || ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) { console.error('✗ -p k/n attendu, par exemple -p 2/6'); process.exit(2); } part = [+m[1], +m[2]]; } else if (A[i] === '-j') J = Math.max(1, parseInt(A[++i], 10) || 4); else if (A[i] !== '--liste') voulus.push(A[i].replace(/\.mjs$/, '').replace(/^test\//, '')); }
 const SORTIE = process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'; const R = path.join(SORTIE, 'suite'); fs.mkdirSync(R, { recursive: true });
 const DELAI_MS = (parseInt(process.env.OENOTRACK_SUITE_DELAI_S, 10) || 900) * 1000;
-if (!fs.existsSync(path.join(RACINE, 'dist', 'cuverie.html')) && !process.env.OENOTRACK_HTML) { console.error('✗ dist/cuverie.html manque : lancez « node build.mjs » d’abord.'); process.exit(1); }
+if (!A.includes('--liste') && !fs.existsSync(path.join(RACINE, 'dist', 'cuverie.html')) && !process.env.OENOTRACK_HTML) { console.error('✗ dist/cuverie.html manque : lancez « node build.mjs » d’abord.'); process.exit(1); }
 const num = (n) => parseInt(n.replace(/\D/g, ''), 10) || 0;
 let tests = fs.readdirSync(path.join(RACINE, 'test')).filter((f) => /^t\d+\.mjs$/.test(f) && f !== 't37.mjs').map((f) => f.replace('.mjs', '')).sort((a, b) => num(a) - num(b));
 if (voulus.length) tests = tests.filter((t) => voulus.includes(t));
+// parts : un essai sur n à tour de rôle ; t12 (capture de smoke) et t25 (fichier de t12) restent avec smoke, dans la première
+const ENSEMBLE = ['t12', 't25']; const avecSmoke = !part || part[0] === 1;
+if (part) { const seuls = tests.filter((t) => !ENSEMBLE.includes(t)); tests = tests.filter((t) => (ENSEMBLE.includes(t) ? part[0] === 1 : seuls.indexOf(t) % part[1] === part[0] - 1)); }
+if (A.includes('--liste')) { console.log([...(avecSmoke && !voulus.length ? ['smoke'] : []), ...tests].join(' ')); process.exit(0); }
 const sansPaquet = !fs.existsSync(path.join(RACINE, 'dist', 'web', 'oenotrack-web', 'index.html'));
 if (sansPaquet && tests.some((t) => ['t38', 't73', 't119', 't301', 't315', 't324'].includes(t))) console.log('⚠ dist/web manque (python3 tools/paquet-web.py) : t38, t73, t119, t301, t315 et t324 échoueront.');
 const lancer = (nom, fichier) => new Promise((res) => {
@@ -28,7 +33,7 @@ const lancer = (nom, fichier) => new Promise((res) => {
 (async () => {
   const debut = Date.now(); const resultats = [];
   // smoke d'abord : t12 lit sa capture
-  if (!voulus.length || voulus.includes('smoke')) { const r = await lancer('smoke', path.join('test', 'smoke.mjs')); resultats.push(r); console.log(`${r.ok ? '✓' : '✗'} smoke (${r.s} s)`); }
+  if ((!voulus.length || voulus.includes('smoke')) && avecSmoke) { const r = await lancer('smoke', path.join('test', 'smoke.mjs')); resultats.push(r); console.log(`${r.ok ? '✓' : '✗'} smoke (${r.s} s)`); }
   const file = tests.slice(); let fini = 0;
   const ouvrier = async () => { while (file.length) { const t = file.shift(); const r = await lancer(t, path.join('test', `${t}.mjs`)); resultats.push(r); fini++; console.log(`${r.ok ? '✓' : '✗'} ${t} (${r.s} s) — ${fini}/${tests.length}`); } };
   await Promise.all(Array.from({ length: Math.min(J, tests.length || 1) }, ouvrier));

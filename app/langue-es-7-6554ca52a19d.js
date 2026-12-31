@@ -1,1 +1,0 @@
-OENOTRACK_DEMARRAGE.langue("es",6,"aacbde88edba",["Dirección del código fuente: el enlace y los textos de la licencia siguen el nuevo nombre de la cuenta de GitHub (Oenotrack). Nada más cambia."],[]);

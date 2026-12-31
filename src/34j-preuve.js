@@ -66,12 +66,13 @@ const preuveDepotsLignes = (db, a) => ((a && a.depots) || []).map(({ k, x }) => 
 const REG_SAISIE = 'Saisie';
 // ligne d'un registre reliée à sa saisie (avant tout tri) ; k : op | hab | exp | arrivage
 const regEcr = (row, k, x) => { if (x) row.ecr = [k, x]; return row; };
+const regEcrGarder = (avant, row) => { if (avant && avant.ecr) row.ecr = avant.ecr; return row; }; // 0.219.0-alpha.1 : ligne recopiée, toujours reliée à sa saisie
 const regEcrDuLien = (db, l) => { if (!l) return null; const e = l.exp ? ecrTrouver(db, 'exp', l.exp) : null; if (e) return ['exp', e]; const x = ECR_KINDS[l.kind] ? ecrTrouver(db, l.kind, l.id) : null; return x ? [l.kind, x] : null; };
 // colonne « Saisie » : « saisi le … » des écritures inscrites après leur délai ; absente quand il n'y en a aucune
 function regSaisieColonne(db, g) {
   if (!g || !Array.isArray(g.rows) || !g.rows.length || !Array.isArray(g.headers) || g.headers.includes(REG_SAISIE)) return g; const D = ecrDelais(db); let n = 0;
   const T = g.rows.map((r, i) => { const y = r.ecr || regEcrDuLien(db, (g.liens || [])[i]); const z = y ? ecrRetard(db, y[0], y[1], D) : null; if (z) n += 1; return z ? `saisi le ${fmtDate(z.inscrite)}` : ''; }); if (!n) return g;
-  g.headers = [...g.headers, REG_SAISIE]; g.rows = g.rows.map((r, i) => [...r, T[i]]); g.tardives = n; return g;
+  g.headers = [...g.headers, REG_SAISIE]; g.rows = g.rows.map((r, i) => regEcrGarder(r, [...r, T[i]])); g.tardives = n; return g;
 }
 
 /* ---------- mois validés et empreinte, imprimés (L5-05) ---------- */

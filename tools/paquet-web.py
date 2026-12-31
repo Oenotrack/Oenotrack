@@ -36,7 +36,7 @@ if os.environ.get('CONFIG_VIDE') or not os.path.exists(cfg_racine):
 else:
     shutil.copy(cfg_racine, cfg)
 # pages fixes (0.23.0-alpha.1) : informations légales et page d'accueil lisibles sans JavaScript, rendues par Œnotrack lui-même
-# (tools/pages-statiques.mjs, Playwright) avec le config.json du paquet ; sans Playwright, le paquet se fait sans elles
+# (tools/pages-statiques.mjs, Playwright) avec le config.json du paquet ; sans Playwright : SANS_PAGES_FIXES=1
 import subprocess
 PAGES_FIXES = ['mentions-legales.html', 'confidentialite.html', 'cgu.html', 'licence.html']
 noscript = ''
@@ -48,6 +48,8 @@ try:
     if os.path.exists(fa): os.remove(fa)
 except Exception as e:
     print('pages fixes non générées :', e)
+# 0.219.0-alpha.1 : sans elles, le site n'a plus d'accueil lisible sans JavaScript (moteurs de recherche, Google) — paquet refusé, jamais en silence
+if not noscript and os.environ.get('SANS_PAGES_FIXES') != '1': raise SystemExit("accueil sans JavaScript absent : paquet refusé (SANS_PAGES_FIXES=1 pour un paquet d'essai sans Playwright)")
 # 0.209.0-alpha.1 : page des étiquettes QR (fiche lisible sans Œnotrack), rangée hors ligne par le service worker comme les pages fixes ; elle a
 # sa propre politique de contenu (ni réseau, ni autre script que le sien) et ne dépend d'aucun autre fichier du site
 r = subprocess.run(['node', os.path.join(racine, 'tools', 'page-qr.cjs'), os.path.join(dossier, 'qr.html')], capture_output=True, text=True, timeout=120)
@@ -153,6 +155,10 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            # l'écran de chargement contrôlent son empreinte et le redemandent s'il est mauvais
            "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
+# 0.219.0-alpha.1 (audit L3a-16) : _redirects et absent/404.html — le site officiel publie la racine du dépôt, tout ce qui n'est pas du site y répond 404
+r = subprocess.run(['node', os.path.join(racine, 'tools', 'chemins-fermes.cjs'), '--ecrire', dossier], capture_output=True, text=True, timeout=60)
+if r.returncode: raise SystemExit('chemins fermés non écrits — paquet refusé : ' + (r.stderr or r.stdout)[-400:])
+print(r.stdout.strip())
 # 0.214.0-alpha.1 : nom et description dans les six langues — membres « *_localized » de la norme (W3C, Web Application Manifest, § 1.15 ; lus par
 # Chrome et Edge depuis la version 148) ; un navigateur qui ne les connaît pas garde « name » et « description », en français
 MANIFESTE_LANGUES = {
@@ -210,7 +216,7 @@ with zipfile.ZipFile(cs, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(os.path.join(base, f), f'{nom_src}/{r}')
 zp = os.path.join(racine, 'dist', 'web', 'oenotrack-web.zip')
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
-    for n in ['index.html', '_headers', 'config.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
+    for n in ['index.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
     for base, _d, fichiers in [y for x in (app, vendor) for y in os.walk(x)]:
         for f in sorted(fichiers): q = os.path.join(base, f); z.write(q, 'oenotrack-web/' + os.path.relpath(q, dossier).replace(os.sep, '/'))
 print('paquet', version, os.path.getsize(zp) // 1024, 'Ko')

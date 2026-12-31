@@ -189,7 +189,7 @@ function visiteRefermer(ref) { const sel = ref.current; ref.current = null; cons
 // 0.158.0-alpha.1 : cible rangée dans un repli fermé (filtres au téléphone) : le repli est ouvert le temps de l'étape, puis refermé
 const visiteReplier = (ref) => { const d = ref.current; ref.current = null; if (d && d.open && document.body.contains(d)) { const s = d.querySelector(':scope > summary'); if (s) s.click(); else d.open = false; } };
 function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
-  const { db, nav, setTab, niveau, uid } = useApp(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
+  const { db, nav, setTab, niveau, uid } = useApp(); const formVisite = useVisiteFormulaire(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
   useRetourCouche(true, onClose); // 0.152.0-alpha.1
   useEffect(() => () => { visiteRefermer(ouvertRef); visiteReplier(replRef); }, []);
   const voir = (m) => niveau(m) !== 'aucun';
@@ -210,12 +210,14 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
     if (!el || !document.body.contains(el)) { setR(null); return; } const b = el.getBoundingClientRect(); setR((x) => (x && x.x === b.left && x.y === b.top && x.w === b.width && x.h === b.height ? x : { x: b.left, y: b.top, w: b.width, h: b.height })); };
   useEffect(() => { if (!file || fin || !et) return undefined; let annule = false; setPret(false);
     (async () => {
+      if (formVisite.fermer(et.form)) await visiteAttendre(160);
       const sub = et.sub || et.page || null; // 0.209.0-alpha.1 (audit L6b-15) : la page de l'étape, jamais la dernière ouverte
       if (ch.module && (navRef.current.tab !== ch.module || (sub && navRef.current.sub !== sub))) { setTab(ch.module, sub || undefined); await visiteAttendre(380); }
       if (et.clic != null) { const T = visiteOnglets(); const b = T ? T.querySelectorAll('[role=tab]')[et.clic] : null; if (b && b.getAttribute('aria-selected') !== 'true') { b.click(); await visiteAttendre(320); } }
       if (ouvertRef.current && ouvertRef.current !== et.ouvrir) { visiteRefermer(ouvertRef); await visiteAttendre(120); }
       if (replRef.current) { visiteReplier(replRef); await visiteAttendre(80); }
-      if (annule) return; cibleRef.current = et.cible || ''; let el = visiteCible(et.cible);
+      if (annule) return; await formVisite.ouvrir(et.form); if (annule) return;
+      cibleRef.current = et.cible || ''; let el = visiteCible(et.cible);
       if (!el && et.ouvrir) { const b = visiteVisible(et.ouvrir); if (b && b.getAttribute('aria-expanded') !== 'true') { b.click(); ouvertRef.current = et.ouvrir; await visiteAttendre(200); el = visiteCible(et.cible); } }
       if (!el) { await visiteAttendre(250); el = visiteCible(et.cible); }
       if (annule) return;
@@ -233,6 +235,7 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
   // 0.209.0-alpha.1 (audit L6b-14) : le clavier reste dans la visite (« Suivant » choisi à chaque étape), et revient où il était à la fermeture
   const avantRef = useRef(typeof document !== 'undefined' ? document.activeElement : null);
   useEffect(() => () => { const a = avantRef.current; setTimeout(() => { try { if (document.activeElement && document.activeElement !== document.body) return; const b = a && a !== document.body && document.body.contains(a) && a.getClientRects().length ? a : visiteVisible('[data-visite-bouton]') || visiteVisible('[data-hdr-plus]') || document.querySelector('main'); if (b) b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, 0); }, []);
+  useEffect(() => { if (!file || fin) formVisite.fermer(null); }, [file, fin]); // eslint-disable-line react-hooks/exhaustive-deps
   const montre = !file || fin ? 'sommaire' : pret ? rangE : '';
   useEffect(() => { if (!montre || !bulleRef.current) return; const b = montre === 'sommaire' ? bulleRef.current : bulleRef.current.querySelector('[data-visite-suivant]') || bulleRef.current; try { b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, [montre]);
   useEffect(() => { const k = (ev) => { if (ev.key !== 'Tab') return; const b = bulleRef.current; if (!b) { ev.preventDefault(); return; } const F = [...b.querySelectorAll('button')].filter((x) => !x.disabled && x.getClientRects().length); if (!F.length) return; const i = F.indexOf(document.activeElement); if (i < 0) { ev.preventDefault(); F[ev.shiftKey ? F.length - 1 : 0].focus(); } else if (ev.shiftKey && i === 0) { ev.preventDefault(); F[F.length - 1].focus(); } else if (!ev.shiftKey && i === F.length - 1) { ev.preventDefault(); F[0].focus(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);

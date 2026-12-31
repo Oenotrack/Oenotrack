@@ -242,7 +242,7 @@ function AuditsView() {
           { h: 'Date', r: (a) => <span className="num">{fmtDate(a.date)}</span> }, { h: 'Type', r: (a) => <b>{a.nom}</b> },
           { h: 'Période', cls: 'hm', r: (a) => `${fmtDate(a.debut)} → ${fmtDate(a.fin)}` }, { h: 'Auditeur', cls: 'hm', r: (a) => [a.auditeur, a.organisme].filter(Boolean).join(' · ') || '—' },
           { h: 'Résultats', r: (a) => <span className="flex flex-wrap items-center gap-1">{a.statut === 'clos' ? <Chip>clos</Chip> : <Chip tone="info">en cours</Chip>}<AuditResumeChips a={a} /></span> },
-          { h: '', r: (a) => <span className="flex flex-wrap gap-1"><Btn size="sm" kind="primary" onClick={() => setOuvert(a.id)} data-audit-ouvrir={a.id}>Ouvrir le mode audit</Btn><Btn size="sm" kind="ghost" onClick={() => suppr(a)}>Supprimer</Btn></span> }]} />
+          { h: '', r: (a) => <span className="flex flex-wrap gap-1"><Btn size="sm" kind="primary" onClick={() => setOuvert(a.id)} data-audit-ouvrir={a.id}>Ouvrir le mode audit</Btn><LigneActions titre={a.nom || fmtDate(a.date)} supprLibre onSupprimer={() => suppr(a)} /></span> }]} />
       </Sec>
       {edM ? <AuditModeleForm id={edM.id} onClose={() => setEdM(null)} /> : null}
       {nouv ? <AuditForm modeleId={nouv} onClose={() => setNouv(null)} onCree={(id) => { setNouv(null); setOuvert(id); }} /> : null}

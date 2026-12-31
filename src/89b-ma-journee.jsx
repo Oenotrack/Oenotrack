@@ -237,7 +237,7 @@ function SuiviSeuilsCard() {
   const enr = () => { const r = act((d) => suiviSeuilsSet(d, f, null), 'Seuils enregistrés.'); if (r && r.ok) setF(null); };
   const ligne = (k, v) => <div key={k} className="flex items-baseline justify-between gap-2 text-sm" data-seuil={k}><span>{SUIVI_SEUILS_LIBELLES[k]}</span><b className="num">{v}</b></div>;
   return (
-    <Sec title="Suivi de la cuverie et « Ma journée »"><div className="card space-y-2 p-4" data-suivi-seuils="">
+    <Sec title="Suivi de la cuverie et « Ma journée »"><PorteeReglage p="equipe" className="mb-2" /><div className="card space-y-2 p-4" data-suivi-seuils="">
       <div className="grid gap-x-6 gap-y-1" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>{Object.keys(SUIVI_SEUILS_DEFAUT).map((k) => ligne(k, S[k]))}</div>
       <div className="flex flex-wrap items-center gap-2 text-sm" data-rappels=""><span>Rappels de « Ma journée » :</span>{JOURNEE_RAPPELS.map((k) => <span key={k} data-rappel={k} data-rappel-actif={RP[k] ? 'oui' : 'non'}><Chip tone={RP[k] ? 'ok' : ''}><span>{JOURNEE_RAPPELS_LIBELLES[k]}</span>{RP[k] ? null : <span> : désactivé</span>}</Chip></span>)}</div>
       <p className="help">Relevés de fermentation et ouillages dus dans « Ma journée », couleurs des pastilles de suivi du plan et des cartes (ouillage, dernière analyse, remplissage). Communs à toute l’équipe.</p>

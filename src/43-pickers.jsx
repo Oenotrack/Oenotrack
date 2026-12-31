@@ -7,7 +7,7 @@ function CruForm({ id, preset, onClose, onSaved }) {
   return (
     <FormSheet title={id ? `Modifier le cru ${c.nom}` : 'Nouveau cru (village)'} sub="Ajoutez un village absent de la liste ou corrigez un classement." onClose={onClose} onSave={save}>
       <Field label="Nom du cru (village)" champ="nom" help={dup ? '⚠ Ce nom existe déjà.' : ''}><TI value={f.nom} onChange={(v) => set('nom', v)} autoFocus placeholder="ex. Cramant" /></Field>
-      <G><Field label={ECH.nom}><SI value={f.echelle} onChange={(v) => set('echelle', v)} options={[...ECHELLES].reverse().map((e) => ({ value: e.id, label: e.un }))} /></Field><Field label="Département"><ComboLibre value={f.dep} onChange={(v) => set('dep', v)} options={DEPARTEMENTS} placeholder="Marne" aria-label="Département" /></Field></G>
+      <G><Field label={ECH.nom} champ="echelle"><SI value={f.echelle} onChange={(v) => set('echelle', v)} options={[...ECHELLES].reverse().map((e) => ({ value: e.id, label: e.un }))} /></Field><Field label="Département"><ComboLibre value={f.dep} onChange={(v) => set('dep', v)} options={DEPARTEMENTS} placeholder="Marne" aria-label="Département" /></Field></G>
       <Field label="Autres graphies (recherche)" help="Variantes d’orthographe, séparées par des virgules : elles servent uniquement à la recherche."><TI value={f.alias} onChange={(v) => set('alias', v)} /></Field>
       <Check checked={f.masque} onChange={(v) => set('masque', v)} label="Masquer ce cru dans les listes de saisie (il reste visible dans l’historique et les registres)" />
     </FormSheet>
@@ -103,7 +103,7 @@ function ParcelleForm({ id, preset, onClose, onSaved }) {
   };
   return (
     <FormSheet title={id ? `Modifier la parcelle ${p.nom}` : 'Nouvelle parcelle'} sub="Une parcelle appartient à un cru (village) : la choisir dans un apport renseigne le cru automatiquement." onClose={onClose} onSave={save}>
-      <div className="grid2"><Field label="Nom de la parcelle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
+      <div className="grid2"><Field label="Nom de la parcelle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Les Crayères – rang 3" /></Field><Field label="Cru (village)" champ="cruId"><CruSelect value={f.cruId} onChange={(v) => set('cruId', v)} /></Field></div>
       <div className="grid2"><Field label="Lieu-dit"><TI value={f.lieuDit} onChange={(v) => set('lieuDit', v)} /></Field><Field label="Référence cadastrale" help={<span data-cadastre-aide="">Plusieurs références : séparez-les par une virgule ( , ) ou un point-virgule ( ; ) — ex. AB 12 ; AB 13, ZC 4. Les espaces en trop sont ignorés ; mêmes données que la carte du cadastre.</span>}><TI value={f.cadastre} onChange={(v) => set('cadastre', v)} placeholder="AB 12 ; AB 13" /></Field></div>
       <div className="grid3"><Field label="Surface (ares)"><NI value={f.surface} onChange={(v) => set('surface', v)} placeholder="ex. 35,20" /></Field><Field label="Cépage principal"><SI value={f.cepageId} onChange={(v) => set('cepageId', v)} placeholder="—" options={opts(db, 'cepages')} /></Field><Field label="Année de plantation"><TI value={f.annee} onChange={(v) => set('annee', v)} inputMode="numeric" placeholder="ex. 1998" /></Field></div>
       <ParcelleCepagesChamp f={f} set={set} />
@@ -121,8 +121,8 @@ function ParcelleForm({ id, preset, onClose, onSaved }) {
 function ParcelleAppellation({ f, set }) {
   const { db } = useApp(); const A = db.lists.appellations || []; const e = f.appellationId ? appellationEchelle(db, f.appellationId) : null; const N = e && e.hierarchie ? e.hierarchie.items : [];
   return (<div className="grid2" data-parcelle-appellation="">
-    <Field label="Appellation"><SI plain value={f.appellationId} onChange={(v) => { set('appellationId', v); set('niveau', ''); }} options={[{ value: '', label: A.length ? 'Non précisée' : 'Aucune appellation dans la liste (Paramètres › Vignoble › Appellations)' }, ...A.map((a) => ({ value: a.id, label: a.label, donnee: true }))]} aria-label="Appellation de la parcelle" /></Field>
-    <Field label={e && e.hierarchie ? `Niveau (${e.hierarchie.nom})` : 'Niveau'} help={e && !e.confirmee ? 'Hiérarchie proposée d’après l’appellation : confirmez-la dans Paramètres › Vignoble › Appellations.' : undefined}><SI plain value={f.niveau} onChange={(v) => set('niveau', v)} disabled={!N.length} options={[{ value: '', label: 'Non précisé' }, ...N.map((i) => ({ value: i.id, label: i.label }))]} aria-label="Niveau de la parcelle" /></Field>
+    <Field label="Appellation" champ="appellationId"><SI plain value={f.appellationId} onChange={(v) => { set('appellationId', v); set('niveau', ''); }} options={[{ value: '', label: A.length ? 'Non précisée' : 'Aucune appellation dans la liste (Paramètres › Vignoble › Appellations)' }, ...A.map((a) => ({ value: a.id, label: a.label, donnee: true }))]} aria-label="Appellation de la parcelle" /></Field>
+    <Field label={e && e.hierarchie ? `Niveau (${e.hierarchie.nom})` : 'Niveau'} champ="niveau" help={e && !e.confirmee ? 'Hiérarchie proposée d’après l’appellation : confirmez-la dans Paramètres › Vignoble › Appellations.' : undefined}><SI plain value={f.niveau} onChange={(v) => set('niveau', v)} disabled={!N.length} options={[{ value: '', label: 'Non précisé' }, ...N.map((i) => ({ value: i.id, label: i.label }))]} aria-label="Niveau de la parcelle" /></Field>
   </div>);
 }
 // 0.58.0-alpha.2 : « Apporteur » pour la vendange (pesées, moûts : rôle apporteur) ; « Partenaire » ailleurs (vendeur de vins, recherche…)

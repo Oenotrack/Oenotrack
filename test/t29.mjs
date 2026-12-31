@@ -62,7 +62,7 @@ const etatCarte = async (page) => page.locator('main [data-cloud]').getAttribute
   const { browser, page, errors } = await open({ reel: true, https: true, routes: S.routes, init });
   const top = () => page.locator('.overlay').last();
   await allerSauvegarde(page);
-  await page.locator('[data-fournisseur="onedrive"] button.btn').click(); await page.waitForTimeout(2200); for (let k = 0; k < 60 && !S.msToken; k += 1) await page.waitForTimeout(250); await page.waitForTimeout(300);
+  await page.locator('[data-cloud-fichiers="onedrive"]').click(); await page.waitForTimeout(400); await page.locator('[data-cfm-ok]').click(); /* 0.219.0-alpha.1 : dossier créé ailleurs → accès à vos fichiers, demandé exprès */ await page.waitForTimeout(2200); for (let k = 0; k < 60 && !S.msToken; k += 1) await page.waitForTimeout(250); await page.waitForTimeout(300);
   ok('OneDrive : PKCE (S256), droits réduits (Files.ReadWrite, sans .All — 0.92.0-alpha.1) et adresse de retour', S.msAuth && S.msAuth.code_challenge_method === 'S256' && /Files\.ReadWrite$/.test(S.msAuth.scope) && !/\.All/.test(S.msAuth.scope) && S.msAuth.redirect_uri === 'https://app.test/' && S.msToken && S.msToken.code_verifier && S.msToken.grant_type === 'authorization_code', S.msAuth && S.msAuth.scope);
   const ch = (await top().innerText()).replace(/\s+/g, ' ');
   ok('OneDrive : retour dans Œnotrack, choix du dossier', ch.includes('Choisir le dossier sur OneDrive') && ch.includes('vigneron@outlook.fr') && ch.includes('Cave') && ch.includes('Œnotrack'), ch.slice(0, 160));

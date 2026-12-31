@@ -75,19 +75,19 @@ const ProduitsPlan = ({ e }) => { const { db } = useApp(); const t = hygLignePro
 // 0.140.0-alpha.1 : alertes d'une ligne activées ou désactivées depuis le plan (même donnée que « Trace attendue au journal »)
 function PlanAlertesBouton({ e, lect: lect0, maint }) {
   const raison = useSites().raison(maint ? 'maintenance' : 'plan', e); const lect = lect0 || !!raison; // 0.211.0-alpha.1 : ligne d'un autre site
-  const { act } = useApp(); const on = maint ? maintAlertesActives(e) : planAlertesActives(e); // 0.160.0-alpha.1 : aussi le plan de maintenance
+  const { act, uid, moi } = useApp(); const on = maint ? maintAlertesActives(e) : planAlertesActives(e); // 0.160.0-alpha.1 : aussi le plan de maintenance
   const titre = maint ? (on ? 'Alertes actives : tâches et rappels à chaque échéance. Cliquer pour les désactiver.' : 'Sans alerte : la ligne reste dans le plan, sans tâche ni rappel. Cliquer pour activer les alertes.') : on ? 'Alertes actives : tâches et rappels quand la trace manque au journal. Cliquer pour les désactiver.' : 'Sans alerte : la ligne reste un rappel de bonne pratique. Cliquer pour activer les alertes.';
   // 0.156.0-alpha.1 : vrai interrupteur (piste qui glisse, comme Paramètres › Modules) — avant : une pastille qui ne ressemblait pas à un réglage
   return (<button type="button" role="switch" aria-checked={on} disabled={lect} className={cx('plan-alerte-sw', on && 'on')} title={raison || titre} data-site-grise={raison ? '' : undefined}
-    onClick={lect ? undefined : () => act((d) => (maint ? maintAlertesSet : planAlertesSet)(d, [e.id], !on), on ? 'Alertes désactivées pour cette ligne.' : 'Alertes activées pour cette ligne.')}
+    onClick={lect ? undefined : () => act((d) => (maint ? maintAlertesSet : planAlertesSet)(d, [e.id], !on, uid || moi || ''), on ? 'Alertes désactivées pour cette ligne.' : 'Alertes activées pour cette ligne.')}
     data-plan-alertes-ligne={e.id} data-plan-alertes-etat={on ? 'on' : 'off'}><span className={cx('mod-sw mini', on && 'on')} aria-hidden="true"><span className="mod-sw-k" /></span><span>{on ? 'Alertes activées' : 'Alertes désactivées'}</span></button>);
 }
 // … pour une section (zone) ou tout le plan
 function PlanAlertesGroupe({ L, lect, quoi, cle, maint }) {
-  const { act, confirm } = useApp(); const s = (maint ? maintAlertesEtat : planAlertesEtat)(L); const ids = L.map((e) => e.id);
+  const { act, confirm, uid, moi } = useApp(); const s = (maint ? maintAlertesEtat : planAlertesEtat)(L); const ids = L.map((e) => e.id);
   const regler = async (on) => {
     if (quoi === 'plan' && !on && !(await confirm({ title: 'Désactiver les alertes de tout le plan ?', body: 'Les lignes restent dans le plan et à l’impression, sans tâche ni rappel. Vous pourrez les réactiver ligne par ligne, par section ou toutes ensemble.', ok: 'Désactiver', danger: true }))) return;
-    act((d) => (maint ? maintAlertesSet : planAlertesSet)(d, quoi === 'plan' ? null : ids, on), on ? 'Alertes activées.' : 'Alertes désactivées.');
+    act((d) => (maint ? maintAlertesSet : planAlertesSet)(d, quoi === 'plan' ? null : ids, on, uid || moi || ''), on ? 'Alertes activées.' : 'Alertes désactivées.');
   };
   return (<span className="inline-flex flex-wrap items-center gap-1 text-sm" data-plan-alertes-groupe={quoi === 'plan' ? 'plan' : cle} data-plan-alertes-n={`${s.actives}/${s.total}`}>
     <span className="text-ink2">{quoi === 'plan' ? `🔔 Alertes de tout le plan : ${s.actives} ligne(s) sur ${s.total}` : `🔔 ${s.actives} / ${s.total}`}</span>
@@ -145,6 +145,7 @@ function PlanNettoyageView() {
               <div className="mt-1.5"><PlanEtatLigne e={e} s={ET[e.id]} onTaches={() => voirTaches(e)} /></div>
               {hygLigneMode(e) ? <div className="mt-1 whitespace-pre-line text-xs text-ink2" translate="no" data-plan-mode="">{hygLigneMode(e)}</div> : null}
               {e.source ? <div className="mt-1 text-xs text-ink2" data-plan-source={e.id}>D’après : <span translate="no">{e.source}</span></div> : null}
+              <PlanLigneTrace e={e} />
             </div>))}</div>
         </Sec>); })}
       {P.length && !P.some((e) => hygPlanDansLieu(db, e, lieu)) ? <p className="help" data-plan-lieu-vide="">Aucune ligne du plan pour ce lieu : « Charger un plan type » propose des lignes pour les bureaux, les sanitaires, la cave et les abords.</p> : null}
@@ -199,22 +200,27 @@ function PlanDangersChoix({ D, onChange }) {
   const tog = (v) => { const n = D.includes(v) ? D.filter((x) => x !== v) : [...D, v]; if (n.length) onChange(n); };
   return (<span className="flex flex-wrap gap-1.5" role="group" aria-label="Dangers maîtrisés" data-plan-dangers-choix="">{hygOpts(HYG_DANGERS, null).concat(D.filter((x) => !hygOpts(HYG_DANGERS, null).some((o) => o.value === x)).map((x) => ({ value: x, label: hygLib(HYG_DANGERS, x) || x }))).map((o) => <button key={o.value} type="button" className={cx('opr-tog', D.includes(o.value) && 'on')} aria-pressed={D.includes(o.value)} onClick={() => tog(o.value)} title={o.label} data-plan-danger-choix={o.value}>{hygDangerCourt(o.value)}</button>)}</span>);
 }
+// 0.219.0-alpha.1 (contrôle) : qui a corrigé ou ajouté la ligne, et quand
+function PlanLigneTrace({ e }) {
+  const { db } = useApp(); const x = planLigneTrace(e); if (!x) return null; const nom = !x.par ? '' : utilisateurDe(db, x.par) ? utilisateurNom(db, x.par) : operateurNom(db, x.par);
+  return <div className="mt-1 text-xs text-ink2" data-plan-trace={e.id} data-plan-trace-verbe={x.verbe}><span>{x.verbe === 'modif' ? 'Modifiée le ' : 'Ajoutée le '}</span><span translate="no">{fmtDate(String(x.le).slice(0, 10))}</span>{nom ? <span><span> par </span><span translate="no">{nom}</span></span> : null}</div>;
+}
 function PlanEntreeForm({ id, onClose }) {
-  const { db, act } = useApp(); const e0 = id ? planNettoyage(db).find((x) => x.id === id) : null;
+  const { db, act, uid, moi } = useApp(); const e0 = id ? planNettoyage(db).find((x) => x.id === id) : null;
   const [f, set, setF] = useDraft(() => (e0 ? { ...clone(e0), frequences: hygFrequences(e0), encadres: planEncadresNorm(e0.encadres), produits: clone(hygLigneProduits(e0)), mode: hygLigneMode(e0), controles: hygLigneControles(e0), dangers: hygLigneDangers(e0).length ? hygLigneDangers(e0) : ['biologique'], siteId: e0.siteId || '' } /* 0.81.0-alpha.1 */ : { zone: 'cuverie', libelle: '', cible: { type: 'contenants', formes: [], ids: [], motCle: '' }, actionId: 'rincage', frequences: [{ type: 'apresTransfert', delai: 1 }], encadres: [], produits: [], mode: '', contact: '', controle: 'visuel', controles: ['visuel'], siteId: '', attendu: '', enregistrement: '', enregistrer: true, responsable: '', danger: 'biologique', dangers: ['biologique'], actif: true })); // 0.77.0-alpha.1 : fréquences structurées, encadrés
   const c = f.cible || { type: 'contenants' }; const setC = (patch) => set('cible', { ...c, ...patch });
   const setP = (i, patch) => set('produits', f.produits.map((p, k) => (k === i ? { ...p, ...patch } : p)));
   const tog = (L, v) => (L.includes(v) ? L.filter((x) => x !== v) : [...L, v]);
-  const save = () => { const C = (f.controles || []).length ? f.controles : [f.controle || 'visuel']; const Dg = (f.dangers || []).length ? f.dangers : [f.danger || 'biologique']; const r = act((d) => planEntreeSave(d, { ...f, controles: C, controle: C[0], dangers: Dg, danger: Dg[0], delais: f.delais || null }, id), id ? 'Ligne du plan modifiée.' : 'Ligne ajoutée au plan de nettoyage.'); if (r && r.ok) onClose(); };
+  const save = () => { const C = (f.controles || []).length ? f.controles : [f.controle || 'visuel']; const Dg = (f.dangers || []).length ? f.dangers : [f.danger || 'biologique']; const r = act((d) => planEntreeSave(d, { ...f, controles: C, controle: C[0], dangers: Dg, danger: Dg[0], delais: f.delais || null }, id, uid || moi || ''), id ? 'Ligne du plan modifiée.' : 'Ligne ajoutée au plan de nettoyage.'); if (r && r.ok) onClose(); };
   const [sim, setSim] = useState(false); // 0.79.0-alpha.1 : simulation de la ligne en cours de saisie
   const choix = c.type === 'contenants' ? (db.contenants || []).filter((x) => x.statut !== 'archive').map((x) => [x.id, x.nom]) : c.type === 'equipements' ? equipementsProposes(db, c.ids).map((x) => [x.id, equipLibelle(x)]) : locauxPourLigne(db, c.ids).map((x) => [x.id, x.label]); // 0.91.0-alpha.1 (audit M-M13) : en service, plus ce qui est déjà coché
   return (
     <FormSheet wide title={id ? `Plan de nettoyage — ${e0 ? e0.libelle : ''}` : 'Nouvelle ligne du plan de nettoyage'} sub="Quoi, quand, avec quoi, comment, contrôle et responsable : la trace attendue au journal déclenche les tâches et les alertes." onClose={onClose} onSave={save}>
       <G n={3}><Field label="Zone"><SI plain value={f.zone} onChange={(v) => set('zone', v)} options={hygOpts(HYG_ZONES, f.zone)} aria-label="Zone" /></Field>
-        <Field label="Équipement ou local nettoyé"><TI value={f.libelle} onChange={(v) => set('libelle', v)} placeholder="ex. Intérieur des cuves vides" aria-label="Équipement ou local nettoyé" /></Field>
-        <Field label="Action"><SI plain value={f.actionId} onChange={(v) => set('actionId', v)} options={opts(db, 'actionsHygiene')} aria-label="Action du plan" /></Field></G>
+        <Field label="Équipement ou local nettoyé" champ="libelle"><TI value={f.libelle} onChange={(v) => set('libelle', v)} placeholder="ex. Intérieur des cuves vides" aria-label="Équipement ou local nettoyé" /></Field>
+        <Field label="Action" champ="actionId"><SI plain value={f.actionId} onChange={(v) => set('actionId', v)} options={opts(db, 'actionsHygiene')} aria-label="Action du plan" /></Field></G>
       {(db.sites || []).filter((x) => x && !x.archive).length > 1 || f.siteId ? <Field label="Site" champ="siteId" help="Pour une exploitation sur plusieurs sites : le site imprimé en tête de la ligne."><SI plain value={f.siteId || ''} onChange={(v) => set('siteId', v)} options={[{ value: '', label: 'Tous les sites' }, ...(db.sites || []).filter((x) => x && (!x.archive || x.id === f.siteId)).map((x) => ({ value: x.id, label: x.nom || x.id }))]} aria-label="Site de la ligne" data-plan-site-choix="" /></Field> : null}
-      <Group label="Cible (ce qui reçoit l’entrée au journal)">
+      <Group label="Cible (ce qui reçoit l’entrée au journal)" champ="cible">
         <div className="flex flex-wrap items-center gap-2"><SI plain value={c.type} onChange={(v) => set('cible', { type: v, formes: [], ids: [], motCle: '' })} options={[{ value: 'contenants', label: 'Contenants' }, { value: 'equipements', label: 'Équipements' }, { value: 'locaux', label: 'Pièces et éléments à nettoyer' }]} aria-label="Type de cible" style={{ width: 'auto' }} />
           {c.type === 'contenants' ? <span className="flex flex-wrap gap-1.5" aria-label="Types de contenants">{(db.lists.typesContenant || []).map((t) => <button key={t.id} type="button" className={cx('opr-tog', (c.formes || []).includes(t.id) && 'on')} aria-pressed={(c.formes || []).includes(t.id)} onClick={() => setC({ formes: tog(c.formes || [], t.id), ids: [] })}>{t.label}</button>)}</span> : null}
           {c.type === 'equipements' ? <input className="inp" style={{ width: 200 }} value={c.motCle || ''} onChange={(e) => setC({ motCle: e.target.value })} placeholder="mot du nom (ex. pressoir)" aria-label="Mot du nom des équipements" /> : null}</div>
@@ -281,7 +287,7 @@ function MaintInterventionForm({ id, preset, cloturer, onClose }) {
       {!f.entreeId && !f.equipementId ? <Field label="Matériel (texte)"><TI value={f.libelle} onChange={(v) => set('libelle', v)} placeholder="ex. Extracteur de CO₂" /></Field> : null}
       <G><Field label="Type"><SI plain value={f.type} onChange={(v) => set('type', v)} options={hygOpts(MAINT_TYPES, f.type)} aria-label="Type d’intervention" /></Field>
         {f.type === 'curative' ? <Field label="État"><SI plain value={f.statut} onChange={(v) => set('statut', v)} options={[{ value: 'ouverte', label: 'Panne en cours (à réparer)' }, { value: 'faite', label: 'Réparation faite' }]} aria-label="État de la panne" /></Field> : <div />}</G>
-      {f.type === 'curative' ? <Field label="Panne, dysfonctionnement"><TA value={f.probleme} onChange={(v) => set('probleme', v)} rows={2} placeholder="ex. fuite au presse-étoupe" aria-label="Panne" /></Field> : null}
+      {f.type === 'curative' ? <Field label="Panne, dysfonctionnement" champ="probleme"><TA value={f.probleme} onChange={(v) => set('probleme', v)} rows={2} placeholder="ex. fuite au presse-étoupe" aria-label="Panne" /></Field> : null}
       {!panne ? <><Field label="Interventions réalisées"><TA value={f.interventions} onChange={(v) => set('interventions', v)} rows={2} /></Field>{ligne && ligne.interventions ? <p className="help" data-maint-prevu-texte=""><span>Prévu au plan : </span><span>{ligne.interventions}</span></p> : null}
         <G><Field label="Intervenant"><TI value={f.intervenant} onChange={(v) => set('intervenant', v)} /></Field><Field label="Résultat"><SI plain value={f.resultat} onChange={(v) => set('resultat', v)} options={hygOpts(MAINT_RESULTATS, f.resultat)} aria-label="Résultat" /></Field></G></> : null}
       {!panne && !ecrEquip && LP.length ? <Group label="Produits de maintenance utilisés"><ul className="text-sm" data-maint-produits-lecture="">{LP.map((l, i) => <li key={i}><span translate="no">{(maintProdDef(db, l.produitId) || {}).nom || l.nom || '?'}</span>{hasNum(l.qty) ? <span className="num" translate="no">{` — ${l.qty} ${l.unite || ''}`}</span> : null}{l.numLot ? <span>{' — '}<span>lot</span> <span translate="no">{l.numLot}</span></span> : null}</li>)}</ul></Group> : null}

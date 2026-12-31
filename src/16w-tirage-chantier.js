@@ -70,13 +70,13 @@ const chantierTirages = (db, id) => (db.ops || []).filter((o) => o && o.type ===
 const chantierNumeroSuivant = (db, date) => { const a = yearOf(isoOK(date) ? date : todayISO()); return `CH-${a}-${pad(chantiersTirage(db).filter((c) => yearOf(c.dateDebut) === a).length + 1)}`; };
 function chantierTirageSave(db, c, id, par) {
   const old = id ? chantierTirage(db, id) : null; if (id && !old) return fail('Chantier introuvable.');
-  if (!isoValide(c.dateDebut)) return fail('Indiquez la date de début du chantier.'); if (c.dateFin && !isoValide(c.dateFin)) return fail('Date de fin invalide.');
-  if (c.dateFin && c.dateFin < c.dateDebut) return fail('La date de fin précède la date de début.');
-  const cp = campOf(db, c.dateDebut); if (!cp) return fail('Aucune campagne ne couvre cette date. Créez-la dans Paramètres › Campagnes.'); if (cp.figee) return fail(`La campagne ${cp.nom} est figée.`);
+  if (!isoValide(c.dateDebut)) return fail('Indiquez la date de début du chantier.', { champ: 'dateDebut' }); if (c.dateFin && !isoValide(c.dateFin)) return fail('Date de fin invalide.', { champ: 'dateFin' });
+  if (c.dateFin && c.dateFin < c.dateDebut) return fail('La date de fin précède la date de début.', { champ: 'dateFin' });
+  const cp = campOf(db, c.dateDebut); if (!cp) return fail('Aucune campagne ne couvre cette date. Créez-la dans Paramètres › Campagnes.', { champ: 'dateDebut' }); if (cp.figee) return fail(`La campagne ${cp.nom} est figée.`, { champ: 'dateDebut' });
   const real = c.realisation === 'prestataire' ? 'prestataire' : 'interne';
-  if (real === 'prestataire' && !(db.fournisseurs || []).some((f) => f.id === c.prestataireId)) return fail('Choisissez le prestataire de tirage (Intrants › Fournisseurs, rôle « Prestataire de tirage »).');
+  if (real === 'prestataire' && !(db.fournisseurs || []).some((f) => f.id === c.prestataireId)) return fail('Choisissez le prestataire de tirage (Intrants › Fournisseurs, rôle « Prestataire de tirage »).', { champ: 'prestataireId' });
   const numero = String(c.numero || '').trim() || chantierNumeroSuivant(db, c.dateDebut);
-  if (chantiersTirage(db).some((x) => x.id !== id && norm(x.numero) === norm(numero))) return fail(`Le chantier n° ${numero} existe déjà.`);
+  if (chantiersTirage(db).some((x) => x.id !== id && norm(x.numero) === norm(numero))) return fail(`Le chantier n° ${numero} existe déjà.`, { champ: 'numero' });
   const ligne = {}; const L0 = c.ligne || {}; TIRAGE_LIGNE.forEach(([k]) => { const v = L0[k]; if (v !== undefined && v !== '' && v !== false) ligne[k] = typeof v === 'string' ? v.trim() : v; }); if (hasNum(L0.nbBecs)) ligne.nbBecs = num(L0.nbBecs); if (L0.autres) ligne.autres = String(L0.autres).trim();
   if (!Array.isArray(db.chantiersTirage)) db.chantiersTirage = [];
   const x = { ...(old || {}), ...c, id: old ? old.id : nid(db, 'cht'), numero, nom: String(c.nom || '').trim(), dateDebut: c.dateDebut, dateFin: c.dateFin || '', realisation: real, prestataireId: real === 'prestataire' ? c.prestataireId : '', ligne, notes: String(c.notes || '').trim(), maj: new Date().toISOString(), ...(old ? {} : { par: par || '', le: new Date().toISOString() }) };

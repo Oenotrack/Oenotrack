@@ -2,6 +2,9 @@
 // aussi) porte la date de sa dernière modification réelle, à côté de l'empreinte du texte (LEGAL_TEXTES, src/18-mentions.js).
 //   node tools/textes-legaux.cjs --verifier            code 1 si un texte a changé sans que sa date suive
 //   node tools/textes-legaux.cjs --dater [AAAA-MM-JJ]  écrit l'empreinte et la date (aujourd'hui par défaut) des seuls textes changés
+// 0.219.0-alpha.1 : les mentions affichent aussi l'éditeur, l'hébergeur et l'adresse écrits dans config.json (rubrique « mentions » du site officiel) :
+// leur date y est notée (« maj »), son empreinte dans tools/textes-legaux.json, contrôlées et écrites avec les autres. Les identifiants publics des
+// services de stockage, dans le même fichier, ne s'affichent nulle part : ils ne comptent pas.
 // L'empreinte ne tient compte ni des commentaires, ni des attributs data-*, ni des classes, ni des espaces : seulement de ce qui est écrit.
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const SRC = path.join(__dirname, '..', 'src'); const FICHIER = path.join(SRC, '18-mentions.js');
@@ -17,7 +20,16 @@ function empreintes(legal, mentions) {
 const lireTable = (mentions) => { const o = {}; for (const m of morceau(mentions, 'const LEGAL_TEXTES = {', '\n};').matchAll(/^\s+(\w+): \{ maj: '(\d{4}-\d{2}-\d{2})', empreinte: '([0-9a-f]*)' \}/gm)) o[m[1]] = { maj: m[2], empreinte: m[3] }; return o; };
 const lire = () => ({ legal: fs.readFileSync(path.join(SRC, '68l-legal.jsx'), 'utf8'), mentions: fs.readFileSync(FICHIER, 'utf8') });
 function ecarts({ legal, mentions } = lire()) { const E = empreintes(legal, mentions); const T = lireTable(mentions); return Object.keys(TEXTES).filter((id) => !T[id] || T[id].empreinte !== E[id]).map((id) => ({ id, empreinte: E[id], avant: T[id] || null })); }
-module.exports = { empreintes, lireTable, ecarts, TEXTES };
+// ---- mentions du site officiel (config.json)
+const CONFIG = path.join(__dirname, '..', 'config.json'); const SITE = path.join(__dirname, 'textes-legaux.json');
+const trier = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, trier(x[k])])) : x);
+const empreinteSite = (config) => { const m = { ...(config.mentions || {}) }; delete m.maj; return crypto.createHash('sha256').update(JSON.stringify(trier(m)), 'utf8').digest('hex').slice(0, 16); };
+// '' si tout va bien, sinon ce qui ne va pas ; site = { maj, empreinte } noté la dernière fois
+function ecartSite(config = JSON.parse(fs.readFileSync(CONFIG, 'utf8')), site = JSON.parse(fs.readFileSync(SITE, 'utf8')).mentionsSite) {
+  if (!config.mentions) return ''; const maj = config.mentions.maj || ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(maj)) return 'config.json : date « mentions.maj » absente';
+  return empreinteSite(config) !== site.empreinte ? 'config.json : mentions du site changées sans nouvelle date' : maj !== site.maj ? `config.json : date ${maj}, ${site.maj} attendue` : '';
+}
+module.exports = { empreintes, lireTable, ecarts, TEXTES, empreinteSite, ecartSite };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
@@ -25,9 +37,11 @@ if (require.main === module) {
     const d = a[1] || new Date().toISOString().slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { console.error('Date attendue : AAAA-MM-JJ'); process.exit(2); }
     const X = lire(); let s = X.mentions; const L = ecarts(X);
     L.forEach(({ id, empreinte }) => { const re = new RegExp(`(\\n\\s+${id}: \\{ maj: ')[^']*(', empreinte: ')[^']*'`); if (!re.test(s)) throw new Error(`ligne « ${id} » absente de LEGAL_TEXTES`); s = s.replace(re, `$1${d}$2${empreinte}'`); });
-    if (L.length) fs.writeFileSync(FICHIER, s); console.log(L.length ? `Daté du ${d} : ${L.map((x) => x.id).join(', ')}` : 'Aucun texte changé.');
+    const c = JSON.parse(fs.readFileSync(CONFIG, 'utf8')); const site = ecartSite(c); if (site) { c.mentions.maj = d; fs.writeFileSync(CONFIG, `${JSON.stringify(c, null, 2)}\n`); fs.writeFileSync(SITE, `${JSON.stringify({ mentionsSite: { maj: d, empreinte: empreinteSite(c) } }, null, 2)}\n`); }
+    if (L.length) fs.writeFileSync(FICHIER, s); const faits = [...L.map((x) => x.id), ...(site ? ['mentions du site (config.json)'] : [])]; console.log(faits.length ? `Daté du ${d} : ${faits.join(', ')}` : 'Aucun texte changé.');
   } else {
     const L = ecarts(); if (L.length) { console.error(`✗ texte(s) légal(aux) changé(s) sans nouvelle date : ${L.map((x) => x.id).join(', ')} — node tools/textes-legaux.cjs --dater`); process.exit(1); }
+    const site = ecartSite(); if (site) { console.error(`✗ ${site} — node tools/textes-legaux.cjs --dater`); process.exit(1); }
     console.log('✓ textes légaux : chaque date correspond au texte affiché');
   }
 }

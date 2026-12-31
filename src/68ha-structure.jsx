@@ -51,12 +51,12 @@ function StCarte({ c, lignes, filtre, lect, ouvert, vise, onOuvrir, onBascule, o
 }
 // « Afficher ou cacher, module par module » : recherche, filtre, cartes
 function StElements({ lect, vise }) {
-  const { db, act, uid, confirm, nav } = useApp(); const A = useMemo(() => structureArbre(db), [db]); const [q, setQ] = useState(''); const [filtre, setFiltre] = useState(''); const [ouverts, setOuverts] = useState({}); const mots = norm(q).trim();
+  const { db, act, uid, confirm, nav } = useApp(); const actCacher = useActCacher(); const A = useMemo(() => structureArbre(db), [db]); const [q, setQ] = useState(''); const [filtre, setFiltre] = useState(''); const [ouverts, setOuverts] = useState({}); const mots = norm(q).trim();
   const garde = (e, nomCarte) => (filtre === 'caches' ? !e.montre : filtre === 'main' ? e.main : true) && (!mots || norm([e.label, traduire(e.label), nomCarte, traduire(nomCarte)].join(' ')).includes(mots));
   const actif = !!(mots || filtre); const V = A.cartes.map((c) => { const nom = stCarteNom(c); const lignes = c.groupes.map((g) => ({ id: g.id, lignes: actif ? g.lignes.filter((e) => garde(e, nom)) : g.lignes })).filter((g) => g.lignes.length); return { c, lignes, tete: !!c.etat && garde(c.etat, nom) }; }).filter((x) => !actif || x.tete || x.lignes.length);
   useEffect(() => { if (!vise) return undefined; setQ(''); setFiltre(''); const k = structureModuleDe(db, vise); setOuverts((o) => ({ ...o, [k]: true })); const h = setTimeout(() => { const el = document.querySelector(`[data-structure-element="${vise}"]`); if (el) el.scrollIntoView({ block: 'center' }); }, 250); return () => clearTimeout(h); }, [vise, nav]);
-  const bascule = (e, v) => act((d) => structureBasculer(d, e.cle, v, uid), v ? 'Affiché.' : 'Caché : rien n’est supprimé.'); const auto = (e) => act((d) => structureForcer(d, e.cle, '', uid), 'Remis en automatique.');
-  const toutAuto = async () => { if (await confirm({ title: 'Tout remettre en automatique ?', body: `${A.main} réglage(s) fait(s) à la main seront retirés : Œnotrack choisira de nouveau selon votre activité et le niveau. Aucune donnée n’est supprimée.`, ok: 'Tout remettre en automatique' })) act((d) => structureToutAuto(d, uid), 'Tout est remis en automatique.'); };
+  const bascule = (e, v) => actCacher((d) => structureBasculer(d, e.cle, v, uid), v ? 'Affiché.' : 'Caché : rien n’est supprimé.'); const auto = (e) => actCacher((d) => structureForcer(d, e.cle, '', uid), 'Remis en automatique.');
+  const toutAuto = async () => { if (await confirm({ title: 'Tout remettre en automatique ?', body: `${A.main} réglage(s) fait(s) à la main seront retirés : Œnotrack choisira de nouveau selon votre activité et le niveau. Aucune donnée n’est supprimée.`, ok: 'Tout remettre en automatique' })) actCacher((d) => structureToutAuto(d, uid), 'Tout est remis en automatique.'); };
   const pliables = A.cartes.filter((c) => c.n); const toutOuvert = pliables.every((c) => ouverts[c.id]);
   return (<Sec title="Afficher ou cacher, module par module" data-structure-elements={A.total} data-structure-caches={A.caches} data-structure-mains={A.main}>
     <p className="help mb-2" data-structure-intro=""><span>Chaque interrupteur affiche ou cache un écran, pour toute l’équipe. Cacher ne supprime rien : les données restent, et tout se réaffiche ici.</span> <span>Tant que vous n’y touchez pas, Œnotrack choisit selon votre activité et le niveau.</span> <span>Dépliez un module pour régler ses pages, ses opérations et ses registres.</span></p>
@@ -91,13 +91,13 @@ function StDocuments() {
 }
 // choix de la personne : ici et dans la fiche de son compte (48-acces), pour les profils sans accès aux Paramètres
 function StPourMoi() {
-  const { db, act, uid } = useApp(); const moi = structureChoixDe(db, uid);
-  return (<><StChoix valeur={moi} options={[['', 'Comme l’équipe'], ['essentiel', 'Essentiel'], ['complet', 'Complet']]} onChange={(v) => act((d) => structureChoixSet(d, uid, v), 'Votre niveau d’affichage est enregistré.')} nom="Mon niveau d’affichage" data="structure-pour-moi" /><p className="help mt-2">Ce choix ne vaut que pour vous, sur tous vos appareils. Les droits de votre profil ne changent pas.</p></>);
+  const { db, uid } = useApp(); const actCacher = useActCacher(); const moi = structureChoixDe(db, uid);
+  return (<><StChoix valeur={moi} options={[['', 'Comme l’équipe'], ['essentiel', 'Essentiel'], ['complet', 'Complet']]} onChange={(v) => actCacher((d) => structureChoixSet(d, uid, v), 'Votre niveau d’affichage est enregistré.', uid)} nom="Mon niveau d’affichage" data="structure-pour-moi" /><p className="help mt-2">Ce choix ne vaut que pour vous, sur tous vos appareils. Les droits de votre profil ne changent pas.</p></>);
 }
 function StructureView() {
-  const { db, act, uid, secu, nav } = useApp(); const lect = useLectureSeule('technique'); const S = structureReglage(db); const moi = structureChoixDe(db, uid);
+  const { db, act, uid, secu, nav } = useApp(); const actCacher = useActCacher(); const lect = useLectureSeule('technique'); const S = structureReglage(db); const moi = structureChoixDe(db, uid);
   const vise = nav && nav.tab === 'params' && nav.sub === 'structure' && nav.sub2 && structureElement(nav.sub2) ? nav.sub2 : '';
-  const regler = (o, msg) => act((d) => structureSet(d, o, uid), msg); const bascule = (id, v) => regler({ types: v ? [...S.types, id] : S.types.filter((x) => x !== id) }, 'Activité enregistrée.');
+  const regler = (o, msg) => actCacher((d) => structureSet(d, o, uid), msg); const bascule = (id, v) => regler({ types: v ? [...S.types, id] : S.types.filter((x) => x !== id) }, 'Activité enregistrée.');
   const nCaches = (n) => structureCaches(db, S.types, n).length; const options = structureOptionsPour(S.types);
   return (
     <div className="space-y-6" data-structure={S.defini ? S.niveau : 'libre'}>

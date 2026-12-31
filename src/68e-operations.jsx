@@ -31,7 +31,7 @@ function OpCatForm({ id, onClose }) {
   const base = cur ? cur.base : f.base; const usage = cur ? opCatUsage(db, cur.id) : 0;
   const ficheBase = modeleFor(db, base, { sousType: '' });
   const ficheAuto = cur ? modeleAuto(db, base, { sousType: cur.id === cur.base ? '' : cur.id }) : ficheBase;
-  const groupes = uniq([...OP_GROUPES, ...opList(db).map((x) => x.groupe).filter(Boolean)]);
+  const groupes = opGroupesTitres(db);
   const motifOK = ['intrant', 'suivi', 'sortie'].includes(base); const menuOK = OP_BASES_VISIBLES_MENU.includes(base);
   const stadeOK = VIN_APRES.includes(base) || ['etape', 'assemblage', 'tirage'].includes(base);
   const eqOK = opEquipPossible(db, base); // 0.114.0-alpha.1 : formulaires qui ont le champ « Équipements utilisés »
@@ -134,7 +134,7 @@ function OperationsView() {
       </div>
       <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2"><OpCouleursFiltre value={coul} onChange={setCoul} /><OpPhasesFiltre value={phase} onChange={setPhase} bouteilles /></div>
       {!groupes.length ? <Empty>Aucune opération ne correspond.</Empty> : groupes.map((g) => (
-        <Sec key={g.title} title={g.title}>
+        <Sec key={g.title} title={g.title} right={OP_GROUPES.includes(g.title) ? null : <span className="flex gap-1" data-op-groupe-place={g.title}><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, -1))} disabled={opGroupesTitres(db)[0] === g.title} aria-label={`Monter le groupe ${g.title}`}>↑</Btn><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, 1))} disabled={opGroupesTitres(db).slice(-1)[0] === g.title} aria-label={`Descendre le groupe ${g.title}`}>↓</Btn></span>}>
           <div className="space-y-2">{g.items.map((id) => { const x = opDef(db, id); const n = opCatUsage(db, id); const fi = modeleFor(db, x.base, { sousType: x.id === x.base ? '' : x.id }); const sa = x.stadeAuto;
             return (
               <div key={id} className={cx('card flex flex-wrap items-center gap-2 p-3', x.masque && 'estompe')} data-op={id}>
@@ -156,7 +156,7 @@ function OperationsView() {
                   <Btn size="sm" aria-label={`Monter ${x.label}`} onClick={() => act((d) => opCatMove(d, id, -1))}>↑</Btn>
                   <Btn size="sm" aria-label={`Descendre ${x.label}`} onClick={() => act((d) => opCatMove(d, id, 1))}>↓</Btn>
                   <Btn size="sm" onClick={() => act((d) => opCatSave(d, { id, label: x.label, masque: !x.masque }), x.masque ? 'Opération de nouveau proposée.' : 'Opération masquée.')}>{x.masque ? 'Afficher' : 'Masquer'}</Btn>
-                  {x.custom ? <Btn size="sm" kind="danger" disabled={n > 0} title={n ? 'Déjà utilisée : masquez-la plutôt' : undefined} onClick={() => del(x)}>Supprimer</Btn>
+                  {x.custom ? <LigneActions titre={x.label}>{(fermer) => <MenuItem ic="🗑" tone="bad" disabled={n > 0} title={n ? 'Déjà utilisée : masquez-la plutôt' : undefined} onClick={() => { fermer(); del(x); }} data-ligne-supprimer="">Supprimer…</MenuItem>}</LigneActions>
                     : modif(x) ? <Btn size="sm" onClick={() => act((d) => opCatReset(d, id), 'Réglages d’origine rétablis.')}>Rétablir</Btn> : null}
                 </div>
               </div>); })}</div>

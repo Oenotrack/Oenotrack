@@ -489,6 +489,20 @@ input[type=color].inp{padding:2px;min-height:36px;cursor:pointer}
 .e-inconnu{border-style:dashed;color:var(--ink2)}
 .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.25);vertical-align:-2px;flex:none}
 .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-card,6px);background:var(--surface)}
+/* 0.219.0-alpha.1 (audit L6c-19) : familles d'opérations repliées au téléphone */
+.op-famille-tel>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;cursor:pointer;list-style:none}
+.op-famille-tel>summary::-webkit-details-marker{display:none}
+.op-famille-tel>summary::after{content:'▾';margin-left:auto;color:var(--ink2)}
+.op-famille-tel[open]>summary::after{content:'▴'}
+/* 0.219.0-alpha.1 (audit S11) : tableau qui continue hors de l'écran — texte posé par 40ea-tableaux-suite.jsx */
+@media screen{.tblwrap[data-suite]::before{content:attr(data-suite-texte);display:block;position:sticky;left:0;width:100%;box-sizing:border-box;padding:3px 10px;text-align:right;font:600 12px/1.35 var(--font-body);color:var(--ink2);background:var(--surface2);border-bottom:1px solid var(--line)}
+.tblwrap[data-suite="g"]::before{text-align:left}.tblwrap[data-suite="gd"]::before{text-align:center}
+.tblwrap[data-suite="d"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.35))}
+.tblwrap[data-suite="g"]{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(270deg,#000 calc(100% - 26px),rgba(0,0,0,.35))}
+.tblwrap[data-suite="gd"]{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 26px,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 26px,#000 calc(100% - 26px),rgba(0,0,0,.35))}
+/* un masque coupe aussi ce qui flotte au-dessus : retiré tant qu’un menu, une liste ou une bulle est ouvert dans le tableau */
+.tblwrap[data-suite]:has(.ctxmenu,[role="menu"],[role="listbox"],[role="tooltip"],[role="dialog"]){-webkit-mask-image:none;mask-image:none}
+}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{position:sticky;top:0;text-align:left;font:600 11px var(--font-body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);background:var(--surface2);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -930,6 +944,8 @@ input.inp.planv-exclu{color:#23272E;font-weight:600}
 .fil-ariane b{color:var(--ink);font-weight:600}
 .camp-menu{position:relative}
 .camp-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:230px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column;gap:2px}
+.camp-portee{display:grid;gap:2px;padding:4px 10px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font:400 12px var(--font-body);color:var(--ink2)}
+.site-portee{align-self:center;flex:0 0 auto;margin:0;padding:0 4px}
 .camp-pop button{text-align:left;background:none;border:0;padding:9px 10px;border-radius:6px;color:var(--ink);font:600 13px var(--font-body);cursor:pointer}
 .camp-pop button:hover,.camp-pop button:focus-visible{background:var(--surface2)}
 button.chip{cursor:pointer}
@@ -1657,11 +1673,12 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 /* 0.76.0-alpha.1 — audit d'ergonomie, lot 3 (téléphone et tablette en portrait) */
 .barre-basse{display:none}
 @media (pointer:coarse){.menu-lat-item{min-height:44px}}
-/* 0.93.0-alpha.1 (audit E-M9) — téléphone : la barre des espaces laisse la place au lieu en cours (bouton qui ouvre le menu) */
+/* 0.93.0-alpha.1 (audit E-M9) — téléphone : la barre des espaces laisse la place au lieu en cours (bouton qui ouvre le menu) ;
+   0.219.0-alpha.1 (choix de l'exploitation : « comme le téléphone ») : aussi sur la tablette tenue debout, jusqu'à 900 px */
 .lieu-tel{display:none}
 /* un bouton placé dans une valeur (« Demander la conservation », Sauvegarde & Drive) passe à la ligne au lieu d'élargir la page au téléphone */
 .kv dd{min-width:0}.kv dd .btn{white-space:normal;max-width:100%;text-align:left}
-@media (max-width:760px){
+@media (max-width:900px){
   .navbar{display:none}
   .lieu-tel{display:block;padding-top:10px}
   .lieu-tel-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-family:inherit;font-weight:600;font-size:14px}

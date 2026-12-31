@@ -17,6 +17,7 @@
     "site": "https://oenotrack.pages.dev",
     "hebergeur": {
       "id": "cloudflare"
-    }
+    },
+    "maj": "2026-12-27"
   }
 }

@@ -40,11 +40,12 @@ function useSupprimer() {
     const r = act(fn, okMsg); if (r && r.ok && o && o.apres) o.apres(r); return r;
   };
 }
+// suppression (0.219.0-alpha.1, audit E10) : texte de l'entrée rouge (« Retirer… ») ; droit : droit(s) dont elle dépend quand ce n'est pas celui du module
 // voir : la fiche s'ouvre en consultation ; supprLibre : retirer un élément d'une fiche ou d'une liste (le droit « Supprimer » n'est pas demandé)
 // jour (0.212.0-alpha.1) : [collection, élément] — « Supprimer… » aussi pour sa propre saisie du jour (34k)
 // site (0.211.0-alpha.1) : raison de ne pas modifier la ligne (élément d'un autre site) → « Modifier » et « ⋯ » grisés
-function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site, jour }) {
-  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const sienne = useSupprJour(); const onSupprimer = D.lect || !(D.suppr || supprLibre || (jour && sienne(jour[0], jour[1]))) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
+function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children, supprLibre, voir, site, jour, suppression = 'Supprimer…', droit }) {
+  const D = useContext(DroitCtx); const zone = useContext(SiteZoneCtx); const hs = voir || D.lect ? '' : site !== undefined ? site || '' : zone; const sienne = useSupprJour(); const onSupprimer = (droit ? !D.ecrit(droit) : D.lect) || !(D.suppr || supprLibre || (jour && sienne(jour[0], jour[1]))) ? null : suppr0; // 0.206.0-alpha.1 (audit L6a-05) : jamais proposé puis refusé
   const vide = D.lect && !onSupprimer && !!children && consultMenuVide(D, typeof children === 'function' ? children(() => {}) : children); // 0.211.0-alpha.1 : rien d'autre à montrer en consultation
   return (
     <div className="op-acts ligne-acts flex flex-wrap items-center gap-1" data-ligne-actions="" onClick={(e) => e.stopPropagation()}>
@@ -52,7 +53,7 @@ function LigneActions({ titre, onModifier, onSupprimer: suppr0, avant, children,
       {onModifier ? <Btn size="sm" onClick={onModifier} site={hs}>{voir ? 'Voir' : 'Modifier'}</Btn> : null}
       {hs && (onSupprimer || children) ? <Btn size="sm" site={hs} aria-label={`Autres actions — ${titre || ''}`}>⋯</Btn> : !vide && (onSupprimer || children) ? <MenuDeroulant label="⋯" title="Autres actions" menuLabel={`Actions — ${titre || ''}`} aria-label={`Autres actions — ${titre || ''}`} data-ligne-menu="">{(fermer) => (<>
         {typeof children === 'function' ? children(fermer) : children}
-        {onSupprimer ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); onSupprimer(); }} data-ligne-supprimer="">Supprimer…</MenuItem> : null}
+        {onSupprimer ? <MenuItem ic="🗑" tone="bad" onClick={() => { fermer(); onSupprimer(); }} droit={droit} data-ligne-supprimer="">{suppression}</MenuItem> : null}
       </>)}</MenuDeroulant> : null}
     </div>
   );
@@ -178,7 +179,7 @@ function CtxMenu({ m, onClose }) {
         {lotEstLies(lot) ? <><MenuItem ic="⚗" disabled={lock} onClick={go(() => openEnvoiDist({ contIds: [c.id] }))} data-menu-distillerie="">Envoyer en distillerie</MenuItem>
           {(opDef(db, FILTR_BOURBES) || { masque: true }).masque ? null : <MenuItem ic={opIcone(db, FILTR_BOURBES)} disabled={lock} onClick={op(FILTR_BOURBES, { sources: [{ portionId: p.portionId, volL: String(r2(p.vol)) }] })} data-menu-filtr-bourbes="">Filtration des bourbes</MenuItem>}</> : null}{/* 0.170.0-alpha.1 */}
         {OPS.map((x) => <MenuItem key={x.id} ic={opIcone(db, x.id)} disabled={lock} onClick={op(x.id, { portionId: p.portionId })}>{x.label}</MenuItem>)}
-        {autres.length ? (tout ? OP_GROUPES.concat(uniq(autres.map((x) => x.groupe)).filter((g) => !OP_GROUPES.includes(g))).map((g) => { const L = autres.filter((x) => x.groupe === g); return L.length ? <Fragment key={g}><div className="ms" style={{ fontSize: 11, color: 'var(--ink2)' }}>{g}</div>{L.map((x) => <MenuItem key={x.id} ic={opIcone(db, x.id)} disabled={lock} onClick={op(x.id, { portionId: p.portionId })}>{x.label}</MenuItem>)}</Fragment> : null; })
+        {autres.length ? (tout ? opGroupesTitres(db).map((g) => { const L = autres.filter((x) => x.groupe === g); return L.length ? <Fragment key={g}><div className="ms" style={{ fontSize: 11, color: 'var(--ink2)' }}>{g}</div>{L.map((x) => <MenuItem key={x.id} ic={opIcone(db, x.id)} disabled={lock} onClick={op(x.id, { portionId: p.portionId })}>{x.label}</MenuItem>)}</Fragment> : null; })
           : <MenuItem ic="⋯" onClick={() => setTout(true)}>Autres opérations ({autres.length})…</MenuItem>) : null}
         {horsPhase ? <MenuItem ic="◔" onClick={() => { setToutesPhases(true); setTout(true); }} data-ops-autres-phases={horsPhase}>{`Opérations des autres phases (${horsPhase})…`}</MenuItem> : null}
         {horsCoul ? <MenuItem ic="◐" onClick={() => { setToutesCoul(true); setTout(true); }} data-ops-autres-couleurs={horsCoul}>{`Opérations des autres couleurs (${horsCoul})…`}</MenuItem> : null}

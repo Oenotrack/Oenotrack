@@ -2,6 +2,9 @@
 # Le site sert les fichiers de la racine du dépôt (index.html, app/ — programme, données et langues —, sw.js, vendor/…), recopiés à chaque livraison. Ce contrôle les
 # reconstruit depuis les sources et les compare octet par octet : à chaque demande de fusion, et après chaque envoi sur la branche principale
 # (un envoi direct, sans demande de fusion, est ainsi signalé par un e-mail de GitHub). Lecture seule, aucun secret, environ cinq minutes.
+# 0.219.0-alpha.1 (audit L8-07) : une fois ce contrôle réussi sur la branche principale, l'étiquette « vX.Y.Z-alpha.N » de la version est posée sur
+# l'envoi publié, si elle n'existe pas encore ; jamais déplacée ni effacée. Elle sert à retrouver une version (docs/revenir-en-arriere/REVENIR.md).
+# Seul ce second travail peut écrire dans le dépôt, et il ne tourne jamais pour une demande de fusion.
 # En cas d'échec : livraison oubliée (recopier dist/web/oenotrack-web/ à la racine), ou fichier de la racine changé à la main (ne pas publier).
 name: Publication
 on:
@@ -38,3 +41,23 @@ jobs:
           python3 tools/paquet-web.py
       - name: Comparaison avec la racine
         run: node tools/verifier-publication.cjs
+  etiquette:
+    name: Étiquette de la version publiée
+    needs: publication
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Poser l'étiquette si elle manque
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE "s/^const APP_VERSION = '([0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?)'.*/\1/p" src/10-core.js | head -n 1)
+          test -n "$version" || { echo "Version introuvable dans src/10-core.js"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --silent 2>/dev/null; then echo "v$version existe déjà : rien à faire."; exit 0; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$version" -f "sha=$GITHUB_SHA" --silent && echo "Étiquette v$version posée sur $GITHUB_SHA."
