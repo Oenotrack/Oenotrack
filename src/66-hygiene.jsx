@@ -136,7 +136,8 @@ function HygJournal({ onAFaire }) {
   const [form, setForm] = useState(null); const [cibleF, setCibleF] = useState(''); const [actF, setActF] = useState(''); const [prodF, setProdF] = useState(''); const [lieuF, setLieuF] = useState(''); const Tp = useTableau('hygiene-journal', [], { dates: true }); const vusRef = useRef(null); /* 0.143.0-alpha.1 : période commune (remplace « Campagne / Toutes ») */ const [voir, setVoir] = useState(null); const [sel, setSel] = useState([]); // 0.74.0-alpha.1 : entrées choisies pour une fiche d'enregistrement
   const targetName = (h) => hygCiblesTexte(db, h); const typeDe = (h) => { const T = uniq(hygCiblesDe(h).map((c) => c.type)); return T.length > 1 ? 'plusieurs' : T[0] === 'equipement' ? 'équipement' : T[0] === 'local' ? 'local' : 'contenant'; };
   const rows = db.hygiene.filter((h) => tabDateDans(h.date, Tp.P) && sit.vu('hygiene', h) && (!cibleF || hygVise(h, cibleF.split(':')[0], cibleF.split(':').slice(1).join(':'))) && (!actF || hygActionsDe(h).includes(actF)) && (!prodF || (Array.isArray(h.produits) && h.produits.some((l) => l && l.produitId === prodF))) && hygEntreeDansLieu(db, h, lieuF)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  const lastOf = (type, id) => db.hygiene.filter((h) => hygVise(h, type, id)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const parCible = useMemo(() => hygParCible(db.hygiene), [db.hygiene]); // 0.223.0-beta.1 : une seule lecture du journal
+  const lastOf = (type, id) => (parCible.get(`${type}:${id}`) || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const today = todayISO();
   const cards = [...db.contenants.filter((c) => c.statut !== 'archive' && sit.siteVu(c.siteId)).map((c) => ({ key: `contenant:${c.id}`, type: 'contenant', id: c.id, nom: c.nom, full: (R.contVol[c.id] || 0) > 0 })), ...db.lists.equipements.filter((e) => equipActif(e) && sit.vu('equipement', e)).map((e) => ({ key: `equipement:${e.id}`, type: 'equipement', id: e.id, nom: e.label, full: false }))]
     .concat(locauxProposes(db).filter((l) => sit.vu('local', l)).map((l) => ({ key: `local:${l.id}`, type: 'local', id: l.id, nom: l.label, full: false })))
@@ -145,7 +146,7 @@ function HygJournal({ onAFaire }) {
   const [toutes, setToutes] = useState(false); const cartesVues = toutes ? cards : cards.filter((x) => tCible[x.key] && (tCible[x.key].etat === 'nonconforme' || tCible[x.key].etat === 'retard'));
   const del = async (h) => { const ok = await confirm({ title: 'Supprimer cette entrée ?', body: `${hygActionsTexte(db, h)} — ${targetName(h)} du ${fmtDate(h.date)}.`, ok: 'Supprimer', danger: true }); if (ok) act((d) => hygieneDelete(d, h.id), 'Entrée supprimée.'); };
   // filtre du journal : tout ce qui a un historique reste cherchable ; matériel réformé ou masqué et local masqué sans entrée au journal : plus proposés
-  const aEntree = (t, i) => db.hygiene.some((h) => hygVise(h, t, i));
+  const aEntree = (t, i) => parCible.has(`${t}:${i}`);
   const tgtOptions = [...db.contenants.filter((c) => (c.statut !== 'archive' || aEntree('contenant', c.id)) && sit.siteVu(c.siteId)).map((c) => ({ value: `contenant:${c.id}`, label: c.nom })), ...db.lists.equipements.filter((e) => (equipActif(e) || aEntree('equipement', e.id)) && sit.vu('equipement', e)).map((e) => ({ value: `equipement:${e.id}`, label: `${e.label} (équipement)` })), ...locauxDe(db).filter((l) => (localActif(l) || aEntree('local', l.id)) && sit.vu('local', l)).map((l) => ({ value: `local:${l.id}`, label: `${l.label} (local)` }))];
   const prodOptions = hygListe(db).filter((p) => !p.archive || hygUsages(db, p.id).length).map((p) => ({ value: p.id, label: p.nom }));
   return (
