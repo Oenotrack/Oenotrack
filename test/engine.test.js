@@ -13054,7 +13054,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     const brut = N.exempleDb();
     t('199. données embarquées (35c) à jour : exempleDonnees() rend exactement exempleDb()', J(N.exempleDonnees()) === J(brut));
     const d = L.normalizeDb(C(brut)); L.syncConfig(d); const R = L.replay(d); const lot = (code) => d.lots.find((l) => l.code === code); const apt = (nom) => d.apporteurs.find((a) => a.nom === nom);
-    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement' && !o.pressages /* 0.218.0-alpha.1 */).length && J(fx.docs) === J(d.docs) && !(R.illisibles || []).length);
+    t('199. base normalisée identique à la base de test ; aucune opération illisible', J(L.normalizeDb(C(d))) === J(d) && fx.ops.length + 4 /* 0.222 : pesée, marc et fins de fermentation du vigneron en CAF individuelle */ === d.ops.filter((o) => o.sousType !== 'ajout_enrichissement' && !o.pressages /* 0.218.0-alpha.1 */).length && J(fx.docs) === J(d.docs) && !(R.illisibles || []).length);
     // ---------- Crémant de Loire, liqueur de chaptalisation
     { const cl = d.lists.appellations.find((a) => a.ref && a.ref.id === 'loire:cremant de loire'); const l = lot('PCL26-01-C');
       const lch = Object.values(R.preps).find((p) => p.code === 'LCH-26-01'); const s11 = d.contenants.find((c) => c.nom === 'Cuve S11 (liqueurs)');
@@ -13067,7 +13067,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     // ---------- client, contrats, coopérative
     { const cli = apt('Domaine des Coteaux Gris (client fictif)'); const c = L.pcControle(d, R, '2026-12-15'); const rel = L.pcReleve(d, R, cli.id, '2026-12-01', '2026-12-15');
       t('199. client qui confie son vin : option active, compte « travail à façon » à 0,5 % par an, 1 800 L confiés au chai de Saumur, lot attribué, aucun écart avec la cave ; relevé',
-        L.pcActif(d) && L.pcClient(cli) && L.pcTaux(d, cli.id) === 0.5 && d.comptesMouvements.length === 1 && d.comptesMouvements[0].volL === 1800 && d.comptesAttributions.length === 1 && d.comptesAttributions[0].cible.id === lot('CG25-01').id
+        L.pcActif(d) && L.pcClient(cli) && L.pcTaux(d, cli.id) === 0.5 && d.comptesMouvements.filter((m) => m.partenaireId === cli.id).length === 1 && d.comptesMouvements[0].volL === 1800 && d.comptesAttributions.filter((x) => x.partenaireId === cli.id).length === 1 /* 0.222 : un second client, en CAF individuelle */ && d.comptesAttributions[0].cible.id === lot('CG25-01').id
         && !c.ecarts.length && !c.couverture.length && rel.categories.length === 1, [c.ecarts, rel.categories && rel.categories.length]); }
     { const S = L.caSuivi(d, 2026); const c1 = d.contratsAchat.find((x) => x.numero === 'CA-2024-01'); const h = apt('Domaine Hennequin');
       t('199. contrats d’achat : pluriannuel enregistré (avenant 3 800 kg), contrat d’une campagne, contrat de moûts — engagements atteints ; une livraison hors contrat (autre cru) ; échéances champenoises, la première payée',
@@ -13080,7 +13080,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
       const mdm = d.parcelles.find((p) => p.nom === 'Mont des Moulins');
       t('199. déclaration de récolte 2026 en brouillon (document activé) : vos domaines (Tuffeaux, Lefèvre), Crémant de Loire et moûts vendus (ligne H), eDR Champagne avec un fermage, relevés de quatre vendeurs, dont un pressé chez un tiers (métayage en espèces)',
         L.docExpActif(d, 'declarationRecolte') && x.statut === 'brouillon' && x.date === '2026-12-15' && L.drReglage(d).propres.length === 2 && cols.some((c) => c.cle === L.drCle(cl.id, 'blanc') && c.v.E === 2500)
-        && cols.some((c) => c.v.E - c.v.K === 200) && !!e && e.lignes.some((k) => k.cadre === 'II' && k.ares === 42.5) && rel.length === 4 && rel.filter((v) => v.produits.some((q) => q.tiers)).length === 1 && mdm.faireValoir === 'metayage_especes' && mdm.partage === 0.75,
+        && cols.some((c) => c.v.E - c.v.K === 200) && !!e && e.lignes.some((k) => k.cadre === 'II' && k.ares === 42.5) && rel.length === 5 /* 0.222 : et le vigneron en CAF individuelle */ && rel.filter((v) => v.produits.some((q) => q.tiers)).length === 1 && mdm.faireValoir === 'metayage_especes' && mdm.partage === 0.75,
         [cols.map((c) => [c.cle, c.v.E, c.v.K]), e && e.lignes.map((k) => k.cadre)]); }
     // ---------- documents joints fictifs
     { const D = d.docs.filter((x) => /^docex-/.test(x.id)); const V = [];
@@ -13574,7 +13574,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     { const a = N.sampleDb(); const b = V.sampleDb(); const ec = []; const cmp = (x, y, p) => { if (ec.length > 8 || x === y) return; if (typeof x !== typeof y || x === null || y === null || typeof x !== 'object') { ec.push(p); return; } new Set([...Object.keys(x), ...Object.keys(y)]).forEach((k) => cmp(x[k], y[k], `${p}.${k}`)); };
       const s146 = (x) => { const y = sans204(JSON.parse(sansVer(x))); if (y.lists && Array.isArray(y.lists.operations)) y.lists.operations = y.lists.operations.filter((o) => !(o && OPS_146.includes(o.id))); if (y.lists && Array.isArray(y.lists.stades)) y.lists.stades = y.lists.stades.filter((x) => !(x && ['mute', 'sous_voile'].includes(x.id))); if (y.lists && Array.isArray(y.lists.operations)) y.lists.operations.forEach((o) => { if (o && ['arret_fermentation', 'elevage_voile'].includes(o.id)) delete o.stadeAuto; if (o && L.OPS_204_ORIGINE.some((x) => x[0] === o.id && x[1] === 'aide')) delete o.aide; }); return y; }; // 0.146.0-alpha.1 : trois opérations d’origine en plus au catalogue
       // 0.201.0-alpha.1 : la fonction et la note de l'opératrice extérieure ne citent plus « œnologue » (seul écart admis)
-      const s201 = (x) => { const y = s146(x); (y.campagnes || []).forEach((c) => { if (c) delete c.ouverture; }); /* 0.204.0-alpha.1 (L5-17) : photo d’ouverture prise la veille */ (y.operateurs || []).forEach((o) => { if (o && o.prenom === 'Claire' && o.nom === 'Vasseur') { delete o.fonction; delete o.notes; } }); return y; };
+      const s201 = (x) => { const y = s146(x); (y.ops || []).forEach((o) => { if (o) delete o.destRef; }); /* 0.222 : fiche du destinataire d’une expédition */ (y.campagnes || []).forEach((c) => { if (c) delete c.ouverture; }); /* 0.204.0-alpha.1 (L5-17) : photo d’ouverture prise la veille */ (y.operateurs || []).forEach((o) => { if (o && o.prenom === 'Claire' && o.nom === 'Vasseur') { delete o.fonction; delete o.notes; } }); return y; };
       cmp(s201(a), s201(b), '');
       t('193. le jeu d’exemple d’origine (sampleDb) est le même qu’en 0.131.0-alpha.1 (hors fonction de l’opératrice extérieure, 0.201) : 104 opérations, deux sites — les tests écrits avant restent réglés dessus',
         V.APP_VERSION === '0.131.0-alpha.1' && N.APP_VERSION === L.APP_VERSION && !ec.length && a.ops.length === 104 && a.sites.length === 2, ec); }
