@@ -3,7 +3,7 @@
    fiche retrouvée par son SIRET, sinon par son nom ; ce qui manque est ajouté, une valeur différente ne se coche qu'à la main. */
 IMP_SORTES.push('centres');
 IMP_CHAMPS.centres = [
-  { id: 'nom', label: 'Nom', oblig: true, ex: 'Pressoir des Trois Clos (fictif)', mots: 'nom|nom centre|centre|centre pressurage|nom centre pressurage|pressoir|nom pressoir|raison sociale|denomination|societe|name|press house' },
+  { id: 'nom', label: 'Nom', oblig: true, ex: 'Société des Trois Clos (fictif)', mots: 'nom|nom centre|centre|centre pressurage|nom centre pressurage|pressoir|nom pressoir|raison sociale|denomination|societe|name|press house' },
   { id: 'adresse', label: 'Adresse', ex: '12 rue des Vignes', mots: 'adresse|rue|adresse postale|adresse 1|voie|address|street' },
   { id: 'cp', label: 'Code postal', ex: '51160', mots: 'code postal|cp|postal code|zip|postcode' },
   { id: 'commune', label: 'Commune', ex: 'Ay', mots: 'commune|ville|localite|city|town|village' },
