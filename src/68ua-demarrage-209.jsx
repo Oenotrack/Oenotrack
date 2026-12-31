@@ -34,7 +34,7 @@ function ReinitSansRetour({ sans }) {
 }
 
 // guide proposé à la fin du questionnaire d'une base vide
-const guideDepart = (db) => (structureNiveau(db, '') === 'essentiel' && guideDe('petit-domaine') ? 'petit-domaine' : 'bien-commencer');
+const guideDepart = () => 'bien-commencer'; // 0.220.0-alpha.1 : un seul guide de départ
 
 /* ---------- mes données sont déjà ailleurs ---------- */
 const AILLEURS_CHEMINS = [

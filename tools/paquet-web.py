@@ -101,6 +101,10 @@ src = src.replace(m.group(0), '<link rel="stylesheet" href="vendor/polices/polic
 for nom in ['react', 'reactDom']:
     if f'vendor/{BIB[nom]["local"]}' not in src: raise SystemExit(f'adresse de {nom} introuvable dans la page')
 app = os.path.join(dossier, 'app'); shutil.rmtree(app, ignore_errors=True); shutil.copytree(os.path.join(SITE, 'app'), app)
+# 0.220.0-alpha.1 : images des guides « Comment faire ? » (guides/, écrites par tools/images-guides.mjs) — celles que l'application cite, ni plus ni moins
+r = subprocess.run(['node', os.path.join(racine, 'tools', 'images-guides.mjs'), '--verifier'], capture_output=True, text=True, timeout=60)
+if r.returncode: raise SystemExit('images des guides à refaire (node tools/images-guides.mjs) — paquet refusé : ' + (r.stderr or r.stdout)[-600:])
+guides = os.path.join(dossier, 'guides'); shutil.rmtree(guides, ignore_errors=True); shutil.copytree(os.path.join(racine, 'guides'), guides); print('guides :', r.stdout.strip())
 if re.search(r'https://(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|unpkg\.com|cdn\.tailwindcss\.com|fonts\.googleapis\.com)[^"\']*["\'][^>]*>', src): print('attention : adresse de CDN restante dans l\'en-tête de la page')
 # CSP : scripts de la page (empreintes SHA-256 des scripts en ligne) et du site seulement ; connexions limitées aux services utilisés
 cfgj = {}
@@ -153,7 +157,9 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            "  Cross-Origin-Opener-Policy: same-origin-allow-popups\n  Strict-Transport-Security: max-age=31536000\n"
            # 0.208.0-alpha.1 : le nom d'un fichier d'app/ change avec son contenu — gardé par le navigateur sans redemander ; le service worker et
            # l'écran de chargement contrôlent son empreinte et le redemandent s'il est mauvais
-           "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+           "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+           # 0.220.0-alpha.1 : images des guides, même règle (l'empreinte est dans le nom)
+           "/guides/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
 # 0.219.0-alpha.1 (audit L3a-16) : _redirects et absent/404.html — le site officiel publie la racine du dépôt, tout ce qui n'est pas du site y répond 404
 r = subprocess.run(['node', os.path.join(racine, 'tools', 'chemins-fermes.cjs'), '--ecrire', dossier], capture_output=True, text=True, timeout=60)
@@ -184,7 +190,7 @@ COEUR = ['./manifest.webmanifest', './favicon.ico', './favicon.svg', './safari-p
 LIBS_COEUR = [BIB[n]['local'] for n in ['react', 'reactDom']]
 LIBS = sorted([BIB[n]['local'] for n in ['pdflib', 'xlsx', 'pdfjs', 'pdfjsWorker']] + ['polices/polices.css'] + ['polices/' + f for f in os.listdir(os.path.join(vendor, 'polices')) if f.endswith('.woff2') and re.match(POLICES_PRECACHE, f)] + ['pdfjs/wasm/' + f for f in os.listdir(os.path.join(vendor, 'pdfjs', 'wasm')) if f.endswith('.wasm')])
 sw = open(os.path.join(racine, 'tools', 'sw-modele.js'), encoding='utf8').read()
-for k, v in {'VERSION': version + '-' + empreinte, 'EMPREINTE': empreinte_page, 'COEUR': json.dumps(COEUR), 'PAGES': json.dumps(['./' + x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]),
+for k, v in {'VERSION': version + '-' + empreinte, 'EMPREINTE': empreinte_page, 'COEUR': json.dumps(COEUR), 'PAGES': json.dumps(['./' + x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]), 'IMAGES': ' '.join(sorted(f[:-5] for f in os.listdir(guides) if f.endswith('.webp'))),
              'LIBS_COEUR': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS_COEUR] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers'] if not x.get('apres')]), 'LIBS': json.dumps([['./vendor/' + x, sri('vendor/' + x)] for x in LIBS] + [['./' + x['fichier'], x['sri']] for x in plan['fichiers'] if x.get('apres')])}.items():
     if sw.count(f'__{k}__') != 1: raise SystemExit(f'modèle du service worker : repère __{k}__ attendu une fois')
     sw = sw.replace(f'__{k}__', v)
@@ -200,7 +206,7 @@ shutil.copy(os.path.join(racine, 'CHANGELOG.md'), os.path.join(dossier, 'CHANGEL
 if os.path.exists(os.path.join(dossier, 'LISEZ-MOI.txt')): os.remove(os.path.join(dossier, 'LISEZ-MOI.txt'))
 # licence et code source de cette version (depuis 0.21.0-alpha.1) : sans les notes de travail ni le test qui lit des documents privés de l'exploitation
 shutil.copy(os.path.join(racine, 'LICENCE.txt'), os.path.join(dossier, 'LICENCE.txt'))
-EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', 'app', '.claude'}  # .claude : outils locaux (copies de travail), jamais dans le code source livré ; app/ (0.208) : construit par build.mjs, comme vendor/
+EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', 'app', 'guides', '.claude'}  # guides/ (0.220) : images refaites par tools/images-guides.mjs ; .claude : outils locaux (copies de travail), jamais dans le code source livré ; app/ (0.208) : construit par build.mjs, comme vendor/
 EXCLUS = {os.path.join('test', 't37.mjs')}
 nom_src = 'oenotrack-' + version.replace(' ', '-')
 cs = os.path.join(dossier, 'code-source.zip')
@@ -217,6 +223,6 @@ with zipfile.ZipFile(cs, 'w', zipfile.ZIP_DEFLATED) as z:
 zp = os.path.join(racine, 'dist', 'web', 'oenotrack-web.zip')
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
     for n in ['index.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'suivi.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
-    for base, _d, fichiers in [y for x in (app, vendor) for y in os.walk(x)]:
+    for base, _d, fichiers in [y for x in (app, vendor, guides) for y in os.walk(x)]:
         for f in sorted(fichiers): q = os.path.join(base, f); z.write(q, 'oenotrack-web/' + os.path.relpath(q, dossier).replace(os.sep, '/'))
 print('paquet', version, os.path.getsize(zp) // 1024, 'Ko')
