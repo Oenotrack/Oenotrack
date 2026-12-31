@@ -109,7 +109,8 @@ CONNECT = ["'self'", 'https://api.anthropic.com', 'https://api.openai.com', 'htt
            'https://api.onedrive.com', 'https://*.sharepoint.com', 'https://*.1drv.com', 'https://*.livefilestore.com', 'https://*.microsoftpersonalcontent.com',
            'https://api.dropboxapi.com', 'https://content.dropboxapi.com', 'https://*.dropboxusercontent.com',
            # 0.58.0-alpha.2 (audit A17) : modèle d'IA installé sur l'ordinateur — seulement Ollama (11434) et LM Studio (1234), plus « localhost:* »
-           'http://localhost:11434', 'http://localhost:1234', 'http://127.0.0.1:11434', 'http://127.0.0.1:1234', 'https://cadastre.s3.rbx.io.cloud.ovh.net', 'https://data.geopf.fr']
+           'http://localhost:11434', 'http://localhost:1234', 'http://127.0.0.1:11434', 'http://127.0.0.1:1234', 'https://cadastre.s3.rbx.io.cloud.ovh.net', 'https://data.geopf.fr',
+           'https://opendata.agencebio.org']  # 0.215.0-alpha.1 : certification bio d'un opérateur (Agence Bio)
 plus = [x for x in ((cfgj.get('securite') or {}).get('connexions') or []) if isinstance(x, str) and re.match(r'^https://[\w*.-]+(:\d+)?$', x)]
 def csp_de(page_txt):
     hs = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(x.encode('utf8')).digest()).decode() + "'" for x in re.findall(r'<script>([\s\S]*?)</script>', page_txt)})

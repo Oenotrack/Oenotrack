@@ -23,7 +23,7 @@ const FD_DOMAINES = [
 ];
 const FD_DOMAINES_IDS = FD_DOMAINES.map((x) => x[0]);
 // 0.199.0-alpha.1 : 'partenaires' (16jwb) suit les mêmes documents, sans être une liste de fournisseurs de produits
-const fdDomaineDef = (d) => FD_DOMAINES.find((x) => x[0] === d) || (d === 'partenaires' ? FD_PARTENAIRES : null);
+const fdDomaineDef = (d) => FD_DOMAINES.find((x) => x[0] === d) || (d === 'partenaires' ? FD_PARTENAIRES : d === 'exploitation' ? FD_EXPLOITATION /* 0.215.0-alpha.1 : certificats de l'exploitation (16jwc) */ : null);
 const fdModule = (d) => (fdDomaineDef(d) || [])[4] || 'intrants';
 const FD_PREFIXES = { hygiene: 'fh', maintenance: 'fm' };
 const FD_BIENTOT_JOURS = 30;
@@ -74,7 +74,7 @@ const fdUsageType = (db, id) => (db.fournisseursDocs || []).filter((x) => x && x
 
 // ---------- listes de fournisseurs ----------
 const fdCleNom = (s) => (typeof plier === 'function' ? plier(String(s || '')) : String(s || '').toLowerCase()).replace(/[^a-z0-9]+/g, ' ').trim();
-function fdListe(db, d) { const def = fdDomaineDef(d); return def && Array.isArray(db[def[2]]) ? db[def[2]].filter((x) => x && x.id) : []; }
+function fdListe(db, d) { if (d === 'exploitation') return [{ id: 'exploitation', nom: String((db.entreprise || {}).nom || '').trim() || 'Votre exploitation' }]; const def = fdDomaineDef(d); return def && Array.isArray(db[def[2]]) ? db[def[2]].filter((x) => x && x.id) : []; }
 const fdFournisseur = (db, d, id) => fdListe(db, d).find((x) => x.id === id) || null;
 function fdProduits(db, d) { const def = fdDomaineDef(d); return def && Array.isArray(db[def[3]]) ? db[def[3]].filter((x) => x && x.id) : []; }
 // fournisseur d'un produit : identifiant (intrants) ; hygiène et maintenance : identifiant s'il porte encore le nom tapé, sinon le nom
@@ -228,7 +228,10 @@ function fdBioEtat(db, pid, date, fournisseurId) {
   const f = fdFournisseur(db, 'intrants', fournisseurId || p.fournisseurId); if (!f) return null;
   // 0.150.0-alpha.1 : le certificat de la marque revendue vaut pour ses produits achetés chez le revendeur
   const S = typeof fdSourcesProduit === 'function' ? fdSourcesProduit(db, 'intrants', p, f.id) : [{ fournisseur: f, marque: '' }];
-  const t = date || todayISO(); const B = S.flatMap((s) => fdDocs(db, 'intrants', s.fournisseur.id).filter((x) => fdTypeCertificatBio(x.type) && fdCouvre(x, pid)));
+  const t = date || todayISO();
+  // 0.215.0-alpha.1 : certification suspendue ou arrêtée d'après l'Agence Bio (fournisseur ou marque) : signalée même avec un certificat rangé
+  for (const s of S) { const a = cbAlerte(s.fournisseur, t); if (a) return { ok: false, fournisseur: s.fournisseur, doc: null, arret: a, msg: cbAlerteTexte(s.fournisseur.nom, a) }; }
+  const B = S.flatMap((s) => fdDocs(db, 'intrants', s.fournisseur.id).filter((x) => fdTypeCertificatBio(x.type) && fdCouvre(x, pid)));
   const bon = B.find((x) => fdValideLe(x, t)); if (bon) return { ok: true, fournisseur: f, doc: bon, ...(bon.fournisseurId !== f.id ? { marque: (S.find((s) => s.fournisseur.id === bon.fournisseurId) || {}).marque || '' } : {}) };
   const ancien = B.filter((x) => isoOK(x.fin) && x.fin < t).sort((a, b) => b.fin.localeCompare(a.fin))[0];
   return { ok: false, fournisseur: f, doc: ancien || null, msg: ancien ? `Certificat bio de « ${f.nom} » expiré le ${fmtDate(ancien.fin)} : demandez le certificat en cours au fournisseur.` : `Aucun certificat bio en cours de validité pour « ${f.nom} » : rangez-le sur la fiche du fournisseur.` };
@@ -273,7 +276,7 @@ function fdLireDates(f, anglais) {
 // 0.210.0-alpha.1 (audit L3b-08) : le n° du certificat (XX-BIO-nn.nnn-nnnnnnn.aaaa.nnn) d'abord ; « FR-BIO-01 » seul est le code de l'organisme
 // de contrôle, le même pour tous ses clients : jamais rendu comme un n° de certificat
 const FD_CODE_ORGANISME_RE = /^[A-Z]{2}-(?:BIO|ÖKO|OKO|ECO|ORG)-\d{2,3}$/i;
-function fdLireNumero(texte, f) { const n = fdLireNumero0(texte, f); return FD_CODE_ORGANISME_RE.test(n) ? '' : n; }
+function fdLireNumero(texte, f) { const r = cbRefDansTexte(texte); if (r) return r; /* 0.215.0-alpha.1 : n° TRACES de tous les pays (16jwc) */ const n = fdLireNumero0(texte, f); return FD_CODE_ORGANISME_RE.test(n) ? '' : n; }
 function fdLireNumero0(texte, f) {
   const bio = /\b([A-Z]{2}-BIO-\d{2,3}\s?\.\s?\d{3}-\d{7}\s?\.\s?\d{4}\s?\.\s?\d{3})\b/.exec(texte); if (bio) return bio[1].replace(/\s/g, '');
   const m = /(?:certificat|certificate|attestation|enregistrement|registration)\s*(?:n[°o]|no\.?|number|num[eé]ro)\s*:?\s*([A-Za-z0-9][A-Za-z0-9./-]{3,40})/i.exec(texte);

@@ -94,6 +94,13 @@ const rect = (l) => l.first().evaluate((e) => { const r = e.getBoundingClientRec
   ok('… la souris quitte le menu : il se replie, le début de la page redevient cliquable', (await rect(menu)).w <= 80 && dessous);
   await page.mouse.move(30, 300); await page.waitForTimeout(350);
   ok('… la souris revient sur le rail : il se déplie de nouveau', (await rect(menu)).w >= 220);
+  // 0.215.0-alpha.1 : « ＋ Opération » replie le rail (déplié, il recouvrait la première colonne des opérations) jusqu'à ce que la souris le quitte
+  await page.locator('[data-nouvelle-op-global]').first().click(); await page.waitForSelector('[data-nouvelle-op-panneau]'); await page.waitForTimeout(600);
+  const couverts = await page.evaluate(() => [...document.querySelectorAll('[data-nouvelle-op-panneau] button')].filter((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest('[data-menu-lateral]')); }).map((b) => b.innerText.slice(0, 20)));
+  ok('… « ＋ Opération » : le rail se replie, aucune opération proposée n’est recouverte', (await rect(menu)).w <= 80 && couverts.length === 0, couverts);
+  await page.mouse.move(900, 600); await page.waitForTimeout(300); await page.mouse.move(34, 300); await page.waitForTimeout(350);
+  ok('… souris revenue sur le rail : il se déplie de nouveau', (await rect(menu)).w >= 220);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.evaluate(() => { const b = document.querySelector('#tab-analyses'); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
   await page.waitForTimeout(350);
   ok('… au toucher : Analyses ouvertes, le rail se replie après le choix (aucun « quitter » au doigt)', (await page.locator('#tab-analyses').evaluate((el) => el.getAttribute('aria-selected') === 'true' || !!el.getAttribute('aria-current'))) === true && (await page.locator('.menu-lat.ferme').count()) === 1 && (await rect(menu)).w <= 80);

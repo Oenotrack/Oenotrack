@@ -114,6 +114,12 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'retour', id: l.pretId })} data-journee-action={l.cle}>✓ Rendu</Btn> : null}
       </JourneeLigne>);
     }
+    if (l.sorte === 'bio') { // 0.215.0-alpha.1 : certification bio vérifiée il y a plus de trois mois, ou certificat de l'exploitation à renouveler
+      const t = journeeTextes(db, R, l);
+      return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate={t.donnee ? 'no' : undefined}>{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>
+        {!droit(l.cle) ? null : l.quoi === 'certificat' ? <Btn size="sm" kind="primary" onClick={() => voirModule('params', 'entreprise')} data-journee-action={l.cle}>Ouvrir la fiche</Btn> : <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'bio', domaine: l.domaine, id: l.ficheId })} data-journee-action={l.cle}>Vérifier</Btn>}
+      </JourneeLigne>);
+    }
     if (l.sorte === 'stock' || l.sorte === 'nsf') {
       const t = journeeTextes(db, R, l); const lect = l.sorte === 'stock' ? lectHyg : lectHyg && lectEq; const seul = l.perimes && l.perimes.length && !l.negatif && !l.bas;
       return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate="no">{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>
@@ -123,7 +129,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'retours' ? ['cuverie', 'plan'] : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -153,6 +159,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
                   {s.id === 'echantillons' && s.n > 1 && !lectAna && !figee ? <Btn size="sm" onClick={() => setAutre({ k: 'envoi', ids: s.lignes.map((l) => l.echId) })} data-journee-envoi="">{`📤 Envoyer ensemble (${s.n})`}</Btn> : null}
                   {s.id === 'releves' && s.n > 1 && !lectOps && !figee ? <Btn size="sm" onClick={() => relevesGroupe(s.lignes)} data-journee-releves="">{`＋ Relevés de ces cuves (${uniq(s.lignes.map((l) => l.contId)).length})`}</Btn> : null}
                   {s.id === 'ouillages' && s.n > 1 && !lectOps && !figee ? <Btn size="sm" onClick={() => ouillerGroupe(s.lignes)} data-journee-ouiller="">{`⤓ Ouiller ces fûts (${s.n})`}</Btn> : null}
+                  {s.id === 'bio' && s.lignes.filter((l) => l.quoi === 'verifier' && droit(l.cle)).length > 1 ? <Btn size="sm" onClick={() => setAutre({ k: 'bioTout', cles: s.lignes.filter((l) => l.quoi === 'verifier' && droit(l.cle)).map((l) => `${l.domaine}:${l.ficheId}`) })} data-journee-bio-tout="">{`Tout vérifier (${s.lignes.filter((l) => l.quoi === 'verifier' && droit(l.cle)).length})`}</Btn> : null}
                   {(() => { const E = s.lignes.filter(ecartable); if (!E.length) return null; const tous = E.every((l) => sel.includes(l.cle));
                     return <Btn size="sm" kind="ghost" onClick={() => setSel((S) => (tous ? S.filter((k) => !E.some((l) => l.cle === k)) : uniq([...S, ...E.map((l) => l.cle)])))} aria-pressed={tous} data-journee-tout-choisir={s.id}>{tous ? 'Tout décocher' : `Tout cocher (${E.length})`}</Btn>; })()}
                   {visibles.includes(m) ? <Btn size="sm" kind="ghost" onClick={() => voirModule(m, sub)} data-journee-module={s.id}>Ouvrir le module ›</Btn> : null}
@@ -184,6 +191,8 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
       {autre && autre.k === 'nsf' ? <MaintProduitFicheSeule id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'reception' ? <HygReceptionSheet produitId={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && (autre.k === 'sortie' || autre.k === 'regul') ? <HygMouvForm produitId={autre.id} type={autre.k} onClose={() => setAutre(null)} /> : null}
+      {autre && autre.k === 'bio' ? <CbVerifierSheet domaine={autre.domaine} id={autre.id} onClose={() => setAutre(null)} /> : null}
+      {autre && autre.k === 'bioTout' ? <CbToutSheet domaines={CB_DOMAINES} seulement={autre.cles} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'retour' ? <MpRendreSheet id={autre.id} onClose={() => setAutre(null)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
       {eq ? <EquipForm id={eq} onClose={() => setEq(null)} /> : null}

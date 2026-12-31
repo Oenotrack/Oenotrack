@@ -27,7 +27,7 @@ ok('en-tête commun : date, immatriculation, millésime ; onglet « Apporteur n�
 await s.locator('input[placeholder="ex. AB-123-CD"]').fill('TT-067-AB');
 // onglet 1 : EARL Marchand, BL-T67-1
 await pick(page, s.locator('input[aria-label="Apporteur 1"]'), 'EARL', 'EARL Marchand'); await page.waitForTimeout(200);
-await s.locator('[aria-label="N° de bon / DAE de l’apporteur 1"]').fill('BL-T67-1');
+await s.locator('[aria-label="N° de MVV ou de bon de l’apporteur 1"]').fill('BL-T67-1');
 await s.locator('[aria-label="N° de lot du moût 1"]').fill('T67-1');
 ok('partenaire de l’onglet donné au moût ; onglet nommé avec le partenaire et le n° de bon', /EARL Marchand · BL-T67-1/.test(await txt(s.locator('[data-onglets-partenaires]'))) && (await s.locator('[data-partenaires="1"] .chip', { hasText: 'EARL Marchand' }).count()) === 1, [await s.locator('[data-onglets-partenaires]').innerText(), await s.locator('[data-partenaires="1"]').innerText()]);
 // 2. épalement : Cuve 03 contient 38,90 hL ; hauteur 107,8 cm = 53,90 hL → 15,00 hL reçus
@@ -43,6 +43,9 @@ await s.locator('[data-hauteur-cuve="1-1"] button', { hasText: 'Reprendre le cal
 ok('« Reprendre le calcul » : volume de l’épalement', /^15(,00?)?$/.test(await V1.inputValue()), await V1.inputValue());
 // moût 2 de l'onglet 1 : Cuve 02 (sans épalement), 5 hL
 await s.locator('button:has-text("＋ Ajouter un moût")').click(); await page.waitForTimeout(150);
+// 0.215.0-alpha.1 : l'apporteur de l'onglet est repris aussitôt (avant : seulement à l'enregistrement)
+{ const nom = (await s.locator('input[aria-label="Apporteur 1"]').inputValue()).trim(); const m2 = await s.locator('[data-mout="2"]').innerText();
+  ok('moût ajouté : l’apporteur de l’onglet y est déjà', nom.length > 3 && m2.includes(nom) && /Ajouter un apporteur/.test(await s.locator('input[aria-label="Apporteur du moût 2"]').getAttribute('placeholder')), [nom, m2.slice(0, 200)]); }
 await s.locator('[aria-label="Cépage du moût 2"]').selectOption({ label: 'Meunier' });
 await pick(page, s.locator('input[aria-label="Cuve de destination 1 du moût 2"]'), 'Cuve 02', 'Cuve 02');
 ok('cuve sans table d’épalement : pas de champ de hauteur', (await s.locator('[aria-label="Hauteur en cuve 1 du moût 2 (cm)"]').count()) === 0);
@@ -52,7 +55,7 @@ await s.locator('[data-ajouter-partenaire]').click(); await page.waitForTimeout(
 ok('« + Partenaire » : deuxième onglet actif, avec son propre moût (Moût 1)', (await s.locator('[data-onglets-partenaires] [role=tab]').count()) === 2 && (await s.locator('[data-onglet-partenaire="2"]').getAttribute('aria-selected')) === 'true'
   && (await s.locator('[role=tabpanel] [data-mout]').count()) === 1 && /Moût 1/.test(await s.locator('[role=tabpanel] [data-mout] .chip-info').innerText()));
 await pick(page, s.locator('input[aria-label="Apporteur 2"]'), 'Henn', 'Domaine Hennequin'); await page.waitForTimeout(200);
-await s.locator('[aria-label="N° de bon / DAE de l’apporteur 2"]').fill('DAE-T67-2');
+await s.locator('[aria-label="N° de MVV ou de bon de l’apporteur 2"]').fill('DAE-T67-2');
 await s.locator('[aria-label="Cépage du moût 3"]').selectOption({ label: 'Pinot noir' });
 await pick(page, s.locator('input[aria-label="Cuve de destination 1 du moût 3"]'), 'Cuve 03', 'Cuve 03'); await page.waitForTimeout(150);
 await s.locator('[aria-label="Hauteur en cuve 1 du moût 3 (cm)"]').fill('123,8'); await page.waitForTimeout(200);
@@ -104,7 +107,7 @@ ok('modifier : 2 onglets, hauteur et analyses retrouvées, documents du partenai
   && /^9[.,]8$/.test(await s.locator('[aria-label="TAP du moût 1"]').inputValue()) && /\(0\)/.test(await s.locator('[data-docs-partenaire="1"] summary').innerText()), [await s.locator('[data-onglets-partenaires] [role=tab]').count(), await s.locator('[aria-label="Hauteur en cuve 1 du moût 1 (cm)"]').inputValue().catch(() => 'absent'), await s.locator('[aria-label="TAP du moût 1"]').inputValue().catch(() => 'absent')]);
 await s.locator('[data-onglet-partenaire="2"]').click(); await page.waitForTimeout(200);
 ok('… onglet 2 : son moût, ses 2 documents', (await s.locator('[role=tabpanel] [data-mout]').count()) === 1 && /\(2\)/.test(await s.locator('[data-docs-partenaire="2"] summary').innerText()));
-await s.locator('[aria-label="N° de bon / DAE de l’apporteur 2"]').fill('DAE-T67-2B');
+await s.locator('[aria-label="N° de MVV ou de bon de l’apporteur 2"]').fill('DAE-T67-2B');
 await s.locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(600);
 const tm = await toast(); if (await page.locator('.overlay').count()) { const m = ov().locator('textarea, input[aria-label*="otif"]').first(); if (await m.count()) { await m.fill('Correction du n° de DAE (test)'); await ov().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(500); } }
 d = await db(); const op2 = d.ops.find((o) => o.id === op.id);

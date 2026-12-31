@@ -35,10 +35,10 @@ function bioCiblesSaisie(db, Rd, f) {
 function bioAlertesSaisie(db, Rd, f, date) {
   const cibles = bioCiblesSaisie(db, Rd, f); if (!cibles.bio) return { cibles, alertes: [] };
   const out = []; const vus = new Set();
-  const voir = (pid, fid, d, x) => { const cle = `${pid}|${fid}|${x.prepId || ''}`; if (!pid || vus.has(cle)) return; const e = fdBioEtat(db, pid, d, fid); if (!e || e.ok) return; vus.add(cle); out.push({ produitId: pid, fournisseurId: e.fournisseur.id, msg: e.msg, ...x }); };
+  const voir = (pid, fid, d, x) => { const cle = `${pid}|${fid}|${x.prepId || ''}`; if (!pid || vus.has(cle)) return; const e = fdBioEtat(db, pid, d, fid); if (!e || e.ok || (x.prepId && !suivi && !e.arret)) return; vus.add(cle); out.push({ produitId: pid, fournisseurId: e.fournisseur.id, msg: e.msg, ...x }); };
   const fo = f && f.fonte && typeof f.fonte === 'object' ? f.fonte : null; // sucre choisi dans la recette : devient une ligne à l'enregistrement
   [...((f && f.lignes) || []), ...(fo && fo.sucreProduitId ? [{ produitId: fo.sucreProduitId, arrivageId: fo.sucreArrivageId }] : [])].forEach((g) => { if (g && g.produitId) voir(g.produitId, bioArrivageFournisseur(db, g.arrivageId), date, {}); });
-  if (fdDocs(db, 'intrants').length) ((f && f.prepUses) || []).forEach((u) => { if (!u || !u.prepId) return;
+  const suivi = fdDocs(db, 'intrants').length > 0; if (suivi || fdListeTous(db, 'intrants').some((x) => cbAlerte(x))) ((f && f.prepUses) || []).forEach((u) => { if (!u || !u.prepId) return;
     bioPrepIntrants(db, Rd, u.prepId, date).forEach(({ a, prepId }) => { const p = (Rd.preps || {})[prepId] || {}; voir(a.produitId, bioArrivageFournisseur(db, a.arrivageId), a.date, { prepId, prep: p.code || '', date: a.date }); }); });
   return { cibles, alertes: out };
 }

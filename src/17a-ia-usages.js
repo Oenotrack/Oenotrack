@@ -34,7 +34,7 @@ const IA_USAGES = [
   { id: 'ficheRelue', nom: 'Relire une fiche papier remplie au chai', niveau: 2, module: 'previsions', envoie: 'La photo de la fiche (cuves, lots et volumes qui y figurent) et la structure de la fiche.' },
   { id: 'fermentation', nom: 'Expliquer une alerte de fermentation', niveau: 2, module: 'cuverie', envoie: 'Les points de la courbe (densité, température, dates) et les intrants du lot, sans code de lot ni nom de cuve.' },
   { id: 'reception', nom: 'Photo d’un sac ou d’un bidon à la réception', niveau: 1, module: 'intrants', envoie: 'La photo de l’étiquette et la liste des noms de produits.' },
-  { id: 'pesee', nom: 'Ticket de pesée, bon de livraison, DAE', niveau: 2, module: 'pressoir', envoie: 'Le document ou sa photo, les noms des apporteurs, crus, parcelles et cépages.' },
+  { id: 'pesee', nom: 'Ticket de pesée, bon de livraison, MVV', niveau: 2, module: 'pressoir', envoie: 'Le document ou sa photo, les noms des apporteurs, crus, parcelles et cépages.' },
   { id: 'baremes', nom: 'Barèmes de jaugeage difficiles à lire', niveau: 1, module: 'cuverie', envoie: 'Les pages du certificat de jaugeage.' },
   { id: 'planProtocole', nom: 'Plan de vinification depuis un protocole', niveau: 1, module: 'plan', envoie: 'Le document du protocole.' },
   { id: 'composes', nom: 'Composés actifs d’un produit', niveau: 1, module: 'intrants', envoie: 'Le texte de la fiche technique et la liste des composés connus.' },

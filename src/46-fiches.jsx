@@ -28,7 +28,7 @@ const FICHE_DEFAULTS = () => ([
       { titre: 'Raisins chargés', fill: 'charges', lignes: 6, zebre: false, fixes: '', cols: ['Apporteur {app}', 'Cru / commune {cru}', 'Cépage {cep}', 'Revendication {rev}', pr2('Poids chargé (kg)', 'kg', 'pesé')].join('\n') },
       { titre: 'Moûts obtenus', fill: 'fractions', lignes: 5, zebre: false, fixes: '', cols: ['Fraction {frac}', 'Cuve {cuve}', 'Lot {code}', pr2('Volume (hL)', 'vol'), 'Heure', 'Échantillon {ech}'].join('\n') }], notes: '' },
   { id: 'reception', titre: 'Réception de moûts', sous: 'Livraison en citerne ou en bennes', prefixe: 'REC', orientation: 'paysage', types: ['entree_mout'],
-    champs: ['Date {date}', 'Heure d’arrivée', 'Opérateur(s) {operateurs}', 'Expéditeur {expediteur}', 'Transporteur', 'Immatriculation {immat}', 'Document (DAE, DSA, bon) {document}'],
+    champs: ['Date {date}', 'Heure d’arrivée', 'Opérateur(s) {operateurs}', 'Expéditeur {expediteur}', 'Transporteur', 'Immatriculation {immat}', 'Document (MVV, bon) {document}'],
     tableaux: [{ titre: '', fill: 'reception', lignes: 8, zebre: false, fixes: '', cols: ['Compart. {comp}', 'Origine (fraction · cépage · cru · millésime) {origine}', 'N° de lot {numLot}', pr2('Volume reçu (hL)', 'vol'), 'Cuve de destination {dest}', 'Lot en cuve {code}', pr2('Cuve avant (hL)', 'avHL'), pr2('Cuve après (hL)', 'apHL'), 'Densité / TAP', 'Échantillon {ech}'].join('\n') }],
     notes: 'Relevé : en hL, ou en cm si la cuve (ou la citerne) a un barème de jaugeage dans Œnotrack.' },
   { id: 'debourbage', titre: 'Débourbage', sous: 'Mise en débourbage, soutirage du clair et bourbes', prefixe: 'DEB', orientation: 'paysage', types: ['debourbage'],
@@ -96,7 +96,7 @@ const FICHE_DEFAULTS = () => ([
  ...FICHE_MODELES_OPS().map((t) => ({ creeLe: '2026-12-04', ...t })), // 0.74.0-alpha.1 : un modèle par opération (16zd)
 ].map((t) => ({ version: '1', creeLe: '2026-11-19', logo: true, remarque: true, visas: true, saisie: true, v: FICHE_VERSION, ...t })));
 // champs pré-remplis proposés dans l'éditeur : [clé, libellé, pour quelles opérations]
-const FICHE_CHAMPS_CLES = [['date', 'Date', 'toutes'], ['operateurs', 'Opérateur(s)', 'toutes'], ['expediteur', 'Expéditeur', 'réception de moûts'], ['immat', 'Immatriculation', 'réception de moûts'], ['document', 'Document (DAE, DSA, bon)', 'réception, sorties'],
+const FICHE_CHAMPS_CLES = [['date', 'Date', 'toutes'], ['operateurs', 'Opérateur(s)', 'toutes'], ['expediteur', 'Expéditeur', 'réception de moûts'], ['immat', 'Immatriculation', 'réception de moûts'], ['document', 'Document (MVV, DAE, DSA, bon)', 'réception, sorties'],
   ['destinataire', 'Destinataire', 'sorties'], ['pressoir', 'Pressoir', 'pressurage'], ['pressee', 'N° de marc / pressée', 'pressurage'], ['cuve', 'Cuve', 'opération sur une cuve'], ['lot', 'Lot', 'opération sur une cuve'], ['volume', 'Volume (hL)', 'opération sur une cuve'],
   ['tempVisee', 'Température visée (°C)', 'froid'], ['jours', 'Durée prévue (jours)', 'froid'], ['cuveAss', 'Cuve d’assemblage', 'assemblage'], ['lotCree', 'Lot créé', 'assemblage'], ['volFinal', 'Volume final prévu (hL)', 'assemblage'],
   ['methode', 'Méthode de filtration', 'filtration'], ['equipement', 'Équipement(s)', 'filtration, soutirage'], ['preparation', 'Préparation', 'préparation'], ['volPrep', 'Volume à préparer (hL)', 'préparation'], ['vinPrep', 'Vin utilisé', 'préparation'],
@@ -315,7 +315,7 @@ function ficheChamp(db, label, ctx) {
   if (n.includes('ordre')) return ctx.ordre || '';
   if (n === 'date') return ficheChampVal(db, 'date', ctx);
   if (n.includes('operateur')) return ficheChampVal(db, 'operateurs', ctx); // opérateurs prévus ou choisis
-  if (n.includes('dae')) return ficheChampVal(db, 'document', ctx);
+  if (n.includes('dae') || n.includes('mvv')) return ficheChampVal(db, 'document', ctx);
   if (n.includes('expediteur')) return f.apporteurId ? apporteurName(db, f.apporteurId) : '';
   if (n.includes('destinataire')) return f.destinataire || '';
   if (n.includes('immatriculation')) return f.immat || '';
@@ -507,7 +507,7 @@ const FICHE_KEYS = { aucun: [['ech', 'Case à cocher ☐']], mouvements: K_MVT, 
 // données élémentaires (à combiner librement dans un « pré-rempli personnalisé »)
 const A_LOT = (pre, quoi) => [[`${pre}Designation`, `Désignation (${quoi})`], [`${pre}Cepages`, `Cépages (${quoi})`], [`${pre}Crus`, `Crus (${quoi})`], [`${pre}Millesimes`, `Millésimes (${quoi})`], [`${pre}Fractions`, `Fractions (${quoi})`], [`${pre}Revendication`, `Revendication (${quoi})`], [`${pre}Stade`, `Stade (${quoi})`], [`${pre}Partenaires`, `Partenaires (${quoi})`]];
 const A_COMMUN = [['date', 'Date'], ['operateurs', 'Opérateur(s)'], ['notes', 'Notes']];
-const A_REC = [['numLot', 'N° de lot'], ['comp', 'Compartiment'], ['partenaires', 'Partenaire(s)'], ['fraction', 'Fraction'], ['cepage', 'Cépage'], ['cru', 'Cru (village)'], ['echelle', 'Classement du cru'], ['millesime', 'Millésime'], ['revendication', 'Revendication'], ['couleur', 'Couleur'], ['parcelle', 'Parcelle'], ['analyses', 'Analyses du lot'], ['vol', 'Volume reçu (hL)'], ['dest', 'Cuve de destination'], ['code', 'Code qualité (lot)'], ['avHL', 'Volume avant (hL)'], ['apHL', 'Volume après (hL)'], ['refBon', 'N° de bon / DAE'], ['citerne', 'Citerne'], ['ech', 'Case à cocher ☐']];
+const A_REC = [['numLot', 'N° de lot'], ['comp', 'Compartiment'], ['partenaires', 'Partenaire(s)'], ['fraction', 'Fraction'], ['cepage', 'Cépage'], ['cru', 'Cru (village)'], ['echelle', 'Classement du cru'], ['millesime', 'Millésime'], ['revendication', 'Revendication'], ['couleur', 'Couleur'], ['parcelle', 'Parcelle'], ['analyses', 'Analyses du lot'], ['vol', 'Volume reçu (hL)'], ['dest', 'Cuve de destination'], ['code', 'Code qualité (lot)'], ['avHL', 'Volume avant (hL)'], ['apHL', 'Volume après (hL)'], ['refBon', 'N° de MVV ou de bon'], ['citerne', 'Citerne'], ['ech', 'Case à cocher ☐']];
 const FICHE_ATOMES = { reception: [...A_REC, ...A_COMMUN], mouvements: [...K_MVT, ...A_LOT('dep', 'lot de départ'), ...A_COMMUN], traitements: [...K_TRT, ...A_LOT('lot', 'lot traité'), ...A_COMMUN],
   suivi: [...K_SUI, ...A_LOT('lot', 'lot en cuve'), ...A_COMMUN], sortie: [...K_SOR, ...A_LOT('lot', 'lot sorti'), ...A_COMMUN], etape: [...K_ETA, ...A_LOT('lot', 'lot'), ...A_COMMUN], inventaire: [...K_INV, ...A_LOT('lot', 'lot en cuve'), ...A_COMMUN] };
 ['assemblage', 'debourbage', 'filtration'].forEach((k) => { FICHE_ATOMES[k] = FICHE_ATOMES.mouvements; }); ['froid', 'levurage'].forEach((k) => { FICHE_ATOMES[k] = FICHE_ATOMES.traitements; });
