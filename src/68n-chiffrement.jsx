@@ -12,14 +12,18 @@ async function sauvTexteSortie(db, texte, interactif) {
 // texte reçu : déchiffré s'il est chiffré (clé de l'appareil, sinon mot de passe demandé si interactif)
 // 0.58.0-alpha.2 (audit A1) : dbExige (base de l'appareil) — fichier de synchronisation en clair refusé quand le chiffrement de l'équipe y est actif
 const CHIFFRE_CLAIR_REFUS = 'Fichier en clair refusé : le chiffrement de l’équipe est actif.';
+// 0.224.0-alpha.1 (33l) : trop récent, coupé ou abîmé → dit, avant toute autre question (ni mot de passe demandé, ni remplacement proposé) ; base
+// compressée, en clair ou chiffrée : rendue décompressée et contrôlée
 async function sauvTexteEntree(texte, interactif, dbExige) {
+  if (texteTeteTropRecent(texte)) throw comprErreur('recent');
   const env = enveloppeChiffree(texte);
+  if (!env && FICHIER_TETE_RE.test(texte) && FICHIER_TETE_RE.exec(texte)[1] === CHIFFRE_FORMAT) throw comprErreur('abime'); // enveloppe chiffrée coupée : jamais prise pour un fichier en clair
   if (!env && dbExige && chiffrementReglage(dbExige)) throw { chiffre: true, clair: true, message: CHIFFRE_CLAIR_REFUS };
-  if (!env) return texte;
+  if (!env) return baseTexteOuvrir(texte);
   let k = await chiffrementCleAppareil(env.chiffrement.cleId);
   if (!k && interactif && CHIFFRE_DEMANDER) k = await CHIFFRE_DEMANDER(env.chiffrement, 'Ce fichier est chiffré : saisissez le mot de passe de chiffrement de l’équipe.');
   if (!k) throw { chiffre: true, sansCle: true, message: env.chiffrement.cleId && chiffrementCleLire() ? 'Fichier chiffré avec un autre mot de passe (changé depuis ?) : saisissez le mot de passe actuel de l’équipe.' : 'Fichier chiffré : saisissez le mot de passe de chiffrement de l’équipe sur cet appareil.' };
-  return dechiffrerTexte(k, env);
+  return baseTexteOuvrir(await dechiffrerTexte(k, env));
 }
 // 0.58.0-alpha.2 (audit A1, A4) : document reçu du dossier partagé → déchiffré (clé de l'équipe), refusé en clair quand le chiffrement est
 // actif, puis vérifié par la garde des importations (octets désarmés gardés) ; → { blob, garde } (blob absent : refusé)
