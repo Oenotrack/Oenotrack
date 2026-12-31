@@ -63,7 +63,10 @@ const CONFIG_BROUILLON_SECRET = 'configBrouillon';
 function configBrouillonNorm(x) {
   if (!x || typeof x !== 'object' || !x.rep || typeof x.rep !== 'object' || Array.isArray(x.rep) || !PERSO_MODES.some((m) => m.id === x.mode)) return null;
   const rep = JSON.parse(JSON.stringify(x.rep)); delete rep.compte; const i = Math.max(0, Math.floor(num(x.i)) || 0);
-  return { mode: x.mode, rep, i, le: /^\d{4}-\d{2}-\d{2}/.test(String(x.le || '')) ? String(x.le) : '' };
+  // 0.220.0-alpha.1 : questions ajoutées par l'aide de l'IA (plus), propositions hors questionnaire (extras), sujets commencés de « Aller plus loin »
+  const plus = (Array.isArray(x.plus) ? x.plus : []).filter((id) => PERSO_QUESTIONS.some((q) => q.id === id)); const extras = x.extras && typeof x.extras === 'object' && !Array.isArray(x.extras) ? JSON.parse(JSON.stringify(x.extras)) : null;
+  const sujets = {}; if (x.sujets && typeof x.sujets === 'object') Object.keys(x.sujets).forEach((k) => { if (configSujet(k) && x.sujets[k] && typeof x.sujets[k] === 'object') sujets[k] = JSON.parse(JSON.stringify(x.sujets[k])); }); const L = Object.keys(sujets);
+  return { mode: x.mode, rep, i, le: /^\d{4}-\d{2}-\d{2}/.test(String(x.le || '')) ? String(x.le) : '', ...(plus.length ? { plus } : {}), ...(extras ? { extras } : {}), ...(L.length ? { sujets, sujet: sujets[x.sujet] ? x.sujet : L[0] } : {}) };
 }
 // réponses d'une base sur le point d'être remise à vide (null : la configuration guidée n'y a jamais servi)
 function configBrouillonDeBase(db, maintenant) {
