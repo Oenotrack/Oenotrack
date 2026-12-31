@@ -69,6 +69,7 @@ function PcCompteCase({ type, f, upd, old, lecture }) {
   // 0.177.0-alpha.1 : saisie reliée après coup (elle ne porte pas de case) — ses mouvements suivent la correction
   const AC = old && !old.compte ? pcApresMouvs(db, type === 'carton' ? 'hab' : 'op', old.id) : [];
   if (AC.length) return <div className="rounded-md border border-line p-2 text-sm" data-pc-op-apres={AC.length}><span>Relié après coup au compte de</span> <b translate="no">{uniq(AC.map((m) => (pcPartenaire(db, m.partenaireId) || {}).nom)).join(', ')}</b> : <span>le mouvement suit la correction de cette saisie.</span></div>;
+  if (type === 'pressurage') return null; // 0.222 : CafiCompteCase (43h)
   if (type === 'sortie' || type === 'carton') {
     const v = (f.compte && f.compte.actif && f.compte.partenaireId) || '';
     return (<Field label="Rendu à un client (compte de propriété)" champ="compte" help={type === 'carton' ? 'Les flacons sortent du compte de ce client (« Restitué »).' : 'Le volume sort du compte de ce client (« Restitué »).'}>

@@ -49,7 +49,7 @@ function pcApresSaisies(db, o0) {
     const cle = e ? pcApresCle(kind, `${src.id}/${e.id}`, pid) : pcApresCle(kind, src.id, pid); if (!E[cle]) out.push({ cle, kind, src, date: e ? e.date || src.date : src.date, partenaireId: pid, choisir: true, ...(e ? { exp: e } : {}) }); };
   ((db && db.ops) || []).forEach((o) => {
     if (!o || !o.id || !isoOK(o.date) || (o.compte !== undefined && o.compte !== null)) return;
-    if (!['reprise', 'entree_mout', 'casse', 'sortie'].includes(o.type)) return;
+    if (!['reprise', 'entree_mout', 'casse', 'sortie'].includes(o.type) && !cafiMarcVolumes(db, o).length) return; // 0.222 : pressurages d'un partenaire en CAF individuelle
     // lies récupérées, remise en cercle, opérations liées, écarts d'inventaire : le vin ne vient pas du client et ne lui revient pas
     if ((o.lie && o.lie.id) || (o.lie && o.lie.origineId) || o.inventaire || (typeof estRemise === 'function' && estRemise(o))) return;
     if (o.type === 'sortie') { if (String(o.destinataire || '').trim()) depart('op', o, pcApresClientNom(db, o.destinataire)); return; }

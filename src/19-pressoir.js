@@ -395,6 +395,7 @@ function marcSave(db, f, id, ctx) {
   if (f.champs && typeof f.champs === 'object') { const perso = formulaireDe(db, 'pressurage').perso; const pb = marcChampsErreur(db, f, old); if (pb) return fail(pb.msg, { champ: pb.champ }); /* 0.179.0-alpha.1 : champs du marc réglables, conditions */
     const ch = champsValeurs(perso, f.champs, formuleVarsStd('pressurage', f), old && old.champs); if (ch.length || (old && old.champs)) spec.champs = ch; }
   ['champs', 'jauges', 'sousType'].forEach((k) => { if (old && old[k] !== undefined && spec[k] === undefined) spec[k] = old[k]; });
+  if (f.compte !== undefined || !old) { const c = pcOpSpecCompte(db, 'pressurage', f, spec, old); if (c !== undefined) spec.compte = c; } // 0.222 : compte de vins confiés d'un partenaire en CAF individuelle
   if (typeof codifMarcTracer === 'function') codifMarcTracer(db, f, spec, old); // 0.62.0-alpha.1 : codification des lots dans le carnet de pressoir (marc, fractions)
   return opSave(db, spec, id || null, { motif: ctx.motif, par: ctx.par, maintenant: ctx.maintenant || new Date().toISOString(), ...(ctx.forcer ? { forcer: true } : {}) }); // 0.58.0-alpha.2 : dépendances confirmées
 }

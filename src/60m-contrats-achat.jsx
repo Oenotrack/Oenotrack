@@ -202,14 +202,15 @@ function CaContratSheet({ l, onClose }) {
 
 /* ---------- impressions ---------- */
 function CaReleveRapport({ pid, annee }) {
-  const { db } = useApp(); const rel = caReleveApports(db, pid, annee); const p = (db.apporteurs || []).find((a) => a.id === pid) || {}; const as = caAssocieDe(p);
+  const { db } = useApp(); const rel = caReleveApports(db, pid, annee); const p = (db.apporteurs || []).find((a) => a.id === pid) || {}; const as = caAssocieDe(p); const cafi = cafiReleve(db, rel); // 0.222
   const desc = (r) => [r.cepageIds.map((x) => lbl(db, 'cepages', x)).join(', '), r.cruIds.map((x) => cruName(db, x)).join(', '), r.parcelleId ? ((db.parcelles || []).find((x) => x.id === r.parcelleId) || {}).nom || '' : '', r.appellationId ? lbl(db, 'appellations', r.appellationId) : ''].filter(Boolean).join(' · ');
   return (<div className="rpt-item" data-ca-releve={pid}>
     <ReportHead title={`Relevé d’apports — ${p.nom || ''}`} sub={`Vendanges ${annee}${as ? ` · associé n° ${as.numero}` : ''}`} />
     <PartenaireIdents p={p} />
-    <RTable head={['Date', 'Réception', 'Cépage, cru, parcelle, appellation', 'Quantité', 'TAP (% vol.)', 'État sanitaire']} rows={rel.apports.map((r) => [fmtDate(r.date), r.tiers ? <CtLivraison r={r} /> : r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin', desc(r), r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL), r.tap != null ? fmt(r.tap, 2) : '', r.etat ? (ETATS_SANITAIRES.find((e) => e.id === r.etat) || { label: r.etat }).label : ''])} empty="Aucun apport cette campagne." />
+    <RTable head={['Date', 'Réception', 'Cépage, cru, parcelle, appellation', 'Quantité', 'TAP (% vol.)', 'État sanitaire']} rows={rel.apports.map((r) => [fmtDate(r.date), <>{r.tiers ? <CtLivraison r={r} /> : r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin'}{r.kind !== 'vin' && cafi.ids.has(r.opId) ? <CafiCourt /> : null}</>, desc(r), r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL), r.tap != null ? fmt(r.tap, 2) : '', r.etat ? (ETATS_SANITAIRES.find((e) => e.id === r.etat) || { label: r.etat }).label : ''])} empty="Aucun apport cette campagne." />
     {rel.refus.length ? <><h2>Apports refusés</h2><RTable head={['Date', 'Pesée', 'Cépage, cru', 'Poids (kg)', 'Motif']} rows={rel.refus.map((r) => [fmtDate(r.date), `n° ${r.num || '?'}`, desc({ ...r, parcelleId: '', appellationId: '' }), fmt(r.kg, 0), r.motif])} /></> : null}
     <p data-ca-releve-total=""><b><span>{`Raisins : ${fmt(rel.kg, 0)} kg`}</span>{rel.hL > 0 ? <span>{` · Moûts et vins : ${fmt(rel.hL, 2)} hL`}</span> : null}{rel.tap != null ? <span>{` · TAP moyen : ${fmt(rel.tap, 2)} % vol.`}</span> : null}</b></p>
+    <CafiReleveNote c={cafi} />
     {rel.parCepage.length ? <RTable head={['Cépage', 'Poids (kg)']} rows={rel.parCepage.map((x) => [x.id ? lbl(db, 'cepages', x.id) : '—', fmt(x.kg, 0)])} /> : null}
     {rel.parCru.length ? <RTable head={['Cru', 'Poids (kg)']} rows={rel.parCru.map((x) => [x.id ? cruName(db, x.id) : '—', fmt(x.kg, 0)])} /> : null}
     <CaReleveReserve pid={pid} annee={annee} />{/* 0.185.0-alpha.1 */}

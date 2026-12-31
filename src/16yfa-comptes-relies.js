@@ -38,19 +38,20 @@ function pcOpClients(db, o) {
   if (!o || !pcActif(db)) return [];
   let ids = [];
   if (o.type === 'reprise') ids = [o.apporteurId];
-  else if (o.type === 'entree_mout') ids = uniq((o.entrees || []).flatMap((e) => (e ? ligneApporteurs(e, o).map((a) => a.id) : [])).concat(o.apporteurId ? [o.apporteurId] : [])).filter((id) => !['mouts', 'raisins'].includes(ctCasPartenaire(o, id))); // 0.218.0-alpha.1 : ce qu'il vous vend n'entre pas à son compte
+  else if (o.type === 'entree_mout') ids = uniq((o.entrees || []).flatMap((e) => (e ? ligneApporteurs(e, o).map((a) => a.id) : [])).concat(o.apporteurId ? [o.apporteurId] : [])).filter((id) => !['mouts', 'raisins'].includes(ctCasPartenaire(o, id)) && !cafiAchetee(db, id, o.id)); // 0.218.0-alpha.1 : ce qu'il vous vend n'entre pas à son compte
+  else if (cafiMarcOk(o)) ids = Object.keys(cafiMarcKg(db, o).par); // 0.222 : raisins en CAF individuelle pressés ici (31k)
   else if (o.type === 'casse') ids = [(o.sortie || {}).destinataireId || (o.compte || {}).partenaireId];
   else if (o.type === 'sortie' || o.type === 'carton') ids = [(o.compte || {}).partenaireId];
   return uniq(ids.filter(Boolean)).filter((id) => pcClient(pcPartenaire(db, id)));
 }
 // le formulaire propose-t-il la case ? (expédition et carton : toujours, avec le choix du client, s'il y a des clients)
-const pcOpProposable = (db, type) => pcActif(db) && ['reprise', 'entree_mout', 'casse', 'sortie', 'carton'].includes(type) && pcClients(db).length > 0;
+const pcOpProposable = (db, type) => pcActif(db) && ['reprise', 'entree_mout', 'pressurage', 'casse', 'sortie', 'carton'].includes(type) && pcClients(db).length > 0;
 
 // état de la case du formulaire : undefined (jamais touchée) = cochée pour une nouvelle saisie, décochée pour une saisie d'avant
 const pcCaseCochee = (f, old) => (f && f.compte !== undefined && f.compte !== null ? f.compte.actif === true : f && f.compte === null ? false : !old);
 // réglage `compte` à enregistrer avec la saisie : undefined = ne rien écrire (aucun client, saisie d'avant jamais reliée)
 function pcOpSpecCompte(db, type, f, spec, old) {
-  if (!pcActif(db) || !['reprise', 'entree_mout', 'sortie', 'casse'].includes(type)) return undefined;
+  if (!pcActif(db) || !['reprise', 'entree_mout', 'pressurage', 'sortie', 'casse'].includes(type)) return undefined;
   const pid = f && f.compte && f.compte.partenaireId ? f.compte.partenaireId : '';
   const c = { actif: pcCaseCochee(f, old), ...(pid ? { partenaireId: pid } : {}) };
   const cand = pcOpClients(db, { ...spec, type, compte: c });
@@ -67,7 +68,7 @@ const pcPiece = (...L) => String(L.find((x) => x && String(x).trim()) || '').tri
 function pcOpEffets(db, R, o) {
   const out = { mouvs: [], attrs: [] }; if (!pcActif(db) || !pcOpCompteActif(o)) return out;
   const clients = pcOpClients(db, o); if (!clients.length) return out;
-  const piece = pcPiece(o.ref, (o.sortie || {}).ref); const mv = (x) => out.mouvs.push({ ...x, date: o.date, motif: pcOpMotif(o), ...(piece ? { piece } : {}) });
+  const piece = pcPiece(o.ref, (o.sortie || {}).ref); const mv = (x) => out.mouvs.push({ ...x, date: o.date, motif: x.motif || pcOpMotif(o), ...(piece ? { piece } : {}) });
   if (o.type === 'reprise') {
     const pid = clients[0]; const F = Array.isArray(o.flacons) && o.flacons.length ? receptionFlacons(o) : [];
     if (F.length) {
@@ -86,10 +87,11 @@ function pcOpEffets(db, R, o) {
       (l.parts || []).forEach((p) => ligneApporteurs(p.e, o).forEach((a) => { if (set.has(a.id)) par[a.id] = (par[a.id] || 0) + p.vol * a.part; }));
       const e = pcLotEtat(db, R, l.lotId); if (!e) return;
       Object.keys(par).forEach((pid) => { const v = pcRond(par[pid]); if (!(v > 0.005)) return;
-        mv({ partenaireId: pid, type: 'confie', cat: { ...e.cat, nature: 'mout' }, volL: v, rang: `mout:${l.contenantId || l.lotId}`, lotIds: [l.lotId] });
+        mv({ partenaireId: pid, type: 'confie', cat: { ...e.cat, nature: 'mout' }, volL: v, rang: `mout:${l.contenantId || l.lotId}`, lotIds: [l.lotId], motif: cafiTiersMotif(db, o, pid, l) });
         out.attrs.push(tot > 0 && v < tot - PC_TOLERANCE_L ? { partenaireId: pid, kind: 'lot', id: l.lotId, volL: v } : { partenaireId: pid, kind: 'lot', id: l.lotId }); });
     });
-  } else if (o.type === 'sortie') {
+  } else if (o.type === 'pressurage') cafiMarcEffets(db, R, o, clients, mv, out.attrs); // 0.222 (31k)
+  else if (o.type === 'sortie') {
     const lot = opLots(o, R)[0]; const e = lot ? pcLotEtat(db, R, lot) : null;
     if (e && num(o.volL) > 0) mv({ partenaireId: clients[0], type: 'restitue', cat: e.cat, volL: pcRond(o.volL), rang: 'sortie', lotIds: [lot] });
   } else if (o.type === 'casse' && num(o.nb) > 0) {
