@@ -953,8 +953,8 @@ const ligneNumLot = (op, e, i) => (e && e.numLot) || ligneExtra(op, i, e).numLot
 const ligneAnalyses = (op, e, i) => (e && e.analyses && Object.keys(e.analyses).length ? e.analyses : ligneExtra(op, i, e).analyses || {});
 // compartiments reçus qui ont formé un lot de moût, avec leur volume dans ce lot
 function moutPartsLot(db, lotId) {
-  const L = (db.lots || []).find((l) => l.id === lotId); if (!L || !L.opId) return [];
-  const op = db.ops.find((o) => o.id === L.opId && o.type === 'entree_mout'); if (!op) return [];
+  const L = elementDe(db.lots, lotId); if (!L || !L.opId) return [];
+  const op = opDe(db, L.opId); if (!op || op.type !== 'entree_mout') return [];
   const ml = moutLots(op).find((x) => x.lotId === lotId || (!x.lotId && x.contenantId === L.contenantId)); if (!ml) return [];
   return ml.parts.map((p) => ({ op, e: p.e, i: p.i, vol: p.vol, numLot: ligneNumLot(op, p.e, p.i), analyses: ligneAnalyses(op, p.e, p.i) }));
 }
@@ -962,7 +962,7 @@ function moutPartsLot(db, lotId) {
 function moutAnalysesLot(db, lotId, vu) {
   vu = vu || {}; if (vu[lotId]) return []; vu[lotId] = true;
   const own = moutPartsLot(db, lotId); if (own.length) return own;
-  const L = (db.lots || []).find((l) => l.id === lotId); if (!L || !(L.sources || []).length) return [];
+  const L = elementDe(db.lots, lotId); if (!L || !(L.sources || []).length) return [];
   const out = [];
   L.sources.forEach((src) => { const sub = moutAnalysesLot(db, src.lotId, { ...vu }); const tot = sum(sub, (x) => x.vol); if (tot > 0) sub.forEach((x) => out.push({ ...x, vol: (x.vol * num(src.volL)) / tot })); });
   return out;
