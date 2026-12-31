@@ -3393,5 +3393,19 @@ python3 tools/depot-github.py <dépôt>        # copie publique (sans fichiers p
   - **fusion et enchaînement automatiques** (consigne permanente de l'exploitation du 26/12/2026 : « tu fusionnes toi-même dès que les tests sont faits et tu enchaînes les versions en attente sans mon accord », « tu le feras toujours dorénavant ») : Claude fusionne sa propre demande de fusion (jamais celle d'une autre personne, ni du code qui en vient) par un commit de fusion dès que **tous** les essais et **tous** les contrôles GitHub sont verts sur le dernier commit, contrôle le site publié, puis passe à la version suivante ; un essai rouge ou en cours : pas de fusion ; les vraies décisions de métier, d'ergonomie ou de présentation restent posées à l'exploitation ;
   - **livraison groupée** (consigne du 24/12/2026 : « Livre tout pas un par un ») : les versions prêtes partent ensemble dans une seule demande de fusion (branche de la plus récente), avec un résumé par version et les choix par défaut ;
   - **fusion par Claude** (consigne du 24/12/2026 : « Tu réunira automatiquement après vérification », confirmée par « Oui, fusionner moi-même ») : quand les tests complets **et tous** les contrôles GitHub sont verts, sans conflit, Claude fusionne lui-même la demande (commit de fusion) — le site officiel est alors mis à jour ; jamais avec un contrôle en cours ou en échec, ni avec un défaut critique connu ;
+  - **deux sites, test et validé** (consigne de l'exploitation du 31/12/2026 ; marche à suivre complète : `docs/deux-sites/DEUX-SITES.md`) :
+
+    | | Test | Validé |
+    |---|---|---|
+    | Adresse | `test.oenotrack.fr` | `oenotrack.fr` (et `oenotrack.pages.dev`) |
+    | Branche | `main` | `validee` (créée le 31/12/2026 depuis la 0.218.0-alpha.1, `e257e70`) |
+    | Mise à jour | à chaque fusion, comme avant | **seulement quand le vigneron le demande** |
+
+    - la fusion automatique ci-dessus ne vaut **que pour `main`** : jamais de fusion ni d'envoi vers `validee` sans une demande explicite qui nomme la version (« publie la X sur le site validé ») ; proposer de valider une version est permis, une seule fois par version ;
+    - valider = branche `validation/X.Y.Z` posée sur le commit de fusion de **cette** version dans `main` (pas forcément la dernière), suite d'interface complète, demande de fusion vers `validee`, contrôles verts, commit de fusion, contrôle des deux adresses officielles, puis dire « ancienne version validée → nouvelle » ;
+    - correction urgente du site validé : branche créée depuis `validee`, publiée avec l'accord du vigneron, **puis reportée aussitôt dans `main`** ; aucune nouveauté n'est développée sur `validee` ;
+    - données : chaque adresse a les siennes (stockage du navigateur) ; jamais le site de test relié au vrai dossier ; une copie va du validé vers le test, jamais l'inverse ; étiquettes QR à coller : depuis le site validé ;
+    - dans chaque compte rendu de livraison, dire où est la version : « en test » ou « validée » ;
+    - tant que le vigneron n'a pas fait les réglages Cloudflare (projet de test sur `main`, puis branche de production du projet actuel passée à `validee`), `oenotrack.pages.dev` suit encore `main` : vérifier l'état réel avant de l'écrire ;
   - pas de force-push ;
   - commits signés `Co-Authored-By: Claude …`.

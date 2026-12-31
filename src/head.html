@@ -500,6 +500,8 @@ input[type=color].inp{padding:2px;min-height:36px;cursor:pointer}
 .tblwrap[data-suite="d"]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(90deg,#000 calc(100% - 26px),rgba(0,0,0,.35))}
 .tblwrap[data-suite="g"]{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(270deg,#000 calc(100% - 26px),rgba(0,0,0,.35))}
 .tblwrap[data-suite="gd"]{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 26px,#000 calc(100% - 26px),rgba(0,0,0,.35));mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 26px,#000 calc(100% - 26px),rgba(0,0,0,.35))}
+/* un masque coupe aussi ce qui flotte au-dessus : retiré tant qu’un menu, une liste ou une bulle est ouvert dans le tableau */
+.tblwrap[data-suite]:has(.ctxmenu,[role="menu"],[role="listbox"],[role="tooltip"],[role="dialog"]){-webkit-mask-image:none;mask-image:none}
 }
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{position:sticky;top:0;text-align:left;font:600 11px var(--font-body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);background:var(--surface2);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
