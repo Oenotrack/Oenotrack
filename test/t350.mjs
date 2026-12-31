@@ -13,6 +13,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR
 const T = process.env.T350 || 'abcd';
 if (T.includes('a')) {
   const { browser, page, errors } = await open({ jeu: 'complet', viewport: { width: 1440, height: 1100 }, date: '2026-12-15T10:00:00' }); let f; let t; let d;
+  await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('oenotrack-db-v2')); b.audits.forEach((x) => { delete x.actions; }); localStorage.setItem('oenotrack-db-v2', JSON.stringify(b)); }); await page.reload(); await pause(page, 1500); // 0.224 : le jeu d'exemple a déjà un plan d'action
   // ---- 1. plan d'action d'un audit
   await tracabilite(page, 'audit'); await page.locator('[data-audit-ouvrir]').first().click(); await pause(page, 700); await page.locator('[data-etat="nc"]').first().click(); await pause(page, 500);
   await page.locator('[data-pa-point]').first().click(); await pause(page, 500); f = ov(page); const ec = await f.locator('[data-pa-ecart]').inputValue();

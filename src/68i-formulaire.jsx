@@ -105,13 +105,13 @@ function FormulaireEditor({ catId, type: typeP, onClose }) {
             {manquants.length ? <Btn size="sm" onClick={ajouterOrigine} data-fe-origine-ajouter={manquants.length} title={manquants.map((m) => m.label).join(' · ')}>＋ Champs d’origine ({manquants.length})</Btn> : null}</div>
         </div>
       </Group>
-      {ed ? <ChampPersoForm sansPhoto={CP_PHOTO_SANS.includes(type)} pesee={pesee} mouts={mouts} ciblesL={ciblesL} cibles={cibles} init={ed.i >= 0 ? cfg.perso[ed.i] : null} autres={cfg.perso.filter((_, k) => k !== ed.i)} onClose={() => setEd(null)}
+      {ed ? <ChampPersoForm pesee={pesee} mouts={mouts} ciblesL={ciblesL} cibles={cibles} init={ed.i >= 0 ? cfg.perso[ed.i] : null} autres={cfg.perso.filter((_, k) => k !== ed.i)} onClose={() => setEd(null)}
         onSave={(p0) => { const { allege, ...p } = p0; setCfg((x) => ({ ...x, perso: ed.i >= 0 ? x.perso.map((y, k) => (k === ed.i ? p : y)) : [...x.perso, p] })); setEd(null); }} /> : null}
     </FormSheet>
   );
 }
 // un champ personnalisé : type, nom, unité, bornes, choix, formule, valeur par défaut, place
-function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, ciblesL, sansPhoto }) {
+function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, ciblesL }) {
   const { db } = useApp();
   const [p, setP] = useState(() => ({ type: 'texte', label: '', unite: '', dec: '', min: '', max: '', options: [], formule: '', obligatoire: false, defaut: '', aide: '', position: 'fin', journal: true, ...(init ? clone(init) : {}), ...(init && init.journal === false ? { journal: false } : { journal: true }) }));
   const [opts, setOpts] = useState(() => ((init && init.options) || []).join('\n')); const [err, setErr] = useState('');
@@ -132,7 +132,7 @@ function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, c
   return (
     <FormSheet title={init ? `Champ « ${init.label} »` : 'Nouveau champ personnalisé'} sub="Il s’ajoute au formulaire de cette opération." onClose={onClose} onSave={ok} saveLabel={init ? 'Appliquer' : 'Ajouter le champ'}>
       <G><Field label="Nom du champ"><TI value={p.label} onChange={(v) => upd({ label: v })} placeholder="ex. Température en fin d’opération" aria-label="Nom du champ" autoFocus={!init} /></Field>
-        <Field label="Type"><ListeSelect className="inp" value={p.type} onChange={(e) => upd({ type: e.target.value, defaut: '' })} aria-label="Type de champ">{CP_TYPES.filter(([v]) => v !== 'photo' || !sansPhoto || p.type === 'photo').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect></Field></G>
+        <Field label="Type"><ListeSelect className="inp" value={p.type} onChange={(e) => upd({ type: e.target.value, defaut: '' })} aria-label="Type de champ">{CP_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect></Field></G>
       {(num1 || p.type === 'texte') && p.type !== 'duree' ? <G n={3}><Field label="Unité (facultatif)"><TI value={p.unite || ''} onChange={(v) => upd({ unite: v })} placeholder={num1 ? 'ex. °C, bar, g/L' : 'ex. réf.'} aria-label="Unité" /></Field>
         {num1 ? <Field label="Décimales"><ListeSelect className="inp" value={hasNum(p.dec) ? String(p.dec) : ''} onChange={(e) => upd({ dec: e.target.value })} aria-label="Décimales"><option value="">auto</option>{[0, 1, 2, 3, 4].map((d) => <option key={d} value={d}>{d}</option>)}</ListeSelect></Field> : <div />}
         {p.type === 'nombre' ? <div className="grid grid-cols-2 gap-2"><Field label="Minimum"><NI value={p.min ?? ''} onChange={(v) => upd({ min: v })} aria-label="Minimum" /></Field><Field label="Maximum"><NI value={p.max ?? ''} onChange={(v) => upd({ max: v })} aria-label="Maximum" /></Field></div> : <div />}</G> : null}

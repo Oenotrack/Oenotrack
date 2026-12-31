@@ -125,6 +125,7 @@ function ProduitForm({ id, onClose, categorie0, nom0, onSaved }) { // nom0, onSa
         <ComposesIa p={p} f={f} trace={f.composesL ? f.composesIa || (p && p.composesIa) || null : null} onProposition={(L, t) => setF((x) => ({ ...x, composesL: iaComposesChoix(L, x.composesL || composesAutoChoix(refComposesDe({ categorie: x.categorie, nom: x.nom, famille: x.famille, composition: x.composition }))), composesIa: t }))} /></div> : null}
       <FournitureProduitBox f={f} set={set} />
       <Field label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} /></Field>
+      {p ? <CiteParBloc type="intrant" id={p.id} /> : null}{/* 0.224 */}
       {p ? (<Group label={`Fiches techniques, FDS et certificats${fds ? ` — ${fds.label}` : ''}`}>
         <DocsPanel cible={{ type: 'produit', id: p.id }} kind="produit" deposer={setDepot} aide="Chaque fichier déposé est lu (type, date de révision) ; une version plus récente remplace la précédente, qui reste dans les versions archivées." />
         {f.categorie !== 'sec' ? <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="text-ink2">En ligne :</span><VeilleChip p={p} onClick={() => setVeille(true)} /></div> : null}

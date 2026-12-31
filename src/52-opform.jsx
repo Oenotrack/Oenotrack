@@ -194,7 +194,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   const [tout, setTout] = useState(false); const [cfgEd, setCfgEd] = useState(false); // afficher les champs masqués ; éditeur du formulaire
   useMontreMasques(fcfg, type, setTout);
   const fcEt = useMemo(() => fcEtat(fcfg, type, f, fcContexte(db, Rd, f)), [fcfg, type, f, Rd, db]); // 0.116.0-alpha.1 : champs conditionnels
-  const cfgv = { cfg: fcfg, type, tout, etat: fcEt, plus: plusF, rempli: (k) => formulaireChampRempli(db, type, k, f) };
+  const cfgv = { cfg: fcfg, type, tout, etat: fcEt, plus: plusF, f, rempli: (k) => formulaireChampRempli(db, type, k, f) };
   const nMasques = champsStd(type).filter((c) => champEffectif(fcfg, type, c.k).vis === 'masque').length;
   const planifOK = !old && moduleActif(db, 'previsions'); // 0.96.0-alpha.1 : case « Planifier … à cette date » d'un champ de date
   const nvLigne = () => ligneDefauts(db, cat.id, moutLine(db, ''));

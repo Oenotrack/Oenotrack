@@ -362,7 +362,7 @@ function rtBlocSorties(db, R, P, C) {
 function rtBlocDocuments(db, R, P, C) {
   const prods = new Set(C.apps.map((a) => a.produitId)); const arrs = new Set(C.apps.map((a) => a.arrivageId).filter(Boolean)); const ops = new Set(C.ops.map((o) => o.id));
   const cat = typeof C.opts.docCat === 'function' ? C.opts.docCat : (type, id) => id || '';
-  const rows = [];
+  const rows = []; const habs = new Set(P.habs.map((h) => h.id));
   (db.docs || []).forEach((d) => { if (!d || !d.cible || d.archive) return; const c = d.cible; let t = ''; let a = '';
     if (c.type === 'produit' && prods.has(c.id)) { t = 'produit'; a = prodOf(db, c.id).nom || ''; }
     else if (c.type === 'arrivage' && arrs.has(c.id)) { const ar = rtArr(db, c.id); t = 'lot du fournisseur'; a = `${ar.numLot || ''} (${prodOf(db, ar.produitId).nom || ''})`; }
@@ -370,6 +370,7 @@ function rtBlocDocuments(db, R, P, C) {
     else if (c.type === 'lot' && C.set.has(c.id)) { t = 'lot'; a = C.code(c.id); }
     else if (c.type === 'fini' && C.finisSet.has(c.id)) { t = 'lot fini'; a = (rtFini(db, c.id) || {}).code || ''; }
     else if (c.type === 'contenant' && P.type === 'conts' && C.conts.includes(c.id)) { t = 'contenant'; a = contName(db, c.id); }
+    else if (c.type === HAB_DOC && habs.has(c.id)) { t = 'habillage ou mise en carton'; a = docCibleNom(db, d); } // 0.224
     if (t) rows.push([t, a, docNom(d), cat(c.type, d.cat) || '', d.date || '', d.garde && d.garde.statut === 'suspect' ? 'signalé à l’import' : '']); });
   rows.sort((x, y) => frCompareNum(x[0], y[0]) || frCompareNum(x[1], y[1]) || frCompareNum(x[2], y[2]));
   return [{ cols: [['Type'], ['Rattaché à'], ['Document'], ['Catégorie'], ['Date', 'd'], ['Remarque']], rows, vide: 'Aucun document joint.' }, ...rtCertifsBio(db, P, C)];

@@ -238,7 +238,7 @@ function siteRechercheVisible(db, uid, x, R) {
   if (x.type === 'op') { const o = (db.ops || []).find((y) => y && y.id === x.id); return !o || siteElementVisible(db, L, 'op', o, R); }
   if (x.type === 'fini' || x.type === 'hab') return siteElementVisible(db, L, x.type === 'fini' ? 'fini' : 'habillage', x.id, R); // 0.211.0-alpha.1
   if (x.type === 'ech') { const e = (db.echantillons || []).find((y) => y && y.id === x.id); return !e || siteElementVisible(db, L, 'echantillon', e, R); }
-  if (x.type === 'doc') { const d = (db.docs || []).find((y) => y && y.id === x.id); const c = d && d.cible; return !c || (c.type === 'contenant' ? siteElementVisible(db, L, 'contenant', c.id, R) : c.type === 'op' ? siteRechercheVisible(db, L, { type: 'op', id: c.id }, R) : true); }
+  if (x.type === 'doc') { const d = (db.docs || []).find((y) => y && y.id === x.id); const c = d && d.cible; return !c || (c.type === 'contenant' ? siteElementVisible(db, L, 'contenant', c.id, R) : c.type === 'op' ? siteRechercheVisible(db, L, { type: 'op', id: c.id }, R) : c.type === HAB_DOC ? siteElementVisible(db, L, 'habillage', c.id, R) /* 0.224 */ : true); }
   return true;
 }
 // fiche d'un contenant ou d'un emplacement d'un site masqué : elle ne s'ouvre pas (recherche, lien d'une étiquette QR « #cuve= », lien
