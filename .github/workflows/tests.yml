@@ -1,6 +1,6 @@
 # Tests d'Œnotrack — 0.94.0-alpha.1 (audit complet, lot 9, F-M5).
 # À chaque demande de fusion : contrôle du moteur, tables de traduction, construction, tests du moteur (moteurs gelés compris)
-# et un essai de l'interface. La suite d'interface complète (environ 160 tests, près d'une heure) se lance à la main :
+# et un essai de l'interface. La suite d'interface complète (plus de 330 essais) tourne la nuit (suite-nuit.yml) et se lance à la main :
 # onglet « Actions » › « Tests » › « Run workflow » › cocher « Suite d'interface complète ».
 name: Tests
 on:
