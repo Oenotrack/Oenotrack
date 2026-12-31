@@ -7,6 +7,7 @@
 //      erreur : la seconde remplace la première sans rien dire (cas de `CatalogueImportSheet`, qui faisait planter Intrants › Catalogues) ;
 //   3. aucune instruction n'est écrite après un commentaire « // » de fin de ligne (elle ne serait jamais exécutée : trois contrôles
 //      perdus ainsi jusqu'en 0.86.0-alpha.3).
+//   4. aucun écran n'emploie un composant déclaré nulle part (0.221.0-beta.2).
 // Le fichier est lu par l'analyseur de TypeScript : un nom écrit dans une chaîne, un modèle de texte, une expression régulière ou un
 // commentaire n'est jamais pris pour un usage ; un « // » écrit dans une chaîne ou une adresse web n'est jamais pris pour un commentaire.
 // Usage : node tools/verifier-moteur.cjs          (code de sortie 1 s'il y a un problème)
@@ -66,7 +67,18 @@ function analyser({ moteur, interf }) {
     voir(sf);
     cand.forEach((c) => { if (!textes.some(([d, e]) => c.pos >= d && c.pos < e)) avales.push({ fichier: f, ligne: c.ligne, texte: c.texte }); });
   });
-  return { usages, doubles, doublesInterface, avales, moteur: Object.keys(moteur).length, interf: Object.keys(interf).length, declarations: dansMoteur.size };
+  // 0.221.0-beta.2 : balise d'un composant qui n'est déclaré nulle part (retiré d'un côté, encore employé de l'autre) — l'écran tomberait en erreur
+  const nommes = new Set(['Fragment']); const balises = []; [...Object.keys(moteur).map((f) => [f, moteur[f]]), ...Object.keys(interf).map((f) => [f, interf[f]])].forEach(([f, t]) => {
+    const iface = f in interf; if (!iface) { declares(t).forEach((n) => nommes.add(n)); return; }
+    const sf = ts.createSourceFile(f, t, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
+    const voir = (n) => {
+      if ((ts.isBindingElement(n) || ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isFunctionDeclaration(n) || ts.isClassDeclaration(n)) && n.name && ts.isIdentifier(n.name)) nommes.add(n.name.text);
+      if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && ts.isIdentifier(n.tagName) && /^[A-Z]/.test(n.tagName.text)) balises.push({ nom: n.tagName.text, fichier: f, ligne: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1 });
+      ts.forEachChild(n, voir);
+    }; voir(sf);
+  });
+  const inconnus = balises.filter((x) => !nommes.has(x.nom));
+  return { usages, doubles, doublesInterface, avales, inconnus, moteur: Object.keys(moteur).length, interf: Object.keys(interf).length, declarations: dansMoteur.size };
 }
 function lireSrc() {
   const SRC = path.join(__dirname, '..', 'src'); const tous = fs.readdirSync(SRC).sort(); const lire = (L) => Object.fromEntries(L.map((f) => [f, fs.readFileSync(path.join(SRC, f), 'utf8')]));
@@ -81,6 +93,7 @@ if (require.main === module) {
   r.doubles.forEach((x) => console.log(`✗ déclaré deux fois dans le moteur : ${x.nom} (${x.fichiers.join(' et ')})`));
   r.doublesInterface.forEach((x) => console.log(`✗ déclaré deux fois (interface) : ${x.nom} (${x.fichiers.join(' et ')})`));
   r.avales.forEach((x) => console.log(`✗ instruction après un commentaire : ${x.fichier}:${x.ligne} — ${x.texte}`));
-  if (r.usages.length || r.doubles.length || r.doublesInterface.length || r.avales.length) process.exit(1);
+  r.inconnus.forEach((x) => console.log(`✗ composant déclaré nulle part : ${x.fichier}:${x.ligne} — « ${x.nom} »`));
+  if (r.inconnus.length || r.usages.length || r.doubles.length || r.doublesInterface.length || r.avales.length) process.exit(1);
   console.log('Moteur : aucun problème.');
 }

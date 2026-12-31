@@ -153,6 +153,8 @@ function AdresseBandeau({ cache }) {
   // 0.221.0-beta.2 (demande de l'exploitation) : plus aucun rappel de l'ancienne adresse à la nouvelle ; « emmener » se propose seulement là-bas
   return null;
 }
+// page « /passage » ouverte seule : lien vers l'ancienne adresse
+const AnciennesDonneesLien = ({ className }) => <a className={className} href={`${ADR_ANCIENNES[0]}/?emmener=1`} data-adresse-chercher="">Aller les chercher</a>;
 // Paramètres › Sauvegarde & Drive : toujours proposé sur l'ancienne adresse, même après « Plus tard »
 function AdresseCarte() { const active = useAdrPrete(); if (!active || adrRole(adrIci()) !== 'ancienne' || DM_ETAT.lecture) return null; return <section className="card space-y-2 p-4" data-adresse-carte=""><h3 className="text-lg font-semibold">{`Nouvelle adresse : ${adrNom(ADR_NOUVELLE)}`}</h3><p className="text-sm">Vos données sont ici, dans ce navigateur. Emmenez-les en une fois, puis travaillez seulement là-bas.</p><Btn libre onClick={dmEmmenerOuvrir}>Emmener mes données</Btn></section>; }
 // visiteur sans rien ici : conduit à la nouvelle adresse, une fois vérifié qu'elle répond (jamais pendant une saisie : présentation encore affichée)

@@ -4375,7 +4375,7 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       const lireS = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8'); const F = require('../tools/chemins-fermes.cjs');
       t('298. un fichier absent d’app/, guides/ ou vendor/ rend la page 404, jamais la page d’accueil', F.DOSSIERS_404.join() === 'app,guides,vendor' && [...F.DOSSIERS_404, 'absent'].every((x) => lireS(x, '404.html') === F.page()));
       t('298. pages légales et QR : l’hébergeur n’y ajoute rien', ['mentions-legales', 'confidentialite', 'cgu', 'licence', 'qr'].every((x) => lireS('_headers').includes(`/${x}*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`)));
-      t('298. plus aucun rappel de l’ancienne adresse à la nouvelle ; « Emmener mes données » reste à l’ancienne', !/AnciennesDonnees/.test(lireS('src', '68m-accueil.jsx') + lireS('src', '68zd-demenagement.jsx')) && /Emmener mes données/.test(lireS('src', '68zd-demenagement.jsx')));
+      t('298. plus aucun rappel de l’ancienne adresse à la nouvelle ; « Emmener mes données » reste à l’ancienne', !/AnciennesDonnees/.test(lireS('src', '68m-accueil.jsx')) && !/ne sont pas perdues|="anciennes"/.test(lireS('src', '68zd-demenagement.jsx')) && (lireS('src', '68zd-demenagement.jsx').match(/AnciennesDonneesLien/g) || []).length === 2 && /Emmener mes données/.test(lireS('src', '68zd-demenagement.jsx')));
     }
     { // 0.221.0-beta.2 : notes, compatibilité avec la 0.221.0-beta.1 gelée
       const Jc = JSON.stringify; const E0 = L.CHANGELOG.find((c) => c.v === '0.221.0-beta.2'); const tradN = (x) => ['en', 'es', 'it', 'de', 'pt'].every((l) => L.traduire(x, l) !== x);
