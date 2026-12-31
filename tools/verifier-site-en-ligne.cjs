@@ -21,9 +21,10 @@ const FERMES = require('./chemins-fermes.cjs').LISTE; const reglesLa = fs.exists
 const premier = (d) => { const L = fs.readdirSync(path.join(RACINE, d), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)); const f = L.find((x) => x.isFile()); if (f) return `${d}/${f.name}`; for (const x of L) { const r = premier(`${d}/${x.name}`); if (r) return r; } return ''; };
 const fermes = reglesLa ? [...FERMES.fichiers, ...FERMES.dossiers.filter((d) => fs.existsSync(path.join(RACINE, d))).flatMap((d) => [d, premier(d)])].filter(Boolean) : [];
 async function statut(p) { for (let k = 0; k < 3; k += 1) { try { const r = await fetch(`${SITE}${p}`, { signal: AbortSignal.timeout(30000), cache: 'no-store', redirect: 'manual' }); await r.arrayBuffer(); return { s: r.status, type: r.headers.get('content-type') || '' }; } catch (e) { await new Promise((x) => setTimeout(x, 1500 * (k + 1))); } } return { s: 0, type: '' }; }
-const relais = () => { try { const c = JSON.parse(fs.readFileSync(path.join(RACINE, 'config.json'), 'utf8')); return [c.google, c.traces].map((x) => x && x.relais).filter(Boolean); } catch (e) { return []; } };
+const relais = () => { try { const c = JSON.parse(fs.readFileSync(path.join(RACINE, 'config.json'), 'utf8')); return [c.google, c.traces, c.signalement].map((x) => x && x.relais).filter(Boolean); } catch (e) { return []; } };
 async function chemins() {
-  const pb = []; for (const p of fermes) { const r = await statut(p); if (r.s !== 404) pb.push(`${p} : réponse ${r.s || 'aucune'}, 404 attendue`); }
+  const pb = []; for (const p of fermes) { const r = await statut(`${p}?${Date.now().toString(36)}`); // adresse neuve : la mémoire de l'hébergeur garde plusieurs heures une réponse d'avant
+    if (r.s !== 404) pb.push(`${p} : réponse ${r.s || 'aucune'}, 404 attendue`); }
   // une demande simple (GET) : le relais la refuse lui-même, en JSON ; une page à la place = il n'est plus en service (ou le quota du jour est épuisé)
   for (const p of relais()) { const r = await statut(`/${p}`); if (r.s !== 405 || !/json/.test(r.type)) pb.push(`/${p} : le relais ne répond plus (réponse ${r.s || 'aucune'}, ${r.type || 'sans type'})`); }
   return pb;
