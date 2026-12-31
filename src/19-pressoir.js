@@ -353,25 +353,25 @@ function marcApporteurs(db, op) { const m = {}; (op.charges || []).forEach((c) =
 // f : { date, heureDebut, heureFin, equipementId, charges [{ apportId, kg }], frac { fractionId: { volL, contenantId, code } }, code, designation, millesime,
 //       qualifId, tavp, bourbesL, sousCharge, notes }
 function marcSpec(db, f, old) {
-  if (!isoOK(f.date)) return fail('Date du marc invalide.');
-  if (!heureOK(f.heureDebut)) return fail('Indiquez l’heure du début du pressurage (hh:mm).');
-  if (f.heureFin && !heureOK(f.heureFin)) return fail('Heure de fin invalide (hh:mm).');
-  if (!f.equipementId) return fail('Choisissez le pressoir.');
+  if (!isoOK(f.date)) return fail('Date du marc invalide.', { champ: 'date' });
+  if (!heureOK(f.heureDebut)) return fail('Indiquez l’heure du début du pressurage (hh:mm).', { champ: 'heureDebut' });
+  if (f.heureFin && !heureOK(f.heureFin)) return fail('Heure de fin invalide (hh:mm).', { champ: 'heureFin' });
+  if (!f.equipementId) return fail('Choisissez le pressoir.', { champ: 'equipementId' });
   const charges = (f.charges || []).filter((c) => c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: r2(num(c.kg)) }));
-  if (!charges.length) return fail('Affectez au moins une pesée au marc (poids chargé).');
-  if (new Set(charges.map((c) => c.apportId)).size !== charges.length) return fail('Une même pesée apparaît deux fois dans le marc.');
-  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date)) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`); }
-  for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = opDe(db, c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`); } }
-  const code = String(f.code || '').trim(); if (!code) return fail('Indiquez le code du lot du marc (pressée).');
+  if (!charges.length) return fail('Affectez au moins une pesée au marc (poids chargé).', { champ: 'charges' });
+  if (new Set(charges.map((c) => c.apportId)).size !== charges.length) return fail('Une même pesée apparaît deux fois dans le marc.', { champ: 'charges' });
+  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date)) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`, { champ: 'charges' }); }
+  for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = opDe(db, c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`, { champ: 'charges' }); } }
+  const code = String(f.code || '').trim(); if (!code) return fail('Indiquez le code du lot du marc (pressée).', { champ: 'code' });
   const fractions = Object.keys(f.frac || {}).map((fid) => ({ fid, x: f.frac[fid] || {} })).filter(({ x }) => num(x.volL) > 0).map(({ fid, x }) => { const fr = fracDef(db, fid) || { id: fid, suffix: fid }; return { fractionId: fid, volL: r2(num(x.volL)), contenantId: x.contenantId || '', code: String(x.code || '').trim() || (typeof marcFractionCode === 'function' ? marcFractionCode(db, f, fid, code, old) : `${code}-${fr.suffix}`) }; }); // 0.62.0-alpha.1 : règle « fraction »
-  if (fractions.some((x) => !x.contenantId)) return fail('Choisissez la cuve de chaque fraction renseignée.');
+  if (fractions.some((x) => !x.contenantId)) return fail('Choisissez la cuve de chaque fraction renseignée.', { champ: 'fractions' });
   const own = old ? opCreates(old).lots : [];
   const codes = [code, ...fractions.map((x) => x.code)];
-  if (new Set(codes.map(norm)).size !== codes.length) return fail('Les codes de lots de ce marc doivent être différents.');
+  if (new Set(codes.map(norm)).size !== codes.length) return fail('Les codes de lots de ce marc doivent être différents.', { champ: 'fractions' });
   // 0.127.0-alpha.1 : un n° n'est refusé que s'il est déjà porté à la même étape (marc, fraction), selon la règle de cette étape
-  const tk = codes.find((c, k) => { const et = k ? 'fraction' : 'marc'; return codifUnicite(db, et, f.date) === 'refus' && codePrisEtape(db, et, c, own); }); if (tk) return fail(`Le code de lot « ${tk} » existe déjà.`);
-  if (f.tavp !== '' && f.tavp !== undefined && f.tavp !== null && (!hasNum(f.tavp) || num(f.tavp) <= 0 || num(f.tavp) > 20)) return fail('TAV en puissance invalide (% vol.).');
-  if (f.bourbesL !== '' && f.bourbesL !== undefined && f.bourbesL !== null && (!hasNum(f.bourbesL) || num(f.bourbesL) < 0)) return fail('Volume de bourbes invalide.');
+  const tk = codes.find((c, k) => { const et = k ? 'fraction' : 'marc'; return codifUnicite(db, et, f.date) === 'refus' && codePrisEtape(db, et, c, own); }); if (tk) return fail(`Le code de lot « ${tk} » existe déjà.`, { champ: tk === code ? 'code' : 'fractions' });
+  if (f.tavp !== '' && f.tavp !== undefined && f.tavp !== null && (!hasNum(f.tavp) || num(f.tavp) <= 0 || num(f.tavp) > 20)) return fail('TAV en puissance invalide (% vol.).', { champ: 'tavp' });
+  if (f.bourbesL !== '' && f.bourbesL !== undefined && f.bourbesL !== null && (!hasNum(f.bourbesL) || num(f.bourbesL) < 0)) return fail('Volume de bourbes invalide.', { champ: 'bourbesL' });
   const marc = { heureDebut: f.heureDebut, enCours: !fractions.length };
   if (f.heureFin) marc.heureFin = f.heureFin; if (hasNum(f.tavp)) marc.tavp = r2(num(f.tavp)); if (hasNum(f.bourbesL)) marc.bourbesL = r2(num(f.bourbesL));
   if (f.bourbesRecup) { const r = depotNorm(f.bourbesRecup); if (r) marc.bourbesRecup = r; } // 0.170.0-alpha.1 : bourbes gardées dans une cuve à lies ou envoyées en distillerie

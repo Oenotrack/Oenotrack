@@ -38,7 +38,7 @@ else:
 # 0.220.0-beta.1 : liste « Problèmes connus », lue par l'application et changée à la racine du dépôt sans nouvelle version (voir docs/beta/SUIVI.md)
 shutil.copy(os.path.join(racine, 'suivi.json'), os.path.join(dossier, 'suivi.json')); json.load(open(os.path.join(dossier, 'suivi.json'), encoding='utf8'))
 # pages fixes (0.23.0-alpha.1) : informations légales et page d'accueil lisibles sans JavaScript, rendues par Œnotrack lui-même
-# (tools/pages-statiques.mjs, Playwright) avec le config.json du paquet ; sans Playwright, le paquet se fait sans elles
+# (tools/pages-statiques.mjs, Playwright) avec le config.json du paquet ; sans Playwright : SANS_PAGES_FIXES=1
 import subprocess
 PAGES_FIXES = ['mentions-legales.html', 'confidentialite.html', 'cgu.html', 'licence.html']
 noscript = ''
@@ -50,6 +50,8 @@ try:
     if os.path.exists(fa): os.remove(fa)
 except Exception as e:
     print('pages fixes non générées :', e)
+# 0.219.0-alpha.1 : sans elles, le site n'a plus d'accueil lisible sans JavaScript (moteurs de recherche, Google) — paquet refusé, jamais en silence
+if not noscript and os.environ.get('SANS_PAGES_FIXES') != '1': raise SystemExit("accueil sans JavaScript absent : paquet refusé (SANS_PAGES_FIXES=1 pour un paquet d'essai sans Playwright)")
 # 0.209.0-alpha.1 : page des étiquettes QR (fiche lisible sans Œnotrack), rangée hors ligne par le service worker comme les pages fixes ; elle a
 # sa propre politique de contenu (ni réseau, ni autre script que le sien) et ne dépend d'aucun autre fichier du site
 r = subprocess.run(['node', os.path.join(racine, 'tools', 'page-qr.cjs'), os.path.join(dossier, 'qr.html')], capture_output=True, text=True, timeout=120)

@@ -2,6 +2,25 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.219.0-alpha.1 — 31/12/2026
+
+- Deux appareils corrigent la même fiche : la correction la plus récente est gardée, fiche par fiche, et l’autre reste au journal. La version de l’appareil qui a écrit dans le dossier est affichée ; une version très ancienne est signalée.
+- Rappel d’un lot de produit : les vins prélevés avant l’ajout ne sont plus comptés, ils sont listés à part pour vérification. Les vins qui ont reçu une liqueur, un levain, un ouillage ou des lies faits avec le vin traité sont maintenant concernés. En cas de doute, un lot reste concerné.
+- OneDrive, compte personnel : une nouvelle connexion ne donne accès qu’au dossier d’Œnotrack. Rien ne change pour un appareil déjà relié ; compte professionnel ou dossier créé ailleurs : « Se connecter avec l’accès à vos fichiers ».
+- Saisie : dose pour 100 kg de vendange, produits comptés à la pièce, avertissement quand une cuve remplie aujourd’hui reçoit déjà du vin plus tard, fiche d’un mutage qui dit les valeurs à recalculer.
+- Plan de nettoyage : qui a corrigé une ligne, et quand. Dossier réseau changé sur un autre poste : un administrateur l’accepte d’abord. Partage avec un auditeur : la date de fin est donnée au service quand votre compte le permet.
+- Cacher une page où un travail attend (déclassements à valider, pesées non validées, opérations à réaliser…) : Œnotrack dit combien et quoi, puis vous laisse choisir.
+- Tablette tenue debout : même présentation que le téléphone (nom de l’espace en haut, barre du bas et son menu), au lieu de trois barres d’onglets.
+- « Capacité dépassée » passe en premier au-dessus de « Valider », avec les volumes. Comme avant, rien n’est refusé.
+- Visite guidée et guides : une étape qui parle d’un formulaire l’ouvre devant vous, puis le referme. Rien n’y est enregistré.
+- Registres : choisissez un seul site en tête ; l’écran, l’impression et le tableur ne gardent que ses lignes et disent ce qui est laissé de côté.
+- Modèles de fiches d’enregistrement : exportez les vôtres, importez ceux d’une autre exploitation après les avoir revus un par un.
+- Campagne, site affiché, seuils, mises en page : il est écrit à qui le choix s’applique (cet appareil ou toute l’équipe).
+- Ligne d’intrant : un produit interdit par un label visé du lot est signalé tout de suite. « ＋ Opération » au téléphone : vos favoris et les dernières utilisées d’abord, familles repliées.
+- Tableaux plus larges que l’écran : un repère dit qu’ils continuent. « Supprimer » passe dans le menu « ⋯ » des listes qui le montraient encore, toujours avec une confirmation.
+- Site officiel : seuls les fichiers de l’application y répondent. Le code et les documents de travail du projet n’y sont plus servis en double.
+- Mentions légales : la date affichée est celle du dernier changement, hébergeur et adresse du site compris.
+
 ## 0.218.0-alpha.1 — 31/12/2026
 
 - Un récoltant fait presser dans une société qui n’est pas votre partenaire : notez-la dans la nouvelle liste « Centres de pressurage » (Paramètres › Partenaires). Elle n’est jamais proposée comme apporteur, vendeur ou client.

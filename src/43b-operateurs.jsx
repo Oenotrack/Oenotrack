@@ -152,7 +152,7 @@ function OperateursSection() {
           { h: '', r: (o) => <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
             <Btn size="sm" onClick={() => setForm({ id: o.id })}>Modifier</Btn>
             {o.actif === false ? <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, true), `${operateurPlein(o)} réactivé.`)}>Réactiver</Btn> : <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, false), `${operateurPlein(o)} archivé : son historique reste visible.`)} title="Ne plus le proposer dans les opérations (son historique est conservé)">Archiver</Btn>}
-            {!operateurUsage(db, o.id).total ? <Btn size="sm" kind="danger" onClick={() => del(o)} aria-label={`Supprimer ${operateurPlein(o)}`}>Supprimer</Btn> : null}
+            {!operateurUsage(db, o.id).total ? <LigneActions titre={operateurPlein(o)} supprLibre onSupprimer={() => del(o)} /> : null}
           </div> }]} /> : <Empty>Aucun opérateur pour l’instant. Ajoutez les personnes de l’équipe avec « + Opérateur ».</Empty>}
         {nArch ? <Check checked={arch} onChange={setArch} label={`Afficher les opérateurs archivés (${nArch})`} /> : null}
         <div className="grid gap-4 border-t border-line pt-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))' }}>

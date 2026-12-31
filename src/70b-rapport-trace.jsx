@@ -17,7 +17,7 @@ function RtTablePerso({ t, id, perso }) { // perso.part : partie du rapport (un 
   perso.filtresRef.current[`${perso.part || ''}${id}`] = T.filtres; const x = rtTableReglee(t, T.reglage, T.filtres, perso.P);
   const libelles = {}; cles0.forEach((k, i) => { libelles[k] = t.cols[i][0]; });
   const valeurs = (k) => () => { const i = cles0.indexOf(k); return tabValeursDistinctes((t.rows || []).map((r) => rtCellule(r[i], t.cols[i]))); };
-  if (!t.rows.length) return <div className="muted">{t.vide || 'Aucune donnée.'}</div>;
+  if (!t.rows.length) return <div className="muted">{t.vide || 'Rien à afficher ici pour l’instant.'}</div>;
   return (<>
     <TabBarre T={T} n={x.rows.length} total={x.total} onColonnes={() => setColonnesOuvert(true)}><button type="button" className="linkish text-sm" data-tab-colonnes-ouvrir="" onClick={() => setColonnesOuvert(true)}>Colonnes, tri et filtres…</button></TabBarre>
     {!x.rows.length ? <div className="muted" data-tab-vide="">Aucune ligne pour cette période ou ces filtres.</div> : (<table className="rt-table" data-tab={id}><thead><tr>{x.cols.map((c, i) => <TabTh key={x.cles[i]} T={T} cle={x.cles[i]} label={c[0]} style={rtColDroite(c) ? { textAlign: 'right' } : undefined} valeurs={valeurs(x.cles[i])} onColonnes={() => setColonnesOuvert(true)}>{c[0]}</TabTh>)}</tr></thead>
@@ -26,7 +26,7 @@ function RtTablePerso({ t, id, perso }) { // perso.part : partie du rapport (un 
   </>);
 }
 function RtTableNu({ t }) {
-  if (!t.rows.length) return <div className="muted">{t.vide || 'Aucune donnée.'}</div>;
+  if (!t.rows.length) return <div className="muted">{t.vide || 'Rien à afficher ici pour l’instant.'}</div>;
   return (<table className="rt-table"><thead><tr>{t.cols.map((c, i) => <th key={i} style={rtColDroite(c) ? { textAlign: 'right' } : undefined}>{c[0]}</th>)}</tr></thead>
     <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} style={rtColDroite(t.cols[j]) ? { textAlign: 'right', whiteSpace: 'nowrap' } : rtCourt(v) ? { whiteSpace: 'nowrap' } : undefined}>{rtCellule(v, t.cols[j])}</td>)}</tr>)}</tbody></table>);
 }

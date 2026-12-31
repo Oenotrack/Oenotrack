@@ -8,7 +8,8 @@ const dossier = path.resolve(process.argv[2] || 'dist/web/oenotrack-web');
 const conf = fs.existsSync(path.join(dossier, 'config.json')) ? fs.readFileSync(path.join(dossier, 'config.json'), 'utf8') : '{}';
 const routes = async (route, u) => {
   if (/config\.json/.test(u)) { await route.fulfill({ contentType: 'application/json', body: conf }); return true; }
-  if (/code-source\.zip/.test(u)) { await route.fulfill({ contentType: 'application/zip', body: 'PK' }); return true; } // le paquet contient le code source
+  // 0.219.0-alpha.1 : l'archive n'est pas publiée sur le site officiel — la page fixe ne donne que l'adresse du dépôt (l'application, elle, vérifie sa présence)
+  if (/code-source\.zip/.test(u)) { await route.fulfill({ status: 404, contentType: 'text/plain', body: '' }); return true; }
   return false;
 };
 const PAGES = [['mentions', 'mentions-legales', 'Mentions légales'], ['confidentialite', 'confidentialite', 'Politique de confidentialité'], ['cgu', 'cgu', 'Conditions générales d’utilisation'], ['licence', 'licence', 'Code source & licence']];
@@ -65,6 +66,8 @@ try {
     return c.outerHTML;
   }, SANS_JS);
   fs.writeFileSync(path.join(dossier, 'accueil-noscript.html'), accueil);
-  if (errors.length) { console.error('erreurs de page :', errors.slice(0, 3)); process.exitCode = 1; }
+  // l'archive du code source répond 404 exprès (plus haut) : le navigateur l'écrit dans sa console, ce n'est pas une erreur de la page
+  const vraies = errors.filter((e) => !/Failed to load resource: the server responded with a status of 404/.test(e));
+  if (vraies.length) { console.error('erreurs de page :', vraies.slice(0, 3)); process.exitCode = 1; }
   console.log('pages fixes :', PAGES.map((p) => `${p[1]}.html`).join(', '), '+ accueil sans JavaScript');
 } finally { await browser.close(); }

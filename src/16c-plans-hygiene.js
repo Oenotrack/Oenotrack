@@ -438,10 +438,10 @@ function planLigneTrace(e) {
   const le = e.creeLe || e.chargeLe || (e.ia && e.ia.le) || ''; return le ? { verbe: 'ajout', le, par: e.par || e.chargePar || '' } : null;
 }
 function planEntreeSave(db, s, id, uid) {
-  const libelle = String((s && s.libelle) || '').trim().slice(0, 120); if (!libelle) return fail('Indiquez ce qui est nettoyé (équipement, contenant ou local).');
-  if (!s.actionId || !(db.lists.actionsHygiene || []).some((a) => a.id === s.actionId)) return fail('Choisissez l’action (rinçage, nettoyage, désinfection…).');
+  const libelle = String((s && s.libelle) || '').trim().slice(0, 120); if (!libelle) return fail('Indiquez ce qui est nettoyé (équipement, contenant ou local).', { champ: 'libelle' });
+  if (!s.actionId || !(db.lists.actionsHygiene || []).some((a) => a.id === s.actionId)) return fail('Choisissez l’action (rinçage, nettoyage, désinfection…).', { champ: 'actionId' });
   const cible = s.cible && ['contenants', 'equipements', 'locaux'].includes(s.cible.type) ? { type: s.cible.type, ...(Array.isArray(s.cible.ids) && s.cible.ids.length ? { ids: s.cible.ids.filter(Boolean) } : {}), ...(Array.isArray(s.cible.formes) && s.cible.formes.length ? { formes: s.cible.formes.filter(Boolean) } : {}), ...(s.cible.motCle ? { motCle: String(s.cible.motCle).trim().slice(0, 60) } : {}) } : null;
-  if (!cible) return fail('Choisissez la cible : contenants, équipements ou locaux.');
+  if (!cible) return fail('Choisissez la cible : contenants, équipements ou locaux.', { champ: 'cible' });
   // 0.77.0-alpha.1 : fréquences structurées (5 typologies) ; « quand » d'un appelant d'avant (IA, plans types) converti
   const F0 = Array.isArray(s.frequences) ? s.frequences : hygFrequences({ quand: Array.isArray(s.quand) ? s.quand : [] });
   const pbF = hygFrequencesControle(F0, db); if (pbF) return fail(pbF.msg, { champ: pbF.champ });
@@ -480,10 +480,10 @@ function planModeleCharger(db, quoi, remplacer) {
   return okr({ n: db[k].length });
 }
 function maintEntreeSave(db, s, id) {
-  const libelle = String((s && s.libelle) || '').trim().slice(0, 120); if (!libelle) return fail('Indiquez le matériel concerné.');
+  const libelle = String((s && s.libelle) || '').trim().slice(0, 120); if (!libelle) return fail('Indiquez le matériel concerné.', { champ: 'libelle' });
   // 0.182.0-alpha.1 : règle d'échéances suivie ('' = échéances propres ; absente = gardée)
   const RG = s.regleId ? regleMaintDe(db, s.regleId) : null; if (s.regleId && !RG && s.regleId !== ((planMaintenance(db).find((y) => y && y.id === id) || {}).regleId || '')) return fail('Règle introuvable.', { champ: 'regleId' }); if (RG) s = { ...s, ...regleMaintEcheances(RG) };
-  if (s.type === 'curative' || !MAINT_TYPES.some((x) => x[0] === s.type)) return fail('Type de maintenance : choisissez-le dans la liste (une réparation s’enregistre comme intervention).'); // types ajoutés (Hygiène › Listes) acceptés
+  if (s.type === 'curative' || !MAINT_TYPES.some((x) => x[0] === s.type)) return fail('Type de maintenance : choisissez-le dans la liste (une réparation s’enregistre comme intervention).', { champ: 'type' }); // types ajoutés (Hygiène › Listes) acceptés
   const n = Math.round(num(s.frequence && s.frequence.n)) || (s.sansCalendrier ? 1 : 0); if (!(n > 0)) return fail('Indiquez la fréquence (tous les combien).', { champ: 'frequence' });
   // 0.160.0-alpha.1 : autres échéances, délais, alertes, produits prévus (absents = gardés)
   const x0 = id ? planMaintenance(db).find((y) => y && y.id === id) : null; const DC = s.declencheurs === undefined ? null : maintDeclNorm(s.declencheurs); if (DC && DC.msg) return fail(DC.msg, { champ: DC.champ });
@@ -492,7 +492,7 @@ function maintEntreeSave(db, s, id) {
   if (s.sansCalendrier && !s.avantVendanges && !(DC ? DC.L : maintDecl(x0)).length) return fail('Gardez la fréquence, ou ajoutez au moins une autre échéance.', { champ: 'declencheurs' });
   const plus = (x) => { if (DC) { if (DC.L.length) x.declencheurs = DC.L; else delete x.declencheurs; } if (DL) { if (DL.v) x.delais = DL.v; else delete x.delais; } if (PP) { if (PP.L.length) x.produits = PP.L; else delete x.produits; }
     if (s.sansCalendrier !== undefined) { if (s.sansCalendrier) x.sansCalendrier = true; else delete x.sansCalendrier; } if (s.alertes !== undefined) { if (s.alertes === false) x.alertes = false; else delete x.alertes; } if (s.regleId !== undefined) { if (s.regleId) x.regleId = s.regleId; else delete x.regleId; } return x; };
-  if (s.derniere && !isoOK(s.derniere)) return fail('Date de la dernière intervention invalide.');
+  if (s.derniere && !isoOK(s.derniere)) return fail('Date de la dernière intervention invalide.', { champ: 'derniere' });
   const T = (k, m) => String((s && s[k]) || '').trim().slice(0, m);
   const item = { libelle, equipementIds: (Array.isArray(s.equipementIds) ? s.equipementIds : []).filter(Boolean), motCle: T('motCle', 60), annee: T('annee', 10), type: s.type, frequence: { n, unite: MAINT_UNITES.some((u) => u[0] === (s.frequence || {}).unite) ? s.frequence.unite : 'an' }, avantVendanges: !!s.avantVendanges, interventions: T('interventions', 800), enregistrement: T('enregistrement', 160), intervenant: T('intervenant', 120), derniere: isoOK(s.derniere) ? s.derniere : '', actif: s.actif !== false };
   if (!Array.isArray(db.planMaintenance)) db.planMaintenance = [];
@@ -517,7 +517,7 @@ function maintInterventionSave(db, s, id, uid) {
   const NT = s.nettoyage === undefined ? null : { v: s.nettoyage && s.nettoyage.actionId ? { actionId: s.nettoyage.actionId } : null }; if (NT && NT.v && !((db.lists && db.lists.actionsHygiene) || []).some((a) => a && a.id === NT.v.actionId)) return fail('Action de nettoyage inconnue.', { champ: 'nettoyage' });
   const releve = s.compteur !== undefined && s.compteur !== null && s.compteur !== '';
   if (releve) { if (!s.equipementId) return fail('Choisissez l’équipement dont le compteur est relevé.', { champ: 'equipementId' }); const c = maintReleveControle(db, s.equipementId, { date: s.date, valeur: s.compteur, raz: !!s.compteurRaz }, id ? { source: 'intervention', id } : null); if (c) return fail(c.msg, { champ: 'compteur' }); }
-  if (statut === 'ouverte' && !String(s.probleme || '').trim()) return fail('Décrivez la panne ou le dysfonctionnement.');
+  if (statut === 'ouverte' && !String(s.probleme || '').trim()) return fail('Décrivez la panne ou le dysfonctionnement.', { champ: 'probleme' });
   const ids = Array.isArray(s.operateurs) ? operateursValides(db, s.operateurs) : [];
   const T = (k, m) => String((s && s[k]) || '').trim().slice(0, m);
   const item = { date: s.date, entreeId: s.entreeId || '', equipementId: s.equipementId || '', libelle: T('libelle', 120), type: s.type, statut, probleme: T('probleme', 400), interventions: T('interventions', 800), intervenant: T('intervenant', 120), resultat: MAINT_RESULTATS.some((r) => r[0] === s.resultat) ? s.resultat : statut === 'ouverte' ? 'hors_service' : 'conforme', notes: T('notes', 600), ...(ids.length ? { operateurs: ids } : {}) };

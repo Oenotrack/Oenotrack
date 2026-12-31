@@ -198,10 +198,10 @@ function securiteActiver(db, s) {
 function securiteDesactiver(db) { if (!db.settings.securite) return okr(); db.settings.securite = { ...db.settings.securite, actif: false }; return okr(); } // utilisateurs et profils gardés pour une réactivation
 function securiteRegler(db, patch) { const s = db.settings.securite || {}; const p = {}; if (patch.verrouMin != null) p.verrouMin = Math.max(0, Math.min(480, Math.round(num(patch.verrouMin)))); if (patch.longueurMin != null) p.longueurMin = Math.max(6, Math.min(32, Math.round(num(patch.longueurMin)))); if (patch.secours) p.secours = patch.secours; db.settings.securite = { ...s, ...p }; return okr(); }
 function utilisateurSave(db, s, id) {
-  const ident = String(s.identifiant || '').trim(); if (!ident) return fail('L’identifiant est obligatoire.');
-  if (!/^[\p{L}\p{N}._@-]+$/u.test(ident)) return fail('Identifiant : lettres, chiffres, point, tiret ou @, sans espace.');
-  const autre = utilisateurParIdentifiant(db, ident); if (autre && autre.id !== id) return fail(`L’identifiant « ${ident} » est déjà utilisé.`);
-  if (!profilDe(db, s.profilId)) return fail('Choisissez un profil de droits.');
+  const ident = String(s.identifiant || '').trim(); if (!ident) return fail('L’identifiant est obligatoire.', { champ: 'identifiant' });
+  if (!/^[\p{L}\p{N}._@-]+$/u.test(ident)) return fail('Identifiant : lettres, chiffres, point, tiret ou @, sans espace.', { champ: 'identifiant' });
+  const autre = utilisateurParIdentifiant(db, ident); if (autre && autre.id !== id) return fail(`L’identifiant « ${ident} » est déjà utilisé.`, { champ: 'identifiant' });
+  if (!profilDe(db, s.profilId)) return fail('Choisissez un profil de droits.', { champ: 'profilId' });
   if (s.operateurId && !(db.operateurs || []).some((o) => o.id === s.operateurId)) return fail('Opérateur introuvable.');
   if (!Array.isArray(db.utilisateurs)) db.utilisateurs = [];
   const item = { identifiant: ident, nom: String(s.nom || '').trim() || ident, operateurId: s.operateurId || '', profilId: s.profilId, actif: s.actif !== false, ...(s.siteId !== undefined ? { siteId: quaiSiteOk(db, s.siteId) } : {}) }; // siteId (0.200.0-alpha.1) : site habituel, proposé seulement
@@ -214,7 +214,7 @@ function utilisateurSave(db, s, id) {
     if (!adminsActifs(db).length) { Object.assign(u, avant); return fail('Il faut garder au moins un administrateur actif.'); }
     utilisateurRetireNoter(u, avant.actif !== false); return okr({ id });
   }
-  if (!s.mdp) return fail('Choisissez un mot de passe provisoire.');
+  if (!s.mdp) return fail('Choisissez un mot de passe provisoire.', { champ: 'mdp' });
   const rid = nid(db, 'usr'); db.utilisateurs.push({ id: rid, ...item, mdp: s.mdp, doitChanger: s.doitChanger !== false, creeLe: todayISO() }); return okr({ id: rid });
 }
 function utilisateurMotDePasse(db, id, mdp, doitChanger) { const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); if (!mdp || !mdp.cle) return fail('Mot de passe manquant.'); u.mdp = mdp; u.doitChanger = !!doitChanger; return okr(); }
@@ -232,8 +232,8 @@ function utilisateurDelete(db, id) {
   db.utilisateurs = reste; return okr();
 }
 function profilSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du profil est obligatoire.');
-  if ((db.profils || []).some((p) => p.id !== id && norm(p.nom) === norm(nom))) return fail(`Le profil « ${nom} » existe déjà.`);
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du profil est obligatoire.', { champ: 'nom' });
+  if ((db.profils || []).some((p) => p.id !== id && norm(p.nom) === norm(nom))) return fail(`Le profil « ${nom} » existe déjà.`, { champ: 'nom' });
   const modules = {}; Object.keys(s.modules || {}).forEach((k) => { if (['aucun', 'lecture', 'ecriture'].includes(s.modules[k])) modules[k] = s.modules[k]; });
   const speciaux = {}; DROITS_SPECIAUX.forEach(([k]) => { if (s.speciaux && s.speciaux[k]) speciaux[k] = true; }); Object.keys((s.speciaux || {})).forEach((k) => { if (!DROITS_SPECIAUX.some((d) => d[0] === k) && s.speciaux[k]) speciaux[k] = true; });
   if (!Array.isArray(db.profils)) db.profils = [];

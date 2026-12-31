@@ -753,7 +753,7 @@ function guidesChercher(L, q, t, rangMax) { return norm(q || '').trim() ? guides
 function guideParcours(g, depuis) {
   const d = Math.max(0, depuis || 0);
   return (g.etapes || []).map((e, i) => ({ e, i })).filter(({ e, i }) => i >= d && e.cible && e.ouvrable !== false)
-    .map(({ e, i }) => ({ id: `guide:${g.id}`, titre: g.titre, module: e.module || null, etapes: [{ cible: e.cible, titre: e.titre, texte: e.texte, rang: i, ...(e.sub ? { sub: e.sub } : {}), ...(e.clic != null ? { clic: e.clic } : {}), ...(e.ouvrir ? { ouvrir: e.ouvrir } : {}) }] }));
+    .map(({ e, i }) => ({ id: `guide:${g.id}`, titre: g.titre, module: e.module || null, etapes: [{ cible: e.cible, titre: e.titre, texte: e.texte, rang: i, ...(e.sub ? { sub: e.sub } : {}), ...(e.clic != null ? { clic: e.clic } : {}), ...(e.ouvrir ? { ouvrir: e.ouvrir } : {}), ...(e.form ? { form: e.form } : {}) }] }));
 }
 // contrôle de la bibliothèque (tests) : thèmes connus, modules connus, identifiants uniques, au moins deux étapes
 function guidesControle(modulesConnus) {

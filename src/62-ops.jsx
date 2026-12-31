@@ -138,10 +138,16 @@ function IaSaisieChamp({ opIds, onOuvrir, disabled, contId }) {
   );
 }
 
+// 0.219.0-alpha.1 (audit L6c-19) : au téléphone, une famille est repliée (nom et nombre) ; elle s'ouvre d'un toucher
+const OP_FAMILLES_OUVERTES = !!(typeof window !== 'undefined' && window.__oenotrackTests && !window.__opsReplies); // tests d'interface écrits avant : familles ouvertes
+function OpFamille({ titre, n, tel, children, ...p }) {
+  if (!tel) return <div className="card p-3" data-groupe={titre} {...p}><div className="lbl">{titre}</div>{children}</div>;
+  return <details className="card op-famille-tel" data-groupe={titre} data-groupe-repli={n || ''} open={OP_FAMILLES_OUVERTES || undefined} {...p}><summary><b>{titre}</b>{n ? <span className="num text-ink2">{n}</span> : null}</summary><div className="p-3 pt-0">{children}</div></details>;
+}
 function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoisir, onChoisirPreset, onFermer, figee }) {
   const { db, uid, setTab } = useApp();
   useRetourCouche(true, onFermer); // 0.152.0-alpha.1
-  const [q, setQ] = useState(''); const [choix, setChoixS] = useState(opsChoixLire); const champ = useRef(null);
+  const tel = useTel(); const [q, setQ] = useState(''); const [choix, setChoixS] = useState(opsChoixLire); const champ = useRef(null);
   const montrees = useMemo(() => groupes.flatMap((g) => g.items), [groupes]); const tous = useMemo(() => [...montrees, ...(horsModules || []), ...(cachees || [])], [montrees, horsModules, cachees]); // 0.200.0-alpha.1 : la recherche trouve aussi les opérations cachées
   const setChoix = (f) => setChoixS((c) => { const n = f(c); opsChoixEcrire(n); return n; });
   const fav = (t) => setChoix((c) => ({ ...c, favoris: c.favoris.includes(t) ? c.favoris.filter((x) => x !== t) : [...c.favoris, t] }));
@@ -163,12 +169,17 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
   const blocAilleurs = <div className={trouves.length ? (ailleursAvant ? 'mb-3' : 'mt-3') : undefined} data-nouvelle-op-ailleurs={ailleurs.length}><div className="lbl">Se saisit dans un autre module</div>
           <div className="flex flex-wrap gap-2">{ailleurs.map((x) => <Btn key={x.id} onClick={() => allerA(x)} data-op-ailleurs={x.id}><span>{x.label}</span><span className="ml-2 font-normal text-ink2" aria-hidden="true">→</span><span className="ml-1 font-normal text-ink2">{moduleNom(x.module === 'pressoir' ? 'vendanges' : x.module)}</span>{x.page ? <><span className="mx-1 text-ink2" aria-hidden="true">›</span><span className="font-normal text-ink2">{x.page}</span></> : null}</Btn>)}</div></div>;
   const btn = (t, prefixe) => <OpChoixBtn key={`${prefixe || ''}${t}`} t={t} prefixe={prefixe} fav={choix.favoris.includes(t)} onChoisir={choisir} onFav={prefixe ? null : fav} disabled={figee} />;
+  const blocFavoris = favoris.length || recentes.length ? <div className="mb-3 grid gap-3 sm:grid-cols-2">
+          {favoris.length ? <div data-ops-favoris=""><div className="lbl">★ Favoris</div><div className="flex flex-wrap gap-2">{favoris.map((t) => btn(t, '★'))}</div></div> : null}
+          {recentes.length ? <div data-ops-recentes=""><div className="lbl">Dernières utilisées</div><div className="flex flex-wrap gap-2">{recentes.map((t) => btn(t, '↺'))}</div></div> : null}
+        </div> : null;
   return (
     <div className="nouvelle-op card p-3" data-nouvelle-op-panneau="" role="region" aria-label="Choisir une opération" onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('.overlay')) { e.stopPropagation(); onFermer(); } }}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input ref={champ} className="inp min-w-0 flex-1" style={{ minWidth: 180 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher une opération…" aria-label="Rechercher une opération" data-nouvelle-op-recherche=""
           onKeyDown={(e) => { if (e.key === 'Enter' && ailleursAvant) { e.preventDefault(); allerA(ailleurs[0]); } else if (e.key === 'Enter' && trouves.length && !figee) { e.preventDefault(); choisir(trouves[0]); } }} />
       </div>
+      {tel && !nq ? blocFavoris : null}
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
       {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div><IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></div> : null}
@@ -178,14 +189,11 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
         {trouves.length ? <div className="flex flex-wrap gap-2" data-nouvelle-op-trouves="">{trouves.map((t) => btn(t))}</div> : ailleurs.length ? null : <Empty>Aucune opération ne correspond à « {q.trim()} ».</Empty>}
         {!ailleursAvant && ailleurs.length ? blocAilleurs : null}
       </>) : (<>
-        {favoris.length || recentes.length ? <div className="mb-3 grid gap-3 sm:grid-cols-2">
-          {favoris.length ? <div data-ops-favoris=""><div className="lbl">★ Favoris</div><div className="flex flex-wrap gap-2">{favoris.map((t) => btn(t, '★'))}</div></div> : null}
-          {recentes.length ? <div data-ops-recentes=""><div className="lbl">Dernières utilisées</div><div className="flex flex-wrap gap-2">{recentes.map((t) => btn(t, '↺'))}</div></div> : null}
-        </div> : <p className="help mb-2">☆ à côté d’une opération : l’épingler en favori (sur cet appareil).</p>}
+        {blocFavoris ? (tel ? null : blocFavoris) : <p className="help mb-2">☆ à côté d’une opération : l’épingler en favori (sur cet appareil).</p>}
         <div className="ops-familles grid gap-3">
-          {groupesC.map((g) => (<div key={g.title} className="card p-3" data-groupe={g.title}><div className="lbl">{g.title}</div>{g.title === OP_GROUPE_VENDANGE && moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <div className="mb-2 text-sm" data-vers-pressoir=""><span className="text-ink2">Pesées et pressurages : </span><button type="button" className="linkish" onClick={() => setTab('pressoir')}>onglet Pressoir</button></div>
-            : g.title === OP_GROUPE_VENDANGE ? <div className="mb-2 text-sm" data-vers-pressoir=""><span className="text-ink2">{`Pesées de vendange : onglet Pressoir${moduleActif(db, 'pressoir') ? '' : ' (masqué)'}`}</span>{!moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'params') ? <> — <button type="button" className="linkish" onClick={() => setTab('params', 'structure', 'module:pressoir')}>l’afficher</button></> : null}</div> : null}<div className="flex flex-wrap gap-2">{g.items.map((t) => btn(t))}</div></div>))}
-          {versBouteilles.length ? <div className="card p-3" data-groupe={OP_GROUPE_BOUTEILLES} data-vers-bouteilles=""><div className="lbl">{OP_GROUPE_BOUTEILLES}</div><div className="text-sm text-ink2">Saisis dans leur onglet, avec le suivi des flacons :</div><ul className="mt-1 space-y-0.5 text-sm">{versBouteilles.map(([m, l]) => <li key={m}>{l} : <button type="button" className="linkish" onClick={() => setTab(m)} data-vers-module={m}>{`onglet ${moduleNom(m)}`}</button></li>)}</ul></div> : null}
+          {groupesC.map((g) => (<OpFamille key={g.title} titre={g.title} n={g.items.length} tel={tel}>{g.title === OP_GROUPE_VENDANGE && moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'pressoir') ? <div className="mb-2 text-sm" data-vers-pressoir=""><span className="text-ink2">Pesées et pressurages : </span><button type="button" className="linkish" onClick={() => setTab('pressoir')}>onglet Pressoir</button></div>
+            : g.title === OP_GROUPE_VENDANGE ? <div className="mb-2 text-sm" data-vers-pressoir=""><span className="text-ink2">{`Pesées de vendange : onglet Pressoir${moduleActif(db, 'pressoir') ? '' : ' (masqué)'}`}</span>{!moduleActif(db, 'pressoir') && moduleAutorise(db, uid, 'params') ? <> — <button type="button" className="linkish" onClick={() => setTab('params', 'structure', 'module:pressoir')}>l’afficher</button></> : null}</div> : null}<div className="flex flex-wrap gap-2">{g.items.map((t) => btn(t))}</div></OpFamille>))}
+          {versBouteilles.length ? <OpFamille titre={OP_GROUPE_BOUTEILLES} n={versBouteilles.length} tel={tel} data-vers-bouteilles=""><div className="text-sm text-ink2">Saisis dans leur onglet, avec le suivi des flacons :</div><ul className="mt-1 space-y-0.5 text-sm">{versBouteilles.map(([m, l]) => <li key={m}>{l} : <button type="button" className="linkish" onClick={() => setTab(m)} data-vers-module={m}>{`onglet ${moduleNom(m)}`}</button></li>)}</ul></OpFamille> : null}
           {(horsModules || []).length ? <details className="card p-3" data-ops-hors-modules={horsModules.length}><summary className="lbl cursor-pointer">{`Opérations des modules masqués (${horsModules.length})`}</summary><div className="mt-2 flex flex-wrap gap-2">{horsModules.map((t) => btn(t))}</div></details> : null}
         </div>
       </>)}

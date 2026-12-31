@@ -45,7 +45,7 @@ function MiseMettre() {
         { h: 'Vin', r: (o) => <span className="text-sm" translate="no">{uniq((o.sources || []).map((s) => (R.lots[s.lotId] || lotById(db, s.lotId) || {}).code)).join(', ')}</span> },
         { h: 'Cols', r: (o) => <span className="num text-sm">{miseFormatsTexte(o)}</span> }, { h: 'Bouchage', r: (o) => <span className="text-sm">{miseLabel(MISE_BOUCHAGES, ((o.mise || {}).bouchage || {}).type)}{((o.mise || {}).bouchage || {}).capsule === 'crd' ? <Chip>CRD</Chip> : null}</span> },
         { h: 'DDM', r: (o) => <span className="num">{(o.mise || {}).ddm ? fmtDate(o.mise.ddm) : ''}</span> }, { h: 'Chantier', r: (o) => <span translate="no">{(chantierMise(db, o.chantierId) || {}).numero || ''}</span> },
-        { h: '', r: (o) => (lect || isLocked(db, o.date) || !opSupprimerPermis(db, uid, o) ? null : <Btn size="sm" kind="danger" onClick={(e) => { e.stopPropagation(); suppr(o); }} data-mise-supprimer={o.id}>Supprimer</Btn>) }]} />
+        { h: '', r: (o) => (lect || isLocked(db, o.date) || !opSupprimerPermis(db, uid, o) ? null : <span data-mise-supprimer={o.id}><LigneActions titre={fmtDate(o.date)} supprLibre onSupprimer={() => suppr(o)} /></span>) }]} />
     </Sec>
     {chf ? <ChantierMiseForm id={chf.id} onClose={(id) => { setChf(null); if (id) setOuv(id); }} /> : null}
     {ouv ? <ChantierMiseSheet id={ouv} onClose={() => setOuv(null)} onMise={(p) => setForm({ preset: p })} onModifier={() => { setChf({ id: ouv }); }} /> : null}

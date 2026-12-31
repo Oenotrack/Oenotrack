@@ -417,7 +417,7 @@ function CodifStadeEditeur({ stade, lect }) {
       { h: 'Règle', r: (v) => (v.defaut ? <i>Code d’Œnotrack</i> : <span className="text-sm" translate="no">{codifRegleResume(db, v.briques, T)}</span>) },
       { h: 'Lots codés', cls: 'num', r: (v) => codifUsage(db, stade, v.id) },
       { h: '', r: (v) => (lect ? null : <div className="flex flex-wrap gap-1">{!codifUsage(db, stade, v.id) && !v.defaut ? <Btn size="sm" onClick={() => modifier(v)}>Modifier</Btn> : null}{!v.defaut ? <Btn size="sm" onClick={() => nouvelle(v)}>Nouvelle version d’après celle-ci</Btn> : null}
-        {!codifUsage(db, stade, v.id) ? <Btn size="sm" kind="ghost" onClick={() => act((d) => codifVersionDel(d, stade, v.id), 'Version retirée.')}>Retirer</Btn> : null}</div>) },
+        {!codifUsage(db, stade, v.id) ? <Btn size="sm" kind="ghost" onClick={async () => { if (await confirm({ title: 'Retirer cette version de la règle ?', body: 'Aucun lot ne l’a utilisée.', ok: 'Retirer', danger: true })) act((d) => codifVersionDel(d, stade, v.id), 'Version retirée.'); }}>Retirer</Btn> : null}</div>) },
     ]} /> : null}
     {lect ? null : <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
       <Field label="Code déjà utilisé" help="Parmi les lots nés à cette étape seulement : le même code à une autre étape est toujours accepté."><SI plain value={r.unicite || 'refus'} onChange={(v) => act((d) => codifRegleOptions(d, stade, { unicite: v }), 'Réglage enregistré.')} options={[{ value: 'refus', label: 'Refusé (code unique)' }, { value: 'avert', label: 'Accepté avec un avertissement' }, { value: 'aucune', label: 'Accepté sans contrôle' }]} aria-label="Code déjà utilisé" /></Field>
