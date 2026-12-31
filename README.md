@@ -415,7 +415,7 @@ Les coordonnées du site se mettent dans `config.json`, rubrique `mentions` :
 - Hébergeurs connus : `ovh`, `o2switch`, `scaleway`, `netlify`, `github`, `cloudflare` ; sinon `nom`, `adresse`, `tel`.
 - Gardez les identifiants Drive déjà présents dans le même fichier. Après un changement de la rubrique `mentions`, refaites le paquet pour mettre à jour les pages fixes.
 
-### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.pages.dev et oenotrack.fr)
+### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.fr ; site de test : oenotrack.pages.dev)
 
 - Les identifiants du site officiel sont dans le `config.json` de la racine et repris par `tools/paquet-web.py` (`CONFIG_VIDE=1` : paquet sans identifiants, pour un autre hébergement). Ils désignent l’application, pas une personne : **communs à tous les utilisateurs**, qui se connectent chacun à leur propre compte et n’autorisent que l’accès à leurs fichiers. Ce ne sont pas des secrets (jamais de « client secret » ni d’« App secret »).
 - Ils ne fonctionnent qu’aux adresses déclarées (`https://oenotrack.pages.dev`, et `https://oenotrack.fr` une fois ajoutée chez chaque service) : un autre hébergement déclare la sienne ou crée ses propres identifiants, à mettre dans son `config.json`.
@@ -425,8 +425,8 @@ Les coordonnées du site se mettent dans `config.json`, rubrique `mentions` :
 
 ### 8. Deux adresses : oenotrack.fr et oenotrack.pages.dev
 
-- Le même projet Cloudflare Pages sert les deux adresses, avec les mêmes fichiers. **Un navigateur range les données par adresse** : une base saisie sur l’une n’apparaît pas sur l’autre.
-- `config.json` › `adresse.active` (`false` au départ) : à passer à `true` seulement quand `https://oenotrack.fr` répond et que les services de connexion connaissent cette adresse. L’ancienne propose alors d’emmener les données, les nouvelles étiquettes QR portent la nouvelle adresse et un visiteur sans données y est conduit. Rien n’est à changer ailleurs ; remettre `false` arrête tout.
+- `https://oenotrack.fr` est le **site officiel** (projet `oenotrack-valide`, branche `validee`) ; `https://oenotrack.pages.dev` et `https://test.oenotrack.fr` sont le **site de test** (projet `oenotrack`, branche `main`), qui reçoit chaque nouveauté d’abord : [docs/deux-sites/DEUX-SITES.md](docs/deux-sites/DEUX-SITES.md). **Un navigateur range les données par adresse** : une base saisie sur l’une n’apparaît pas sur l’autre.
+- `config.json` › `adresse.active` (`true` depuis la 0.221.0-beta.1) : l’ancienne adresse propose d’emmener les données dès que oenotrack.fr répond avec ce même réglage, les nouvelles étiquettes QR portent la nouvelle adresse et un visiteur sans données y est conduit. Remettre `false` arrête tout.
 - `passage.html` est la même page que `index.html`, servie sans l’en-tête `Cross-Origin-Opener-Policy` (`_headers`) : sans cela les deux adresses ne peuvent pas se parler. Ne bloquez pas `/passage`.
 - L’ancienne adresse reste en service : les étiquettes QR déjà collées y mènent.
 - Mise en service pas à pas : [docs/beta/PRET.md](docs/beta/PRET.md).
