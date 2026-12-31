@@ -51,7 +51,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
   const o0 = p.objet || {}; const pr0 = p.prix || {};
   const [f, set] = useDraft({ partenaireId: p.partenaireId || '', type: p.type || 'pluriannuel', statut: p.statut || 'signe', numero: p.numero || '', numeroInterpro: p.numeroInterpro || '', enregistreLe: p.enregistreLe || '',
     campagneDebut: p.campagneDebut != null ? String(p.campagneDebut) : String(annee || caCampagneDe(todayISO())), campagneFin: p.campagneFin != null ? String(p.campagneFin) : '', tacite: !!p.tacite, preavis: p.preavis || '',
-    dateProposition: p.dateProposition || '', dateSignature: p.dateSignature || '', resilieLe: p.resilieLe || '', parentId: p.parentId || '', courtierId: p.courtierId || '', centrePressurage: p.centrePressurage || '', reserveProp: !!p.reserveProp, notes: p.notes || '',
+    dateProposition: p.dateProposition || '', dateSignature: p.dateSignature || '', resilieLe: p.resilieLe || '', parentId: p.parentId || '', courtierId: p.courtierId || '', centrePressurage: p.centrePressurage || '', centreId: p.centreId || '', reserveProp: !!p.reserveProp, notes: p.notes || '',
     objet: { produit: o0.produit || 'raisins', unite: o0.unite || 'kg', quantite: S_(o0.quantite), min: S_(o0.min), max: S_(o0.max), tolerance: S_(o0.tolerance), appellationIds: o0.appellationIds || [], cepageIds: o0.cepageIds || [], cruIds: o0.cruIds || [], parcelleIds: o0.parcelleIds || [], couleur: o0.couleur || '', qualif: o0.qualif || '', millesime: o0.millesime || '', notes: o0.notes || '' },
     prix: { mode: pr0.mode || '', valeur: S_(pr0.valeur), unite: pr0.unite || '', paiement: pr0.paiement || '', texte: pr0.texte || '' }, prixLignes: caPrixLignesForm(p) }); // 0.185.0-alpha.1 : prix par cru et par cépage
   const o = f.objet; const setO = (k, v) => set('objet', { ...o, [k]: v }); const pr = f.prix; const setP = (k, v) => set('prix', { ...pr, [k]: v });
@@ -78,7 +78,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
         {f.statut === 'resilie' ? <Field label="Résilié le" champ="resilieLe"><DI value={f.resilieLe} onChange={(v) => set('resilieLe', v)} aria-label="Résilié le" /></Field> : null}
         {f.type === 'application' ? <Field label="Contrat-cadre" champ="parentId"><SI plain value={f.parentId} onChange={(v) => set('parentId', v)} options={[{ value: '', label: '—' }, ...cadres.map((c) => ({ value: c.id, label: c.numero }))]} aria-label="Contrat-cadre" /></Field> : null}
         <Field label="Courtier (facultatif)" champ="courtierId"><SI plain value={f.courtierId} onChange={(v) => set('courtierId', v)} options={[{ value: '', label: '—' }, ...archOptions((db.apporteurs || []).slice().sort((x, y) => (y.statutPro === 'courtier') - (x.statutPro === 'courtier')), f.courtierId)]} aria-label="Courtier" /></Field>
-        <Field label="Centre de pressurage désigné (facultatif)"><TI value={f.centrePressurage} onChange={(v) => set('centrePressurage', v)} aria-label="Centre de pressurage" /></Field>
+        <CtContratCentre f={f} set={set} />{/* 0.218.0-alpha.1 (43g) */}
         <Field label="Préavis, résiliation"><TI value={f.preavis} onChange={(v) => set('preavis', v)} aria-label="Préavis et clauses de résiliation" /></Field>
       </div>
       <div className="flex flex-wrap gap-4"><Check checked={f.tacite} onChange={(v) => set('tacite', v)} label="Tacite reconduction" /><Check checked={f.reserveProp} onChange={(v) => set('reserveProp', v)} label={financesAffichees() ? 'Clause de réserve de propriété (suivie dans les lots jusqu’au paiement)' : 'Clause de réserve de propriété (suivie dans les lots jusqu’à sa levée)'} /></div>
@@ -190,7 +190,7 @@ function CaContratSheet({ l, onClose }) {
         <div><div className="lbl">Par cru</div><ul className="text-sm">{l.parCru.map((x) => <li key={x.id} className="flex justify-between gap-2"><span translate="no">{x.id ? cruName(db, x.id) : '—'}</span><span className="num">{caQteTexte(x.q, u)}</span></li>)}</ul></div></div> : null}
       {financesAffichees() ? <CaMontantBloc l={l} /> : null}{/* 0.185.0-alpha.1 */}
       <Tbl rows={l.items.map((r, i) => ({ ...r, id: `${r.opId}-${i}` }))} empty="Rien de reçu pour ce contrat cette campagne." rowProps={(r) => ({ 'data-ca-livraison': caLivraisonCle(r) })} cols={[
-        { h: 'Date', r: (r) => fmtDate(r.date) }, { h: 'Réception', r: (r) => (r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin') },
+        { h: 'Date', r: (r) => fmtDate(r.date) }, { h: 'Réception', r: (r) => (r.tiers ? <CtLivraison r={r} /> : r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin') },
         { h: 'Cépage, cru', r: (r) => <span translate="no">{[r.cepageIds.map((x) => lbl(db, 'cepages', x)).join(', '), r.cruIds.map((x) => cruName(db, x)).join(', ')].filter(Boolean).join(' · ')}</span> },
         { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL)}</span> }, { h: 'Pièce', r: (r) => <span translate="no">{r.ref || ''}</span> },
         ...(avecPrix ? [{ h: 'Prix', cls: 'r', r: (r) => { const p = caPrixLivraison(c, r); return p.valeur != null ? <span className="num" title={CA_PRIX_REGLES[p.regle]}>{`${fmt(p.valeur, 2)} €`}</span> : <Chip tone="warn">sans prix</Chip>; } }] : []),
@@ -207,7 +207,7 @@ function CaReleveRapport({ pid, annee }) {
   return (<div className="rpt-item" data-ca-releve={pid}>
     <ReportHead title={`Relevé d’apports — ${p.nom || ''}`} sub={`Vendanges ${annee}${as ? ` · associé n° ${as.numero}` : ''}`} />
     <PartenaireIdents p={p} />
-    <RTable head={['Date', 'Réception', 'Cépage, cru, parcelle, appellation', 'Quantité', 'TAP (% vol.)', 'État sanitaire']} rows={rel.apports.map((r) => [fmtDate(r.date), r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin', desc(r), r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL), r.tap != null ? fmt(r.tap, 2) : '', r.etat ? (ETATS_SANITAIRES.find((e) => e.id === r.etat) || { label: r.etat }).label : ''])} empty="Aucun apport cette campagne." />
+    <RTable head={['Date', 'Réception', 'Cépage, cru, parcelle, appellation', 'Quantité', 'TAP (% vol.)', 'État sanitaire']} rows={rel.apports.map((r) => [fmtDate(r.date), r.tiers ? <CtLivraison r={r} /> : r.kind === 'pesee' ? `Pesée n° ${r.num || '?'}` : r.kind === 'mout' ? 'Entrée de moûts' : 'Réception de vin', desc(r), r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL), r.tap != null ? fmt(r.tap, 2) : '', r.etat ? (ETATS_SANITAIRES.find((e) => e.id === r.etat) || { label: r.etat }).label : ''])} empty="Aucun apport cette campagne." />
     {rel.refus.length ? <><h2>Apports refusés</h2><RTable head={['Date', 'Pesée', 'Cépage, cru', 'Poids (kg)', 'Motif']} rows={rel.refus.map((r) => [fmtDate(r.date), `n° ${r.num || '?'}`, desc({ ...r, parcelleId: '', appellationId: '' }), fmt(r.kg, 0), r.motif])} /></> : null}
     <p data-ca-releve-total=""><b><span>{`Raisins : ${fmt(rel.kg, 0)} kg`}</span>{rel.hL > 0 ? <span>{` · Moûts et vins : ${fmt(rel.hL, 2)} hL`}</span> : null}{rel.tap != null ? <span>{` · TAP moyen : ${fmt(rel.tap, 2)} % vol.`}</span> : null}</b></p>
     {rel.parCepage.length ? <RTable head={['Cépage', 'Poids (kg)']} rows={rel.parCepage.map((x) => [x.id ? lbl(db, 'cepages', x.id) : '—', fmt(x.kg, 0)])} /> : null}
@@ -292,7 +292,7 @@ function ContratsAchatView({ annee }) {
     <CafiHorsAvis a={num(annee)} texte="Ce ne sont pas des ventes : elles ne sont comptées dans aucun contrat, sauf rattachement fait à la main." />{/* 0.216.0-alpha.1 */}
     {S.hors.length ? <Sec title={`Livraisons hors contrat (${S.hors.length})`} data-ca-hors={S.hors.length}>
       <Tbl rows={S.hors.map((r, i) => ({ ...r, id: `${r.opId}-${i}` }))} cols={[{ h: 'Date', r: (r) => fmtDate(r.date) }, { h: 'Vendeur', r: (r) => <span translate="no">{apporteurName(db, r.partenaireId)}</span> },
-        { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL)}</span> }, { h: 'Hors contrat', r: (r) => <CaHorsMotif r={r} /> }, { h: '', r: (r) => (lect ? null : <Btn size="sm" onClick={() => setRat(caLivraisonCle(r))} data-ca-rattacher-ouvrir={caLivraisonCle(r)}>Rattacher…</Btn>) }]} />
+        { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL)}</span> }, { h: 'Hors contrat', r: (r) => <><CaHorsMotif r={r} />{r.tiers ? <div className="text-xs text-ink2"><CtLivraison r={r} /></div> : null}</> }, { h: '', r: (r) => (lect ? null : <Btn size="sm" onClick={() => setRat(caLivraisonCle(r))} data-ca-rattacher-ouvrir={caLivraisonCle(r)}>Rattacher…</Btn>) }]} />
     </Sec> : null}
     <CaLaissesSec L={S.laisses} lect={lect} onChanger={setRat} />
     {rat ? <CaRattacherSheet cle={rat} onClose={() => setRat(null)} /> : null}

@@ -12,7 +12,7 @@ function CaRattacherSheet({ cle, onClose }) {
   const save = () => { const x = act((d) => caRattacher(d, cle, v, uid), v ? 'Livraison rattachée.' : 'Rattachement calculé rétabli.'); if (x && x.ok) onClose(); };
   return (<FormSheet title="Contrat de cette livraison" sub="Votre choix passe avant le rattachement calculé. La livraison elle-même n’est pas modifiée." onClose={onClose} onSave={save}>
     <div className="space-y-3" data-ca-rattacher={cle}>
-      <p className="text-sm"><b translate="no">{apporteurName(db, r.partenaireId)}</b> · <span>{caRecepNom(r)}</span> · <span className="num">{fmtDate(r.date)}</span> · <span className="num">{caRecepQte(r)}</span> · <span translate="no">{caRecepVin(db, r)}</span></p>
+      <p className="text-sm"><b translate="no">{apporteurName(db, r.partenaireId)}</b> · <span>{r.tiers ? <CtLivraison r={r} /> : caRecepNom(r)}</span> · <span className="num">{fmtDate(r.date)}</span> · <span className="num">{caRecepQte(r)}</span> · <span translate="no">{caRecepVin(db, r)}</span></p>
       <Field label="Contrat" champ="contratId"><SI plain value={v} onChange={setV} options={[{ value: '', label: 'Calculé d’après les critères des contrats' }, ...L.map((x) => ({ value: x.id, label: `${x.numero} · ${caObjetTexte(db, x)}`, donnee: true })), { value: CA_AUCUN, label: 'Aucun contrat (achat à part)' }]} aria-label="Contrat de la livraison" data-ca-rattacher-choix="" /></Field>
       {ec.length ? <div data-ca-rattacher-ecarts=""><Notice tone="info"><span>Hors des critères de ce contrat :</span> <CaHorsMotif r={{ ecarts: ec }} /></Notice></div> : null}
     </div>

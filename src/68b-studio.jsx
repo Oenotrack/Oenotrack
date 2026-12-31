@@ -190,6 +190,7 @@ function ApporteursView() {
         { h: 'Vins achetés', cls: 'r hm', r: (a) => { const s = stat(a.id); return <span className="num">{s.vins ? fmtL(s.vins) : ''}{s.vins && s.bt ? ' · ' : ''}{s.bt ? `${fmt(s.bt)} bt` : ''}{!s.vins && !s.bt ? '—' : ''}</span>; } },
         { h: 'Crus livrés', cls: 'hm', r: (a) => <span className="flex flex-wrap gap-1">{stat(a.id).crus.map((c) => <CruBadge key={c} id={c} />)}</span> },
         { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')}>{lectP ? null : (fermer) => <ArchiveMenuItem domaine="partenaires" f={a} fermer={fermer} />}</LigneActions> }]} />
+      <div className="mt-4"><CentresSec /></div>{/* 0.218.0-alpha.1 (43g) */}
       {form ? <ApporteurForm id={form.id} onClose={() => setForm(null)} /> : null}
     </div>
   );

@@ -1,0 +1,4 @@
+/* ============ TRADUCTIONS 0.217.0-alpha.1 — NOTE SUR L'ADRESSE DU CODE SOURCE (fr, en, es, it, de, pt) ============ */
+TRAD_TABLE.push(...[
+  ['Adresse du code source : le lien et les textes de la licence suivent le nouveau nom du compte GitHub (Oenotrack). Rien d’autre ne change.', 'Source code address: the link and the licence texts follow the new name of the GitHub account (Oenotrack). Nothing else changes.', 'Dirección del código fuente: el enlace y los textos de la licencia siguen el nuevo nombre de la cuenta de GitHub (Oenotrack). Nada más cambia.', 'Indirizzo del codice sorgente: il collegamento e i testi della licenza seguono il nuovo nome dell’account GitHub (Oenotrack). Nient’altro cambia.', 'Adresse des Quellcodes: Der Link und die Lizenztexte folgen dem neuen Namen des GitHub-Kontos (Oenotrack). Sonst ändert sich nichts.', 'Endereço do código-fonte: a ligação e os textos da licença seguem o novo nome da conta GitHub (Oenotrack). Nada mais muda.'],
+]);

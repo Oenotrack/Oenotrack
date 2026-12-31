@@ -35,12 +35,13 @@ const zones = await page.evaluate(() => window.__zones); ok('impression directe 
 // PDF de Chromium « sans graphiques d'arrière-plan » : la zone d'impression rejouée telle que la boîte d'impression la voit
 const pdfZone = async (style) => {
   await page.evaluate(({ h, css }) => { const t = document.createElement('div'); t.innerHTML = h; const z = t.firstChild; document.body.appendChild(z); document.documentElement.classList.add('impression-zone'); if (css) { const s = document.createElement('style'); s.id = 'temoin'; s.textContent = css; document.head.appendChild(s); } }, { h: zones[zones.length - 1].html, css: style });
+  await page.emulateMedia({ media: null }); // vrai média d'impression : avec « screen », le PDF montrait la fenêtre, coupée au bas de l'écran
   const b = await page.pdf({ printBackground: false, preferCSSPageSize: true });
   await page.evaluate(() => { document.getElementById('zone-impression').remove(); document.documentElement.classList.remove('impression-zone'); const s = document.getElementById('temoin'); if (s) s.remove(); });
   return b;
 };
 const b1 = await pdfZone(''); fs.writeFileSync(SC + '/fiche-sans-arriere-plan.pdf', b1); const f1 = remplissages(b1);
-const b0 = await pdfZone('*,*::before,*::after{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important}'); const f0 = remplissages(b0);
+const b0 = await pdfZone('html *,html *::before,html *::after{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important}'); const f0 = remplissages(b0);
 ok('… PDF « graphiques d’arrière-plan » décochés : cases « relevé », en-têtes et bandeau en couleur', f1.has('255,248,232') && f1.has('91,29,36'), [...f1].slice(0, 12));
 ok('… témoin : sans la correction, ces fonds disparaissaient', !f0.has('255,248,232'), [...f0]);
 const htmlFiche = await (async () => { const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }).catch(() => null), ov().locator('button:has-text("HTML")').first().click().catch(() => null)]); if (!dl) return ''; const p = SC + '/fiche.html'; await dl.saveAs(p); return fs.readFileSync(p, 'utf8'); })();

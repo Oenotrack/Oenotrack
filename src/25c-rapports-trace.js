@@ -224,14 +224,14 @@ function rtBlocEssentiel(db, R, P, C) {
     const traite = prep ? `${prep.code || '?'} → ${[...versLots, ...versFinis].filter(Boolean).join(', ')}` : fini ? fini.code || '' : C.code(a.lotId);
     const portee = prep ? 'préparation (liqueur, levain)' : fini ? 'lot fini' : RT_ROLES[P.role[a.lotId]] || '';
     const qty = a.nonDecompte ? num(a.nonDecompte) : num(a.qty);
-    const ctrl = [a.unauth ? 'non autorisé' : '', a.over ? 'dose maximale dépassée' : '', a.nonDecompte ? 'non décompté du stock' : ''].filter(Boolean).join(' · ');
+    const ctrl = [a.unauth ? 'non autorisé' : '', a.over ? 'dose maximale dépassée' : '', a.tiers ? `ajouté chez ${ctNom(db, a.tiers)}` : '', a.nonDecompte ? 'non décompté du stock' : ''].filter(Boolean).join(' · ');
     return [a.date || '', opNom(o), traite, portee, a.contenantId ? contName(db, a.contenantId) : '', p.nom || '?', fournisseurNom(db, ar.fournisseurId || p.fournisseurId), a.numLot || ar.numLot || '', ar.dluo || '', qty, a.unite || p.unite || '', a.vol || '', a.dose != null ? a.dose : '', a.dose != null ? doseUnit(a.unite || p.unite) : '', operateursNoms(db, o.operateurs), ctrl];
   });
   return [{ cols: [['Date', 'd'], ['Opération'], ['Lot traité'], ['Portée'], ['Cuve'], ['Produit'], ['Fournisseur'], ['N° de lot fournisseur'], ['DDM', 'd'], ['Quantité', 'n', 2], ['Unité'], ['Volume traité', 'L'], ['Dose', 'n', 2], ['Unité de dose'], ['Opérateur(s)'], ['Contrôle']], rows, vide: 'Aucun intrant ajouté.' }];
 }
 function rtBlocCumul(db, R, P, C) {
   const G = {};
-  C.apps.forEach((a) => { const k = `${a.produitId}|${a.arrivageId || ''}`; const g = (G[k] = G[k] || { a, qty: 0, n: 0, lots: new Set(), unauth: 0 });
+  C.apps.forEach((a) => { const k = `${a.produitId}|${a.arrivageId || ''}${a.tiers ? `|${a.numLot || ''}` : ''}`; const g = (G[k] = G[k] || { a, qty: 0, n: 0, lots: new Set(), unauth: 0 });
     g.qty += a.nonDecompte ? num(a.nonDecompte) : num(a.qty); g.n += 1; if (a.unauth) g.unauth += 1;
     if (a.lotId) g.lots.add(C.code(a.lotId)); else if (a.finiId) g.lots.add((rtFini(db, a.finiId) || {}).code || ''); else if (a.prepId) g.lots.add(((R.preps || {})[a.prepId] || {}).code || ''); });
   const L = Object.values(G).map((g) => { const p = prodOf(db, g.a.produitId); const ar = rtArr(db, g.a.arrivageId); return { g, p, ar }; }).sort((x, y) => frCompareNum(x.p.nom || '', y.p.nom || '') || String(x.ar.numLot || '').localeCompare(String(y.ar.numLot || '')));
@@ -261,6 +261,7 @@ function rtBlocRaisins(db, R, P, C) {
     const aps = ligneApporteurs(e, o).map((a) => `${rtNomDe(db.apporteurs, a.id)}${a.pct != null && a.pct !== '' && num(a.pct) < 100 ? ` ${fmt(a.pct)} %` : ''}`).filter(Boolean).join(', ');
     rowsE.push([o.date || '', ligneRef(o, e) || o.ref || '', e.numLot || '', e.compartiment || '', aps, lbl(db, 'cepages', e.cepageId), fracLabel(db, e.fractionId), rtNomDe(db.crus, e.cruId), e.qualifId ? qLabel(e.qualifId) : '', num(e.volL), e.analyses && hasNum(e.analyses.tap) ? num(e.analyses.tap) : '', dests]); }));
   T.push({ titre: 'Moûts reçus', cols: [['Date', 'd'], ['N° de bon'], ['N° de lot du moût'], ['Compartiment'], ['Apporteur'], ['Cépage'], ['Fraction'], ['Cru'], ['Revendication'], ['Volume', 'L'], ['TAP (% vol)', 'n', 1], ['Cuve et lot de cuve']], rows: rowsE, vide: 'Aucun moût reçu.' });
+  { const L = ctPressuragesLots(db, C.set); if (L.length) T.push({ titre: 'Pressurages chez un tiers', cols: [['Centre de pressurage'], ['Commune'], ['N° d’agrément'], ['Date', 'd'], ['N° de marc'], ['Récoltant'], ['Kilos pressés', 'n', 0], ['Volume reçu', 'L'], ['Produits ajoutés'], ['Moûts reçus le', 'd'], ['Contact']], rows: L.map((g) => { const c = ctCentre(db, g.centreId) || {}; return [ctNom(db, g.centreId), c.commune || '', c.agrement || '', g.date, g.num, rtNomDe(db.apporteurs, g.pid), g.kg > 0 ? g.kg : '', g.volL, g.produits.map(ctProduitTexte).join(', '), g.reception, c.contact || '']; }), vide: '' }); } // 0.218.0-alpha.1
   if (ventes.length) T.push({ titre: 'Raisins vendus', cols: VENTE_RAISINS_ENTETES.map((h, i) => (i === 0 ? [h, 'd'] : i === 9 ? [h, 'n', 0] : [h])), rows: ventes.map((o) => venteRaisinsLigne(db, o)), vide: 'Aucune vente de raisins.' });
   return T;
 }
@@ -309,7 +310,7 @@ function rtBlocComposition(db, R, P, C) {
   }
   return [{ cols: [['N° de lot'], ['Rubrique'], ['Élément'], ['Part', 'p']], rows, vide: 'Composition non connue.' }];
 }
-const RT_ECARTS = { interdit: 'intrant non autorisé', cumul: 'dose cumulée dépassée', teneur: 'teneur maximale dépassée', so2t: 'SO₂ total au-delà du plafond', traitement: 'dose d’un traitement dépassée', fournisseurBio: 'certificat bio du fournisseur non valable', vendeurBio: 'certificat bio du vendeur non valable', enrichissement: 'enrichissements cumulés au-delà de la limite' }; // 0.148.0-alpha.1 : traitement (0.142) et certificat bio
+const RT_ECARTS = { interdit: 'intrant non autorisé', cumul: 'dose cumulée dépassée', teneur: 'teneur maximale dépassée', so2t: 'SO₂ total au-delà du plafond', traitement: 'dose d’un traitement dépassée', fournisseurBio: 'certificat bio du fournisseur non valable', vendeurBio: 'certificat bio du vendeur non valable', centreBio: 'certificat bio du centre de pressurage non valable', enrichissement: 'enrichissements cumulés au-delà de la limite' }; // 0.148.0-alpha.1 : traitement (0.142) et certificat bio
 function rtBlocConformite(db, R, P, C) {
   const ecarts = []; const nb = {};
   P.lots.forEach((l) => lotConformite(db, R, l.id).forEach((x) => { nb[l.id] = (nb[l.id] || 0) + 1; ecarts.push([l.code || '', RT_ECARTS[x.type] || x.type, x.p ? x.p.nom || '' : x.partenaire || x.libelle || (x.type === 'so2t' ? 'SO₂ total' : ''), hasNum(x.valeur) ? num(x.valeur) : '', hasNum(x.max) ? num(x.max) : '', x.unite || '', x.label ? refLabelNom(x.label) : '', x.justifie ? 'justifié' : 'non justifié', x.type === 'fournisseurBio' && x.arret ? cbAlerteTexte(x.fournisseur, x.arret) : x.type === 'fournisseurBio' ? `fournisseur : ${x.fournisseur}${x.fin ? `, certificat expiré le ${fmtDate(x.fin)}` : ''}${bioPrepTexte(x)}` : x.type === 'vendeurBio' ? vbTexte(x) : x.aVerifier ? 'règle à vérifier' : '']); }));
@@ -374,7 +375,7 @@ function rtBlocDocuments(db, R, P, C) {
 function rtCertifsBio(db, P, C) {
   if (![...C.set].some((id) => { const l = (db.lots || []).find((x) => x && x.id === id); return l && vbQualifBio(db, l.qualif); })) return [];
   const F = new Set(); C.apps.forEach((a) => { const ar = a.arrivageId ? rtArr(db, a.arrivageId) : null; fdSourcesProduit(db, 'intrants', prodOf(db, a.produitId), (ar && ar.fournisseurId) || undefined).forEach((s) => F.add(s.fournisseur.id)); });
-  const V = new Set(vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => C.set.has(x))).map((r) => r.pid)); const T = cbTableau(db, todayISO(), { domaines: ['exploitation', 'partenaires', 'intrants'], ids: { partenaires: V, intrants: F } });
+  const V = new Set(vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => C.set.has(x))).map((r) => r.pid)); const Ce = new Set(ctBioReceptions(db).filter((r) => r.lotIds.some((x) => C.set.has(x))).map((r) => r.cid)); const T = cbTableau(db, todayISO(), { domaines: ['exploitation', 'partenaires', 'centres', 'intrants'], ids: { partenaires: V, centres: Ce, intrants: F } }); // 0.218.0-alpha.1 : centres de pressurage
   return T.lignes.length ? [{ titre: 'Certification bio des opérateurs', cols: T.titres.map((t) => (/^(Valable|Vérifié)/.test(t) ? [t, 'd'] : [t])), rows: T.lignes, vide: T.vide }] : [];
 }
 const RT_FABRIQUES = { identite: rtBlocIdentite, contenants: rtBlocContenants, essentiel: rtBlocEssentiel, cumul: rtBlocCumul, raisins: rtBlocRaisins, lots: rtBlocLots, operations: rtBlocOperations, analyses: rtBlocAnalyses, composition: rtBlocComposition, conformite: rtBlocConformite, reserves: rtBlocReserves, hygiene: rtBlocHygiene, sorties: rtBlocSorties, documents: rtBlocDocuments };

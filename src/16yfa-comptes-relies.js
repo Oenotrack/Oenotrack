@@ -38,7 +38,7 @@ function pcOpClients(db, o) {
   if (!o || !pcActif(db)) return [];
   let ids = [];
   if (o.type === 'reprise') ids = [o.apporteurId];
-  else if (o.type === 'entree_mout') ids = uniq((o.entrees || []).flatMap((e) => (e ? ligneApporteurs(e, o).map((a) => a.id) : [])).concat(o.apporteurId ? [o.apporteurId] : []));
+  else if (o.type === 'entree_mout') ids = uniq((o.entrees || []).flatMap((e) => (e ? ligneApporteurs(e, o).map((a) => a.id) : [])).concat(o.apporteurId ? [o.apporteurId] : [])).filter((id) => !['mouts', 'raisins'].includes(ctCasPartenaire(o, id))); // 0.218.0-alpha.1 : ce qu'il vous vend n'entre pas à son compte
   else if (o.type === 'casse') ids = [(o.sortie || {}).destinataireId || (o.compte || {}).partenaireId];
   else if (o.type === 'sortie' || o.type === 'carton') ids = [(o.compte || {}).partenaireId];
   return uniq(ids.filter(Boolean)).filter((id) => pcClient(pcPartenaire(db, id)));

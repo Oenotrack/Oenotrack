@@ -343,6 +343,8 @@ function iaHistoireDonnees(db, R, lotId) {
   if (ch.pesees.length) { const d = ch.pesees.map((o) => o.date).sort(); L.push(`Raisins : ${ch.pesees.length} pesée(s), ${fmt(sum(ch.pesees, (o) => o.kg))} kg, du ${d[0]} au ${d[d.length - 1]}.`); }
   if (ch.press.length) L.push(`Pressurages : ${ch.press.length} marc(s), ${uniq(ch.press.map((o) => o.date)).sort().join(', ')}.`);
   if (ch.entrees.length) L.push(`Entrées de moûts : ${ch.entrees.length}, ${uniq(ch.entrees.map((o) => o.date)).sort().join(', ')}.`);
+  // 0.218.0-alpha.1 : moûts pressés chez un tiers (31j), sans le nom du centre
+  { const V = ch.entrees.flatMap((o) => ctVentilation(o)); if (V.length) L.push(`Moûts pressés chez un tiers : ${V.length}${sum(V, (x) => x.kg) > 0 ? `, ${fmt(sum(V, (x) => x.kg))} kg` : ''}, pressurage du ${uniq(V.flatMap((x) => x.marcs.map((y) => y.m.date).filter(Boolean))).sort().join(', ') || 'jour non noté'}.`); }
   const amontBase = uniq([...ch.amont, ...ch.base]);
   const opsIds = uniq(amontBase.flatMap((id) => (R.opsByLot || {})[id] || [])); const ops = opsIds.map((id) => (db.ops || []).find((o) => o && o.id === id)).filter((o) => o && o.type !== 'apport' && o.type !== 'note').sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : num(a.seq) - num(b.seq)));
   const lotsOp = (o) => uniq([...((R.pinfo || {})[o.portionId] ? [R.pinfo[o.portionId].lotId] : []), ...(o.sources || []).map((s) => s.lotId || ((R.pinfo || {})[s.portionId] || {}).lotId), o.lotId, ...(opCreates(o).lots || [])].filter((id) => id && amontBase.includes(id))).map(repLot).filter(Boolean);

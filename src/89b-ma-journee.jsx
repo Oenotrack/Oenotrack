@@ -136,7 +136,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>

@@ -6,7 +6,7 @@
    reprenne). Une fiche archivée n'est plus proposée à la saisie ; elle reste montrée « (archivé) » là où elle est déjà choisie, et partout dans
    l'historique, les registres, les rapports et les recherches. Rien d'autre ne change : contrats, comptes, prêts et rappels de lot continuent.
    Ni `masque` ni `actif` (jamais écrits sur ces fiches) ne valent une archive. Une version antérieure garde le champ et propose encore la fiche. */
-const ARCHIVE_LISTES = { partenaires: 'apporteurs', intrants: 'fournisseurs', hygiene: 'fournisseursHygiene', maintenance: 'fournisseursMaintenance' };
+const ARCHIVE_LISTES = { partenaires: 'apporteurs', intrants: 'fournisseurs', hygiene: 'fournisseursHygiene', maintenance: 'fournisseursMaintenance', centres: 'centresPressurage' /* 0.218.0-alpha.1 */ };
 const ARCHIVE_MOTIF_MAX = 200;
 const estArchive = (x) => !!(x && x.archive && typeof x.archive === 'object' && x.archive.le);
 const archNom = (x) => `${(x && x.nom) || ''}${estArchive(x) ? ' (archivé)' : ''}`;
@@ -21,13 +21,13 @@ const archivesNb = (db, d) => archiveListe(db, d).filter(estArchive).length;
 const archivesRangees = (L, voir) => { const A = (L || []).filter(estArchive); const B = (L || []).filter((x) => !estArchive(x)); return voir ? [...B, ...A] : B; };
 // fiche et ses jumelles : une marque commune aux trois listes s'archive et se remet partout à la fois
 function archiveFiches(db, d, id) {
-  const f = archiveFiche(db, d, id); if (!f) return []; if (d === 'partenaires' || !f.marque || !fdMarqueCommune(db, f)) return [{ domaine: d, fiche: f }];
+  const f = archiveFiche(db, d, id); if (!f) return []; if (d === 'partenaires' || d === 'centres' || !f.marque || !fdMarqueCommune(db, f)) return [{ domaine: d, fiche: f }];
   const J = fdMarqueJumelles(db, f); return J.some((x) => x.fiche === f) ? J : [{ domaine: d, fiche: f }, ...J];
 }
-const archiveNomCle = (d, t) => (d === 'partenaires' ? norm(t).replace(/\s+/g, ' ').trim() : fdCleNom(t));
+const archiveNomCle = (d, t) => (d === 'partenaires' ? norm(t).replace(/\s+/g, ' ').trim() : d === 'centres' ? ctNomCle(t) : fdCleNom(t));
 // fiche archivée qui porte ce nom (nom relié ou ancien nom compris), quand aucune fiche en service ne le porte ; null sinon
 function archiveDeNom(db, d, nom, sauf) {
-  const k = archiveNomCle(d, nom); if (!k || !ARCHIVE_LISTES[d]) return null; const porte = (x) => archiveNomCle(d, x.nom) === k || (d === 'partenaires' ? (Array.isArray(x.nomsEcrits) ? x.nomsEcrits : []).some((n) => archiveNomCle(d, n) === k) : fdPorteNom(x, k));
+  const k = archiveNomCle(d, nom); if (!k || !ARCHIVE_LISTES[d]) return null; const porte = (x) => archiveNomCle(d, x.nom) === k || (d === 'partenaires' ? (Array.isArray(x.nomsEcrits) ? x.nomsEcrits : []).some((n) => archiveNomCle(d, n) === k) : d !== 'centres' && fdPorteNom(x, k));
   const L = archiveListe(db, d).filter((x) => x.id !== sauf && porte(x)); return L.some((x) => !estArchive(x)) ? null : L[0] || null;
 }
 // noms proposés dans un champ à saisie libre : sans ceux d'une fiche archivée
@@ -77,13 +77,13 @@ function archiveEnCoursFournisseur(db, R, d, id, t) {
   return out;
 }
 function archiveEnCours(db, d, id, date) {
-  const t = date || todayISO(); const R = getR(db); if (d === 'partenaires') return archiveFiche(db, d, id) ? archiveEnCoursPartenaire(db, R, id, t) : [];
+  const t = date || todayISO(); if (d === 'centres') return archiveFiche(db, d, id) ? ctEnCours(db, id) : []; const R = getR(db); if (d === 'partenaires') return archiveFiche(db, d, id) ? archiveEnCoursPartenaire(db, R, id, t) : [];
   // marque commune : ce qui est en cours dans chacune des listes
   const F = archiveFiches(db, d, id); return F.flatMap((x) => archiveEnCoursFournisseur(db, R, x.domaine, x.fiche.id, t).map((y) => (F.length > 1 ? { ...y, domaine: x.domaine } : y)));
 }
 
 /* ---------- archiver, remettre ---------- */
-const archiveIntrouvable = (d) => fail(d === 'partenaires' ? 'Partenaire introuvable.' : 'Fournisseur introuvable.');
+const archiveIntrouvable = (d) => fail(d === 'centres' ? 'Centre de pressurage introuvable.' : d === 'partenaires' ? 'Partenaire introuvable.' : 'Fournisseur introuvable.');
 function archiver(db, d, id, o) {
   const F = archiveFiches(db, d, id); if (!F.length) return archiveIntrouvable(d); if (estArchive(archiveFiche(db, d, id))) return fail('Cette fiche est déjà archivée.');
   const x = o || {}; const le = x.maintenant || new Date().toISOString(); const motif = String(x.motif || '').replace(/\s+/g, ' ').trim().slice(0, ARCHIVE_MOTIF_MAX); let n = 0;
@@ -99,7 +99,7 @@ function archiveEcritures(avant, d, o) {
   const J = []; Object.keys(ARCHIVE_LISTES).forEach((k) => {
     const c = ARCHIVE_LISTES[k]; if (avant[c] === d[c] || !Array.isArray(avant[c]) || !Array.isArray(d[c]) || (!avant[c].some(estArchive) && !d[c].some(estArchive))) return; const A = new Map(avant[c].filter((x) => x && x.id).map((x) => [x.id, x]));
     d[c].forEach((x) => { const a = x && A.get(x.id); if (!a || estArchive(a) === estArchive(x)) return; const oui = estArchive(x); const m = oui ? String(x.archive.motif || '') : '';
-      const e = { kind: 'fiche', cid: x.id, action: oui ? 'modif' : 'retour', date: '', nom: oui ? (k === 'partenaires' ? 'Partenaire archivé' : 'Fournisseur archivé') : (k === 'partenaires' ? 'Partenaire remis' : 'Fournisseur remis'), detail: String(x.nom || '').slice(0, ECR_TEXTE_MAX), le: o.maintenant, ...(o.par ? { par: o.par } : o.op ? { op: o.op } : {}), ...(m ? { motif: m } : {}), ch: [['archive', oui ? 'non' : 'oui', oui ? 'oui' : 'non']] };
+      const e = { kind: 'fiche', cid: x.id, action: oui ? 'modif' : 'retour', date: '', nom: k === 'centres' ? (oui ? 'Centre de pressurage archivé' : 'Centre de pressurage remis') : oui ? (k === 'partenaires' ? 'Partenaire archivé' : 'Fournisseur archivé') : (k === 'partenaires' ? 'Partenaire remis' : 'Fournisseur remis'), detail: String(x.nom || '').slice(0, ECR_TEXTE_MAX), le: o.maintenant, ...(o.par ? { par: o.par } : o.op ? { op: o.op } : {}), ...(m ? { motif: m } : {}), ch: [['archive', oui ? 'non' : 'oui', oui ? 'oui' : 'non']] };
       J.push({ id: `ecv-${hash36(canon(e))}`, ...e }); }); });
   if (J.length) d.ecritures = [...(Array.isArray(d.ecritures) ? d.ecritures : []), ...J]; return J.length;
 }

@@ -166,7 +166,7 @@ function IaLectureNotice({ x, libelles, titre }) {
 const iaDoute = (x, ...champs) => (x && champs.some((c) => (x.incertains || []).includes(c)) ? 'ia-doute' : undefined);
 
 /* ---------- IA03 : entrée de moûts depuis le bon de livraison ou le DAE (onglet du partenaire affiché) ---------- */
-const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de MVV ou de bon', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment' };
+const MOUT_IA_LIBELLES = { date: 'Date', apporteur: 'Apporteur', numero: 'N° de MVV ou de bon', immatriculation: 'Immatriculation', volume: 'Volume', cepage: 'Cépage', cru: 'Cru', fraction: 'Fraction', compartiment: 'Compartiment', centre: 'Centre de pressurage' };
 // formulaire prérempli : en-tête (date, citerne), partenaire et n° de bon de l'onglet affiché, moûts de cet onglet (ses moûts vides sont
 // remplacés, les autres gardés) ; rien n'est enregistré
 function moutIaAppliquer(f0, lu, nvLigne, actif, trace) {
@@ -193,7 +193,7 @@ function MoutIaLecture({ f, setF, nvLigne, actif }) {
       const images = await iaImagesDepuisFichiers(files, { pages: 3 }); const P = iaPeseePrompt(db, 'mout');
       const r = await ia.demander('pesee', { system: P.system, texte: P.texte, images, schema: P.schema, nom: P.nom, max: P.max }); if (!r) return;
       const x = iaMoutLire(db, r.valeur, P.codes); if (!x.ok) { toast(x.msg, 'bad'); return; }
-      setF((y) => moutIaAppliquer(y, x, nvLigne, actif, r.trace)); setLu(x);
+      setF((y) => { const z = moutIaAppliquer(y, x, nvLigne, actif, r.trace); const P1 = moutOnglets(z); const k = Math.max(0, P1.findIndex((p) => p.id === actif)); return ctFormIa(db, z, P1[k].id, (k === 0 ? z.apporteurId : P1[k].apporteurId) || '', x.pressage); }); /* 0.218.0-alpha.1 : pressé chez un tiers */ setLu(x);
       toast(`Document lu : ${x.mouts.length} moût(s) prérempli(s), à vérifier avant d’enregistrer.`);
     } catch (e) { toast((e && e.message) || 'Lecture impossible.', 'bad'); } finally { setBusy(false); }
   };

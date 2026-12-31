@@ -81,7 +81,7 @@ const dfinAuditTexte = (a, b) => { const x = dfinTexte(a); const y = dfinTexte(b
 /* ---------- écriture : ce que chaque droit couvre (gardeDroits) ---------- */
 // réglages du bureau : l'écriture sur les Paramètres suffit ; tout autre réglage demande le droit « Réglages techniques »
 const DFIN_REGLAGES_BUREAU = ['partenairesNum', 'partenairesComptes', 'contratsAchat', 'recolte', 'drm', 'titres', 'exercice', 'domaine', 'travailFacon', 'operateurObligatoire'];
-const DFIN_LISTES_BUREAU = ['crus', 'apporteurs', 'parcelles', 'operateurs', 'entreprise', 'drmProduits', 'drmRattachements'];
+const DFIN_LISTES_BUREAU = ['crus', 'apporteurs', 'centresPressurage', 'parcelles', 'operateurs', 'entreprise', 'drmProduits', 'drmRattachements'];
 const dfinDroitReglage = (cle) => (DFIN_REGLAGES_BUREAU.includes(cle) ? 'params' : 'technique');
 const dfinDroitCollection = (cle) => (DFIN_LISTES_BUREAU.includes(cle) ? 'params' : 'technique');
 // référentiel réglementaire : la veille des textes (dates relevées, « relu ») reste au module Intrants ; le reste est un seuil

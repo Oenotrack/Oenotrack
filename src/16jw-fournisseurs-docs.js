@@ -23,7 +23,7 @@ const FD_DOMAINES = [
 ];
 const FD_DOMAINES_IDS = FD_DOMAINES.map((x) => x[0]);
 // 0.199.0-alpha.1 : 'partenaires' (16jwb) suit les mêmes documents, sans être une liste de fournisseurs de produits
-const fdDomaineDef = (d) => FD_DOMAINES.find((x) => x[0] === d) || (d === 'partenaires' ? FD_PARTENAIRES : d === 'exploitation' ? FD_EXPLOITATION /* 0.215.0-alpha.1 : certificats de l'exploitation (16jwc) */ : null);
+const fdDomaineDef = (d) => FD_DOMAINES.find((x) => x[0] === d) || (d === 'partenaires' ? FD_PARTENAIRES : d === 'centres' ? FD_CENTRES /* 0.218.0-alpha.1 (31j) */ : d === 'exploitation' ? FD_EXPLOITATION /* 0.215.0-alpha.1 : certificats de l'exploitation (16jwc) */ : null);
 const fdModule = (d) => (fdDomaineDef(d) || [])[4] || 'intrants';
 const FD_PREFIXES = { hygiene: 'fh', maintenance: 'fm' };
 const FD_BIENTOT_JOURS = 30;
@@ -171,7 +171,7 @@ function fdRemplace(db, x) {
 }
 function fdDocControle(db, s) {
   const d = s.domaine; if (!fdDomaineDef(d)) return fail('Liste de fournisseurs inconnue.', { champ: 'domaine' });
-  if (!fdFournisseur(db, d, s.fournisseurId)) return fail(d === 'partenaires' ? 'Choisissez le partenaire.' : 'Choisissez le fournisseur.', { champ: 'fournisseurId' });
+  if (!fdFournisseur(db, d, s.fournisseurId)) return fail(d === 'centres' ? 'Choisissez le centre de pressurage.' : d === 'partenaires' ? 'Choisissez le partenaire.' : 'Choisissez le fournisseur.', { champ: 'fournisseurId' });
   if (!s.type || !FD_TYPES.some((x) => x[0] === s.type)) return fail('Choisissez le type de document.', { champ: 'type' });
   for (const k of ['debut', 'fin']) if (s[k] && !isoValide(s[k])) return fail('Date invalide.', { champ: k });
   if (isoOK(s.debut) && isoOK(s.fin) && s.fin < s.debut) return fail('La fin de validité est avant le début.', { champ: 'fin' });

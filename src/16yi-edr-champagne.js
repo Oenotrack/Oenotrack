@@ -69,19 +69,19 @@ function edrReglage(d, a) {
 }
 // eDR d'un récoltant : o = { propre: true } (votre récolte) ou { pid } (un livreur) ; d = déclaration (réglages et corrections) ou null
 function edrCalcul(db, R, a, o, d) {
-  const reg = drReglage(db); const G0 = edrReglage(d, a); const G = o && o.pid ? { ...G0, reserveRestanteKg: null, pressoir: '', lignes: {}, caf: ((((d && d.champagne) || {}).cafLivreurs) || {})[o.pid] || {} } : G0; const P = edrPesees(db, R); const vend = !!(o && o.pid);
+  const reg = drReglage(db); const G0 = edrReglage(d, a); const G = o && o.pid ? { ...G0, reserveRestanteKg: null, pressoir: '', lignes: {}, caf: ((((d && d.champagne) || {}).cafLivreurs) || {})[o.pid] || {} } : G0; const TI = ctEdrPesees(db, a); const P = { ...edrPesees(db, R) }; TI.L.forEach((x) => { P[x.op.id] = x.P; }); const OPS = [...(db.ops || []), ...TI.L.map((x) => x.op)]; const opPar = new Map(OPS.map((x) => [x && x.id, x])); /* 0.218.0-alpha.1 : pressés chez un tiers (31j) */ const vend = !!(o && o.pid);
   const p0 = o && o.pid ? (db.apporteurs || []).find((x) => x && x.id === o.pid) : null; const coop = !!(p0 && typeof caCoopActif === 'function' && caCoopActif(db) && p0.associe);
   const proprio = (pid) => (o && o.pid ? pid === o.pid : drEstPropre(db, pid, reg));
   const parc = (db.parcelles || []).filter((p) => p && !p.masque && proprio(p.apporteurId || '') && edrParcelleChampagne(db, p));
   const surfaces = { production: 0, f1: 0, f2: 0 }; parc.forEach((p) => { const s = num(p.surface); if (p.feuille === '1') surfaces.f1 += s; else if (p.feuille === '2') surfaces.f2 += s; else surfaces.production += s; });
   // 0.200.0-alpha.1 : les raisins vendus (votre récolte seulement) comptent comme une pesée, dans les kg vendus
   const kgDe = (x) => (estVenteRaisins(x) ? venteRaisinsKg(x) : num(x && x.kg));
-  const pesees = (db.ops || []).filter((x) => x && x.type === 'apport' && x.sousType !== 'encuvage' && !peseeRefusee(x) && (!estVenteRaisins(x) || !vend) && isoOK(x.date) && caCampagneDe(x.date) === a && proprio(x.apporteurId || '')).filter((x) => {
+  const pesees = OPS.filter((x) => x && x.type === 'apport' && x.sousType !== 'encuvage' && !peseeRefusee(x) && (!estVenteRaisins(x) || !vend) && isoOK(x.date) && caCampagneDe(x.date) === a && proprio(x.apporteurId || '')).filter((x) => {
     const p = (db.parcelles || []).find((y) => y && y.id === x.parcelleId); const ps = x.pesee || {};
     const ap = estVenteRaisins(x) ? x.venteRaisins.appellationId : ps.appellationId;
     return ap ? edrAppChampagne(db, ap) : p ? edrParcelleChampagne(db, p) : edrAppChampagne(db, drAppDuCru(db, x.cruId)); });
   // lignes des cadres : propriété et fermage réunis par cadre ; métayages et bailleur par nom
-  const estCafi = (x) => cafiLivraison(db, x.apporteurId, x); const L = {}; const ligneDe = (p) => { const fv = edrFv(p); const k = fv.cadre === 'I' || fv.cadre === 'II' ? fv.cadre : `${fv.cadre}|${(p && p.bailleur) || ''}|${p && p.partage != null ? p.partage : ''}`;
+  const estCafi = (x) => (x.tiers ? x.cafi : cafiLivraison(db, x.apporteurId, x)); const L = {}; const ligneDe = (p) => { const fv = edrFv(p); const k = fv.cadre === 'I' || fv.cadre === 'II' ? fv.cadre : `${fv.cadre}|${(p && p.bailleur) || ''}|${p && p.partage != null ? p.partage : ''}`;
     return L[k] || (L[k] = { cle: k, cadre: fv.cadre, bailleur: fv.cadre === 'I' || fv.cadre === 'II' ? '' : String((p && p.bailleur) || ''), partage: fv.cadre === 'I' || fv.cadre === 'II' ? null : (p && p.partage != null ? p.partage : null), ares: 0, kg: 0, kgVendus: 0, kgCafi: 0, pesees: [] }); };
   parc.filter((p) => !p.feuille).forEach((p) => { ligneDe(p).ares += num(p.surface); });
   pesees.forEach((x) => { const p = (db.parcelles || []).find((y) => y && y.id === x.parcelleId); const l = ligneDe(p); l.kg += kgDe(x); l.kgVendus += venteRaisinsKg(x); if (estCafi(x)) l.kgCafi += kgDe(x); l.pesees.push(x); });
@@ -100,10 +100,10 @@ function edrCalcul(db, R, a, o, d) {
   });
   // récapitulatif par pressoir, lieu de stockage et dénomination particulière ; parts des lignes réparties au prorata des kilos de chaque pesée
   const nomExpl = String(((db.entreprise || {}).nom) || ''); const pressoir = G.pressoir || nomExpl; const Rc = {};
-  lignes.forEach((l) => { const kgL = sum(l.peseeIds, (id) => kgDe((db.ops || []).find((x) => x.id === id))) || 1; const kgG = kgL - l.kgVendus;
-    l.peseeIds.forEach((id) => { const x = (db.ops || []).find((y) => y.id === id); const pp = P[id] || { blanc: 0, rouge: 0, reb: 0, sites: {} }; const k = kgDe(x) / kgL; const vr = estVenteRaisins(x); const mixte = vend && !coop && l.kgCafi > 0; const cf = estCafi(x); const kgC = mixte ? num(l.kgCafi) : 0; const kv = mixte ? (cf ? 0 : kgDe(x) / (kgL - kgC)) : l.kgVendus > 0 ? (vr ? kgDe(x) / l.kgVendus : 0) : k; const kc = mixte ? (cf ? kgDe(x) / kgC : 0) : l.kgVendus > 0 && kgG > 0.5 ? (vr ? 0 : kgDe(x) / kgG) : k; const p = (db.parcelles || []).find((y) => y && y.id === x.parcelleId);
+  lignes.forEach((l) => { const kgL = sum(l.peseeIds, (id) => kgDe(opPar.get(id))) || 1; const kgG = kgL - l.kgVendus;
+    l.peseeIds.forEach((id) => { const x = opPar.get(id); const pp = P[id] || { blanc: 0, rouge: 0, reb: 0, sites: {} }; const k = kgDe(x) / kgL; const vr = estVenteRaisins(x); const mixte = vend && !coop && l.kgCafi > 0; const cf = estCafi(x); const kgC = mixte ? num(l.kgCafi) : 0; const kv = mixte ? (cf ? 0 : kgDe(x) / (kgL - kgC)) : l.kgVendus > 0 ? (vr ? kgDe(x) / l.kgVendus : 0) : k; const kc = mixte ? (cf ? kgDe(x) / kgC : 0) : l.kgVendus > 0 && kgG > 0.5 ? (vr ? 0 : kgDe(x) / kgG) : k; const p = (db.parcelles || []).find((y) => y && y.id === x.parcelleId);
       const lieuId = Object.keys(pp.sites).sort((s1, s2) => pp.sites[s2] - pp.sites[s1])[0] || ''; const lieu = lieuId ? siteName(db, lieuId) : ''; const den = edrDenomination(db, x.cruId || (p && p.cruId));
-      const cle = `${pressoir}|${lieu}|${den}`; const r = Rc[cle] || (Rc[cle] = { cle, pressoir, lieu, denomination: den, vendus: 0, conserves: 0, reserve: 0, kg: 0, blancL: 0, rougeL: 0, depKg: 0, depL: 0, rebecheL: 0 });
+      const pr = x.tiers ? x.centre : pressoir; const cle = `${pr}|${lieu}|${den}`; const r = Rc[cle] || (Rc[cle] = { cle, pressoir: pr, ...(x.tiers ? { tiers: true } : {}), lieu, denomination: den, vendus: 0, conserves: 0, reserve: 0, kg: 0, blancL: 0, rougeL: 0, depKg: 0, depL: 0, rebecheL: 0 });
       const dans = l.kg > 0 ? l.total / l.kg : 1; r.vendus += l.vendus * kv; r.conserves += l.conserves * kc; if (cf) r.cafP = (r.cafP || 0) + l.conserves * kc; r.reserve += l.reserve * k; r.kg += l.total * k; r.depKg += l.depassement * k;
       r.blancL += pp.blanc * dans; r.rougeL += pp.rouge * dans; r.depL += (pp.blanc + pp.rouge) * (1 - dans); r.rebecheL += pp.reb; }); });
   const recap = Object.values(Rc).sort((x, y) => (x.lieu + x.denomination).localeCompare(y.lieu + y.denomination, 'fr')).map((r) => { const cf = G.caf[r.cle] || {}; const cafP = Math.round(Math.max(0, r.cafP || 0)); const { cafP: _p, ...r0 } = r; // 0.216.0-alpha.1 : proposée d'après les livraisons, la valeur saisie l'emporte
@@ -114,6 +114,8 @@ function edrCalcul(db, R, a, o, d) {
   if ((G.reserveMaxKg != null || G.reserveRestanteKg != null) && tot('reserve') > resAutorisee + 0.5) alertes.push({ k: 'reserve', msg: `Réserve au-delà de ${fmt(Math.round(resMaxHa))} kg/ha.` });
   if (!(haTot > 0) && kgTot > 0) alertes.push({ k: 'surface', msg: 'Surface en production inconnue : indiquez la surface des parcelles.' });
   if (recap.some((r) => r.cafPropose && !r.cafCorrige)) alertes.push({ k: 'cafi', msg: `CAF individuelle : ${fmt(sum(recap, (r) => (r.cafCorrige ? 0 : num(r.cafPropose))))} kg proposés d’après les livraisons, à vérifier.` });
+  Object.keys(TI.sans).filter(proprio).forEach((k) => { const s = TI.sans[k]; alertes.push({ k: 'tiers_kg', msg: `${s.n} moût(s) pressé(s) chez ${s.centres.join(', ')} sans tous les kilos notés : comptés en partie ou pas du tout ici (environ ${fmt(ctKgEstime(s.volL))} kg d’après les volumes, estimé).` }); });
+  if (pesees.some((x) => x.tiers)) alertes.push({ k: 'tiers', msg: `Raisins pressés chez un tiers : ${CT_VERIFIER}` });
   const kgNonPresses = sum(pesees.filter((x) => !estVenteRaisins(x)), (x) => Math.max(0, num(x.kg) - ((P[x.id] || {}).kgPresses || 0)));
   const ent = drDeclarant(db); const id = typeof entrepriseIdentifiants === 'function' ? entrepriseIdentifiants(db) : {};
   const ent2 = p0 ? { nom: p0.nom || '', adresse: typeof tmAdresseTexte === 'function' && p0.titre ? tmAdresseTexte(p0.titre) : (p0.commune || ''), recoltant: '', evv: p0.ident || '' } : { nom: ent.nom, adresse: ent.adresse, recoltant: id.recoltant || '', evv: id.evv || '' };
@@ -156,7 +158,7 @@ function edrLignesTableur(e, titre) {
   return L;
 }
 function edrLivreursFeuille(db, R, a, pids) {
-  const d = drDeclCampagne(db, a); const ids = drReleveVendeurs(db, R, a).filter((v) => (!pids || pids.includes(v.partenaireId)) && v.produits.some((p) => edrAppChampagne(db, p.appellationId) && p.kg > 0)).map((v) => v.partenaireId);
+  const d = drDeclCampagne(db, a); const ids = drReleveVendeurs(db, R, a).filter((v) => (!pids || pids.includes(v.partenaireId)) && v.produits.some((p) => edrAppChampagne(db, p.appellationId) && (p.kg > 0 || (p.tiers && p.tiers.kg > 0)))).map((v) => v.partenaireId);
   const L = [[`eDR des livreurs — vendanges ${a}`], [edrMention(a)], [], ['Livreur', 'Identifiant (CVI)', 'Pressoir', 'Lieu de stockage', 'Dénomination particulière', 'Surface (ha)', 'Kg vendus', 'Kg conservés', 'Réserve (kg)', 'Kg de raisin', 'Moûts blancs (hL)', 'Moûts rouges (hL)', 'Dépassement (kg)', 'Dépassement (hL)', 'Rebêches (hL)']];
   ids.forEach((pid) => { const e = edrCalcul(db, R, a, { pid }, d); e.recap.forEach((r, i) => L.push([e.declarant.nom, e.declarant.evv, r.pressoir, r.lieu, r.denomination, i === 0 ? e.totaux.ares / 100 : '', r.vendus, r.conserves, r.reserve, r.kg, drHL(r.blancL), drHL(r.rougeL), r.depKg, drHL(r.depL), drHL(r.rebecheL)])); });
   return { nom: 'eDR livreurs', lignes: L, n: ids.length };

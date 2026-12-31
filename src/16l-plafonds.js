@@ -134,7 +134,7 @@ function plafondConcerneProduit(db, x, p) {
 // règle effective d'un produit pour une revendication : règle du produit + règles de substance (la plus restrictive l'emporte)
 // 0.40.0-alpha.1 : + avis du référentiel réglementaire (UE, appellation, labels de la revendication, labels visés « vises » du lot)
 function regleEffective(db, p, qualifId, vises) {
-  if (!p || !qualifId) return null; const base = ruleFor(db, p.id, qualifId);
+  if (!p || !qualifId) return null; const base = ruleFor(db, p.id, qualifId) || (p.tiers ? { produitId: p.id, qualifId, autorise: true } : null); // 0.218.0-alpha.1 : produit ajouté chez un tiers, sans fiche — seules les règles de substance le jugent
   const subs = plafondsDe(db).filter((x) => x.objet === 'substance' && x.qualifId === qualifId && plafondConcerneProduit(db, x, p)); // 0.43.0-alpha.1 : liens du catalogue
   const ref = typeof refRegleProduit === 'function' ? refRegleProduit(db, p, qualifId, vises) : null;
   const restreint = !!(ref && (ref.interdit ? !!(base && base.autorise) || !base : ref.doseMax != null && base && base.autorise && (!hasNum(base.doseMax) || ref.doseMax < num(base.doseMax))));
@@ -161,7 +161,7 @@ function so2Teneur(p) {
 // produit sulfitant (teneur en SO₂ connue, famille « sulfitage » ou nom de sulfitant) : sa dose cumulée se contrôle par le SO₂ total estimé,
 // pas par la dose maximale d'un ajout (la réglementation limite le SO₂ total du vin)
 const produitSulfitant = (p) => !!p && (so2Teneur(p) != null || p.famille === 'sulfitage' || catFamilleDevine(p.nom) === 'sulfitage');
-const prodDe = (db, id) => db.produits.find((p) => p.id === id) || { id, nom: '(produit supprimé)', unite: 'g' };
+const prodDe = (db, id) => db.produits.find((p) => p.id === id) || ctProduitVirtuel(db, id) || { id, nom: '(produit supprimé)', unite: 'g' };
 // intrants cumulés d'un lot : dose totale par hL (héritée des lots d'origine au prorata des volumes + apportée directement), plafond
 function lotIntrantsCumul(db, R, lotId) {
   const c = (R.conc || {})[lotId] || {}; const d = (R.concDir || {})[lotId] || {}; const l = R.lots[lotId] || {};

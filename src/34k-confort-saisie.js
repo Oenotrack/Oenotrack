@@ -17,7 +17,7 @@
 /* ---------- 1. « Annuler » après une correction ---------- */
 const CS_MOTIF = 'Correction annulée aussitôt';
 // fiches dont la création ou la correction s'annule ; collections que la correction d'une opération change avec elle
-const CS_FICHES = ['apporteurs', 'parcelles', 'crus', 'operateurs', 'contenants', 'sites', 'emplacements', 'produits', 'regles', 'plafonds', 'fournisseurs', 'produitsHygiene', 'produitsMaintenance', 'fournisseursHygiene', 'fournisseursMaintenance', 'caissesRefs', 'planNettoyage', 'planMaintenance', 'reglesFrequence', 'reglesMaintenance', 'plansVinif', 'codifRegles', 'codifTables', 'analysesParams', 'analysesModeles', 'baremes', 'drmProduits', 'chantiersTirage', 'chantiersMise', 'contratsAchat', 'assemblagesFictifs', 'degustations'];
+const CS_FICHES = ['apporteurs', 'centresPressurage', 'parcelles', 'crus', 'operateurs', 'contenants', 'sites', 'emplacements', 'produits', 'regles', 'plafonds', 'fournisseurs', 'produitsHygiene', 'produitsMaintenance', 'fournisseursHygiene', 'fournisseursMaintenance', 'caissesRefs', 'planNettoyage', 'planMaintenance', 'reglesFrequence', 'reglesMaintenance', 'plansVinif', 'codifRegles', 'codifTables', 'analysesParams', 'analysesModeles', 'baremes', 'drmProduits', 'chantiersTirage', 'chantiersMise', 'contratsAchat', 'assemblagesFictifs', 'degustations'];
 const CS_SUITES = ['lots', 'lotsFinis', 'alertes', 'comptesAttributions'];
 const CS_OBJETS = ['settings', 'lists', 'entreprise', 'apparence'];
 // réglages qui engagent la sécurité, l'équipe ou une suite d'écritures : jamais annulés par ce bouton

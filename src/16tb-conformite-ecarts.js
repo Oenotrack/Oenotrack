@@ -23,7 +23,7 @@ function confDoseTraitementMax(db, R, lotId, produitId) {
   return (R.apps || []).filter((x) => x && x.produitId === produitId && x.lotId && ids.has(x.lotId) && x.dose != null).reduce((m, x) => Math.max(m, x.dose), 0);
 }
 // clé d'une alerte (type et produit ou composé), pour l'écarter
-const confCle = (a) => `${a.type}|${a.produitId || a.espece || a.apporteurId || ''}${a.arret ? `|${a.arret.k}` : ''}`; // 0.215.0-alpha.1 : une suspension n'est pas couverte par l'écart d'un certificat manquant
+const confCle = (a) => `${a.type}|${a.produitId || a.espece || a.apporteurId || a.centreId || ''}${a.arret ? `|${a.arret.k}` : ''}`; // 0.215.0-alpha.1 : une suspension n'est pas couverte par l'écart d'un certificat manquant
 const confEcartDe = (db, lotId, cle) => (db.conformiteEcarts || []).find((e) => e && e.lotId === lotId && e.cle === cle) || null;
 // alerte écartée : écart du même lot et de la même alerte, valeur pas plus haute qu'au moment de l'écart
 function confEcartee(db, lotId, a) {
