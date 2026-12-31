@@ -46,7 +46,7 @@ const GUIDES_FAITS = {
   'pesee-marc': (db) => _gfOp(db, 'apport') && _gfOp(db, 'pressurage'),
   'pesees-suite': (db) => _gfA(db, 'ticketsImprimes').length > 0,
   rouge: (db) => _gfOp(db, 'encuvage'),
-  doux: (db) => _gfType(db, (o) => o.type === 'apport' && o.trie),
+  doux: (db) => _gfType(db, (o) => (o.type === 'apport' && ((o.pesee || {}).trie || o.trie)) || o.sousType === 'mutage'),
   enrichissement: (db) => _gfOp(db, 'enrichissement'),
   operation: (db) => _gfType(db, (o) => ['intrant', 'suivi', 'transfert', 'soutirage', 'debourbage', 'assemblage'].includes(o.type)),
   'mouvements-lies': (db) => _gfType(db, (o) => !!o.groupe),
