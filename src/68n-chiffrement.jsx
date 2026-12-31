@@ -18,6 +18,7 @@ async function sauvTexteEntree(texte, interactif, dbExige) {
   if (texteTeteTropRecent(texte)) throw comprErreur('recent');
   const env = enveloppeChiffree(texte);
   if (!env && FICHIER_TETE_RE.test(texte) && FICHIER_TETE_RE.exec(texte)[1] === CHIFFRE_FORMAT) throw comprErreur('abime'); // enveloppe chiffrée coupée : jamais prise pour un fichier en clair
+  if (!env && dbExige && chiffrementReglage(dbExige) && await texteTropRecent(texte)) throw comprErreur('recent');
   if (!env && dbExige && chiffrementReglage(dbExige)) throw { chiffre: true, clair: true, message: CHIFFRE_CLAIR_REFUS };
   if (!env) return baseTexteOuvrir(texte);
   let k = await chiffrementCleAppareil(env.chiffrement.cleId);

@@ -51,9 +51,10 @@ function texteTeteTropRecent(texte) {
   const fin = t.search(/"(?:db|donnees)"\s*:/); const tete = fin < 0 ? t : t.slice(0, fin); const f = /"formatVersion"\s*:\s*(\d{1,9})/.exec(tete); const v = /"versionMin"\s*:\s*"([^"\\]{0,60})"/.exec(tete);
   return enteteTropRecent({ format: m[1], formatVersion: f ? Number(f[1]) : 0, versionMin: v ? v[1] : '' });
 }
-// contenu d'un dossier que la personne veut remplacer : lu en entier s'il est en clair → true s'il est trop récent (jamais remplacé d'ici)
-function texteTropRecent(texte) {
-  if (texteTeteTropRecent(texte)) return true; let j = null; try { j = JSON.parse(String(texte || '').replace(/^\uFEFF/, '')); } catch (e) { return false; }
+// texte en clair lu en entier (compressé ou non), avant de proposer de le remplacer → true s'il est trop récent
+async function texteTropRecent(texte) {
+  let t = texte; try { t = await baseTexteOuvrir(texte); } catch (e) { return !!(e && e.tropRecent); }
+  let j = null; try { j = JSON.parse(String(t || '').replace(/^\uFEFF/, '')); } catch (e) { return false; }
   return enteteTropRecent(j) || baseTropRecente(j) || baseTropRecente(j && j.db);
 }
 
