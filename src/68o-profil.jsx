@@ -189,10 +189,10 @@ function VignobleEchelleCrus() {
 }
 /* ---------- 3. Types de vins ---------- */
 function VignobleTypes() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
+  const { db, uid } = useApp(); const actCacher = useActCacher(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
   const AT = useMemo(() => appTypesRegion(pv.regions), [pv.regions.join()]); const D = useMemo(() => profilTypesDeduits(db), [db]);
-  const basculer = (t) => { const T = pv.types.includes(t) ? pv.types.filter((x) => x !== t) : [...pv.types, t]; act((d) => profilEnregistrer(d, { types: T, typesAuto: false }, uid), 'Types de vins enregistrés.'); };
-  const auto = (on) => act((d) => profilEnregistrer(d, { typesAuto: on, types: pv.types }, uid), on ? 'Types déduits des appellations.' : 'Types cochés à la main.');
+  const basculer = (t) => { const T = pv.types.includes(t) ? pv.types.filter((x) => x !== t) : [...pv.types, t]; actCacher((d) => profilEnregistrer(d, { types: T, typesAuto: false }, uid), 'Types de vins enregistrés.'); };
+  const auto = (on) => actCacher((d) => profilEnregistrer(d, { typesAuto: on, types: pv.types }, uid), on ? 'Types déduits des appellations.' : 'Types cochés à la main.');
   return (
     <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-sm"><input type="checkbox" checked={!!pv.typesAuto} disabled={lect || (!D.types.length && !pv.typesAuto)} onChange={(ev) => auto(ev.target.checked)} data-types-auto="" />
@@ -212,8 +212,8 @@ function VignobleTypes() {
 /* ---------- 6. Adaptations : automatiques ou forcées ---------- */
 const ADAPT_ETATS = { onglets: ['affiché', 'masqué'], operations: ['proposée', 'masquée'], fractions: ['au pressurage', 'hors pressurage'], champagne: ['activées', 'désactivées'] };
 function VignobleAdaptations() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const C = useMemo(() => profilCibles(db), [db]);
-  const forcer = (cle, v) => act((d) => profilForcer(d, cle, v, uid), v ? 'Exception enregistrée.' : 'Retour à l’automatique.');
+  const { db, uid } = useApp(); const actCacher = useActCacher(); const lect = useLectureSeule('technique'); const C = useMemo(() => profilCibles(db), [db]);
+  const forcer = (cle, v) => actCacher((d) => profilForcer(d, cle, v, uid), v ? 'Exception enregistrée.' : 'Retour à l’automatique.');
   return (
     <div className="space-y-3" data-vignoble-adaptations="">
       <p className="help">Chaque élément suit votre région et vos types de vins. Forcez-le si vous voulez le garder affiché ou masqué quoi qu’il arrive.</p>
