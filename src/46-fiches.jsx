@@ -220,7 +220,8 @@ function ficheRows0(db, st, fill) {
       if (d.contenantId) cur[d.contenantId] = av + v;
       rows.push({ comp: e.compartiment || String(i + 1), vol: v ? hlv(v) : '', origine: [fracLabel(db, e.fractionId), lbl(db, 'cepages', e.cepageId), e.cruId ? cruName(db, e.cruId) : '', e.millesime || f.millesime || ''].filter(Boolean).join(' · '), dest: cn(d.contenantId), code: t ? t.code : '', avHL: d.contenantId ? hlv(av) : '', apHL: d.contenantId && v ? hlv(av + v) : '', ech: '☐',
         numLot: String(e.numLot || ''), fraction: e.fractionId ? fracLabel(db, e.fractionId) : '', cepage: e.cepageId ? lbl(db, 'cepages', e.cepageId) : '', cru: e.cruId ? cruName(db, e.cruId) : '', echelle: e.cruId ? eLabel(cruEchelle(db, e.cruId)) : '', millesime: String(e.millesime || f.millesime || ''), revendication: qLabel(e.qualifId || 'conv'), couleur: e.couleur ? couleurLabel(db, e.couleur) : '', parcelle: e.parcelleId ? parcelleName(db, e.parcelleId) : '',
-        partenaires: (e.apporteurs || []).filter((a) => a.id).map((a) => `${apporteurName(db, a.id)}${hasNum(a.pct) ? ` (${fmt(a.pct)} %)` : ''}`).join(', ') || (ong(e).apporteurId ? apporteurName(db, ong(e).apporteurId) : ''), analyses: analysesTexte(db, e.analyses), refBon: ong(e).ref || f.ref || '', citerne: f.immat || '' });
+        partenaires: (e.apporteurs || []).filter((a) => a.id).map((a) => `${apporteurName(db, a.id)}${hasNum(a.pct) ? ` (${fmt(a.pct)} %)` : ''}`).join(', ') || (ong(e).apporteurId ? apporteurName(db, ong(e).apporteurId) : ''), analyses: analysesTexte(db, e.analyses), refBon: ong(e).ref || (PO.length > 1 ? '' : f.ref || ''), citerne: f.immat || '',
+        _bloc: { apps: ficheRecApps(db, e, ong(e)), ref: String(ong(e).ref || '').trim() }, _volL: v }); // 0.216.0-alpha.1 : bloc de son apporteur (16zdb)
     }));
   }
   // vendange : l'apport lui-même, ou les apports chargés au pressoir
@@ -275,11 +276,12 @@ function ficheChampVal(db, key, ctx) {
     case 'ordre': return ctx.ordre || '';
     case 'date': return isoOK(ctx.date) ? fmtDate(ctx.date) : '';
     case 'operateurs': return ctx.operateursTexte != null ? ctx.operateursTexte : operateursNoms(db, f.operateurs);
-    case 'expediteur': return f.apporteurId ? apporteurName(db, f.apporteurId) : '';
+    // 0.216.0-alpha.1 : tous les apporteurs et tous les n° de MVV d'une entrée de moûts
+    case 'expediteur': return ctx.type === 'entree_mout' ? uniq(moutOnglets(f).map((p, i) => (i ? p.apporteurId : f.apporteurId)).filter(Boolean)).map((id) => apporteurName(db, id)).join(', ') : f.apporteurId ? apporteurName(db, f.apporteurId) : '';
     case 'destinataire': return f.destinataire || '';
     case 'immat': return f.immat || '';
     // 0.186.0-alpha.1 : n° du titre de mouvement relié (Gamma 2), sans jamais modifier l'opération
-    case 'document': { const ti = ctx.op ? tmFicheTexte(db, ctx.op) : ''; return [f.ref, ti && !(f.ref && ti.endsWith(` ${f.ref}`)) ? ti : ''].filter(Boolean).join(' · '); }
+    case 'document': { const ti = ctx.op ? tmFicheTexte(db, ctx.op) : ''; const refs = ctx.type === 'entree_mout' ? uniq(moutOnglets(f).map((p, i) => String((i ? p.ref : f.ref) || '').trim()).filter(Boolean)) : [f.ref].filter(Boolean); return [ctx.blocs ? '' : refs.join(' · '), ti && !refs.some((x) => ti.endsWith(` ${x}`)) ? ti : ''].filter(Boolean).join(' · '); }
     case 'pressoir': return f.equipementId ? lbl(db, 'equipements', f.equipementId) : '';
     case 'pressee': return f.code || '';
     case 'cuve': { const p = P(f.portionId); return p ? cn(p.contenantId) : ''; }
@@ -316,7 +318,7 @@ function ficheChamp(db, label, ctx) {
   if (n === 'date') return ficheChampVal(db, 'date', ctx);
   if (n.includes('operateur')) return ficheChampVal(db, 'operateurs', ctx); // opérateurs prévus ou choisis
   if (n.includes('dae') || n.includes('mvv')) return ficheChampVal(db, 'document', ctx);
-  if (n.includes('expediteur')) return f.apporteurId ? apporteurName(db, f.apporteurId) : '';
+  if (n.includes('expediteur')) return ficheChampVal(db, 'expediteur', ctx);
   if (n.includes('destinataire')) return f.destinataire || '';
   if (n.includes('immatriculation')) return f.immat || '';
   if (n.includes('stade')) return f.newStade || f.stade ? stadeLabel(db, f.newStade || f.stade) : '';
@@ -370,10 +372,26 @@ function CartoucheEditor({ m, set }) {
   );
 }
 // Une fiche A4 : en-tête compact (logo, titre, n° de fiche), champs à remplir, tableaux, observations, visa et case « saisi dans Œnotrack »
-function FichePage({ tpl: tpl0, ctx }) {
+// 0.216.0-alpha.1 : tableau « Réception de moûts » rangé par apporteur — un bloc chacun (nom, n° de MVV, moûts, total), puis le total reçu
+function FicheRecCorps({ L, blocs, plus }) {
+  const iVol = L.findIndex((c) => c.k === 'vol'); const cel = (row, col, j) => { const v = row ? celluleFiche(row, col.k) : col.k === 'ech' ? '☐' : ''; return <td key={j} className={cx(j === 0 && 'c0', row && col.k && col.k !== 'ech' && v !== '' && 'pre', isSaisie(col.h) && 'saisie')}>{v}</td>; };
+  const total = (quoi, volL, cle) => (iVol > 0 ? <tr key={cle} className="ft-total" data-fiche-total={cle}><td colSpan={iVol}>{quoi}</td>{L.slice(iVol).map((col, j) => <td key={j} className={cx(j === 0 && volL > 0 && 'pre', isSaisie(col.h) && 'saisie')}>{j === 0 && volL > 0 ? hlv(volL) : ''}</td>)}</tr> : null);
+  const tot = sum(blocs, (b) => b.volL);
+  return <>{blocs.map((b, i) => { const vides = b.vierge ? 3 + plus : 1 + (i === blocs.length - 1 ? plus : 0); return (
+    <tbody key={b.cle} className="ft-corps" data-fiche-bloc={i + 1}>
+      <tr className="ft-bloc"><td colSpan={L.length}><span className="ft-bloc-l"><span className={cx('ft-bloc-nom', !b.nom && 'vide')}>{b.nom ? <span translate="no">{b.nom}</span> : <><span>Apporteur</span>{' : '}<i /></>}</span><span className={cx(!b.ref && 'vide')}><span>N° de MVV ou de bon</span>{' : '}{b.ref ? <b translate="no">{b.ref}</b> : <i />}</span></span></td></tr>
+      {b.rows.map((row, k) => <tr key={k}>{L.map((col, j) => cel(row, col, j))}</tr>)}
+      {Array.from({ length: vides }, (_, k) => <tr key={`v${k}`}>{L.map((col, j) => cel(null, col, j))}</tr>)}
+      {total('Total de l’apporteur', b.volL, `b${i + 1}`)}
+    </tbody>); })}<tbody className="ft-corps">{total('Total reçu', tot, 'tout')}</tbody></>;
+}
+function FichePage({ tpl: tpl0, ctx: ctx0 }) {
+  // 0.216.0-alpha.1 : plusieurs apporteurs → blocs ; « Expéditeur » et « Document » quittent alors l'en-tête d'un modèle d'origine
+  const { db } = useApp(); const blocs = useMemo(() => { if (tpl0.exemplaire) return null; const i = (tpl0.tableaux || []).findIndex((t) => t.fill === 'reception'); if (i < 0) return null; const R = (ctx0.rows && ctx0.rows[i]) || []; const B = R.length ? ficheRecBlocs(R) : ficheRecBlocsVierges(ctx0.apporteursVierges); return B.length > 1 ? B : null; }, [tpl0, ctx0.rows, ctx0.apporteursVierges]);
+  const ctx = blocs && !tpl0._perso ? { ...ctx0, blocs } : ctx0; const horsEntete = (ch) => { if (!ctx.blocs) return false; const { k } = champParse(ch); return k === 'expediteur' || (k === 'document' && !ficheChampVal(db, 'document', ctx)); };
   // 0.196.0-alpha.1 : textes d'un modèle d'origine dans la langue de l'interface ; un modèle personnalisé s'imprime tel qu'il est réglé
-  const lg = useLangue(); const tpl = tpl0; const tr = (x) => (lg === 'fr' || tpl0._perso || !x ? x : traduireAffiche(String(x), lg));
-  const { db } = useApp(); const e = db.entreprise || {}; const c = ficheCoul(tpl);
+  const lg = useLangue(); const tpl = blocs ? { ...tpl0, champs: (tpl0.champs || []).filter((ch) => !horsEntete(ch)) } : tpl0; const tr = (x) => (lg === 'fr' || tpl0._perso || !x ? x : traduireAffiche(String(x), lg));
+  const e = db.entreprise || {}; const c = ficheCoul(tpl);
   const vars = { '--f-th': c.th, '--f-thtxt': c.thTxt, '--f-band': c.band, '--f-bandtxt': c.bandTxt, '--f-zebre': c.zebre, '--f-bord': c.bord, '--f-theo': c.theo, '--f-saisie': c.saisie, '--f-titre': c.titre };
   const champs = ctx.champs || {}; const cart = cartoucheDe(tpl).filter((x) => x.visible !== false);
   const logo = tpl.logo !== false && e.logo; const nomE = String(e.nom || '').trim();
@@ -393,8 +411,8 @@ function FichePage({ tpl: tpl0, ctx }) {
           <div key={ti} className="ft-wrap">
             {t.titre ? <div className="ft-titre">{tr(t.titre)}</div> : null}
             <table className="ft"><thead>{colHeadRows(cols).map((r, i) => <tr key={i}>{r.map((h, j) => <th key={j} colSpan={h.colSpan} rowSpan={h.rowSpan} style={h.leaf ? { minWidth: `${colMin(h.h, h.pere)}mm` } : undefined}>{tr(h.h)}{h.k && ctx.conds && ctx.conds[h.k] ? <i className="ft-si" data-fiche-si={h.k}>{ctx.conds[h.k]}</i> : null}</th>)}</tr>)}</thead>
-              <tbody>{Array.from({ length: n }, (_, i) => { const row = rows[i] || null; const fx = !row && fixes.length ? tr(fixes[(i - rows.length) % fixes.length]) : ''; return (
-                <tr key={i} className={t.zebre && i % 2 === 1 ? 'z' : ''}>{L.map((col, j) => { const v = row ? celluleFiche(row, col.k) : (j === 0 ? fx : (col.k === 'ech' ? '☐' : '')); return <td key={j} className={cx(j === 0 && 'c0', row && col.k && col.k !== 'ech' && v !== '' && 'pre', isSaisie(col.h) && 'saisie')}>{v}</td>; })}</tr>); })}</tbody>
+              {blocs && t.fill === 'reception' ? <FicheRecCorps L={L} blocs={blocs} plus={num(ctx.plus || 0)} /> : <tbody>{Array.from({ length: n }, (_, i) => { const row = rows[i] || null; const fx = !row && fixes.length ? tr(fixes[(i - rows.length) % fixes.length]) : ''; return (
+                <tr key={i} className={t.zebre && i % 2 === 1 ? 'z' : ''}>{L.map((col, j) => { const v = row ? celluleFiche(row, col.k) : (j === 0 ? fx : (col.k === 'ech' ? '☐' : '')); return <td key={j} className={cx(j === 0 && 'c0', row && col.k && col.k !== 'ech' && v !== '' && 'pre', isSaisie(col.h) && 'saisie')}>{v}{j === 1 && row && row._part ? <i className="ft-si" data-fiche-part="">{`votre part : ${fmt(row._part * 100, 1)} %`}</i> : null}</td>; })}</tr>); })}</tbody>}
             </table>
             {hasPre || hasSaisie ? <div className="ft-aide">{hasPre ? <span><i className="pre">en gris italique</i> : valeurs prévues par Œnotrack</span> : null}{hasSaisie ? <span><i className="sw" /> à relever et noter</span> : null}</div> : null}
           </div>
@@ -402,8 +420,9 @@ function FichePage({ tpl: tpl0, ctx }) {
       })}
       {tpl.remarque !== false ? <div className="fh-rem"><b>Observations :</b> {ctx.remarque || ''}<div className="fh-lignes"><i /><i /></div></div> : null}
       <div className="fh-visas">
-        {tpl.visas !== false ? <span className="fh-visa">Visa de l’opérateur :</span> : null}
+        {tpl.visas !== false || tpl.exemplaire ? <span className="fh-visa">Visa de l’opérateur :</span> : null}
         {tpl.visaResp ? <span className="fh-visa">Visa du responsable :</span> : null}
+        {tpl.exemplaire ? <span className="fh-visa" data-fiche-signature="">Signature de l’apporteur :</span> : null}
         {tpl.saisie !== false ? <span className="fh-saisie">☐ Saisi dans Œnotrack le ____ / ____ / ________ par ____________</span> : null}
       </div>
       {tpl.notes ? <div className="fh-notes">{String(tpl.notes).split('\n').map((l, i) => <div key={i}>{tr(l)}</div>)}</div> : null}
@@ -432,11 +451,14 @@ function FicheDialog({ sources, onClose }) {
   const [choix, setChoix] = useState(() => { const c = {}; states.forEach((x, i) => { c[i] = x.st.vierge ? (M.find((m) => m.id === x.st.modele) || M[0]).id : (modeleFor(db, x.st.type, x.st.f) || {}).id; }); return c; });
   const groups = useMemo(() => { const g = {}; states.forEach((x, i) => { const id = choix[i]; (g[id] = g[id] || []).push(x); }); return Object.keys(g).map((id) => { const t = M.find((m) => m.id === id) || M[0]; const sts = g[id].map((x) => x.st); const cats = ficheCats(t, sts); return { tpl: ficheCompleter(db, t, cats, ficheRemplis(db, sts)), conds: ficheConditions(db, cats), items: g[id] }; }); }, [choix, db]); // 0.179.0-alpha.1 : champs du formulaire et conditions (modèle non personnalisé seulement)
   const [ordres, setOrdres] = useState({}); const [rem, setRem] = useState(''); const [ops, setOps] = useState(''); const [plus, setPlus] = useState(0); const [logged, setLogged] = useState(false); const [busy, setBusy] = useState(false); const ref = useRef(null);
+  const [exempl, setExempl] = useState(false); const [nbApp, setNbApp] = useState(1); // 0.216.0-alpha.1 : exemplaire par apporteur ; apporteurs d'une fiche vierge
   const [coulTmp, setCoulTmp] = useState(null); const [edTpl, setEdTpl] = useState(null); // couleurs pour cette impression seulement ; modèle à personnaliser
   const tplOf = (t) => { const p = coulTmp && FICHE_PRESETS.find((x) => x.id === coulTmp); return p ? { ...t, couleurs: { ...FICHE_COULEURS(), ...p.c } } : t; };
   const vierge = (g) => g.items.every((x) => x.st.vierge); // fiche vierge : n° et date à écrire à la main
   const ordreOf = (g, gi) => { const k = `${g.tpl.id}|${g.items[0].st.date}`; if (ordres[k] != null) return ordres[k]; if (vierge(g)) return ''; const before = groups.slice(0, gi).filter((x) => x.tpl.id === g.tpl.id && x.items[0].st.date === g.items[0].st.date).length; return ordreAuto(db, g.tpl, g.items[0].st.date, before); };
   const log = () => { if (logged) return; groups.forEach((g, gi) => { if (vierge(g) && !ordreOf(g, gi)) return; const src = g.items.filter((x) => x.s.kind === 'op' || x.s.kind === 'prev').map((x) => ({ kind: x.s.kind, id: x.s.id })); const ent = g.items.filter((x) => ficheEstEntite(x.s.kind) && x.s.id).map((x) => ({ kind: x.s.kind, id: x.s.id })); act((d) => ficheAdd(d, { modele: g.tpl.id, ordre: ordreOf(g, gi), date: g.items[0].st.date || todayISO(), sources: src, entites: ent })); }); setLogged(true); };
+  const aReception = (g) => (g.tpl.tableaux || []).some((t) => t.fill === 'reception'); const recRows = (g) => { const i = (g.tpl.tableaux || []).findIndex((t) => t.fill === 'reception'); return i < 0 ? [] : g.items.flatMap((x) => ficheRows(db, x.st, 'reception')); };
+  const exemplaires = useMemo(() => groups.map((g) => (aReception(g) && !vierge(g) ? ficheRecExemplaires(recRows(g)) : [])), [groups, db]); const nEx = sum(exemplaires, (E) => E.length);
   const nomPdf = () => `fiches-${groups.map((g, gi) => ordreOf(g, gi)).join('_').slice(0, 80) || todayISO()}.pdf`;
   const pdf = async () => {
     if (!ref.current) return; setBusy(true);
@@ -471,6 +493,8 @@ function FicheDialog({ sources, onClose }) {
           <Field label="Opérateur(s)" help={oprDefaut ? `Par défaut : ${oprDefaut}.` : 'Par défaut : les opérateurs choisis dans l’opération (sinon, à écrire à la main).'}><TI value={ops} onChange={setOps} placeholder={oprDefaut || 'Laisser vide pour l’écrire à la main'} /></Field>
           <Field label="Remarque pré-imprimée"><TI value={rem} onChange={setRem} placeholder="ex. Rincer la cuve 08 avant le transfert" /></Field>
           <Field label="Lignes vides en plus"><SI plain value={String(plus)} onChange={(v) => setPlus(num(v))} options={[0, 2, 4, 6, 10].map((k) => ({ value: String(k), label: k ? `+ ${k} lignes` : 'Aucune' }))} /></Field>
+          {groups.some((g) => vierge(g) && aReception(g)) ? <Field label="Nombre d’apporteurs"><SI plain value={String(nbApp)} onChange={(v) => setNbApp(num(v))} options={Array.from({ length: FICHE_REC_VIERGE_MAX }, (_, k) => ({ value: String(k + 1), label: String(k + 1) }))} aria-label="Nombre d’apporteurs" /></Field> : null}
+          {nEx ? <div data-fiche-exemplaires={exempl ? nEx : 0}><Check checked={exempl} onChange={setExempl} label="Ajouter un exemplaire par apporteur" /><div className="help">Une page chacun, avec ses moûts seulement et une case pour sa signature : jamais les moûts, les numéros ni les volumes des autres.</div></div> : null}
         </div>
         <div className="space-y-2 text-sm">
           <div className="lbl">3 · Couleurs, puis impression</div>
@@ -483,7 +507,9 @@ function FicheDialog({ sources, onClose }) {
         </div>
       </div>
       <div className="fiche-scroll"><div ref={ref} className="report fiches">
-        {groups.map((g, gi) => { const first = g.items[0].st; const rows = (g.tpl.tableaux || []).map((t) => g.items.flatMap((x) => ficheRows(db, x.st, t.fill))); return <FichePage key={gi} tpl={tplOf(g.tpl)} ctx={{ ordre: ordreOf(g, gi), conds: g.conds, date: first.date, f: first.f, type: first.type, Rd: first.Rd, op: first.op, entite: first.entite, rows, remarque: rem, plus, champs, operateursTexte: oprDe(g.items) }} />; })}
+        {groups.map((g, gi) => { const first = g.items[0].st; const rows = (g.tpl.tableaux || []).map((t) => g.items.flatMap((x) => ficheRows(db, x.st, t.fill))); const base = { ordre: ordreOf(g, gi), date: first.date, f: first.f, type: first.type, Rd: first.Rd, op: first.op, entite: first.entite };
+          return <React.Fragment key={gi}><FichePage tpl={tplOf(g.tpl)} ctx={{ ...base, conds: g.conds, rows, remarque: rem, plus, champs, operateursTexte: oprDe(g.items), apporteursVierges: vierge(g) ? nbApp : 0 }} />
+            {exempl ? exemplaires[gi].map((x) => <FichePage key={x.id} tpl={ficheRecModeleExemplaire(tplOf(g.tpl))} ctx={{ ...base, op: null, rows: [x.rows], champs: { Apporteur: x.nom, 'N° de MVV ou de bon': x.refs.join(' · ') || ' ' } }} />) : null}</React.Fragment>; })}
       </div></div>
       {edTpl ? <ModeleEditor tpl={edTpl} onClose={() => setEdTpl(null)} /> : null}
     </Sheet>

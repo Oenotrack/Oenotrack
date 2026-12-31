@@ -862,11 +862,11 @@ function paramSave(db, s, id) {
   const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du paramètre requis.', { champ: 'nom' });
   if (nameTaken(db.analysesParams, nom, id)) return fail('Ce paramètre existe déjà.', { champ: 'nom' });
   const item = { nom, unite: s.unite || '', dec: clamp(parseInt(s.dec, 10) || 0, 0, 6) };
-  if (id) Object.assign(db.analysesParams.find((p) => p.id === id), item); else db.analysesParams.push({ id: nid(db, 'pa'), ...item });
-  return okr();
+  const pid = id || nid(db, 'pa'); if (id) Object.assign(db.analysesParams.find((p) => p.id === id), item); else db.analysesParams.push({ id: pid, ...item });
+  return okr({ id: pid });
 }
 function paramDelete(db, id) {
-  if (db.analyses.some((a) => a.valeurs && a.valeurs[id] != null)) return fail('Des analyses utilisent ce paramètre.');
+  if (db.analyses.some((a) => a.valeurs && a.valeurs[id] != null) || (db.ops || []).some((o) => o && o.type === 'entree_mout' && (o.entrees || []).some((e) => e && e.analyses && e.analyses[id] != null))) return fail('Des analyses utilisent ce paramètre.'); // 0.216.0-alpha.1 : analyses des moûts reçus comprises
   db.analysesParams = db.analysesParams.filter((p) => p.id !== id); db.analysesModeles.forEach((m) => { m.paramIds = m.paramIds.filter((x) => x !== id); }); return okr();
 }
 function modeleSave(db, s, id) {

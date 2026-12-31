@@ -27,11 +27,12 @@ function CrusProposes({ ids, cruId, onPick }) {
   return <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs"><span className="text-ink2">Crus des apporteurs :</span>{crus.map((c) => <button key={c} type="button" className="chip" style={{ cursor: 'pointer' }} onClick={() => onPick(c)}>{cruName(db, c)}</button>)}</div>;
 }
 // saisie des analyses d'un lot reçu (paramètres du modèle)
-function AnalysesLigne({ paramIds, value, onChange, n }) {
+// plus : paramètres ajoutés à la main (0.216.0-alpha.1), retirables tant qu'aucun moût ne les a remplis (vide)
+function AnalysesLigne({ paramIds, value, onChange, n, plus, onRetirer, vide }) {
   const { db } = useApp(); const v = value || {};
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(120px,1fr))' }}>
-      {uniq([...paramIds, ...Object.keys(v).filter((k) => hasNum(v[k]))]).map((pid) => { const p = paramDe(db, pid); return <Field key={pid} label={`${p.nom}${p.unite ? ` (${p.unite})` : ''}`}><NI value={v[pid] ?? ''} onChange={(x) => onChange({ ...v, [pid]: x })} aria-label={`${p.nom} du moût ${n}`} /></Field>; })}
+      {uniq([...paramIds, ...Object.keys(v).filter((k) => hasNum(v[k]))]).map((pid) => { const p = paramDe(db, pid); return <Field key={pid} label={`${p.nom}${p.unite ? ` (${p.unite})` : ''}`}><NI value={v[pid] ?? ''} onChange={(x) => onChange({ ...v, [pid]: x })} aria-label={`${p.nom} du moût ${n}`} />{(plus || []).includes(pid) && onRetirer && vide(pid) ? <button type="button" className="linkish text-xs" data-param-retirer={pid} onClick={() => onRetirer(pid)}>Retirer</button> : null}</Field>; })}
     </div>
   );
 }

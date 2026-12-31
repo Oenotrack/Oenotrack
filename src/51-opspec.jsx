@@ -87,7 +87,7 @@ function opInit(type, old, db, date) {
       const P = moutPartenaires(o).map((p) => ({ id: p.id, apporteurId: p.apporteurId || '', ref: p.ref || '' })); const JC = Array.isArray(o.jaugesCuves) ? o.jaugesCuves.filter((x) => x && x.cle) : [];
       return { ...base, apporteurId: P[0].apporteurId, ref: P[0].ref, partenaires: P, immat: o.immat || '', millesime: o.millesime || '', code: ((o.lots || [])[0] || {}).code || '', entrees: lignes.map((e) => { const L0 = moutLine(db, '', e); if (old && !L0.couleur) L0.couleur = couleurDefaut(db); const j = e && (o.jauges || []).find((x) => x && x.cle && x.cle === cleLigne(e));
         const L1 = { ...L0, partId: lignePartId(o, e, P), dests: L0.dests.map((d) => { const h = e && JC.find((x) => x.cle === cleLigne(e) && x.contenantId === d.contenantId); return h ? { ...d, hauteur: S_(h.apres) } : d; }) };
-        return j ? { ...L1, creux: S_(j.apres), baremeId: j.baremeId || '' } : L1; }), lotCodes: codes }; }
+        return j ? { ...L1, creux: S_(j.apres), baremeId: j.baremeId || '' } : L1; }), lotCodes: codes, analysesPlus: Array.isArray(o.analysesPlus) ? o.analysesPlus.filter((x) => typeof x === 'string') : [] /* 0.216.0-alpha.1 : paramètres ajoutés à la main */ }; }
     case 'pressurage': {
       const ps = o.parentSpec || {}; const frac = {};
       fracPress(db, (o.fractions || []).map((y) => y.fractionId)).forEach((fr) => { const x = (o.fractions || []).find((y) => y.fractionId === fr.id); frac[fr.id] = { volL: x ? S_(x.volL) : '', contenantId: x ? x.contenantId : '', code: x ? x.code : '' }; });
@@ -245,7 +245,7 @@ function buildSpec0(type, f, db, Rd, old) {
       if (PG.length < 2) lines.forEach((l) => { delete l.partId; });
       const refs = uniq(PG.map((p) => String(p.ref || '').trim()).filter(Boolean));
       return { spec: { ...base, apporteurId: PG[0].apporteurId || f.apporteurId || (lines[0] || {}).apporteurId || '', ref: refs.join(' / '), immat: String(f.immat || '').trim().toUpperCase(), millesime: f.millesime || String(yearOf(f.date)), entrees: lines, lots: plan.map((t) => ({ contenantId: t.contenantId, code: t.code, designation: t.designation })),
-        analyseModele: moutModeleImpose(db).id, ...parts, ...(JC.length ? { jaugesCuves: JC } : {}) } }; // modèle d'analyse imposé « Moût · Débourbage » (0.34.0-alpha.1) ; copie des compartiments (entreesExtra) : faite par opSave
+        analyseModele: moutModeleImpose(db).id, ...((f.analysesPlus || []).length || (old && (old.analysesPlus || []).length) ? { analysesPlus: uniq(f.analysesPlus || []).filter((x) => (db.analysesParams || []).some((p) => p.id === x)) } : {}), ...parts, ...(JC.length ? { jaugesCuves: JC } : {}) } }; // modèle d'analyse imposé « Moût · Débourbage » (0.34.0-alpha.1) ; copie des compartiments (entreesExtra) : faite par opSave
     }
     case 'pressurage': {
       const charges = f.charges.filter((c) => c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: num(c.kg) }));
