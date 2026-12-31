@@ -109,7 +109,7 @@ function CtPresseBloc({ f, setF, tab, pid, lignes, sauf, docs }) {
     <details ref={ref} className="rounded-md border border-line px-2 py-1.5" data-presse-ailleurs={x.centreId || ''} data-presse-cas={x.cas || ''}>
       <summary className="cursor-pointer text-sm"><b>🗜 Raisins pressés chez un tiers</b>{' '}{x.centreId ? <span className="text-ink2"><CtNom id={x.centreId} />{x.cas ? <>{' · '}<span>{(ctCasDef(x.cas) || {}).court}</span></> : null}{kg > 0 ? <span className="num">{` · ${fmt(kg)} kg`}</span> : null}</span> : <span className="text-ink2">(facultatif)</span>}</summary>
       <div className="mt-2 space-y-3">
-        <p className="help">Quand le récoltant a fait presser dans une société qui n’est pas votre partenaire. Les raisins restent les siens ; le centre n’est noté que pour la traçabilité.</p>
+        <p className="help">Quand le récoltant a fait presser dans une société qui n’est pas votre partenaire. Les raisins viennent de lui ; le centre n’est noté que pour la traçabilité.</p>
         <Field label="Centre de pressurage" champ={`${ch}.centreId`}><CentreSelect value={x.centreId} onChange={centre} nom={x.nomLu} ariaLabel="Centre de pressurage" /></Field>
         {x.nomLu && !x.centreId ? <p className="text-sm text-warn" data-centre-lu=""><span>Nom lu sur le document :</span>{' '}<b translate="no">{x.nomLu}</b></p> : null}
         {!x.centreId && H.length ? <div className="flex flex-wrap items-center gap-1.5 text-sm" data-centre-habituel=""><span className="text-ink2">Habituellement :</span>{H.map((c) => <button key={c} type="button" className="chip" style={{ cursor: 'pointer' }} onClick={() => centre(c)}><CtNom id={c} /></button>)}</div> : null}

@@ -14,11 +14,11 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   // 1. sous-onglet, aperçu, création
   await declaration(page, 'production');
   let m = await txt(page.locator('main'));
-  ok('1. Registres › Production : bandeau expérimental, mention VENDANGES, aperçu de 3 lignes, Champagne', (await page.locator('[data-production="2026"]').count()) === 1 && (await page.locator('[data-doc-experimental]').count()) >= 1 && /VENDANGES/.test(m) && (await page.locator('[data-dp-apercu="3"]').count()) === 1 && (await page.locator('[data-dp-champagne]').count()) === 1, m.slice(0, 600));
+  ok('1. Registres › Production : bandeau expérimental, mention VENDANGES, aperçu de 4 lignes, Champagne', (await page.locator('[data-production="2026"]').count()) === 1 && (await page.locator('[data-doc-experimental]').count()) >= 1 && /VENDANGES/.test(m) && (await page.locator('[data-dp-apercu="4"]').count()) === 1 && (await page.locator('[data-dp-champagne]').count()) === 1, m.slice(0, 600));
   ok('1. option coopérative active : cave coopérative proposée', (await page.locator('select[data-dp-type]').inputValue()) === 'cooperative');
   await page.locator('select[data-dp-type]').selectOption('negociant'); await page.waitForTimeout(400);
   await page.locator('[data-dp-creer]').click(); await page.waitForTimeout(600);
-  ok('1. brouillon : 3 lignes (EARL Marchand, GAEC des Crayères, Maison Dubois), n° EVV à indiquer', (await page.locator('[data-dp-tableau="3"]').count()) === 1 && (await page.locator('[data-dp-alerte$=":ident"]').count()) === 3 && (await page.locator('[data-dp-statut="brouillon"]').count()) === 1);
+  ok('1. brouillon : 4 lignes (EARL Marchand, GAEC des Crayères, Maison Dubois, et le Domaine des Vignes Hautes pressé chez un tiers, 0.218), n° EVV à indiquer pour trois', (await page.locator('[data-dp-tableau="4"]').count()) === 1 && (await page.locator('[data-dp-alerte$=":ident"]').count()) === 3 && (await page.locator('[data-dp-statut="brouillon"]').count()) === 1);
   m = await txt(page.locator('[data-dp-tableau]'));
   ok('1. raisins, volume issu, moûts, rebêches : 8 000 kg, 46 hL, 27,2 hL, 1,1 hL', /^8\s?000$/.test(await page.locator('[data-dp-cellule$="#apt5:kg"]').inputValue()) && (await page.locator('[data-dp-cellule$="#apt5:volRaisins"]').inputValue()) === '46' && (await page.locator('[data-dp-cellule$="#apt7:moutL"]').inputValue()) === '27,2' && (await page.locator('[data-dp-cellule$="#apt5:rebeche"]').inputValue()) === '1,1', m.slice(0, 500));
   ok('1. lies du négociant, sites', (await page.locator('[data-dp-lies]').count()) === 1 && (await page.locator('[data-dp-sites]').count()) === 1);
@@ -37,7 +37,7 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   await page.locator('select[data-dp-type]').selectOption('cooperative'); await page.waitForTimeout(600);
   m = await txt(page.locator('[data-dp-tableau] thead'));
   ok('3. cave coopérative : apport de raisins, volume à éliminer, VCI, VSI, eau éliminée ; plus de lies', /Apport de raisins/i.test(m) && /éliminer/i.test(m) && /VCI/.test(m) && /VSI/.test(m) && (await page.locator('[data-dp-lies]').count()) === 0 && (await dp()).type === 'cooperative', m);
-  ok('3. apporteurs non associés signalés', (await page.locator('[data-dp-alerte$=":associe"]').count()) === 3);
+  ok('3. apporteurs non associés signalés', (await page.locator('[data-dp-alerte$=":associe"]').count()) === 4);
   await page.locator('select[data-dp-type]').selectOption('negociant'); await page.waitForTimeout(500);
   // 4. impression
   await page.locator('[data-dp-imprimer]').click(); await page.waitForTimeout(700);
@@ -46,11 +46,11 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   await top().locator('button', { hasText: 'Fermer' }).last().click(); await page.waitForTimeout(400);
   // 5. achat gardé dans la déclaration de récolte
   await declaration(page, 'recolte');
-  ok('5. Récolte : achats de vendanges (0 déclaré sur 3)', (await page.locator('[data-dr-achats="0"]').count()) === 1);
+  ok('5. Récolte : achats de vendanges (0 déclaré sur 4)', (await page.locator('[data-dr-achats="0"]').count()) === 1);
   await page.locator('select[data-dr-achat-motif$="#apt5"]').selectOption('SI'); await page.waitForTimeout(600);
   ok('5. motif « Sinistre climatique » : achat déclaré dans la récolte', (await page.locator('[data-dr-achats="1"]').count()) === 1);
   await declaration(page, 'production');
-  ok('5. Production : la ligne de l’achat gardé disparaît, message', (await page.locator('[data-dp-tableau="2"]').count()) === 1 && (await page.locator('[data-dp-exclus="1"]').count()) === 1);
+  ok('5. Production : la ligne de l’achat gardé disparaît, message', (await page.locator('[data-dp-tableau="3"]').count()) === 1 && (await page.locator('[data-dp-exclus="1"]').count()) === 1);
   // 6. dépôt
   await page.locator('[data-dp-deposer]').click(); await page.waitForTimeout(400);
   await top().locator('.sheet-f button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(500);
@@ -60,7 +60,7 @@ const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   await page.locator('[data-dp-deposer]').click(); await page.waitForTimeout(400);
   await top().locator('[data-dp-reference]').fill('DP-FICTIF-1'); await top().locator('.sheet-f button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(600);
   let d = await dp();
-  ok('6. déposée et figée : instantané, lies, sites, référence', d.statut === 'deposee' && d.reference === 'DP-FICTIF-1' && d.instantane.lignes.length === 2 && Array.isArray(d.instantane.sites) && (await page.locator('[data-dp-statut="deposee"]').count()) === 1 && (await page.locator('[data-dp-cellule]').count()) === 0);
+  ok('6. déposée et figée : instantané, lies, sites, référence', d.statut === 'deposee' && d.reference === 'DP-FICTIF-1' && d.instantane.lignes.length === 3 && Array.isArray(d.instantane.sites) && (await page.locator('[data-dp-statut="deposee"]').count()) === 1 && (await page.locator('[data-dp-cellule]').count()) === 0);
   await page.locator('[data-dp-rouvrir]').click(); await page.waitForTimeout(400);
   await top().locator('[data-dp-motif-reouverture]').fill('Superficie à corriger'); await top().locator('.sheet-f button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(600);
   d = await dp();
