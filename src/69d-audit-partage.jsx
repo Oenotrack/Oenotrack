@@ -24,7 +24,7 @@ function AuditRapportRendu({ piece, a }) {
   return <div data-audit-rapport={piece.id}><RapportTraceRendu rap={rap} sous={`Audit — ${a.nom}`} /></div>;
 }
 // 0.190.0-alpha.1 : dossier entier d'un contrôle ou d'un partenaire, en une page chiffrée
-function AuditDossierRendu({ a, regs }) { const { db, R } = useApp(); const D = ctrlDossier(db, R, { public: a.public, debut: a.debut, fin: a.fin, cible: (a.cible || {}).id || '' }, regs); return D ? <CtrlDossierPapier D={D} a={a} regs={regs} sign={false} demandeur={[a.auditeur, a.organisme].filter(Boolean).join(' · ')} /> : null; }
+function AuditDossierRendu({ a, regs }) { const { db, R } = useApp(); const D = ctrlDossier(db, R, { public: a.public, debut: a.debut, fin: a.fin, cible: (a.cible || {}).id || '', formationNoms: !!a.formationNoms }, regs); return D ? <CtrlDossierPapier D={D} a={a} regs={regs} sign={false} demandeur={[a.auditeur, a.organisme].filter(Boolean).join(' · ')} /> : null; }
 function AuditPieceRendu({ piece, a, m, regs }) {
   if (piece.type === 'dossier') return <AuditDossierRendu a={a} regs={regs} />;
   if (piece.type === 'rapport') return <AuditRapportRendu piece={piece} a={a} />; // 0.129.0-alpha.1
