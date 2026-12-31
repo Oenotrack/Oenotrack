@@ -24,7 +24,7 @@ function PlanActionForm({ auditId, id, preset, onClose }) {
 function PaListe({ L, audit, lect, ouvrir }) {
   const { act, uid, db } = useApp();
   return <Tbl perso={false} rows={L.map(({ a, x, etat }) => ({ ...x, a, etat }))} rowProps={(x) => ({ 'data-pa': x.id, 'data-pa-etat': x.etat })} onRow={(x) => ouvrir({ id: x.id })} cols={[
-    { h: 'Écart', r: (x) => <><span translate="no">{x.ecart}</span>{audit ? <span className="block text-xs text-ink2"><span>{x.a.nom}</span>{' · '}<span className="num">{fmtDate(x.a.date)}</span></span> : paPoint(db, x.a, x) ? <span className="block text-xs text-ink2">{paPoint(db, x.a, x)}</span> : null}</> },
+    { h: 'Écart', r: (x) => <><span translate="no">{x.ecart}</span>{audit ? <span className="block text-xs text-ink2"><span>{x.a.nom}</span>{' · '}<span className="num">{fmtDate(x.a.date)}</span></span> : paPoint(db, x.a, x) && !paPoint(db, x.a, x).includes(x.ecart) ? <span className="block text-xs text-ink2">{paPoint(db, x.a, x)}</span> : null}</> },
     { h: 'Action', r: (x) => <span translate="no">{x.action}</span> }, { h: 'Responsable', r: (x) => (x.responsable ? <span translate="no">{x.responsable}</span> : '—') },
     { h: 'Échéance', r: (x) => <span className="inline-flex flex-wrap items-center gap-1">{x.echeance ? <span className="num">{fmtDate(x.echeance)}</span> : null}<PaEtatChip etat={x.etat} /></span> }, { h: 'Fait le', r: (x) => (x.faitLe ? <span className="num">{fmtDate(x.faitLe)}</span> : '—') },
     { h: 'Preuve', r: (x) => { const n = paDocs(db, x.id).length; return n ? <Chip tone="ok">{`📎 ${n}`}</Chip> : '—'; } },
