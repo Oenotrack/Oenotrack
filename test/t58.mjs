@@ -24,7 +24,7 @@ const init = () => { window.__imp = []; window.print = () => { window.dispatchEv
   ok('récapitulatif des intrants : « Doses à l’application » (doses de chaque ajout et total)', /Doses à l’application/i.test(recap) && /g\/hL/.test(recap), recap.slice(0, 400));
   // 2. personnaliser pour moi : masquer la composition, monter l'historique
   await ov().locator('button', { hasText: '⚙ Personnaliser la fiche' }).click(); await page.waitForTimeout(300);
-  ok('personnaliser : « Pour moi » choisi, rubriques à cocher et à déplacer', /Pour moi/.test(await txt(ov())) && (await ov().locator('[data-rub]').count()) === 13); // 0.120.0-alpha.1 : « Dégustations » ; 0.30.0-alpha.1 : rubrique « SO₂ total estimé » ; 0.72.0-alpha.1 : « Documents »
+  ok('personnaliser : « Pour moi » choisi, rubriques à cocher et à déplacer', /Pour moi/.test(await txt(ov())) && (await ov().locator('[data-rub]').count()) === 14); // 0.217.0-alpha.1 : « Plan de vinification » ; 0.120.0-alpha.1 : « Dégustations » ; 0.30.0-alpha.1 : rubrique « SO₂ total estimé » ; 0.72.0-alpha.1 : « Documents »
   await ov().locator('[data-rub=composition] input[type=checkbox]').uncheck();
   for (let k = 0; k < 12; k++) await ov().locator('[data-rub=historique] button[aria-label^="Monter"]').click();
   await ov().locator('button', { hasText: 'Enregistrer pour moi' }).click(); await page.waitForTimeout(400);

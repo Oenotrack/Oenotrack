@@ -10,7 +10,7 @@ let t; const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   const ov = () => page.locator('.overlay').last(); const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
   await page.click('#tab-cuverie').catch(() => {}); await page.waitForTimeout(200); await page.click('#tab-plan'); await page.waitForTimeout(500);
   t = await txt(page.locator('main'));
-  ok('Plan de vinification : sous-onglets « Plan » et « Appliquer à un lot » seulement (plus de « Schémas par lot »), pas de bouton « Modifier »', !/Schémas par lot/.test(t) && (await page.locator('[data-planv] button', { hasText: /^Modifier$/ }).count()) === 0 && (await page.locator('[data-planv-graphique]').count()) === 1, t.slice(0, 300));
+  ok('Plan de vinification : sous-onglets « Plan » et « Fiche d’un lot » seulement (plus de « Schémas par lot »), pas de bouton « Modifier »', !/Schémas par lot/.test(t) && (await page.locator('[data-planv] button', { hasText: /^Modifier$/ }).count()) === 0 && (await page.locator('[data-planv-graphique]').count()) === 1, t.slice(0, 300));
   await page.locator('[data-planv-vue=texte]').click(); await page.waitForTimeout(200); // 0.51.0-alpha.1 : vue graphique par défaut, modification du texte dans « ✏ Texte »
   // ---- case modifiée directement
   const ligne = page.locator('[data-planv-edit] tbody tr').nth(1); const lid = await ligne.getAttribute('data-planv-ligne');
@@ -57,7 +57,7 @@ let t; const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' ');
   const { browser, page, errors } = await open({ viewport: { width: 1360, height: 900 } });
   await page.evaluate(() => localStorage.setItem('oenotrack-langue', 'en')); await page.reload(); await page.waitForTimeout(1200);
   await page.click('#tab-cuverie').catch(() => {}); await page.waitForTimeout(200); await page.click('#tab-plan'); await page.waitForTimeout(500);
-  t = await txt(page.locator('[data-planv]')); ok('en anglais : « 🎯 Conditions », « ＋ Variant », proposition à la création d’un lot', /Conditions/.test(t) && /Variant/.test(t) && /Suggest the plan steps when a lot is created/.test(t), t.slice(0, 400));
+  t = await txt(page.locator('[data-planv]')); ok('en anglais : « 🎯 Conditions », « ＋ Variant », le plan ne crée aucune opération (0.217)', /Conditions/.test(t) && /Variant/.test(t) && /it creates no operation/.test(t) && !(await page.locator('[data-planv-proposer]').count()), t.slice(0, 400));
   ok('aucune erreur (anglais)', errors.length === 0, errors); await browser.close();
 }
 console.log(ko ? `\n${ko} ÉCHEC(S)` : '\nTOUS LES TESTS D’INTERFACE PASSENT (t83)'); process.exitCode = ko ? 1 : 0;

@@ -50,7 +50,7 @@ const toasts = async (page) => (await page.locator('.toast').allInnerTexts()).jo
   // ---------- B. rappels désactivables dans les seuils
   await page.click('#tab-params'); await page.waitForTimeout(400); await page.locator('[data-params-item="calculs"]').first().click(); await page.waitForTimeout(600);
   const carte = page.locator('[data-suivi-seuils]');
-  ok('B1 : carte des seuils — dix rappels (0.215.0-alpha.1 : certifications bio), tous actifs', (await carte.locator("[data-rappel]").count()) === 10 && (await carte.locator("[data-rappel-actif=\"oui\"]").count()) === 10);
+  ok('B1 : carte des seuils — onze rappels (0.217.0-alpha.1 : prochaine étape du plan), tous actifs', (await carte.locator("[data-rappel]").count()) === 11 && (await carte.locator("[data-rappel-actif=\"oui\"]").count()) === 11);
   await carte.locator('[data-suivi-seuils-modifier]').click(); await page.waitForTimeout(500); g = ov(page);
   ok('B2 : formulaire — « Rappels de « Ma journée » », dix cases cochées', (await g.locator('[data-rappel-champ] input').count()) === 10 && (await g.locator('[data-rappel-champ] input:checked').count()) === 10);
   await g.locator('[data-rappel-champ="hygiene"] input').uncheck(); await g.locator('.sheet-f .btn-primary').last().click(); await page.waitForTimeout(700); d = await db(page);
