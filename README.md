@@ -470,7 +470,7 @@ Signalez un problème ou proposez une amélioration dans les [Issues](https://gi
 
 ## Qui a fait Œnotrack
 
-Œnotrack a été imaginé par Romain Gréfils, qui décide de ce que l’application doit faire. Son code a été écrit par une intelligence artificielle, Claude, de la société Anthropic, d’après ses demandes. Anthropic n’édite pas Œnotrack et n’en est pas responsable.
+Œnotrack a été imaginé par le créateur du projet, qui décide de ce que l’application doit faire. Son code a été écrit par une intelligence artificielle, Claude, de la société Anthropic, d’après ses demandes. Anthropic n’édite pas Œnotrack et n’en est pas responsable.
 
 ## Licence
 
@@ -491,6 +491,6 @@ It covers the **press house** (weighing register with the cru scale and weighing
 
 The screens are grouped into **areas** — Harvest, Winemaking, Analyses & tasting, Hygiene & equipment, Traceability & registers — with Tirage, Cellar, Disgorging, Bottling and Additives & stocks as entries of their own when they apply; a side menu on computers, Settings (⚙) and “How do I?” in the header; on phones and tablets held upright, a bar at the bottom of the screen (Tanks, ＋ Operation, My day, Search, Menu) and tables shown as cards.
 
-Œnotrack was conceived by Romain Gréfils; its code was written by an artificial intelligence, Claude, from the company Anthropic, as requested. Anthropic does not publish Œnotrack and is not responsible for it.
+Œnotrack was conceived by the project’s creator; its code was written by an artificial intelligence, Claude, from the company Anthropic, as requested. Anthropic does not publish Œnotrack and is not responsible for it.
 
 The interface is available in French, English, Spanish, Italian, German and Portuguese. Legal texts, register exports and the official forms stay in French, which is the authoritative language. A guided setup and a guided tour by chapter help you get started. Try it at **[oenotrack.pages.dev](https://oenotrack.pages.dev)**. Licence: all rights reserved — free to download and use for anyone (including commercial use), source code readable, but no reuse, modification or redistribution of the code without the author’s written consent; contributions are welcome under a contributor rights assignment agreement ([CLA.md](CLA.md)). Versions up to 0.81.0-alpha.1 were released under AGPL-3.0-or-later.
