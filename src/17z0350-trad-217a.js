@@ -9,6 +9,7 @@ TRAD_TABLE.push(...[
   ["Paramètres d’analyse du stade", "Analysis parameters of the stage", "Parámetros de análisis de la fase", "Parametri di analisi della fase", "Analyseparameter der Stufe", "Parâmetros de análise da fase"],
   ["Paramètres d’analyse de chaque stade", "Analysis parameters of each stage", "Parámetros de análisis de cada fase", "Parametri di analisi di ogni fase", "Analyseparameter jeder Stufe", "Parâmetros de análise de cada fase"],
   ["Paramètres d’analyse à chaque stade", "Analysis parameters at each stage", "Parámetros de análisis en cada fase", "Parametri di analisi a ogni fase", "Analyseparameter in jeder Stufe", "Parâmetros de análise em cada fase"],
+  ["Paramètres proposés", "Suggested parameters", "Parámetros propuestos", "Parametri proposti", "Vorgeschlagene Parameter", "Parâmetros propostos"],
   ["Liste du stade", "Stage list", "Lista de la fase", "Elenco della fase", "Liste der Stufe", "Lista da fase"],
   ["⚙ Paramètres d’analyse", "⚙ Analysis parameters", "⚙ Parámetros de análisis", "⚙ Parametri di analisi", "⚙ Analyseparameter", "⚙ Parâmetros de análise"],
   ["⚙ Régler ce stade", "⚙ Set up this stage", "⚙ Ajustar esta fase", "⚙ Impostare questa fase", "⚙ Diese Stufe einstellen", "⚙ Definir esta fase"],

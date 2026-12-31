@@ -25,11 +25,11 @@ function AnaStadeSheet({ stade, onClose }) {
         {regle ? null : <p className="help" data-ana-depart="">Ce stade n’est pas encore réglé. Liste de départ reprise de vos modèles de fiches ; elle s’applique quand vous enregistrez.</p>}
         <div className="flex flex-wrap items-end gap-2"><Field label="Copier la liste d’un autre stade" className="min-w-0 flex-1"><SI plain value="" onChange={(s) => { if (s) setV(enEtats(anaStDepart(db, s))); }} placeholder="Choisir un stade…" options={E.filter((s) => s.id !== stade).map((s) => ({ value: s.id, label: s.label }))} aria-label="Copier la liste d’un autre stade" /></Field>
           <Btn size="sm" className="mb-1" onClick={() => setCree(true)} data-ana-param-nouveau="">＋ Nouveau paramètre</Btn></div>
-        <Group label="Paramètres" champ="params"><div className="space-y-1" data-ana-params={n}>
+        <Group label="Paramètres proposés" champ="params"><div className="space-y-1" data-ana-params={n}>
           {(db.analysesParams || []).map((p) => { const e = v[p.id] || 'non'; return (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-1.5" data-ana-param={p.id} data-ana-etat={e}>
               <span className={cx('min-w-0 text-sm', e === 'non' ? 'text-ink2' : 'font-medium')}>{`${p.nom}${p.unite ? ` (${p.unite})` : ''}`}</span>
-              <span className="flex flex-wrap gap-1" role="group" aria-label={p.nom}>{ANA_ST_ETATS.map(([k, l]) => <Btn key={k} size="sm" libre kind={e === k ? 'primary' : undefined} aria-pressed={e === k} onClick={() => setV((x) => ({ ...x, [p.id]: k }))} data-ana-choix={k}>{l}</Btn>)}</span>
+              <span className="flex flex-wrap gap-1" role="group" aria-label={p.nom}>{ANA_ST_ETATS.map(([k, l]) => <Btn key={k} size="sm" libre kind={e === k && k !== 'non' ? 'primary' : undefined} style={e === k && k === 'non' ? { background: 'var(--surface2)', borderColor: 'var(--ink2)' } : undefined} aria-pressed={e === k} onClick={() => setV((x) => ({ ...x, [p.id]: k }))} data-ana-choix={k}>{l}</Btn>)}</span>
             </div>); })}</div></Group>
         <p className="text-sm" data-ana-compte="">{`${n} paramètre(s) affiché(s), dont ${nA} attendu(s).`}</p>
         <details data-ana-aussi={aussi.length}><summary className="cursor-pointer text-sm font-medium">{aussi.length ? `Aussi pour ${aussi.length} autre(s) stade(s)` : 'Donner la même liste à d’autres stades…'}</summary>
@@ -49,7 +49,7 @@ function AnaStadesReglages() {
       <Aide id="analyses-stades" resume="Choisissez ce qui est proposé à la saisie, stade par stade.">Un paramètre « attendu » est rappelé sur la fiche du lot et de la cuve tant qu’aucune analyse ne l’a donné depuis l’entrée du lot dans le stade. Rien n’est bloqué. Un stade sans réglage reste comme avant : le modèle se choisit à la saisie. Une valeur déjà saisie et un bulletin importé restent toujours visibles en entier.</Aide>
       <Tbl id="analyses-stades" perso={false} rows={E} cols={[
         { h: 'Stade', r: (s) => (recu(s.id) ? <b>{s.label}</b> : <span className="inline-flex flex-wrap items-center gap-1"><StadeChip id={s.id} />{s.masque ? <Chip>masqué</Chip> : null}</span>) },
-        { h: 'Paramètres', r: (s) => { const x = anaStReglage(db, s.id); return <div data-ana-ligne={s.id} data-ana-regle={x ? 'oui' : 'non'}>{x ? chips(x.params) : recu(s.id) ? chips(anaStOrigine(db, s.id).params) : <span className="text-sm text-ink2">Modèle choisi à la saisie</span>}</div>; } },
+        { h: 'Paramètres proposés', r: (s) => { const x = anaStReglage(db, s.id); return <div data-ana-ligne={s.id} data-ana-regle={x ? 'oui' : 'non'}>{x ? chips(x.params) : recu(s.id) ? chips(anaStOrigine(db, s.id).params) : <span className="text-sm text-ink2">Modèle choisi à la saisie</span>}</div>; } },
         { h: 'Réglage', r: (s) => (anaStReglage(db, s.id) ? <Chip tone="ok">réglé</Chip> : <Chip>d’origine</Chip>) },
         { h: '', r: (s) => <Btn size="sm" onClick={() => setOuvert(s.id)} aria-label={`Régler : ${s.label}`} data-ana-ouvrir={s.id}>Modifier</Btn> }]} />
       {ouvert ? <AnaStadeSheet stade={ouvert} onClose={() => setOuvert('')} /> : null}
