@@ -95,7 +95,7 @@ function sigEnvoye(o0, charge, numero, le) {
 const sigRetirerAttente = (o0, cle) => { const o = sigNorm(o0); return { ...o, attente: o.attente.filter((y) => y.charge.cle !== cle) }; };
 
 /* ---------- problèmes connus : suivi.json ---------- */
-const SUIVI_ETATS = [['signale', 'Signalé', 'warn'], ['encours', 'En cours', 'info'], ['corrige', 'Corrigé', 'ok']];
+const SUIVI_ETATS = [['signale', 'Signalé, à étudier', 'warn'], ['encours', 'En cours', 'info'], ['corrige', 'Corrigé', 'ok']];
 const SUIVI_MAX = 400; const SUIVI_OCTETS_MAX = 300 * 1024;
 // fichier du site → { maj, problemes [{ n, titre, titres, etat, version, le, numeros }] } ; une ligne mal faite est écartée, jamais toute la liste
 function suiviLire(j) {

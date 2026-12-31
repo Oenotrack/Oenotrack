@@ -32,13 +32,14 @@ TRAD_TABLE.push(...[
   ["Capture d’écran ou photo (facultatif)", "Screenshot or photo (optional)", "Captura de pantalla o foto (opcional)", "Schermata o foto (facoltativo)", "Bildschirmfoto oder Foto (freiwillig)", "Captura de ecrã ou fotografia (facultativo)"],
   ["📷 Choisir une image", "📷 Choose an image", "📷 Elegir una imagen", "📷 Scegliere un’immagine", "📷 Bild auswählen", "📷 Escolher uma imagem"],
   ["Image qui sera envoyée", "Image that will be sent", "Imagen que se enviará", "Immagine che sarà inviata", "Bild, das gesendet wird", "Imagem que será enviada"],
-  ["Image réduite : {a} Ko.", "Reduced image: {a} KB.", "Imagen reducida: {a} KB.", "Immagine ridotta: {a} KB.", "Verkleinertes Bild: {a} KB.", "Imagem reduzida: {a} KB."],
+  ["Réduction de l’image…", "Reducing the image…", "Reduciendo la imagen…", "Riduzione dell’immagine…", "Bild wird verkleinert…", "A reduzir a imagem…"],
   ["Enlever l’image", "Remove the image", "Quitar la imagen", "Togliere l’immagine", "Bild entfernen", "Remover a imagem"],
   ["Une image peut montrer des données de votre cave (noms, lots, volumes). Regardez-la avant d’envoyer.", "An image can show data from your cellar (names, lots, volumes). Look at it before sending.", "Una imagen puede mostrar datos de su bodega (nombres, lotes, volúmenes). Mírela antes de enviar.", "Un’immagine può mostrare dati della vostra cantina (nomi, lotti, volumi). Guardatela prima di inviare.", "Ein Bild kann Daten aus Ihrem Keller zeigen (Namen, Partien, Mengen). Sehen Sie es sich vor dem Senden an.", "Uma imagem pode mostrar dados da sua adega (nomes, lotes, volumes). Veja-a antes de enviar."],
   ["Cette image n’a pas pu être lue : choisissez une capture d’écran ou une photo (JPEG ou PNG).", "This image could not be read: choose a screenshot or a photo (JPEG or PNG).", "No se ha podido leer esta imagen: elija una captura de pantalla o una foto (JPEG o PNG).", "Non è stato possibile leggere questa immagine: scegliete una schermata o una foto (JPEG o PNG).", "Dieses Bild konnte nicht gelesen werden: Wählen Sie ein Bildschirmfoto oder ein Foto (JPEG oder PNG).", "Não foi possível ler esta imagem: escolha uma captura de ecrã ou uma fotografia (JPEG ou PNG)."],
   ["Joint à votre message", "Attached to your message", "Adjunto a su mensaje", "Allegato al messaggio", "Ihrer Nachricht beigefügt", "Junto à sua mensagem"],
   ["Décochez ce que vous ne voulez pas envoyer. Aucune donnée de la cave, aucun nom ni aucun compte n’est joint.", "Untick what you do not want to send. No cellar data, name or account is attached.", "Desmarque lo que no quiera enviar. No se adjunta ningún dato de la bodega, nombre ni cuenta.", "Deselezionate ciò che non volete inviare. Non viene allegato alcun dato della cantina, nome o account.", "Entfernen Sie das Häkchen bei dem, was Sie nicht senden möchten. Es werden weder Kellerdaten noch Namen oder Konten beigefügt.", "Desmarque o que não quer enviar. Não é junto nenhum dado da adega, nome nem conta."],
   ["Écran ouvert", "Open screen", "Pantalla abierta", "Schermata aperta", "Geöffnete Seite", "Ecrã aberto"],
+  ["Langue", "Language", "Idioma", "Lingua", "Sprache", "Idioma"],
   ["Navigateur et système", "Browser and system", "Navegador y sistema", "Browser e sistema", "Browser und System", "Navegador e sistema"],
   ["Dernière erreur technique", "Last technical error", "Último error técnico", "Ultimo errore tecnico", "Letzter technischer Fehler", "Último erro técnico"],
   ["iPhone ou iPad", "iPhone or iPad", "iPhone o iPad", "iPhone o iPad", "iPhone oder iPad", "iPhone ou iPad"],
@@ -56,6 +57,8 @@ TRAD_TABLE.push(...[
   ["Adresse e-mail incorrecte : corrigez-la ou laissez le champ vide.", "Incorrect e-mail address: correct it or leave the field empty.", "Dirección de correo incorrecta: corríjala o deje el campo vacío.", "Indirizzo e-mail non corretto: correggetelo o lasciate il campo vuoto.", "Falsche E-Mail-Adresse: Korrigieren Sie sie oder lassen Sie das Feld leer.", "Endereço de e-mail incorreto: corrija-o ou deixe o campo vazio."],
   ["Cette image n’est pas acceptée : retirez-la ou choisissez-en une autre.", "This image is not accepted: remove it or choose another one.", "Esta imagen no se acepta: quítela o elija otra.", "Questa immagine non è accettata: toglietela o sceglietene un’altra.", "Dieses Bild wird nicht angenommen: Entfernen Sie es oder wählen Sie ein anderes.", "Esta imagem não é aceite: remova-a ou escolha outra."],
   // envoi, attente, secours
+  ["Envoyer", "Send", "Enviar", "Inviare", "Senden", "Enviar"],
+  ["Merci", "Thank you", "Gracias", "Grazie", "Danke", "Obrigado"],
   ["Ouvrir ma messagerie", "Open my e-mail program", "Abrir mi correo", "Aprire la mia posta", "Mein E-Mail-Programm öffnen", "Abrir o meu correio"],
   ["Garder pour l’envoyer plus tard", "Keep to send later", "Guardar para enviarlo más tarde", "Conservare per inviarlo più tardi", "Aufbewahren und später senden", "Guardar para enviar mais tarde"],
   ["L’envoi direct n’est pas possible ici", "Direct sending is not possible here", "El envío directo no es posible aquí", "L’invio diretto non è possibile qui", "Direktes Senden ist hier nicht möglich", "O envio direto não é possível aqui"],
@@ -87,8 +90,8 @@ TRAD_TABLE.push(...[
   // problèmes connus
   ["Problèmes connus", "Known problems", "Problemas conocidos", "Problemi noti", "Bekannte Probleme", "Problemas conhecidos"],
   ["Ce qui est signalé, en cours de correction ou corrigé.", "What has been reported, is being fixed or is fixed.", "Lo señalado, en curso de corrección o corregido.", "Ciò che è segnalato, in corso di correzione o corretto.", "Was gemeldet, in Bearbeitung oder behoben ist.", "O que está comunicado, em correção ou corrigido."],
+  ["Signalé, à étudier", "Reported, to be looked at", "Señalado, por estudiar", "Segnalato, da esaminare", "Gemeldet, noch zu prüfen", "Comunicado, por analisar"],
   ["Mes signalements", "My reports", "Mis avisos", "Le mie segnalazioni", "Meine Meldungen", "As minhas comunicações"],
-  ["Mes signalements ({a})", "My reports ({a})", "Mis avisos ({a})", "Le mie segnalazioni ({a})", "Meine Meldungen ({a})", "As minhas comunicações ({a})"],
   ["Corrigé", "Fixed", "Corregido", "Corretto", "Behoben", "Corrigido"],
   ["dans la version", "in version", "en la versión", "nella versione", "in Version", "na versão"],
   ["vous l’avez signalé", "you reported it", "usted lo señaló", "l’avete segnalato", "von Ihnen gemeldet", "foi comunicado por si"],
@@ -151,4 +154,8 @@ TRAD_TABLE.push(...[
     "Un problema o un’idea: scrivete all’editore da qui, senza posta. Ricevete un numero e seguite la correzione in «Problemi noti».",
     "Ein Problem oder eine Idee: Schreiben Sie dem Herausgeber von hier aus, ohne E-Mail-Programm. Sie erhalten eine Nummer und verfolgen die Behebung unter „Bekannte Probleme“.",
     "Um problema ou uma ideia: escreva ao editor a partir daqui, sem correio. Recebe um número e acompanha a correção em «Problemas conhecidos»."],
+]);
+TRAD_MOTIFS.push(...[
+  ["Image réduite : {a} Ko.", "Reduced image: {a} KB.", "Imagen reducida: {a} KB.", "Immagine ridotta: {a} KB.", "Verkleinertes Bild: {a} KB.", "Imagem reduzida: {a} KB."],
+  ["Mes signalements ({a})", "My reports ({a})", "Mis avisos ({a})", "Le mie segnalazioni ({a})", "Meine Meldungen ({a})", "As minhas comunicações ({a})"],
 ]);
