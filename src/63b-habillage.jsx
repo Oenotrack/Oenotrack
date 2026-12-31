@@ -18,6 +18,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
   const { db, R, defaultDate, moi, uid, openEnsuite } = useApp(); const act = useActFiche(); const old = editId ? habillages(db).find((h) => h.id === editId) : null; const T = old ? old.type : type;
   const stade = T === 'carton' ? 'expedition' : 'habillage';
   const [f, setF] = useState(() => (old ? { ...old, champs: champsEtat(old), consommables: consoVersForm(old.consommables), codifChoix: { ...((old.codif || {}).choix || {}) }, codifAuto: null } : formulaireDefauts(db, T, T, { champs: {}, type: T, date: defaultDate, heure: '', source: null, nb: '', code: '', designation: '', notes: '', operateurs: moi ? [moi] : [], nbCartons: '', parCarton: T === 'carton' ? '6' : '', destinataire: '', ref: '', codifChoix: {}, ...(preset || {}) })));
+  const Pj = useHabPieces(); // 0.224 : documents joints
   const FP = useFormPropre(T, T, f, setF, old); // 0.179.0-alpha.1 : formulaire personnalisable (« Habillage », « Mise en carton »)
   const upd = (p) => setF((x) => ({ ...x, ...p }));
   const sit = useSites(); const permis = (k, x) => !sit.limite || !sit.raison(k, x) || (old && old.source.id === x.id); // 0.211.0-alpha.1 : lots de ses sites seulement
@@ -40,8 +41,8 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
   };
   const enregistrer = () => {
     if (!FP.verifier()) return;
-    const r = act((d) => habillageSave(d, habDonnees(), old && old.id, { par: uid }), old ? 'Opération modifiée.' : T === 'carton' ? 'Mise en carton enregistrée.' : 'Habillage enregistré.');
-    if (r && r.ok) { onClose(); if (onFait) onFait(); if (!old) ensuiteApres(db, T, f, { id: r.id }, openEnsuite); } // 0.196.0-alpha.1 : « Ensuite ? »
+    const r = act((d) => { const r1 = habillageSave(d, habDonnees(), old && old.id, { par: uid }); if (r1.ok && !old) Pj.joindre(d, r1.id); return r1; }, old ? 'Opération modifiée.' : T === 'carton' ? 'Mise en carton enregistrée.' : 'Habillage enregistré.');
+    if (r && r.ok) { Pj.enregistre(); onClose(); if (onFait) onFait(); if (!old) ensuiteApres(db, T, f, { id: r.id }, openEnsuite); } // 0.196.0-alpha.1 : « Ensuite ? »
   };
   return (<FormSheet title={`${old ? 'Modifier — ' : ''}${T === 'carton' ? 'Mise en carton / expédition' : 'Habillage'}`} sub={T === 'carton' ? 'Flacons habillés (ou dégorgés) mis en carton : cartons, destinataire, référence.' : 'Flacons d’un lot fini habillés (ou réétiquetés) : un lot habillé, avec son code.'} onClose={onClose} onSave={enregistrer} wide extraFooter={<FicheBrouillonBtn coll="habillages" kind="habillage" save={(d) => habillageSave(d, habDonnees(), old && old.id, { par: uid })} editId={old && old.id} partiel={{ ...f, type: T }} />}>
     <FormCfgCtx.Provider value={FP.cfgv}>{FP.barre}
@@ -70,6 +71,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
     {FP.fin}
     <CF k="operateurs" bare><OperateursPicker value={f.operateurs} onChange={(v) => upd({ operateurs: v })} /></CF>
     <CF k="notes" label="Notes"><TA value={f.notes} onChange={(v) => upd({ notes: v })} rows={2} /></CF>
+    <HabDocsChamp old={old} P={Pj} />
     </FormCfgCtx.Provider>{FP.editeur}
   </FormSheet>);
 }
@@ -80,7 +82,7 @@ function HabillageSec({ source }) {
   const sit = useSites(); const ailleurs = source ? habillages(db).filter((h) => sit.vu('habillage', h)).length - habillagesPour(db, source).filter((h) => sit.vu('habillage', h)).length : 0; const finisN = finisPour(db, source).filter((f) => sit.vu('fini', f)).length;
   const H = habillagesPour(db, source).filter((h) => sit.vu('habillage', h)).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.code).localeCompare(String(a.code)));
   const enStock = (h) => h.type === 'carton' && habStock(db, { type: 'habillage', id: h.id }) > 0; const selExp = sel.filter((id) => H.some((h) => h.id === id && enStock(h))); // 0.165.0-alpha.1 : cartons à expédier
-  const suppr = async (h) => { if (await confirm({ title: `Supprimer « ${h.code} » ?`, body: 'Cette suppression est définitive.', ok: 'Supprimer', danger: true })) act((d) => habillageDelete(d, h.id), 'Opération supprimée.'); };
+  const suppr = async (h) => { if (await confirm({ title: `Supprimer « ${h.code} » ?`, body: habDocs(db, h.id).length ? 'Cette suppression est définitive. Ses documents joints partent avec elle.' : 'Cette suppression est définitive.', ok: 'Supprimer', danger: true })) { const r = act((d) => habillageDelete(d, h.id), 'Opération supprimée.'); if (r && r.ok) (r.docs || []).forEach((k) => { docDel(k).catch(() => { /* déjà absent */ }); }); } }; // 0.224
   return (<Sec title="Habillage & mise en carton" right={lect || camp.figee ? null : <><Btn kind="primary" disabled={!finisN} onClick={() => setForm({ type: 'habillage' })}>＋ Habillage</Btn><Btn disabled={!finisN} onClick={() => setForm({ type: 'carton' })}>＋ Mise en carton</Btn></>}>
     <div data-habillages="">
       <HabIncoherencesNotice /><HabEntamesNotice ids={H.map((h) => h.id)} lecture={lect || camp.figee} />
@@ -94,7 +96,7 @@ function HabillageSec({ source }) {
         { h: 'Cartons', cls: 'r', r: (h) => (h.type === 'carton' ? <span className="num">{h.nbCartons != null ? fmt(h.nbCartons) : '—'}</span> : <span className="text-ink2">—</span>) },
         { h: 'En stock', r: (h) => <><HabStockCellule h={h} /><FlaconsRangTexte s={{ type: 'habillage', id: h.id }} compact /></> }, { h: 'Destinataire', r: (h) => (h.destinataire ? <span className="text-sm" translate="no">{[h.destinataire, h.ref].filter(Boolean).join(' · ')}</span> : <span className="text-ink2">—</span>) },
         { h: 'Opérateur(s)', r: (h) => <OperateursChips ids={h.operateurs} /> },
-        { h: '', r: (h) => (lect ? <FicheEntiteBtn kind="habillage" ids={[h.id]} label="🖨" /> : <LigneActions titre={h.code} onModifier={() => setForm({ editId: h.id, type: h.type })} onSupprimer={() => suppr(h)} avant={<><FicheEntiteBtn kind="habillage" ids={[h.id]} label="🖨" /><TitreBoutonHab hab={h} />
+        { h: '', r: (h) => (lect ? <span className="inline-flex flex-wrap gap-1"><HabDocsBouton h={h} lecture /><FicheEntiteBtn kind="habillage" ids={[h.id]} label="🖨" /></span> : <LigneActions titre={h.code} onModifier={() => setForm({ editId: h.id, type: h.type })} onSupprimer={() => suppr(h)} avant={<><HabDocsBouton h={h} lecture={camp.figee} /><FicheEntiteBtn kind="habillage" ids={[h.id]} label="🖨" /><TitreBoutonHab hab={h} />
           {!camp.figee && enStock(h) ? <Btn size="sm" onClick={() => setExp([h.id])} data-hab-expedier-ouvrir={h.id}>Expédier…</Btn> : null}
           {h.type !== 'carton' ? <Btn size="sm" onClick={() => setForm({ type: 'carton', preset: { source: { type: 'habillage', id: h.id }, nb: String(habillageRestant(db, { type: 'habillage', id: h.id }, 'carton')) } })}>Mettre en carton</Btn> : null}</>}>{(fermer) => (<>
           {h.type !== 'carton' ? <MenuItem ic="🏷" onClick={() => { fermer(); setForm({ type: 'habillage', preset: { source: { type: 'habillage', id: h.id }, nb: String(habillageRestant(db, { type: 'habillage', id: h.id }, 'habillage')) } }); }}>Réétiqueter</MenuItem> : null}
@@ -124,6 +126,6 @@ function CodesLot({ kind, x }) {
 function HabillagesDuFini({ fini }) {
   const { db } = useApp(); const H = habillages(db).filter((h) => { const f = habillageFini(db, h); return f && f.id === fini.id; });
   if (!H.length) return null;
-  return (<Sec title="Habillages et mises en carton" className="mb-5"><Tbl rows={H} cols={[{ h: 'Opération', r: (h) => (h.type === 'carton' ? 'Mise en carton' : h.source.type === 'habillage' ? 'Réétiquetage' : 'Habillage') }, { h: 'Code', r: (h) => <><b translate="no">{h.code}</b><HabChamps h={h} /></> }, { h: 'Date', r: (h) => <span className="num">{fmtDate(h.date)}</span> }, { h: 'Flacons', cls: 'r', r: (h) => <span className="num">{fmt(h.nb)}</span> }, { h: 'En stock', r: (h) => <HabStockCellule h={h} /> }, { h: 'Destinataire', r: (h) => (h.destinataire ? <span translate="no">{h.destinataire}</span> : '—') }]} />
+  return (<Sec title="Habillages et mises en carton" className="mb-5"><Tbl rows={H} cols={[{ h: 'Opération', r: (h) => (h.type === 'carton' ? 'Mise en carton' : h.source.type === 'habillage' ? 'Réétiquetage' : 'Habillage') }, { h: 'Code', r: (h) => <><b translate="no">{h.code}</b><HabChamps h={h} /></> }, { h: 'Date', r: (h) => <span className="num">{fmtDate(h.date)}</span> }, { h: 'Flacons', cls: 'r', r: (h) => <span className="num">{fmt(h.nb)}</span> }, { h: 'En stock', r: (h) => <HabStockCellule h={h} /> }, { h: 'Destinataire', r: (h) => (h.destinataire ? <span translate="no">{h.destinataire}</span> : '—') }, ...(H.some((h) => habDocs(db, h.id).length) ? [{ h: 'Docs', r: (h) => <HabDocsBouton h={h} lecture /> }] : [])]} />
     <p className="help mt-1" data-fini-reste="">Encore à habiller ou à mettre en carton : {fmt(habillageRestant(db, { type: 'fini', id: fini.id }, 'habillage'))} flacon(s).</p></Sec>);
 }

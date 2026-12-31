@@ -14,7 +14,7 @@ function useFormPropre(catId, type, f, setF, old) {
   const [tout, setTout] = useState(false); const [ed, setEd] = useState(false);
   useMontreMasques(cfg, type, setTout);
   const etat = useMemo(() => fcEtat(cfg, type, f, fcContexte(db, getR(db, isoOK(f.date) ? f.date : undefined), f)), [cfg, type, f, db]); // 0.116.0-alpha.1 : champs conditionnels
-  const cfgv = { cfg, type, tout, etat, plus, rempli: (k) => formulaireChampRempli(db, type, k, f) };
+  const cfgv = { cfg, type, tout, etat, plus, f, rempli: (k) => formulaireChampRempli(db, type, k, f) };
   const nMasques = champsStd(type).filter((c) => champEffectif(cfg, type, c.k).vis === 'masque').length;
   const peut = !secu || niveauModule(db, uid, 'technique') === 'ecriture';
   const upd = (p) => setF((x) => ({ ...x, ...p }));
