@@ -629,7 +629,9 @@ function exempleEnrichir(base) {
     const pz = must(peseeSave(db, { date: '2026-10-08', heure: '15:10', brutKg: 420, tareKg: 40, caisses: 38, cepageId: 'chenin', etat: 'sain', balanceId: EQ.bascule, qualifId: 'conv', cruId: cru('Saumur'), apporteurId: TUF, parcelleId: PC, appellationId: APV, tap: 12.6, operateurs: [OPR.jm] }, null, { maintenant: '2026-10-08T15:20:00.000Z' }), 'pesée mise à sécher').op.id;
     const site = trouve(db.sites, (x) => /Saumur/.test(x.nom), 'site de Saumur').id; const q = (d) => `${d}T10:00:00.000Z`;
     const SE = must(sechSave(db, { date: '2026-10-08', lieu: 'Grenier du chai (exemple fictif)', siteId: site, support: 'claies', nbSupports: '40', charges: [{ apportId: pz, kg: '380' }], notes: 'Essai de vin de paille : à presser en janvier.' }, null, '', q('2026-10-08')), 'raisins mis à sécher').id;
-    [['2026-10-22', { kg: '330', sucres: '228' }], ['2026-11-12', { kg: '262', sucres: '284', triKg: '6', note: 'Grappes tournées, quelques baies moisies retirées' }], ['2026-12-02', { kg: '221', sucres: '331' }]].forEach(([date, x]) => must(sechControleSave(db, SE, { date, ...x }, null, '', q(date)), `contrôle du séchage du ${date}`)); }
+    [['2026-10-22', { kg: '330', sucres: '228' }], ['2026-11-12', { kg: '262', sucres: '284', triKg: '6', note: 'Grappes tournées, quelques baies moisies retirées' }], ['2026-12-02', { kg: '221', sucres: '331' }]].forEach(([date, x]) => must(sechControleSave(db, SE, { date, ...x }, null, '', q(date)), `contrôle du séchage du ${date}`));
+    // déclaration de récolte : ce produit n'a pas encore de volume (code et zone de la douane, motif dit) ; le brouillon reste sans manque
+    const DR = trouve(db.declarationsRecolte, (x) => x.numero === 'DR-2026', 'déclaration de récolte').id; const cleP = drCle(APV, 'blanc'); [['code', '4B999'], ['zone', 'B'], ['motif', 'autre'], ['motifTexte', 'Raisins mis à sécher, pas encore pressés (exemple fictif)']].forEach(([k, v]) => must(drDeclValeur(db, DR, cleP, k, v, ''), `déclaration de récolte, ${k}`)); figeTout(drDeclDe(db, DR)); }
 
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
