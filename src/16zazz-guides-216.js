@@ -22,6 +22,13 @@
       { titre: 'La retrouver et la remettre', texte: '« Voir les archivés », au-dessus de la liste, montre les fiches archivées. « Remettre » la propose de nouveau partout.' },
       { titre: 'Un nom déjà archivé', texte: 'Si vous tapez le nom d’une fiche archivée, Œnotrack propose de la remettre au lieu d’en créer une seconde. Une fiche qui a servi ne se supprime pas : archivez-la.' },
     ] });
+  GUIDES.push({ id: 'citerne-apporteurs', theme: 'vendange', modules: ['ops'], titre: 'Recevoir une citerne de plusieurs apporteurs', resume: 'Un onglet par apporteur, ses analyses, ses documents, et une fiche imprimée par bloc.', mots: 'citerne mvv moût moûts apporteur apporteurs réception fiche exemplaire signature paramètre analyse document onglet compartiment',
+    etapes: [
+      { titre: 'Un onglet par apporteur', texte: 'Dans « Réception de moûts », « ＋ Apporteur » ajoute un onglet : l’apporteur, son n° de MVV, ses moûts et ses documents. Un moût ajouté reprend l’apporteur de son onglet.', module: 'ops', sub: 'journal', cible: '[data-nouvelle-op] || [data-nouvelle-op-global]' },
+      { titre: 'Ajouter un paramètre d’analyse', texte: '« ＋ Paramètre », dans « Analyses du lot », ajoute un paramètre de votre liste, ou un nouveau, à tous les moûts de cette réception. La réception suivante repart avec les paramètres habituels.' },
+      { titre: 'Reprendre plus tard', texte: '« Planifier (à réaliser) » garde la saisie, les paramètres ajoutés et les documents de chaque apporteur : vous les retrouvez dans leur onglet à la reprise.' },
+      { titre: 'Imprimer la fiche', texte: '« Fiche à remplir » range la citerne par apporteur : son n° de MVV, ses moûts, son total, puis le total reçu. « Ajouter un exemplaire par apporteur » imprime une page à lui remettre et à faire signer, avec ses moûts seulement.' },
+    ] });
   const visite = (id, e) => { const c = VISITE_CHAPITRES.find((x) => x.id === id); if (c) c.etapes.push(e); };
   visite('trace', { cible: '[data-trace-filtre="acheteur"]', titre: 'Lots reçus par un acheteur', texte: 'Moûts, vins clairs, flacons et cartons reçus par chaque acheteur, avec leurs dates. Depuis la fiche d’un lot, « 🔔 Acheteurs à prévenir » donne la liste des personnes à appeler.', sub: 'acheteur' });
   visite('params', { cible: '[data-partenaire-nouveau]', titre: 'Partenaires et archives', texte: 'Un partenaire ou un fournisseur avec qui vous ne travaillez plus s’archive par « ⋯ » : il n’est plus proposé, son historique reste. « Voir les archivés » permet de le remettre.', sub: 'apporteurs' });
