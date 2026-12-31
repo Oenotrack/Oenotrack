@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://oenotrack.pages.dev">oenotrack.pages.dev</a> (bientôt oenotrack.fr) ·
+  <a href="https://oenotrack.fr">oenotrack.fr</a> ·
   <a href="CHANGELOG.md">Nouveautés</a> ·
   <a href="#mettre-œnotrack-en-ligne">Mettre en ligne</a> ·
   <a href="#développement">Développement</a> ·
@@ -334,11 +334,11 @@ Français, English, Español, Italiano, Deutsch, Português : la langue se chois
 - Quand les données ne sont que dans ce navigateur, un **rappel de sauvegarde** propose « ⬇ Sauvegarder maintenant » si aucune sauvegarde n’est récente.
 - Les clés des assistants IA restent sur votre appareil ; elles ne vont ni dans la base, ni dans les sauvegardes, ni sur le Drive. Chaque envoi à l’IA est noté dans un journal gardé sur l’appareil (jamais son contenu) ; l’administrateur peut réserver les usages qui envoient des données de l’exploitation à un modèle installé sur l’ordinateur.
 
-Détails : [politique de confidentialité](https://oenotrack.pages.dev/confidentialite.html).
+Détails : [politique de confidentialité](https://oenotrack.fr/confidentialite.html).
 
 ## Essayer
 
-Ouvrez **[oenotrack.pages.dev](https://oenotrack.pages.dev)** : au premier lancement, un jeu de données d’exemple — une maison fictive à deux vignobles, Champagne et Val de Loire, des vendanges aux flacons expédiés — permet de tout essayer. Œnotrack s’installe comme une application sur **Windows, macOS, iPhone et iPad, Android et Linux** — gratuitement, sans magasin d’applications — et fonctionne aussi sans connexion. La page de présentation reconnaît votre appareil et montre les gestes à faire.
+Ouvrez **[oenotrack.fr](https://oenotrack.fr)** : au premier lancement, un jeu de données d’exemple — une maison fictive à deux vignobles, Champagne et Val de Loire, des vendanges aux flacons expédiés — permet de tout essayer. Œnotrack s’installe comme une application sur **Windows, macOS, iPhone et iPad, Android et Linux** — gratuitement, sans magasin d’applications — et fonctionne aussi sans connexion. La page de présentation reconnaît votre appareil et montre les gestes à faire.
 
 ## Mettre Œnotrack en ligne
 
@@ -496,4 +496,4 @@ The screens are grouped into **areas** — Harvest, Winemaking, Analyses & tasti
 
 Œnotrack was conceived by the project’s creator; its code was written by an artificial intelligence, Claude, from the company Anthropic, as requested. Anthropic does not publish Œnotrack and is not responsible for it.
 
-The interface is available in French, English, Spanish, Italian, German and Portuguese. Legal texts, register exports and the official forms stay in French, which is the authoritative language. A guided setup and a guided tour by chapter help you get started. Try it at **[oenotrack.pages.dev](https://oenotrack.pages.dev)**. Licence: all rights reserved — free to download and use for anyone (including commercial use), source code readable, but no reuse, modification or redistribution of the code without the author’s written consent; contributions are welcome under a contributor rights assignment agreement ([CLA.md](CLA.md)). Versions up to 0.81.0-alpha.1 were released under AGPL-3.0-or-later.
+The interface is available in French, English, Spanish, Italian, German and Portuguese. Legal texts, register exports and the official forms stay in French, which is the authoritative language. A guided setup and a guided tour by chapter help you get started. Try it at **[oenotrack.fr](https://oenotrack.fr)**. Licence: all rights reserved — free to download and use for anyone (including commercial use), source code readable, but no reuse, modification or redistribution of the code without the author’s written consent; contributions are welcome under a contributor rights assignment agreement ([CLA.md](CLA.md)). Versions up to 0.81.0-alpha.1 were released under AGPL-3.0-or-later.

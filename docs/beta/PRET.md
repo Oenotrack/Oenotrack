@@ -6,7 +6,8 @@
 
 - **Deux adresses.** oenotrack.fr (la nouvelle) et oenotrack.pages.dev (l’ancienne) servent la même application. L’ancienne reste en service : étiquettes QR collées, favoris, applications déjà installées.
 - **Les données suivent.** Un navigateur range les données par adresse : une cave saisie sur l’ancienne n’apparaît pas toute seule à la nouvelle. L’ancienne adresse le dit et propose « Emmener mes données » : passage direct entre les deux pages, avec l’accord de la personne des deux côtés, puis tout est recompté. Sinon : par le dossier relié ou par un fichier. L’ancienne copie est gardée, en consultation seulement.
-- **Un interrupteur**, éteint au départ : `config.json` › `adresse.active`. Tant qu’il vaut `false`, l’application ne parle pas de la nouvelle adresse, même si le nom n’est pas encore branché.
+- **Un interrupteur**, allumé depuis la 0.221.0-beta.1 : `config.json` › `adresse.active`. L’ancienne adresse ne propose « Emmener mes données » qu’une fois que oenotrack.fr répond avec ce réglage allumé : rien ne s’affiche avant la publication sur le site validé.
+- **Site de test** : oenotrack.pages.dev et test.oenotrack.fr portent la pastille « Site de test », préviennent avant de relier un vrai dossier, et n’apparaissent pas dans les moteurs de recherche.
 - **Pastille « Bêta ouverte »** près du logo, avec une courte explication. Elle suit l’étiquette de la version (`beta`) et disparaît d’elle-même à la version finale.
 - **Mentions légales** : éditeur Romain Gréfils, contact@oenotrack.fr. Conditions d’utilisation et confidentialité mises à jour.
 
@@ -16,22 +17,13 @@ Rien n’est urgent : l’ancienne adresse marche pendant tout ce temps.
 
 ### Avant tout — Deux sites
 
-`oenotrack.fr` sert la version **validée** (branche `validee`), `test.oenotrack.fr` les nouveautés (branche `main`). Faire d’abord les réglages de `docs/deux-sites/DEUX-SITES.md` : le site de test, puis la branche du projet actuel. Les étapes ci-dessous concernent le projet **validé**, celui qui sert déjà `oenotrack.pages.dev`.
+`oenotrack.fr` sert la version **validée** (projet Cloudflare `oenotrack-valide`, branche `validee`) ; `oenotrack.pages.dev`, et `test.oenotrack.fr` une fois ajoutée, servent les nouveautés (projet `oenotrack`, branche `main`). Tout est décrit dans `docs/deux-sites/DEUX-SITES.md`.
 
-### Étape 1 — Relier oenotrack.fr (Cloudflare)
+### Étape 1 — Relier oenotrack.fr : fait le 31/12/2026
 
-1. Tableau de bord Cloudflare › **Workers & Pages** › le projet d’Œnotrack › **Custom domains** › **Set up a custom domain**.
-2. Écrire `oenotrack.fr`, puis valider. **Commencer ici, pas par la page DNS** : un enregistrement ajouté à la main avant cette étape donne une erreur 522.
-3. La zone est déjà chez Cloudflare : l’enregistrement est créé tout seul. S’il refuse parce que `oenotrack.fr` a déjà des enregistrements **A** ou **AAAA**, supprimer ceux-là seulement (ils mènent aujourd’hui à une erreur 521).
-4. Attendre l’état **Active**, puis ouvrir `https://oenotrack.fr` : la présentation d’Œnotrack s’affiche.
+L’adresse est reliée au projet `oenotrack-valide`, et `www.oenotrack.fr` y renvoie (étape 2 : fait aussi). Reste `test.oenotrack.fr`, à ajouter dans le projet `oenotrack` › **Custom domains**.
 
 **Ne jamais toucher** aux enregistrements **MX** (`mx0` à `mx3.mail.ovh.net`) ni au **TXT** qui commence par `v=spf1` : ce sont eux qui font arriver le courrier.
-
-### Étape 2 — www.oenotrack.fr renvoie vers oenotrack.fr
-
-1. DNS › l’enregistrement `www` : type **A**, valeur `192.0.2.1`, **Proxied** (nuage orange). Retirer les autres A et AAAA de `www`.
-2. **Bulk Redirects** (au niveau du compte) : créer une liste avec `www.oenotrack.fr` → `https://oenotrack.fr`, code **301**, options « Preserve query string », « Subpath matching » et « Preserve path suffix » ; puis une règle qui utilise cette liste.
-3. Ouvrir `https://www.oenotrack.fr/cgu` : on arrive à `https://oenotrack.fr/cgu`.
 
 ### Étape 3 — Les deux boîtes aux lettres (OVHcloud)
 
@@ -64,15 +56,14 @@ Puis, à `https://oenotrack.fr`, avec un compte d’essai : Paramètres › Sauv
 
 Pour les liens d’accueil et de confidentialité, Google demande un domaine vérifié (Search Console, vérification par un TXT dans Cloudflare).
 
-### Étape 6 — Contrôler, puis allumer
+### Étape 6 — Publier, puis contrôler
 
-1. `https://oenotrack.fr/config.json` s’ouvre et montre `"adresse": { "active": false }`.
-2. `https://oenotrack.fr/passage` affiche « Emmener ses données ».
-3. Mettre `adresse.active` à `true` dans `config.json`, à la racine du dépôt, fusionner dans `main`, puis demander la publication sur le site validé : c’est elle qui allume l’interrupteur.
-4. Lancer `node tools/verifier-site-en-ligne.cjs` : il contrôle alors les deux adresses.
-5. Faire un passage complet avec le jeu d’exemple d’abord, puis avec ses propres données : ouvrir **l’ancienne** adresse, « Emmener mes données », comparer les nombres.
+1. Essayer la 0.221.0-beta.1 sur le site de test.
+2. Demander « publie la 0.221 sur le site validé » : c’est cette publication qui ouvre la bêta à oenotrack.fr et fait apparaître « Emmener mes données » à l’ancienne adresse.
+3. `node tools/verifier-site-en-ligne.cjs` contrôle les deux adresses.
+4. Faire un passage complet avec le jeu d’exemple d’abord, puis avec ses propres données : ouvrir **l’ancienne** adresse, « Emmener mes données », comparer les nombres.
 
-**Revenir en arrière** : remettre `false` et publier. Les données déjà emmenées restent à la nouvelle adresse, l’ancienne copie aussi ; elle se rouvre par « Ouvrir quand même l’ancienne copie ».
+**Revenir en arrière** : remettre `adresse.active` à `false` et publier. Les données déjà emmenées restent à la nouvelle adresse, l’ancienne copie aussi ; elle se rouvre par « Ouvrir quand même l’ancienne copie ».
 
 **Chaque personne le fait sur chaque appareil** : relier de nouveau son dossier, réactiver l’empreinte, réinstaller l’application depuis la nouvelle adresse et supprimer l’ancienne icône.
 
