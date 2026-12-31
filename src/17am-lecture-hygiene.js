@@ -116,7 +116,7 @@ function hslPrompt(db, sujet, { texte, fichier, images }) {
   return { system, texte: `${L}${doc}`, schema: HSL_SCHEMAS[sujet], nom: HSL_USAGES[sujet], images: images || [] };
 }
 function hslLireIa(db, sujet, v, o) {
-  v = v || {}; const jour = (o && o.jour) || todayISO(); const d = (s, max) => { const x = (s && (iadDate(s) || fdsDate(s))) || ''; return isoOK(x) && (!max || x <= max) ? x : ''; }; const t = (s, n) => hslPropre(s, n);
+  v = v || {}; const jour = (o && o.jour) || todayISO(); const d = (s, max) => { const r = s ? iadDate(s) : null; const x = (r && !r.mois && r.iso) || (s && !r && fdsDate(s)) || ''; return isoOK(x) && (!max || x <= max) ? x : ''; }; const t = (s, n) => hslPropre(s, n);
   if (sujet === 'eau') { const P = v.point ? hsvEnPlace(db, 'eauPoints').filter((p) => hslContient(hslMots(v.point), p.nom)) : []; return { date: d(v.date, jour), pointId: P.length === 1 ? P[0].id : '', laboratoire: t(v.laboratoire, 120), reference: t(v.reference, 60), ...hslConclusion(v.conclusion ? `Conclusion : ${v.conclusion}` : ''), parametres: (v.mesures || []).map((x) => ({ nom: t(x.nom, 60), valeur: t(x.valeur, 40) })).filter((x) => x.nom && x.valeur).slice(0, 30) }; }
   const date = d(v.date, jour); const fin = d(v.fin); const lu = v.personne ? hslFormation(db, v.personne, o).operateurs : []; return { operateurs: lu, type: hygListeItems(db, 'hygFormations').some((x) => x.id === v.formation) ? v.formation : '', date, organisme: t(v.organisme, 120), fin: fin && (!date || fin >= date) ? fin : '', finCalc: '' };
 }
