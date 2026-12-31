@@ -178,14 +178,15 @@ function RegistresView({ ouvert, onOuvrir }) {
   const [finCsv, setFinCsv] = useState(false); const [feuille, setFeuille] = useState(null);
   const mentions = (r) => regSiteMentions(regMentions(dbT, { titre: r.title, P: r.asOf ? null : P, asOf: r.asOf || sit.passee ? asOf : '' }), r); const M = { mentions, finCsv };
   const regVu = () => (vusRef.current && vusRef.current.id === reg.id ? { ...reg, headers: vusRef.current.titres, rows: vusRef.current.lignes } : tel(reg));
-  const imprimer = () => { const r = regVu(); setFeuille({ nom: `${r.id}-${tagS}`, titre: r.title, mentions: mentions(r), tables: regExTables(r) }); };
+  const imprimer = () => { const r = regVu(); setFeuille({ nom: `${r.id}-${tagS}`, titre: r.title, mentions: mentions(r), tables: regExTables(r), site: reg.siteEntier ? '' : siteNom }); };
   const toutExporter = () => exportWorkbook(buildRegisters(db, R, { camp, P, asOf }).map((r) => (reg && r.id === reg.id ? regVu() : tel(regler(r)))), `registres-${tagS}.xlsx`, toast, M);
   const [q, setQ] = useState('');
   const passee = sit.passee ? <div className="mb-3" data-registres-passee={asOf}><Notice tone="info"><span>{`Tous les registres sont montrés au ${fmtDate(asOf)} : lignes jusqu’à ce jour, volumes, stades et restants de ce jour, d’après les saisies telles qu’elles sont aujourd’hui.`}</span> <span>Les fiches sans date (contenants, produits, parcelles, opérateurs) sont celles d’aujourd’hui.</span>{horsPeriode ? <b data-registres-hors-periode=""> La période choisie commence après cette date : changez la période pour voir des lignes.</b> : null}</Notice></div> : null;
-  const periode = <><Field label="Période" className="min-w-56"><TabPeriodeChoix T={Tp} /></Field><SituationChoix date={asOf} onChange={setAsOf} />{sites.length > 1 ? <Field label="Site" className="min-w-44"><span data-registres-site={site || 'tous'}><SI value={site} onChange={setSite} options={[{ value: '', label: 'Tous les sites' }, ...sites.map((s) => ({ value: s.id, label: s.nom, donnee: true }))]} aria-label="Site des registres" /></span></Field> : null}</>;
+  const choixSite = sites.length > 1 ? <Field label="Site" className="min-w-44"><span data-registres-site={site || 'tous'}><SI value={site} onChange={setSite} options={[{ value: '', label: 'Tous les sites' }, ...sites.map((s) => ({ value: s.id, label: s.nom, donnee: true }))]} aria-label="Site des registres" /></span></Field> : null;
+  const periode = <><Field label="Période" className="min-w-56"><TabPeriodeChoix T={Tp} /></Field><SituationChoix date={asOf} onChange={setAsOf} /></>;
   if (!reg) return (
     <div data-col-figee="">
-      <RegCartes regs={regs} etats={etats} q={q} setQ={setQ} onOuvrir={onOuvrir}
+      <RegCartes regs={regs} etats={etats} q={q} setQ={setQ} onOuvrir={onOuvrir} tete={choixSite}
         options={<div className="flex flex-wrap items-end gap-3">{periode}<Btn onClick={toutExporter} data-vg="registres-export">⬇ Tout exporter (Excel, un onglet par registre)</Btn></div>}
         question={iaActive(null, 'registresQuestion').pret ? <RegistresQuestion db={db} R={R} asOf={asOf} ouvrir={onOuvrir} /> : null} avis={passee} />
     </div>
@@ -197,7 +198,7 @@ function RegistresView({ ouvert, onOuvrir }) {
         <Btn onClick={() => exportRegister(regVu(), 'csv', tagS, toast, M)}>⬇ Exporter (CSV)</Btn><Btn onClick={() => exportRegister(regVu(), 'xlsx', tagS, toast, M)}>⬇ Exporter (Excel)</Btn><Btn onClick={imprimer} disabled={!reg.rows.length} data-registre-imprimer="">🖨 Imprimer / PDF</Btn></RegRetour>
       <p className="reg-desc mb-2 text-sm text-ink2">{reg.desc}</p>
       {!tel1 && regExperimental(reg.id) ? <DocExpBandeau id={REG_EXP_ID} /> : null}{/* au téléphone : sous le tableau, le registre d’abord */}
-      <RepliTel titre="Période et date" className="mb-3" ouvert={!reg.rows.length}><div className="mb-3 flex flex-wrap items-end gap-3">{periode}</div></RepliTel>
+      <RepliTel titre="Période et date" className="mb-3" ouvert={!reg.rows.length}><div className="mb-3 flex flex-wrap items-end gap-3">{periode}{choixSite}</div></RepliTel>
       {passee}<RegSiteNotice reg={reg} />
       {!reg.rows.length ? <VideAction data={`registre-${reg.id}`} titre="Aucune ligne pour cette période." texte={O.texte} /> : <RegistreExigeVue key={reg.id} reg={reg} periode={P} asOf={sit.passee ? asOf : ''}><RegistreTableau reg={reg} onVus={(x) => { vusRef.current = { id: reg.id, ...x }; }} /></RegistreExigeVue>}
       {!reg.rows.length ? <RegAllerSaisir ou={O} /> : <div className="mt-2 text-sm" data-registre-fin-csv=""><Check checked={finCsv} onChange={setFinCsv} label="Ajouter les totaux et les mentions à la fin du fichier CSV" /></div>}
