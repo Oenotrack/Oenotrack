@@ -1,4 +1,4 @@
-// 0.221.0-alpha.1 : nuisibles, eau et formation du personnel — Hygiène › « Nuisibles, eau, formation » : base sans saisie (aucun rappel), suivi
+// 0.220.0-alpha.1 : nuisibles, eau et formation du personnel — Hygiène › « Nuisibles, eau, formation » : base sans saisie (aucun rappel), suivi
 // réglé, poste, passage (constats, action, prochaine visite), point d'eau et analyse non conforme puis action faite, formation de deux personnes,
 // rappels de « Ma journée », dossier « Services d'hygiène » sans puis avec les noms, registres, impression, droits (consultation : pas de
 // formation), jeu d'exemple, anglais au téléphone. Données fictives.

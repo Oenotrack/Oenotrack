@@ -51,7 +51,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
   const lectOps = useLectureSeule('ops'); const lectPrev = useLectureSeule('previsions'); const lectHyg = useLectureSeule('hygiene'); const lectEq = useLectureSeule('equipements');
   // 0.178.0-alpha.1 : « Vu », écartés et vus, filtre par lieu, impression, rubriques nouvelles (échantillons, résultats, stock d'hygiène, NSF)
   const droit = useJourneeDroit(); const lectAna = useLectureSeule('analyses'); const vu = useJourneeVu({ visibles }); const [ecarts, setEcarts] = useState(false); const [imp, setImp] = useState(false); const [lieu, setLieu0] = useState(() => journeePrefLire().lieu); const setLieu = (v) => { setLieu0(v); journeePrefEcrire({ lieu: v }); }; // 0.196.0-alpha.1 : lieu retenu sur l'appareil
-  const hsvR = useHsvRappel(); // 0.221.0-alpha.1
+  const hsvR = useHsvRappel(); // 0.220.0-alpha.1
   const [autre, setAutre] = useState(null); const [ouiller, setOuiller] = useState(null);
   const J0 = journee || { sections: [], n: 0, tons: {} }; const lieuxDe = useMemo(() => new Map(J0.sections.flatMap((s) => s.lignes).map((l) => [l.cle, journeeLieux(db, R, l)])), [journee, db, R]);
   const lieuOpts = useMemo(() => journeeLieuxOptions(db, [...lieuxDe.values()].flat()), [lieuxDe, db]); const lieuOk = lieuOpts.some((o) => o.value === lieu) ? lieu : '';
@@ -122,7 +122,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'retour', id: l.pretId })} data-journee-action={l.cle}>✓ Rendu</Btn> : null}
       </JourneeLigne>);
     }
-    if (l.sorte === 'suivi') { // 0.221.0-alpha.1 : nuisibles, eau, formation
+    if (l.sorte === 'suivi') { // 0.220.0-alpha.1 : nuisibles, eau, formation
       const t = journeeTextes(db, R, l);
       return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<><span>{t.titre}</span>{t.sujet ? <> · <span translate="no">{t.sujet}</span></> : null}</>} detail={<JourneeDetail L={t.detail} />}>{droit(l.cle) ? <span data-journee-action={l.cle}><HsvRappelBtn l={l} onClick={hsvR.ouvrir} /></span> : null}</JourneeLigne>);
     }

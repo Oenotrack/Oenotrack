@@ -35,7 +35,7 @@ if os.environ.get('CONFIG_VIDE') or not os.path.exists(cfg_racine):
         json.dump({"google": {"clientId": ""}, "microsoft": {"clientId": ""}, "dropbox": {"appKey": ""}}, open(cfg, 'w', encoding='utf8'), indent=2)
 else:
     shutil.copy(cfg_racine, cfg)
-# 0.220.0-beta.1 : liste « Problèmes connus », lue par l'application et changée à la racine du dépôt sans nouvelle version (voir docs/beta/SUIVI.md)
+# 0.220.0-alpha.1 : liste « Problèmes connus », lue par l'application et changée à la racine du dépôt sans nouvelle version (voir docs/beta/SUIVI.md)
 shutil.copy(os.path.join(racine, 'suivi.json'), os.path.join(dossier, 'suivi.json')); json.load(open(os.path.join(dossier, 'suivi.json'), encoding='utf8'))
 # pages fixes (0.23.0-alpha.1) : informations légales et page d'accueil lisibles sans JavaScript, rendues par Œnotrack lui-même
 # (tools/pages-statiques.mjs, Playwright) avec le config.json du paquet ; sans Playwright : SANS_PAGES_FIXES=1

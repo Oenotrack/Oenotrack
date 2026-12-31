@@ -1,4 +1,4 @@
-/* ============ GUIDE ET VISITE : SIGNALER UN PROBLÈME (0.220.0-beta.1) ============ */
+/* ============ GUIDE ET VISITE : SIGNALER UN PROBLÈME (0.220.0-alpha.1) ============ */
 {
   GUIDES.push({ id: 'signaler-probleme', theme: 'donnees', modules: ['params'], titre: 'Signaler un problème', resume: 'Écrire à l’éditeur depuis Œnotrack, sans messagerie, et suivre la correction.', mots: 'signaler problème bug erreur panne anomalie idée suggestion amélioration contact éditeur aide feedback numéro suivi problèmes connus don soutenir',
     etapes: [

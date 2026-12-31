@@ -1,4 +1,4 @@
-/* ============ RELAIS DES SIGNALEMENTS (0.220.0-beta.1) : Cloudflare Pages Function, site officiel ============
+/* ============ RELAIS DES SIGNALEMENTS (0.220.0-alpha.1) : Cloudflare Pages Function, site officiel ============
    « Signaler un problème » part d'Œnotrack sans ouvrir de messagerie : ce relais met le signalement en forme et le remet au serveur d'envoi
    d'OVHcloud, avec la boîte de l'éditeur, pour cette même boîte.
      POST { demande: 'etat' }                                              → { pret } (mot de passe de la boîte posé ou non)

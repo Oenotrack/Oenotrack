@@ -1,4 +1,4 @@
-// 0.220.0-beta.1 : signaler un problème — formulaire (détails montrés et retirables, message exact, image réduite et sans ses informations cachées),
+// 0.220.0-alpha.1 : signaler un problème — formulaire (détails montrés et retirables, message exact, image réduite et sans ses informations cachées),
 // envoi par le relais du site (vrai fichier functions/api/signalement.js, serveur d'envoi simulé), numéro, « Mes signalements », « Problèmes connus »
 // en ligne puis hors ligne, signalement gardé puis envoyé après accord, relais non réglé (copier, messagerie), écran d'erreur, lien de soutien caché
 // puis affiché, anglais au téléphone. Aucun courriel ne part : le serveur d'envoi est simulé. Données fictives.

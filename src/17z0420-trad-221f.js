@@ -1,4 +1,4 @@
-/* ============ TRADUCTIONS 0.221.0-alpha.1 — NUISIBLES, EAU, FORMATION DU PERSONNEL (fr, en, es, it, de, pt) ============ */
+/* ============ TRADUCTIONS 0.220.0-alpha.1 — NUISIBLES, EAU, FORMATION DU PERSONNEL (fr, en, es, it, de, pt) ============ */
 TRAD_TABLE.push(...[
   ['Nuisibles', 'Pests', 'Plagas', 'Infestanti', 'Schädlinge', 'Pragas'],
   ['Formation du personnel', 'Staff training', 'Formación del personal', 'Formazione del personale', 'Schulung des Personals', 'Formação do pessoal'],

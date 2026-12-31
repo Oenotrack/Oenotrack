@@ -66,7 +66,7 @@ function journeeObjet(db, R, l) {
   if (l.sorte === 'prevision' || l.sorte === 'groupe') { const p = (db.previsions || []).find((x) => x && x.id === (l.prevId || (l.prevIds || [])[0])); return p ? `${opNom(p)}${l.sorte === 'groupe' ? ` (${l.prevIds.length})` : p.resume ? ` — ${p.resume}` : ''}`.slice(0, 300) : ''; }
   if (l.sorte === 'retour') { const x = mpDe(db, l.pretId); return x ? [mpNom(db, x), mpTiers(db, x)].filter(Boolean).join(' · ') : ''; } // 0.199.0-alpha.1
   if (l.sorte === 'bio') return l.nom || ''; // 0.215.0-alpha.1
-  if (l.sorte === 'suivi') return [hsvPhrase(l).titre, hsvObjet(db, l)].filter(Boolean).join(' · '); // 0.221.0-alpha.1 : sans le nom d'une personne
+  if (l.sorte === 'suivi') return [hsvPhrase(l).titre, hsvObjet(db, l)].filter(Boolean).join(' · '); // 0.220.0-alpha.1 : sans le nom d'une personne
   if (l.sorte === 'plan') return [lots([l.lotId]), l.etape].filter(Boolean).join(' · '); // 0.217.0-alpha.1
   if (l.sorte === 'releve' || l.sorte === 'ouillage') return [contName(db, l.contId), lots(l.lotId ? [l.lotId] : l.lotIds)].filter(Boolean).join(' · ');
   if (l.sorte === 'echantillon' || l.sorte === 'resultat') { const e = echDe(db, l.echId); return e ? `${e.code} · ${echCibleTexte(db, RR, e)}` : ''; }

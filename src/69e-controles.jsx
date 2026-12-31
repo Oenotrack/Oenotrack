@@ -38,7 +38,7 @@ function CtrlTableaux({ id, T }) {
   return <>{T.map((t, i) => <div key={i}>{t.titre ? <h4>{t.titre}</h4> : null}{t.cle === 'fiche' ? <table className="reg-garde" data-ctrl-fiche=""><tbody>{t.lignes.map(([k, v]) => <tr key={k}><th>{k}</th><td translate="no">{typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : v}</td></tr>)}</tbody></table> : <RegTableau id={`${id}-${i}`} titres={t.titres} lignes={t.lignes} totaux={t.total ? ctrlTotaux(t) : t.totaux} tout vide={t.vide} />}</div>)}</>;
 }
 // pièce propre à un dossier, dans le mode audit (a : l'audit ou le contrôle)
-function CtrlPiece({ piece, a }) { const { db, R } = useApp(); const noms = useHsvNoms(a); const T = useMemo(() => { const pub = ctrlPublic(a.public); return ctrlTables(db, R, piece, { debut: a.debut, fin: a.fin, cible: pub && pub.cible ? ctrlCible(db, R, pub, (a.cible || {}).id) : null, noms /* 0.221.0-alpha.1 */ }) || []; }, [db, R, piece, a, noms]); return <div className="reg-ecran overflow-x-auto" data-ctrl-piece={piece}><CtrlTableaux id={piece} T={T} /></div>; }
+function CtrlPiece({ piece, a }) { const { db, R } = useApp(); const noms = useHsvNoms(a); const T = useMemo(() => { const pub = ctrlPublic(a.public); return ctrlTables(db, R, piece, { debut: a.debut, fin: a.fin, cible: pub && pub.cible ? ctrlCible(db, R, pub, (a.cible || {}).id) : null, noms /* 0.220.0-alpha.1 */ }) || []; }, [db, R, piece, a, noms]); return <div className="reg-ecran overflow-x-auto" data-ctrl-piece={piece}><CtrlTableaux id={piece} T={T} /></div>; }
 /* ---------- dossier à imprimer ---------- */
 const ctrlCourt = (pub) => !!pub.cible;
 function CtrlDossierPapier({ D, a, regs, sign, demandeur, manques }) {
@@ -84,7 +84,7 @@ function ControleSheet({ publicId, audit, onClose, onAudit }) {
   const { db, R, act, uid, toast, setTab, secu } = useApp(); const lect = useLectureSeule('trace'); const pub = ctrlPublic(publicId); const P = useMemo(() => ctrlPeriode(db, pub), [publicId]);
   const [s, set] = useDraft(() => (audit ? { public: publicId, debut: audit.debut, fin: audit.fin, cible: (audit.cible || {}).id || '', personne: audit.auditeur || '', organisme: audit.organisme || '', formationNoms: !!audit.formationNoms } : { public: publicId, debut: P.debut, fin: P.fin, cible: '', personne: '', organisme: '' }));
   const cibles = useMemo(() => (pub.cible ? ctrlCiblesDe(db, R, pub.cible).map((x) => ({ value: x.id, label: x.texte })) : []), [db, R, publicId]); const okPer = isoValide(s.debut) && isoValide(s.fin) && s.debut <= s.fin; const pret = okPer && (!pub.cible || !!s.cible);
-  const formeOk = !useLectureSeule('formations'); const noms = useHsvNoms(s); // 0.221.0-alpha.1
+  const formeOk = !useLectureSeule('formations'); const noms = useHsvNoms(s); // 0.220.0-alpha.1
   const regs = useAuditRegistres(pret ? ctrlRegsPour(s, pub) : null); const D = useMemo(() => (pret ? ctrlDossier(db, R, { ...s, formationNoms: noms }, regs) : null), [db, R, s.debut, s.fin, s.cible, noms, regs, pret]);
   const aa = useMemo(() => ({ ...(audit || {}), nom: pub.nom, public: publicId, debut: s.debut, fin: s.fin, tests: [], formationNoms: !!s.formationNoms, ...(pub.cible ? { cible: { type: pub.cible, id: s.cible } } : {}) }), [audit, publicId, s.debut, s.fin, s.cible, s.formationNoms]);
   const [vue, setVue] = useState(null); const [place, setPlace] = useState(false); const [distance, setDistance] = useState(''); const [occupe, setOccupe] = useState(false); const [joindre, setJoindre] = useState(false); const montrerCible = pub.cible;

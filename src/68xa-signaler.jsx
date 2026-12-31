@@ -1,4 +1,4 @@
-/* ============ SIGNALER UN PROBLÈME, PROBLÈMES CONNUS, SOUTENIR — écrans (0.220.0-beta.1) ============
+/* ============ SIGNALER UN PROBLÈME, PROBLÈMES CONNUS, SOUTENIR — écrans (0.220.0-alpha.1) ============
    Règles : 18c-signalement.js ; envoi et listes : 34m-signalement-reseau.js. SignalerBouton porte sa propre fenêtre et n'a pas besoin de
    l'application autour de lui : il marche aussi sur les écrans d'erreur, de connexion et de présentation. */
 const SIG_ECRAN = { nav: null }; // écran ouvert, tenu par SigAttente (App) : lu quand l'application n'est plus là (écran d'erreur)

@@ -1,4 +1,4 @@
-/* ============ SIGNALER UN PROBLÈME — ENVOI ET LISTES DE L'APPAREIL (0.220.0-beta.1) ============
+/* ============ SIGNALER UN PROBLÈME — ENVOI ET LISTES DE L'APPAREIL (0.220.0-alpha.1) ============
    Règles : 18c-signalement.js. Un signalement ne part que sur un geste de la personne, vers le relais du site ; sans relais, hors ligne ou en cas de
    refus, il est gardé sur l'appareil (secret « signalements » du coffre, chiffré ; sans coffre : localStorage) et n'est envoyé plus tard qu'après
    son accord. suivi.json est lu quand la page « Problèmes connus » s'ouvre ; sa dernière copie sert hors ligne. */

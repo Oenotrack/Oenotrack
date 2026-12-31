@@ -123,7 +123,7 @@ self.addEventListener('fetch', (e) => {
   const ch = u.pathname.slice(RACINE.length); if (/^api\//.test(ch) || /^sw\.js$|\.zip$/.test(ch)) return;
   // l'application : sa copie tout de suite, jamais le réseau d'abord (la nouvelle version arrive derrière et attend le démarrage suivant)
   if (ch === '' || ch === 'index.html') { e.respondWith(copie(PAGE_CLE).then((x) => x || fetch(r))); return; }
-  // 0.220.0-beta.1 : problèmes connus, changés sans nouvelle version — le réseau d'abord, la dernière copie hors ligne
+  // 0.220.0-alpha.1 : problèmes connus, changés sans nouvelle version — le réseau d'abord, la dernière copie hors ligne
   if (ch === 'suivi.json') { e.respondWith(reseauPuisCopie(r, './suivi.json', configEstBonne)); return; }
   if (/(^|\/)config\.json$/.test(ch)) { e.respondWith(reseauPuisCopie(r, './config.json', configEstBonne)); return; }
   // page fixe, avec ou sans « .html » (certains hébergeurs le retirent de l'adresse)

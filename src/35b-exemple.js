@@ -591,7 +591,7 @@ function exempleEnrichir(base) {
       lots: [{ contenantId: ct('Belon S'), code: 'MT26-01', designation: 'Moût de Chenin – Vignes Hautes' }] }, 'moûts pressés chez un tiers');
     const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id; must(drmRattacher(db, lotDe('MT26-01'), sb), 'rattachement des moûts pressés chez un tiers'); }
 
-  // 0.221.0-alpha.1 : nuisibles, eau et formation du personnel (34m) — entreprise, laboratoire et organismes fictifs
+  // 0.220.0-alpha.1 : nuisibles, eau et formation du personnel (34m) — entreprise, laboratoire et organismes fictifs
   { const lieu = (t) => trouve(elemLieuxPossibles(db), (x) => x.nom === t, `lieu ${t}`).cle; const q = (d) => `${d}T10:00:00.000Z`; const suite = ajouterMois('2026-11-24', 3);
     must(hsvReglageSet(db, { mode: 'contrat', entreprise: 'Hygiène des Chais (entreprise fictive)', contrat: 'HC-EXEMPLE-12', fin: '2027-06-30', prochaine: '2026-02-10', mois: 3, notes: 'Exemple fictif.' }, '', T0), 'suivi des nuisibles');
     const PO = [['1', 'appat', 'Caves de l’avenue › Galerie A'], ['2', 'appat', 'Caves de l’avenue › Galerie B'], ['3', 'piege', 'Chai de Vertus'], ['4', 'lampe', 'Chai à barriques']].map(([numero, type, l]) => must(hsvPosteSave(db, { numero, type, lieu: lieu(l), poseLe: '2026-02-10' }, null, '', q('2026-02-10')), `poste ${numero}`).id);

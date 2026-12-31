@@ -1,4 +1,4 @@
-/* ============ HYGIÈNE › NUISIBLES, EAU, FORMATION (0.221.0-alpha.1) ============
+/* ============ HYGIÈNE › NUISIBLES, EAU, FORMATION (0.220.0-alpha.1) ============
    Moteur : 34m-hygiene-suivis.js. Un sous-onglet, trois sujets : ce qui reste à faire en haut, puis les lignes du sujet choisi.
    Rien d'obligatoire. Formations : montrées seulement à qui écrit dans l'Hygiène ou gère les comptes. */
 Object.assign(DOC_CATS, {

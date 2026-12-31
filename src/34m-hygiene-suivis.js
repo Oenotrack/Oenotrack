@@ -1,4 +1,4 @@
-/* ============ NUISIBLES, EAU ET FORMATION DU PERSONNEL (0.221.0-alpha.1, constat L5-33) ============
+/* ============ NUISIBLES, EAU ET FORMATION DU PERSONNEL (0.220.0-alpha.1, constat L5-33) ============
    Choix validé (31/12/2026) : « Dans Œnotrack » — passages de l'entreprise de dératisation, analyses d'eau, formations avec leurs
    attestations, et leurs rappels ; ils entrent dans le dossier de contrôle. Rien d'obligatoire : sans saisie, ni rappel ni alerte.
    - settings.hygieneSuivis = { mode: '' | contrat | interne, entreprise, contrat (n°), fin, prochaine (première visite), mois (un passage

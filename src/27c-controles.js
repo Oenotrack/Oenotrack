@@ -175,7 +175,7 @@ function ctrlTables(db, R, id, o) {
   if (id === 'c_tiers') { const P = pcComptes(db, { date: x.fin }); return [{ titres: ['Partenaire', 'Catégorie', 'Volume (hL)', 'Flacons'], total: true, lignes: Object.keys(P).flatMap((p) => Object.values(P[p]).filter((s) => Math.abs(s.volL) > 0.5 || s.nb).map((s) => [regPartenaire(db, p), pcCatTexte(db, s.cat), r2(s.volL / 100), s.nb || ''])).sort((a, b) => a[0].localeCompare(b[0], 'fr')), vide: 'Aucun vin de tiers dans les comptes des partenaires.' }]; }
   if (id === 'c_suivi_lots') return [{ titres: ['Lot', 'Désignation', 'Stade', 'Cuves', 'Volume (hL)', 'Dernière analyse', 'SO₂ total (mg/L)', 'pH', 'TAV'], total: true, lignes: Object.values(R.lots || {}).filter((l) => l && (R.lotVol || {})[l.id] > 0.5).map((l) => { const V = essaiDernieresLot(db, l.id, t); const v = (k, n) => (V[k] ? fmt(V[k].v, n) : ''); const d = Object.values(V).map((y) => y.date).filter(Boolean).sort().pop() || ''; return [l.code || '', l.designation || '', l.stade ? stadeLabel(db, l.stade) : '', uniq(Object.values(R.portions || {}).filter((p) => p.lotId === l.id && p.vol > 0.05).map((p) => contName(db, p.contenantId))).join(', '), ctrlHL(R.lotVol[l.id]), d, v('so2t', 0), v('ph', 2), v('tav', 2)]; }).sort((a, b) => frCompareNum(a[0], b[0])), vide: 'Aucun vin en cuve.' }];
   if (id === 'c_fermentations') return [{ titres: ['Cuve', 'Lot', 'État', 'Densité', 'Température (°C)', 'Dernier relevé'], lignes: fermTableau(db, R, t).lignes.map((f) => [contName(db, f.contId), regLot(db, R, f.lotId), fermTableauEtatDef(f.etat).label, f.dernier && f.dernier.densite != null ? fmt(f.dernier.densite, 3) : '', f.temp ? fmt(f.temp.valeur, 1) : '', f.dernier ? f.dernier.date : '']), vide: 'Aucune fermentation en cours.' }];
-  if (HSV_PIECES[id]) return hsvTables(db, HSV_PIECES[id], { debut: x.debut, fin: x.fin, jour: t, noms: x.noms }); // 0.221.0-alpha.1
+  if (HSV_PIECES[id]) return hsvTables(db, HSV_PIECES[id], { debut: x.debut, fin: x.fin, jour: t, noms: x.noms }); // 0.220.0-alpha.1
   return null;
 }
 // 0.209.0-alpha.1 (audit L5-27) : tant qu'aucun document de fournisseur n'est enregistré, l'alerte bio des fournisseurs ne peut rien dire — on le dit
@@ -191,7 +191,7 @@ function ctrlModele(db, a) {
 }
 // dossier d'un public : pièces dans l'ordre (registres à présenter ajoutés s'ils existent), ce qui manque
 function ctrlDossier(db, R, s, regs, aujourdhui) {
-  const pub = ctrlPublic(s && s.public); if (!pub) return null; const cible = pub.cible ? ctrlCible(db, R, pub, s.cible) : null; const o = { debut: s.debut, fin: s.fin, cible, aujourdhui, ...(s.formationNoms ? { noms: true } : {}) /* 0.221.0-alpha.1 : noms des personnes formées, seulement si demandé */ };
+  const pub = ctrlPublic(s && s.public); if (!pub) return null; const cible = pub.cible ? ctrlCible(db, R, pub, s.cible) : null; const o = { debut: s.debut, fin: s.fin, cible, aujourdhui, ...(s.formationNoms ? { noms: true } : {}) /* 0.220.0-alpha.1 : noms des personnes formées, seulement si demandé */ };
   const plus = pub.groupe === 'organismes' && ['douane', 'dgccrf', 'aoc'].includes(pub.id) ? (regs || []).filter((r) => r && r.groupe === 'exiges' && !pub.pieces.includes(r.id)).map((r) => r.id) : [];
   const ids = [...pub.pieces, ...plus].filter((id) => ctrlPieceConnue(id, regs));
   return { pub, cible, o, pieces: ids.map((id) => ({ id, nom: ctrlPieceTitre(id, regs), exp: ctrlPieceExp(pub, id, regs) })), exp: ctrlExp(pub.exp), titre: `Dossier — ${pub.nom}`, sous: pub.cible ? (cible ? cible.texte : '') : `Période du ${fmtDate(s.debut)} au ${fmtDate(s.fin)}`, manques: pub.cible && !cible ? [] : ctrlManques(db, R, pub, o, regs, ids) };
@@ -215,7 +215,7 @@ function ctrlManques(db, R, pub, o, regs, ids) {
   if (P.includes('c_fournisseurs')) { const D = fdATraiter(db, 'intrants', t); if (D.length) add('fournisseurs', `${D.length} document(s) de fournisseur expiré(s) ou à renouveler.`, 'intrants', 'fourn'); else if (!fdDocs(db, 'intrants').length) add('fournisseurs', 'Aucun certificat de fournisseur enregistré.', 'intrants', 'fourn'); }
   if (P.includes('so2') && !(db.analyses || []).some((a) => a && dans(a.date) && a.valeurs && hasNum(a.valeurs.so2t))) add('so2', 'Aucune analyse de SO₂ total sur la période.', 'analyses');
   if (P.includes('tracabilite')) { const lim = addDays(t, -365); const ok = (db.rappels || []).some((r) => r && r.date >= lim) || (db.audits || []).some((a) => (a.tests || []).some((x) => String(x.le || '').slice(0, 10) >= lim)); if (!ok) add('exercice', 'Aucun exercice de traçabilité depuis un an.', 'trace', 'controles'); }
-  if (pub.id === 'hygiene') hsvManques(db, t).forEach(([id, texte, ici]) => (ici ? add(id, texte, 'hygiene', 'suivis') : add(id, texte))); // 0.221.0-alpha.1 : seulement ce qui n'est pas saisi
+  if (pub.id === 'hygiene') hsvManques(db, t).forEach(([id, texte, ici]) => (ici ? add(id, texte, 'hygiene', 'suivis') : add(id, texte))); // 0.220.0-alpha.1 : seulement ce qui n'est pas saisi
   if (P.includes('plan_hygiene')) { const V = auditHygieneOuvertes(db, t); if (V.taches.length) add('hygiene', `${V.taches.length} tâche(s) du plan de nettoyage en retard ou non conforme(s).`, 'hygiene', 'afaire'); if (!(db.planNettoyage || []).length) add('plan', 'Aucun plan de nettoyage.', 'hygiene', 'plan'); }
   if (P.includes('produits_hygiene')) { const n = (db.produitsHygiene || []).filter((p) => p && p.actif !== false && hygFdsEtat(db, p, t).k === 'manquante').length; if (n) add('fds', `${n} produit(s) d’hygiène sans fiche de données de sécurité.`, 'hygiene', 'produits'); }
   if (P.includes('c_conformite')) { const n = lotsNonConformes(db, R).length; if (n) add('conformite', `${n} lot(s) avec un écart de conformité à traiter.`, 'trace', 'conformite'); }
@@ -287,7 +287,7 @@ function ctrlOuvrir(db, R, s, o) {
   const le = x.maintenant || new Date().toISOString(); let a = null;
   if (x.reprendre) a = [...(db.audits || [])].reverse().find((y) => y && y.public === pub.id && y.statut !== 'clos' && y.debut === s.debut && y.fin === s.fin && ((y.cible || {}).id || '') === (pub.cible ? s.cible : '')) || null;
   if (!a) { const r = auditSave(db, null, { modeleId: pub.base, debut: s.debut, fin: s.fin, date: s.date || todayISO(), auditeur: s.personne, organisme: s.organisme }); if (!r.ok) return r; a = auditDe(db, r.id); Object.assign(a, { nom: pub.nom, public: pub.id, ...(pub.cible ? { cible: { type: pub.cible, id: s.cible } } : {}) }); }
-  if (s.formationNoms) a.formationNoms = true; else delete a.formationNoms; // 0.221.0-alpha.1
+  if (s.formationNoms) a.formationNoms = true; else delete a.formationNoms; // 0.220.0-alpha.1
   if (x.surPlace) a.surPlace = [...(Array.isArray(a.surPlace) ? a.surPlace : []), { ouvertLe: le, ouvertPar: x.uid || '', ...(x.poste ? { poste: String(x.poste) } : {}), ...(x.code ? { code: true } : {}) }].slice(-50);
   return okr({ id: a.id });
 }

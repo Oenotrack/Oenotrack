@@ -1,4 +1,4 @@
-/* ============ SIGNALER UN PROBLÈME, PROBLÈMES CONNUS, DONS (0.220.0-beta.1) : règles ============
+/* ============ SIGNALER UN PROBLÈME, PROBLÈMES CONNUS, DONS (0.220.0-alpha.1) : règles ============
    La personne écrit ce qui s'est passé ; Œnotrack y joint quelques détails techniques, montrés avant l'envoi et retirables un par un. Jamais une
    donnée de la cave, un nom, un compte ni l'adresse d'un dossier : les détails sont faits ici, d'après une liste fermée (SIG_DETAILS), et le
    message d'erreur est filtré une seconde fois (sigErreurFiltre).

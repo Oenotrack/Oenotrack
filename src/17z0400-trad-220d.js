@@ -1,4 +1,4 @@
-// Traductions de la 0.220.0-beta.1 (chantier « signaler ») : signaler un problème, problèmes connus, soutenir le projet, guide, visite, notes de version.
+// Traductions de la 0.220.0-alpha.1 (chantier « signaler ») : signaler un problème, problèmes connus, soutenir le projet, guide, visite, notes de version.
 // [français, English, Español, Italiano, Deutsch, Português]
 TRAD_TABLE.push(...[
   // notes de version
