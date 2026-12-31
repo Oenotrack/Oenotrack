@@ -497,7 +497,7 @@ function opSave(db, spec, editingId, opts) {
   if (spec.reunion && typeof reunionCodesControle === 'function') { const m = reunionCodesControle(db, spec, old); if (m) return fail(m, { champ: 'reunion' }); }
   // 0.138.0-alpha.1 : compte du client (case du formulaire) — normalisé ; copie gardée pour tout remettre si le compte deviendrait négatif
   if (spec.compte !== undefined && typeof pcCompteNormOp === 'function') { const c = pcCompteNormOp(spec.compte); if (c) spec.compte = c; else delete spec.compte; }
-  const sauveC = !(opts && opts.apercu) && typeof pcLieConcerne === 'function' && pcLieConcerne(db, 'op', spec, old) ? { ops: db.ops.slice(), lots: db.lots.slice(), lotsFinis: Array.isArray(db.lotsFinis) ? db.lotsFinis.slice() : db.lotsFinis, journalPressoir: Array.isArray(db.journalPressoir) ? db.journalPressoir.slice() : db.journalPressoir, cm: db.comptesMouvements, ca: db.comptesAttributions, seq: db.meta.opSeq } : null;
+  const sauveC = !(opts && opts.apercu) && typeof pcLieConcerne === 'function' && (pcLieConcerne(db, 'op', spec, old) || (old && old.type === 'apport' && cafiMarcsDe(db, old.id).length)) ? { ops: db.ops.slice(), lots: db.lots.slice(), lotsFinis: Array.isArray(db.lotsFinis) ? db.lotsFinis.slice() : db.lotsFinis, journalPressoir: Array.isArray(db.journalPressoir) ? db.journalPressoir.slice() : db.journalPressoir, cm: db.comptesMouvements, ca: db.comptesAttributions, seq: db.meta.opSeq } : null;
   const verifDep = !!(old && !(opts && (opts.forcer || opts.apercu)) && opCreeQuelqueChose(old));
   const Ravant = verifDep ? replay(db) : null; const sauve = verifDep ? { ops: db.ops.slice(), lots: db.lots.slice(), lotsFinis: Array.isArray(db.lotsFinis) ? db.lotsFinis.slice() : db.lotsFinis, journalPressoir: Array.isArray(db.journalPressoir) ? db.journalPressoir.slice() : db.journalPressoir } : null;
   // compatibilité : une opération créée par une version plus récente garde ses champs inconnus ; le n° de fiche est conservé
@@ -521,6 +521,7 @@ function opSave(db, spec, editingId, opts) {
   if (spec.ia !== undefined) { const t = typeof iaTraceNorm === 'function' ? iaTraceNorm(spec.ia) : null; if (t) op.ia = t; else delete op.ia; } // 0.49.0-alpha.1 : proposé par l'IA, relu et validé
   // registre des pesées et carnet de pressoir : n° continu, données gardées, motif exigé pour corriger une saisie validée (journal)
   const rg = registreAvantEnregistrer(db, old, op, opts); if (!rg.ok) return rg;
+  if (op.type === 'sortie') destRefPoser(db, op, old); // 0.222 : fiche du destinataire (31k)
   if (op.type === 'entree_mout') { const ex = entreesExtraDe(op.entrees); if (ex) op.entreesExtra = ex; else if (!neuf) delete op.entreesExtra; }
   assignIds(db, op, old);
   if (old) db.ops[db.ops.indexOf(old)] = op; else db.ops.push(op);
@@ -541,7 +542,7 @@ function opSave(db, spec, editingId, opts) {
       return fail(`Cette modification touche ${dependants.length} opération(s) qui en dépendent (${dependants.slice(0, 3).map((x) => `${x.nom} du ${fmtDate(x.date)}`).join(', ')}${dependants.length > 3 ? '…' : ''}) : confirmez pour l’enregistrer quand même.`, { confirmer: true, dependants }); }
   }
   if (sauveC) { // 0.138.0-alpha.1 : mouvements du compte du client créés, corrigés ou retirés avec l'opération
-    const rc = pcLieAppliquer(db, 'op', op, { nouveau: !old, uid: (old && old.saisiPar) || '' });
+    const uidC = (old && old.saisiPar) || ''; const rc = op.type === 'apport' ? cafiMarcsSuivre(db, cafiMarcsDe(db, op.id), uidC) : pcLieAppliquer(db, 'op', op, { nouveau: !old || cafiMarcACompleter(db, old), uid: uidC }); // 0.222 : pressurages d'une pesée corrigée
     if (!rc.ok) { db.ops = sauveC.ops; db.lots = sauveC.lots; db.lotsFinis = sauveC.lotsFinis; db.journalPressoir = sauveC.journalPressoir; db.comptesMouvements = sauveC.cm; db.comptesAttributions = sauveC.ca; db.meta.opSeq = sauveC.seq; return rc; }
   }
   refreshAlerts(db, op); finisRepliAppliquer(db);

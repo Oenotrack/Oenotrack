@@ -67,7 +67,7 @@ function acheteurUsage(db, id) {
   const a = (db.apporteurs || []).find((x) => x && x.id === id); if (!a) return 0;
   let n = (db.ops || []).filter((o) => o && o.sortie && o.sortie.destinataireId === id).length + (db.titresMouvement || []).filter((t) => t && t.destinataire && t.destinataire.partenaireId === id).length;
   if (partenaireAcheteur(a) || (Array.isArray(a.nomsEcrits) && a.nomsEcrits.length)) { const M = destinatairesEcrits(db); uniq([a.nom, ...(a.nomsEcrits || [])].map(nomPlie)).forEach((k) => { n += (M.get(k) || { n: 0 }).n; }); }
-  return n;
+  return n || destRefUsage(db, id); // 0.222 : fiche gardée avec une sortie ou une expédition
 }
 
 /* ---------- choix du destinataire : les acheteurs qui conviennent d'abord ---------- */
@@ -101,7 +101,7 @@ const habDestinataires = (db) => uniq(habillages(db).flatMap((h) => habExpeditio
 /* ---------- ce qu'un acheteur a reçu ---------- */
 // destinataire d'une sortie : le texte écrit, sinon celui du titre de mouvement relié
 function acheteurDe(db, x, idx) {
-  let ecrit = String(x.tiers || '').trim(); let p = idx(ecrit);
+  let ecrit = String(x.tiers || '').trim(); let p = destRefFiche(db, x.destRef, ecrit) || idx(ecrit); // 0.222 : fiche gardée avec la saisie
   if (!ecrit) { const t = x.habId ? tmDeHab(db, x.habId) : x.opId ? tmDeOp(db, x.opId) : null; const d = (t && t.destinataire) || {}; p = d.partenaireId ? (db.apporteurs || []).find((a) => a && a.id === d.partenaireId) || null : null; ecrit = String((p && p.nom) || d.nom || '').trim(); p = p || idx(ecrit); }
   return { ...x, tiers: ecrit, pid: p ? p.id : '', partenaire: p ? p.nom : '' };
 }

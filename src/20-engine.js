@@ -429,7 +429,7 @@ function replay(db, upTo, opts) {
         break;
       }
       case 'entree_mout': { // un lot de moût par cuve de destination ; plusieurs moûts (compartiments) peuvent aller dans la même cuve
-        const VT = Array.isArray(op.pressages) && op.pressages.length ? ctVentilation(op) : []; // 0.218.0-alpha.1 : produits ajoutés au pressoir d'un tiers
+        const VT = Array.isArray(op.pressages) && op.pressages.length ? ctVentilation(op, db) : []; // 0.218.0-alpha.1 : produits ajoutés au pressoir d'un tiers
         moutLots(op).forEach((l) => {
           touch(op, l.lotId);
           mixWarn(op, l.qualifs, `le lot ${l.code || ''} (${cont[l.contenantId] ? cont[l.contenantId].nom : 'cuve'})`);

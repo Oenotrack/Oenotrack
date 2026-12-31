@@ -53,6 +53,6 @@ function ArchiveNomAvis({ domaine, nom, id, archiveId, onRemis }) {
   return (<div className="mt-1 rounded-md border border-line p-2 text-sm" role="status" data-archive-nom={f.id}><span translate="no">{f.nom}</span>{' '}<span>: cette fiche est archivée.</span>{ecrit ? <Btn size="sm" className="ml-2" onClick={() => { const r = remettre(domaine, f.id); if (r && r.ok && onRemis) onRemis(f.id); }} data-archive-nom-remettre={f.id}>↺ La remettre</Btn> : null}</div>);
 }
 function ArchivesBascule({ domaine, voir, setVoir }) {
-  const { db } = useApp(); const n = archivesNb(db, domaine); if (!n) return null;
-  return <Btn size="sm" onClick={() => setVoir(!voir)} aria-pressed={voir ? 'true' : 'false'} data-archives-voir={n}>{voir ? `Masquer les archivés (${n})` : `Voir les archivés (${n})`}</Btn>;
+  const { db } = useApp(); const n = archivesNb(db, domaine);
+  return <span className="inline-flex flex-wrap gap-2">{n ? <Btn size="sm" onClick={() => setVoir(!voir)} aria-pressed={voir ? 'true' : 'false'} data-archives-voir={n}>{voir ? `Masquer les archivés (${n})` : `Voir les archivés (${n})`}</Btn> : null}<ArchiverPlusieursBtn domaine={domaine} />{/* 0.222 */}</span>;
 }

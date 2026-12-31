@@ -30,7 +30,10 @@ function cafiLivraison(db, pid, o) {
 // livraison qui vous a été vendue malgré la CAF individuelle, ou l'inverse
 function cafiAcheteeRegler(db, pid, opId, achetee) {
   const a = (db.apporteurs || []).find((x) => x && x.id === pid); if (!cafiDe(a)) return fail('Ce partenaire n’est pas en CAF individuelle.'); if (!(db.ops || []).some((o) => o && o.id === opId)) return fail('Livraison introuvable.');
-  const L = (Array.isArray(a.cafiAchetees) ? a.cafiAchetees : []).filter((x) => x !== opId); if (achetee) L.push(opId); if (L.length) a.cafiAchetees = L; else delete a.cafiAchetees; return okr();
+  const av = a.cafiAchetees; const L = (Array.isArray(av) ? av : []).filter((x) => x !== opId); if (achetee) L.push(opId); if (L.length) a.cafiAchetees = L; else delete a.cafiAchetees;
+  // 0.222 : le compte du partenaire suit (pressurages de cette pesée, ou entrée de moûts) ; refusé s'il devenait négatif
+  const o = opDe(db, opId); const S = o.type === 'apport' ? cafiMarcsDe(db, opId) : pcOpCompteActif(o) ? [o] : []; const cm = db.comptesMouvements; const ca = db.comptesAttributions; const r = cafiMarcsSuivre(db, S, '');
+  if (!r.ok) { db.comptesMouvements = cm; db.comptesAttributions = ca; if (av) a.cafiAchetees = av; else delete a.cafiAchetees; } return r.ok ? okr() : r;
 }
 // livraisons d'un partenaire dans une campagne : [{ opId, kind, date, num, kg, volL, quoi, cafi }]
 function cafiLivraisons(db, pid, an) {
