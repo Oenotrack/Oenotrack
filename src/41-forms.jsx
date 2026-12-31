@@ -29,7 +29,8 @@ function PortionSelect({ db, Rd, value, onChange, filter, placeholder = 'Choisir
 /* ---------- lignes d'intrants (fournisseur, produit + lot fournisseur + quantité) ---------- */
 // 0.30.0-alpha.1 : le fournisseur (ou « En stock ») se choisit à chaque ligne, puis ses produits (y compris ceux de ses catalogues) ;
 // un produit sans lot fournisseur se reçoit depuis la ligne (« ＋ Réception… »)
-function LignesEditor({ db, Rd, lignes, onChange, qualif, vol, cats, hideDose, catId, addLabel = '＋ Ajouter un intrant' }) {
+// vises (0.219.0-alpha.1) : labels visés par le lot, comme dans le contrôle général de la saisie (20-engine)
+function LignesEditor({ db, Rd, lignes, onChange, qualif, vises, vol, cats, hideDose, catId, addLabel = '＋ Ajouter un intrant' }) {
   const [recep, setRecep] = useState(null);
   // 0.199.0-alpha.1 (audit E-m2) : une nouvelle ligne propose d'abord les produits en stock ; sans rien en stock, tous les produits
   const foNeuf = () => (db.arrivages.some((a) => { const p = prodOf(db, a.produitId); return p.nom && p.actif !== false && (!cats || cats.includes(p.categorie)) && arrivalRest(Rd, a) > 1e-6; }) ? FO_STOCK : FO_TOUS);
@@ -44,8 +45,9 @@ function LignesEditor({ db, Rd, lignes, onChange, qualif, vol, cats, hideDose, c
       {lignes.map((l, i) => {
         const pr = prodOf(db, l.produitId); const arrs = l.produitId ? arrivals(l.produitId) : [];
         const dose = !hideDose && l.produitId && vol ? doseHL(l.qty, pr.unite, vol) : null;
-        const rule = qualif && pr.categorie && pr.categorie !== 'sec' ? regleEffective(db, pr, qualif) : null; const fo = foDeLigne(db, l);
+        const rule = qualif && pr.categorie && pr.categorie !== 'sec' ? regleEffective(db, pr, qualif, vises) : null; const fo = foDeLigne(db, l);
         const unauth = !!(qualif && pr.categorie && pr.categorie !== 'sec' && !(rule && rule.autorise));
+        const visePar = unauth && vises && vises.length && rule && rule.refInterditPar && (regleEffective(db, pr, qualif) || {}).autorise ? refLabelNom(rule.refInterditPar) : '';
         const over = !!(rule && rule.autorise && rule.doseMax != null && rule.doseMax !== '' && dose != null && dose > num(rule.doseMax));
         const sel = arrs.find((x) => x.a.id === l.arrivageId);
         const ds = sel ? dluoState(sel.a.dluo, (Rd && Rd.upTo) || undefined) : null; // 0.88.0-alpha.1 (audit) : DDM jugée à la date de l’opération (état rejoué à cette date), plus à aujourd’hui
@@ -61,7 +63,7 @@ function LignesEditor({ db, Rd, lignes, onChange, qualif, vol, cats, hideDose, c
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
               {dose != null && num(l.qty) > 0 ? <Chip tone={over ? 'bad' : ''}>{fmt(dose, 1)} {doseUnit(pr.unite)}{rule && rule.autorise && rule.doseMax != null && rule.doseMax !== '' ? ` / max ${fmt(rule.doseMax, 1)}` : ''}</Chip> : null}
-              {unauth ? <Chip tone="bad">Non autorisé en {qLabel(qualif)} → alerte de déclassement</Chip> : null}
+              {unauth && visePar ? <Chip tone="bad" data-ligne-vise={i}>{`Interdit par le label visé : ${visePar}`}</Chip> : unauth ? <Chip tone="bad">Non autorisé en {qLabel(qualif)} → alerte de déclassement</Chip> : null}
               {ds && ds.k !== 'ok' && ds.k !== 'none' ? <Chip className={ds.cls}>{ds.label}</Chip> : null}
               {sel && num(l.qty) > sel.rest + 1e-6 ? <Chip tone="warn">Dépasse le restant du lot</Chip> : null}
             </div>

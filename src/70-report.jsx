@@ -18,7 +18,7 @@ function RComp({ comp, keys }) {
 }
 function RTable({ head, rows, empty, id, dates }) {
   if (id) return <RTablePerso id={id} head={head} rows={rows} empty={empty} dates={dates} />; // 0.143.0-alpha.1 : aperçu personnalisable
-  if (!rows.length) return <div className="muted">{empty || 'Aucune donnée.'}</div>;
+  if (!rows.length) return <div className="muted">{empty || 'Rien à afficher ici pour l’instant.'}</div>;
   return <table><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table>;
 }
 const rIntrants = (db, rows) => rows.map((r) => [prodOf(db, r.produitId).nom || '?', r.numLot || '—', `${fmt(r.qty, 2)} ${r.unite || ''}`, r.n, r.direct ? 'sur ce contenu' : 'en amont (lots d’origine)', r.unauth ? 'non autorisé' : '']);

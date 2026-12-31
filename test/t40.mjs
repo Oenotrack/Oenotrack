@@ -72,7 +72,7 @@ f = await ficheDe(/08\/11\/2026[^]*Transfert/);
 ok('ancien modèle personnalisé : utilisé pour le transfert, sous-colonnes « réel » teintées', (await f.innerText()).startsWith('Mouvements (ma version)') && (await f.locator('td.saisie').count()) >= 8);
 await echap();
 await modeles();
-await ligne('Mouvements \\(ma version\\)').locator('button', { hasText: 'Rétablir' }).click(); await page.waitForTimeout(200); await top().locator('button', { hasText: 'Rétablir' }).last().click(); await page.waitForTimeout(300);
+await ligne('Mouvements \\(ma version\\)').locator('[data-ligne-menu]').click(); await page.locator('[data-ligne-supprimer]', { hasText: 'Rétablir' }).click(); await page.waitForTimeout(200); await top().locator('button', { hasText: 'Rétablir' }).last().click(); await page.waitForTimeout(300);
 ok('« Rétablir » : nouveau modèle d’origine', (await ligne('Soutirages et transferts').count()) === 1 && !(await dbj()).modelesFiches.some((m) => m.id === 'mouvements'));
 
 // 5. éditeur : champ pré-rempli ajouté depuis la liste, visa du responsable, couleurs

@@ -243,6 +243,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   const jauger = (champ) => (r) => setF((x) => ({ ...x, jauges: [...(x.jauges || []).filter((j) => j.champ !== champ), { champ, contenantId: r.contenantId, baremeId: r.baremeId, mesure: r.mesure, avant: r.avant, apres: r.apres, volL: Math.round(r.volL) }] }));
   const volDans = (cid) => sum(Object.values(Rd.portions).filter((x) => x.contenantId === cid), (x) => x.vol);
   const pOf = (id) => Rd.portions[id];
+  const lotVise = (id) => { const p = pOf(id); return p ? (Rd.lots[p.lotId] || {}).labelsVises || null : null; }; // 0.219.0-alpha.1 : labels visés du lot
   const lotQ = (id) => { const p = pOf(id); return p ? (Rd.lots[p.lotId] || {}).qualif : null; };
   const isTransfer = ['debourbage', 'soutirage', 'transfert'].includes(type);
   // 0.102.0-alpha.1 : source choisie alors que d'autres destinations attendent leur volume (sélection de contenants à remplir) → chaque contenant est rempli dans l'ordre
@@ -361,7 +362,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
 
   const echOf = (items) => { const e = {}; items.forEach((x) => { const k = cruEchelle(db, x.cruId) || 'inconnu'; e[k] = (e[k] || 0) + num(x.w); }); const t = sum(Object.values(e)); if (t > 0) Object.keys(e).forEach((k) => { e[k] /= t; }); return t > 0 ? echelleInfo({ echelles: e }) : null; };
   const srcEch = (srcs) => { const parts = srcs.filter((s) => s.portionId && num(s.volL) > 0 && pOf(s.portionId)).map((s) => ({ comp: composition(db, Rd, pOf(s.portionId).lotId), w: num(s.volL) })); return parts.length ? echelleInfo(mixComp(parts)) : null; };
-  const lignesProps = { db, Rd, catId: cat.id, onChange: (l) => upd({ lignes: l }), lignes: f.lignes };
+  const lignesProps = { db, Rd, vises: f.portionId ? lotVise(f.portionId) : null, catId: cat.id, onChange: (l) => upd({ lignes: l }), lignes: f.lignes };
   const body = () => {
     switch (type) {
       case 'apport': return (<>

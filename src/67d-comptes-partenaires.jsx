@@ -174,7 +174,7 @@ function PcAttributionsSheet({ pid, onClose }) {
         { h: 'Part', r: (a) => (a.part ? <span data-pc-attribution-part={a.id}>{`${fmt(Math.round(pcPart(a) * 1000) / 10)} % du lot`}</span> : <span>Tout le lot</span>) },
         { h: 'Volume', cls: 'r', r: (a) => { const e = pcAttribueEtat(a, pcEtat(db, R, a.cible)); return <span className="num">{e && (e.volL > 0.005 || e.nb) ? fmtL(e.volL) : <span className="text-ink2">vide</span>}</span>; } },
         { h: 'Depuis', r: (a) => <span>{fmtDate(a.depuis)}{a.lie ? <> · <Chip data-pc-attribution-lie={a.id}>par une saisie</Chip></> : null}</span> },
-        { h: '', r: (a) => lect ? null : <Btn size="sm" kind="ghost" onClick={() => suppr('Retirer cette attribution ?', (d) => pcAttributionRetirer(d, a.id), 'Attribution retirée.', { corps: 'Le compte du client ne change pas.' })} data-pc-attribution-retirer={a.id}>Retirer</Btn> }]} /> : <Empty>Aucun lot attribué à ce client.</Empty>}
+        { h: '', r: (a) => lect ? null : <span data-pc-attribution-retirer={a.id}><LigneActions titre={fmtDate(a.depuis)} supprLibre suppression="Retirer…" onSupprimer={() => suppr('Retirer cette attribution ?', (d) => pcAttributionRetirer(d, a.id), 'Attribution retirée.', { corps: 'Le compte du client ne change pas.' })} /></span> }]} /> : <Empty>Aucun lot attribué à ce client.</Empty>}
     </div>
   </Sheet>);
 }
