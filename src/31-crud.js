@@ -995,6 +995,7 @@ function previsionSave(db, s, id) {
   let pid = id;
   if (id) { const p = db.previsions.find((x) => x.id === id); if (!p) return fail('Prévision introuvable.'); Object.assign(p, item); }
   else { pid = nid(db, 'pv'); db.previsions.push({ id: pid, statut: 'prevue', creeLe: todayISO(), opId: null, ...item }); }
+  cpPhotosJoindre(db, cpPhotosEtat(item.f), { type: 'prev', id: pid }); // 0.223.0-alpha.1 : photos d'un champ ajouté (16qe)
   return okr({ id: pid });
 }
 function previsionStatut(db, id, statut, opId) {
