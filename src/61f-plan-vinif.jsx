@@ -223,6 +223,7 @@ function PlanVinifVue() {
       </div>
       {importer && !lect ? <div className="mb-4"><PlanVinifImport onPlan={(p) => { setImporter(false); setForm({ base: p }); }} /></div> : null}
       {sel ? <p className="mb-2 text-sm" data-planv-conditions-texte="">{ct ? <><b>Variante</b> — <span translate="no">{ct}</span></> : <span className="text-ink2">Plan général : tous les lots qui ne remplissent les conditions d’aucune variante.</span>}</p> : null}
+      {sel ? <PlanNomsRetenus plan={sel} lect={lect} /> : null}{/* 0.224 */}
       {sel && sel.aVerifier && (sel.revendicationsAjoutees || []).length ? <div data-planv-rev-ajoutees=""><Notice tone="warn" title="Revendication ajoutée au plan">{sel.revendicationsAjoutees.slice(-3).map((x) => `« ${qLabel(x.id) || x.id} » : doses copiées de « ${(planVinifListe(sel.revendications).find((r) => r.id === x.copieDe) || { label: x.copieDe }).label} », à vérifier.`).join(' ')}</Notice></div> : null}
       {sel ? <div className="overflow-x-auto"><div className="report"><ReportHead title={sel.nom} sub={`Plan de vinification${planVinifTitre(sel) ? ` · ${planVinifTitre(sel)}` : ''}`} />{vue === 'graphique' ? <PlanVinifGraphique plan={sel} lect={lect} /> : <PlanVinifTableauEdit plan={sel} lect={lect} />}{sel.note ? <p className="muted" style={{ fontSize: 11 }}>{planVinifNote(sel)}</p> : null}</div></div> : <Empty>Aucun plan de vinification : créez-en un ou importez votre tableur.</Empty>}
       {cond && sel ? <PlanConditionsForm plan={sel} onClose={() => setCond(false)} /> : null}

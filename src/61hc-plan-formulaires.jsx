@@ -3,16 +3,16 @@
 
 /* ---------- le plan nomme un produit que la cave n'a pas sous ce nom : la personne choisit ---------- */
 function PlanRepProduits({ p, R, lignes, onReprendre }) {
-  if (!(p.aChoisir || []).length) return null; return <>{p.aChoisir.map((a) => <PlanRepProduit key={a.cle} a={a} R={R} lignes={lignes} onReprendre={onReprendre} />)}</>;
+  const A = p.aChoisir || []; const N = p.retenus || []; if (!A.length && !N.length) return null; return <>{A.map((a) => <PlanRepProduit key={a.cle} a={a} planId={p.planId} R={R} lignes={lignes} onReprendre={onReprendre} />)}{N.map((n) => <PlanNomRetenuLigne key={n.cle} n={n} />)}</>;
 }
-function PlanRepProduit({ a, R, lignes, onReprendre }) {
+function PlanRepProduit({ a, planId, R, lignes, onReprendre }) {
   const { db } = useApp(); const [ouvert, setOuvert] = useState(false); const [choisi, setChoisi] = useState(''); const dans = (id) => !!id && (lignes || []).some((l) => l && l.produitId === id);
   const mis = planVinifProd(db, dans(choisi) ? choisi : (a.proches.find((x) => dans(x.produitId)) || {}).produitId) || null; // choisi ici, ou déjà mis dans la saisie (repris du premier contenant)
   const autres = useMemo(() => (ouvert ? (db.produits || []).filter((x) => x && x.id && x.actif !== false && x.categorie !== 'sec' && !a.proches.some((y) => y.produitId === x.id)).map((x) => ({ value: x.id, label: x.nom, donnee: true })).sort((x, y) => frCompareBase(x.label, y.label)) : []), [ouvert, db, a]);
   const prendre = (id) => { const l = planRepLigneChoisie(db, R, a, id); if (!l) return; setChoisi(id); setOuvert(false); onReprendre(planRepReprendre(lignes, [l])); };
   const qte = (id) => { const l = planRepLigneChoisie(db, R, a, id); const x = planVinifProd(db, id); return l && l.qty !== '' ? planRepQte({ qty: num(l.qty), unite: x.unite }) : ''; };
   return (<div className="mb-3 text-sm" data-plan-choisir={a.cle} data-plan-choisir-etat={mis ? 'pris' : 'a-choisir'}>
-    {mis ? <span className="flex flex-wrap items-center gap-2"><span className="text-ok">✓ Produit choisi :</span><b translate="no">{mis.nom}</b><Btn size="sm" kind="ghost" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>En choisir un autre</Btn></span>
+    {mis ? <span className="flex flex-wrap items-center gap-2"><span className="text-ok">✓ Produit choisi :</span><b translate="no">{mis.nom}</b><Btn size="sm" kind="ghost" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert}>En choisir un autre</Btn><PlanNomRetenirBtn planId={planId} texte={a.texte} produitId={mis.id} /></span>
       : <span className="flex flex-wrap items-center gap-2"><span><span>Aucun produit de la cave ne porte exactement le nom écrit au plan :</span>{' '}<b translate="no">{a.texte}</b></span><Btn size="sm" onClick={() => setOuvert(!ouvert)} aria-expanded={ouvert} data-plan-choisir-ouvrir="">Choisir le produit…</Btn></span>}
     {ouvert ? <div className="card mt-2 space-y-2 p-3" role="group" aria-label="Produit à utiliser" data-plan-choisir-liste={a.proches.length}>
       {a.proches.length ? <p className="help">Du plus proche au moins proche ; rien n’est choisi à votre place.</p> : <p className="help">Aucun nom approchant : cherchez dans tous les produits.</p>}
@@ -25,10 +25,10 @@ function PlanRepProduit({ a, R, lignes, onReprendre }) {
 /* ---------- formulaires propres ---------- */
 // upd(patch) : met les champs repris dans le formulaire ; R : état à la date de la saisie ; rien pour une opération déjà enregistrée
 function PlanRepForme({ catId, f, R, upd, old }) {
-  const { db } = useApp(); const voir = !old && planRepVoir(db); const cle = JSON.stringify([f.portionId, f.prepId, f.sourcePortionId, f.sourceVolL, f.liqueurL, f.eauL, f.autreL, f.sources, f.charges, f.couleur, f.rendements]);
+  const { db } = useApp(); const voir = !old && planRepVoir(db); const cle = JSON.stringify([f.portionId, f.prepId, f.sourcePortionId, f.sourceVolL, f.liqueurL, f.eauL, f.autreL, f.sources, f.charges, f.couleur, f.rendements, catId === 'entree_mout' ? (f.entrees || []).map((e) => [e.cepageId, e.fractionId, e.qualifId, e.couleur, e.cruId, e.apporteurs, (e.dests || []).map((d) => d.volL)]) : 0]);
   const P = useMemo(() => (voir ? planFormePropre(db, catId, f, R) : []), [voir, db, catId, R, cle]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!P.length) return null; const o = planFormeReprise(db, catId, f, P); const repris = planFormeRepris(f, o, P); const plusieurs = P.length > 1; const lignes = PLANF_AVEC_LIGNES.includes(catId);
-  const un = (p) => <PlanRepTexte key={p.lotId} p={p} catId={catId} etat={plusieurs || !o ? 'texte' : repris ? 'repris' : 'a-reprendre'} onReprendre={() => upd(o)} aide="Met dans ce formulaire ce que le plan prévoit, à modifier si besoin" avant={plusieurs ? <span className="text-ink2"><span>Prévu au plan pour</span>{' '}<b translate="no">{p.lotCode}</b>{' :'}</span> : null} />;
+  const un = (p) => <PlanRepTexte key={p.cle || p.lotId} p={p} catId={catId} etat={plusieurs || !o ? 'texte' : repris ? 'repris' : 'a-reprendre'} onReprendre={() => upd(o)} aide="Met dans ce formulaire ce que le plan prévoit, à modifier si besoin" avant={plusieurs ? <span className="text-ink2"><span>{p.ensuite ? 'Prévu au plan ensuite pour' : 'Prévu au plan pour'}</span>{' '}<b translate="no">{p.lotCode}</b>{' :'}</span> : p.ensuite ? <span className="text-ink2" data-plan-ensuite="">Prévu au plan ensuite :</span> : null} />;
   return (<div data-plan-forme={catId} data-plan-forme-lots={P.length}>{P.map(un)}
     {plusieurs && o ? <div className="mb-3 text-sm" data-plan-forme-tous={repris ? 'repris' : 'a-reprendre'}>{repris ? <span className="text-ok">✓ repris</span> : <Btn size="sm" onClick={() => upd(o)} data-plan-reprendre="">Reprendre le total des lots</Btn>}</div> : null}
     {lignes ? P.map((p) => <PlanRepProduits key={p.lotId} p={p} R={R} lignes={f.lignes} onReprendre={(L) => upd({ lignes: L })} />) : null}
