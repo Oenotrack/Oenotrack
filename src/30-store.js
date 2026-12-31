@@ -546,7 +546,7 @@ function opSave(db, spec, editingId, opts) {
     if (!rc.ok) { db.ops = sauveC.ops; db.lots = sauveC.lots; db.lotsFinis = sauveC.lotsFinis; db.journalPressoir = sauveC.journalPressoir; db.comptesMouvements = sauveC.cm; db.comptesAttributions = sauveC.ca; db.meta.opSeq = sauveC.seq; return rc; }
   }
   refreshAlerts(db, op); finisRepliAppliquer(db);
-  if (!(opts && opts.apercu)) cpPhotosJoindre(db, cpPhotosDe(op), { type: 'op', id: op.id }); // 0.223.0-alpha.1 : photos d'un champ ajouté (16qe)
+  if (!(opts && opts.apercu)) cpPhotosJoindre(db, cpPhotosDe(op), { type: 'op', id: op.id }, cpPhotosDe(old)); // 0.223.0-alpha.1 : photos d'un champ ajouté (16qe)
   const lies = (liesR && liesR.lies) || []; if (liesR && (liesR.plans || []).length) { const ca = cuveAuto || { plans: [], ignores: [] }; return okr({ op, cuveAuto: { plans: [...ca.plans, ...liesR.plans], ignores: ca.ignores || [] }, lies }); }
   return okr({ op, ...(cuveAuto && (cuveAuto.plans.length || cuveAuto.ignores.length) ? { cuveAuto } : {}), ...(lies.length ? { lies } : {}) });
 }

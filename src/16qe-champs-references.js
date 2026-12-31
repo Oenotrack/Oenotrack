@@ -31,8 +31,9 @@ function cpSansPhotos(champs) { const o = {}; Object.keys(champs || {}).forEach(
 const cpPhotosDe = (op) => [op, ...(Array.isArray(op && op.entrees) ? op.entrees : [])].flatMap((x) => (Array.isArray(x && x.champs) ? x.champs : [])).filter((c) => c && c.type === 'photo' && Array.isArray(c.pieces)).flatMap((c) => c.pieces).filter((p) => p && p.id);
 // même chose dans l'état d'un formulaire (opération à réaliser)
 const cpPhotosEtat = (f) => [f, ...(Array.isArray(f && f.entrees) ? f.entrees : [])].flatMap((x) => (x && x.champs && !Array.isArray(x.champs) ? Object.values(x.champs) : [])).filter((v) => Array.isArray(v)).flat().filter((p) => p && p.photo && p.id);
-// documents « Photo » créés avec la saisie ; une photo déjà jointe ailleurs garde sa place
-function cpPhotosJoindre(db, pieces, cible) { const P = (pieces || []).filter((p) => !(db.docs || []).some((d) => d && d.id === p.id)); if (P.length) docsJoindre(db, P.map((p) => ({ ...p, cat: 'photo' })), cible); return P.length; }
+// documents « Photo » créés avec la saisie ; une photo déjà jointe ailleurs garde sa place, une photo d'avant (avant) dont le document a été
+// supprimé n'est pas recréée
+function cpPhotosJoindre(db, pieces, cible, avant) { const V = new Set((avant || []).map((p) => p.id)); const P = (pieces || []).filter((p) => !V.has(p.id) && !(db.docs || []).some((d) => d && d.id === p.id)); if (P.length) docsJoindre(db, P.map((p) => ({ ...p, cat: 'photo' })), cible); return P.length; }
 
 /* ---------- ce que proposent les champs ---------- */
 // intrants : lots du fournisseur en stock d'abord, puis produits ; un produit masqué ou épuisé n'est pas proposé (il reste s'il est déjà choisi)
