@@ -169,7 +169,7 @@ function catAlertes(db, R, type, f) {
   if (st === 'ouillage' && f.destId && contParts(R, f.destId).some((x) => x.vol > 0.005 && ((R.concP[x.portionId] || {})[CAT_CLES.voile] > 0.5)) && suiviSansOuillage(db, R).has(f.destId)) add('voile', `${contName(db, f.destId)} est élevé sous voile : on ne l’ouille pas. Un ouillage mettrait fin à l’élevage sous voile.`);
   // l'opération change la catégorie : tout le lot doit la recevoir
   const effet = catEffet(db, { sousType: st, champs: [] });
-  if (p && effet && effet.plus.length && st !== 'elevage_voile') { const autres = Object.values(R.portions).filter((x) => x.lotId === p.lotId && x.id !== p.id && x.vol > 0.5);
+  if (p && effet && effet.plus.length && st !== 'elevage_voile') { const pris = (Array.isArray(f.multi) ? f.multi : []).map((a) => a && a.portionId); const autres = Object.values(R.portions).filter((x) => x.lotId === p.lotId && x.id !== p.id && x.vol > 0.5 && !pris.includes(x.id)); // 0.225 : cuves de la même saisie comprises
     if (autres.length) add('partiel', `Le lot ${lot ? lot.code : ''} est aussi dans ${autres.slice(0, 3).map((x) => contName(db, x.contenantId)).concat(autres.length > 3 ? ['…'] : []).join(', ')} : cette opération ne change que cette cuve. Donnez-lui d’abord son propre n° de lot (transfert, « Créer un sous-lot »), sinon les deux vins restent confondus dans vos registres.`); }
   if (st === 'desalcoolisation' && p) {
     const av = V('otavav'); const ap = V('otavap'); const av0 = av !== null ? av : (lotTitre(db, R, p.lotId, 'tav', f.date) || {}).v;

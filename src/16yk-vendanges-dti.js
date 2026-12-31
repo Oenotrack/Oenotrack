@@ -107,7 +107,7 @@ function vdRecolte(db, R, d, maintenant) {
     if (app && app.ref && app.ref.region === 'alsace') pt(k('code'), n, 'En Alsace, la déclaration se fait auprès de l’interprofession : à vérifier avant de déposer ce fichier.', false);
     if (!(num(c.ares) > 0)) pt(k('ares'), n, 'Superficie de la récolte à indiquer.', !c.motif);
     if (c.motif) { if (v.E > 0 || v.K > 0 || D.length) pt(k('motif'), n, 'Un motif d’absence de récolte exclut toute récolte et toute destination.'); if (c.motif === 'autre' && !String(c.motifTexte || '').trim()) pt(k('motif'), n, 'Précisez le motif d’absence de récolte.'); return; }
-    if (!(v.E > 0)) pt(k('E'), n, 'Indiquez la récolte totale (E) ou un motif d’absence (F).');
+    if (!(v.E > 0)) pt(k('E'), n, drToutAuSechage(c) ? 'Raisins encore au séchage : le fichier demande une récolte totale (E) ou un motif (F), à voir avec votre service des douanes.' : 'Indiquez la récolte totale (E) ou un motif d’absence (F).'); // 0.225 : séchage
     else if (!D.length && !(v.K > 0)) pt(k('K'), n, 'Aucune destination ni récolte conservée (lignes G à K).');
     if (Math.abs(v.E - (v.K + sum(D, (x) => num(x.volL)))) > DR_TOLERANCE_L) pt(k('E'), n, 'La récolte totale (E) n’égale pas la somme des lignes G à K.', false);
     if (Math.abs(v.K - v.L - v.M) > DR_TOLERANCE_L) pt(k('K'), n, 'Les lignes L et M n’égalent pas la ligne K.', false);

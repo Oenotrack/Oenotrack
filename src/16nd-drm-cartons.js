@@ -28,7 +28,7 @@ const drmProduitDeLotAu = (db, date) => { const P = drmProduitsDe(db); const R =
 // expéditions d'une période, avec leur produit et leur titre de mouvement
 function drmCartonsEtat(db, per) {
   const prodDe = drmProduitDeLotAu(db, per.d2); const L = drmCartonsListe(db).filter((x) => x.date >= per.d1 && x.date <= per.d2).map((x) => { const t = typeof tmDeHab === 'function' && habExpeditions(x.h).length < 2 ? tmDeHab(db, x.h.id) : null; return { ...x, produitId: prodDe(x.lotId), titre: t ? regTitre(t) : '', titreType: t ? tmTypeDe(t) : '', deposee: !!drmDeposeeAu(db, x.date) }; });
-  return { lignes: L, aChoisir: L.filter((x) => !x.regime).length };
+  return { lignes: L.map((x) => (x.regime ? x : { ...x, propose: drmRegimePropose(x) })), aChoisir: L.filter((x) => !x.regime).length }; // 0.225 : régime proposé d'après le titre (16nda)
 }
 // choix du régime d'une ou de plusieurs expéditions ('' : choix retiré) ; o.enPlus : les flacons saisis à la main sont bien d'autres flacons
 function drmCartonSet(db, ids, regime, uid, o) {
