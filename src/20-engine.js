@@ -189,7 +189,7 @@ function rejouer(db, upTo, opts) {
         const t = du(pr, 'so2', so2Teneur); if (t != null && q > 0) c['@so2'] = (c['@so2'] || 0) + q * t * 100 / tg.vol;
       }
       const maxD = rule && rule.autorise && rule.doseMax != null && rule.doseMax !== '' ? num(rule.doseMax) : null;
-      const overC = !over && maxD != null && cumul != null && cumul > maxD + 1e-9 && !du(pr, 'sulf', produitSulfitant) && !du(pr, 'aux', confAuxiliaire); // 0.142.0-alpha.1 : auxiliaire éliminé → dose de chaque traitement // sulfitants : contrôlés par le SO₂ total estimé
+      const overC = !over && maxD != null && cumul != null && cumul > maxD + 1e-9 && !produitSulfitant(pr) && !confAuxiliaire(pr); // 0.142.0-alpha.1 : auxiliaire éliminé → dose de chaque traitement // sulfitants : contrôlés par le SO₂ total estimé
       if (overC) warn(op, `${pr.nom} : dose cumulée ${fmt(cumul, 1)} ${doseUnit(pr.unite)} dans le lot ${(R.lots[tg.lotId] || {}).code || ''}, supérieure à la dose maximale (${fmt(maxD, 1)}) pour ${qLabel(tg.qualif)}.`);
       if (over || overC) depasse(op, { type: over ? 'dose' : 'cumul', produitId: pr.id, lotId: tg.lotId || null, valeur: over ? dose : cumul, max: maxD, unite: doseUnit(pr.unite), qualif: tg.qualif, aVerifier: !!(rule && rule.aVerifier), label: (rule && rule.refDosePar) || null });
       // référentiel réglementaire (0.40.0-alpha.1) : intrant refusé par un label de la revendication ou visé par le lot, teneur maximale dans le vin franchie
