@@ -17,7 +17,7 @@ try {
     ok('nouvelle adresse en panne : le visiteur reste sur l’ancienne, qui marche', p.url().startsWith(ANCIENNE) && await p.locator('.accueil').count() === 1); S.panne = false;
     const q = suivre(await ctx.newPage()); await p.close(); await q.goto(`${ANCIENNE}/#cgu`); await q.waitForURL(`${NOUVELLE}/**`, { timeout: 30000 }); await pret(q);
     ok('nouvelle adresse en service : conduit à la nouvelle, le lien suivi est gardé', q.url().startsWith(`${NOUVELLE}/`), q.url());
-    await q.goto(`${NOUVELLE}/`); await pret(q); ok('présentation de la nouvelle adresse : dit où sont restées les anciennes données', /ne sont pas perdues/.test(await txt(q.locator('[data-accueil-anciennes]'))) && await q.locator('[data-accueil-anciennes] a').getAttribute('href') === `${ANCIENNE}/?emmener=1`);
+    await q.goto(`${NOUVELLE}/`); await pret(q); ok('présentation de la nouvelle adresse : aucun rappel de l’ancienne (0.221.0-beta.2)', !/pages\.dev|ancienne adresse|ne sont pas perdues/.test(await txt(q.locator('body'))));
     ok('présentation : pastille à côté du logo, jamais dedans ; « bêta ouverte » en pied de page', await q.locator('.accueil-marque [data-beta]').count() === 1 && await q.locator('h1 [data-beta], .oe-logo [data-beta], .brand-lien [data-beta]').count() === 0 && /bêta ouverte/i.test(await txt(q.locator('.accueil-pied')))); await cap(q, 'presentation');
     await ctx.close();
   }

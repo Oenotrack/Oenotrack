@@ -4370,6 +4370,21 @@ console.log(fails ? `\n${fails} ÉCHEC(S)` : '\nTOUS LES TESTS PASSENT (7)');
       const x = base(); const y = base(); y.meta.seq += 50; L.habExpedier(x, [CT1], { date: '2026-12-18', destinataire: 'Client A', nb: 6 }, {}); L.habExpedier(y, [CT1], { date: '2026-12-18', destinataire: 'Client B', nb: 12 }, {}); const S2 = L.normalizeDb(L.syncFusion(d0, x, y, {}).db); t('230. … deux expéditions saisies sur deux appareils : gardées toutes les deux', L.habExpeditions(L.habDe(S2, CT1)).length === 3 && st(S2, 'habillage', CT1) === 396, L.habDe(S2, CT1)); L.syncConfig(d0);
     }
   }
+  { /* 298. 0.221.0-beta.2 : site, rappel de l’ancienne adresse retiré */
+    { // site : page 404 dans les dossiers de fichiers à nom unique, pages légales sans ajout, rappel retiré
+      const lireS = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8'); const F = require('../tools/chemins-fermes.cjs');
+      t('298. un fichier absent d’app/, guides/ ou vendor/ rend la page 404, jamais la page d’accueil', F.DOSSIERS_404.join() === 'app,guides,vendor' && [...F.DOSSIERS_404, 'absent'].every((x) => lireS(x, '404.html') === F.page()));
+      t('298. pages légales et QR : l’hébergeur n’y ajoute rien', ['mentions-legales', 'confidentialite', 'cgu', 'licence', 'qr'].every((x) => lireS('_headers').includes(`/${x}*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`)));
+      t('298. plus aucun rappel de l’ancienne adresse à la nouvelle ; « Emmener mes données » reste à l’ancienne', !/AnciennesDonnees/.test(lireS('src', '68m-accueil.jsx') + lireS('src', '68zd-demenagement.jsx')) && /Emmener mes données/.test(lireS('src', '68zd-demenagement.jsx')));
+    }
+    { // 0.221.0-beta.2 : notes, compatibilité avec la 0.221.0-beta.1 gelée
+      const Jc = JSON.stringify; const E0 = L.CHANGELOG.find((c) => c.v === '0.221.0-beta.2'); const tradN = (x) => ['en', 'es', 'it', 'de', 'pt'].every((l) => L.traduire(x, l) !== x);
+      t('298. version 0.221.0-beta.2 annoncée, notes traduites', L.versionNum(L.APP_VERSION) >= L.versionNum('0.221.0-beta.2') && !!E0 && E0.notes.length === 2 && E0.notes.every(tradN), E0 && E0.notes.filter((x) => !tradN(x)));
+      const Cc = (o) => JSON.parse(Jc(o)); const dc = L.normalizeDb(JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'base-0.221.0-beta.2-site.json'), 'utf8'))); L.syncConfig(dc); const dirC = path.join(__dirname, 'anciennes', '0.221.0-beta.1'); const srcC = fs.readdirSync(dirC).filter((f) => /^[123].*\.js$/.test(f)).sort().map((f) => fs.readFileSync(path.join(dirC, f), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '');
+      const Vc = new Function('React', srcC + '\n;return { normalizeDb, syncConfig, syncFusion, replay, APP_VERSION };')({}); const vc = Vc.normalizeDb(Cc(dc)); Vc.syncConfig(vc); const volsC = (R) => Object.values(R.portions).filter((p) => p.vol > 0.005).reduce((s, p) => s + p.vol, 0); const CLES = ["nuisiblesPostes", "eauAnalyses", "formations", "contenants.0.nom", "contenants.1.notes"]; const lu = (y, k) => Jc(k.split('.').reduce((o, x) => (o || {})[x], y)); const garde = (y) => CLES.every((k) => lu(y, k) === lu(dc, k));
+      t('298. la 0.221.0-beta.1 ouvre la base sans rien perdre et rejoue les mêmes volumes', Vc.APP_VERSION === '0.221.0-beta.1' && garde(vc) && Math.abs(volsC(Vc.replay(Cc(vc))) - volsC(L.replay(Cc(dc)))) < 0.5, CLES.filter((k) => lu(vc, k) !== lu(dc, k)));
+      vc.settings.domaine = 'Domaine fictif 298'; const nc = Cc(dc); nc.contenants[0].notes = 'changé ici (fictif)'; const f1 = L.syncFusion(dc, nc, vc, {}).db; const f2 = Vc.syncFusion(dc, vc, nc, {}).db; t('298. … synchronisation dans les deux sens', [f1, f2].every((y) => garde(y) && y.settings.domaine === 'Domaine fictif 298' && y.contenants[0].notes === 'changé ici (fictif)')); L.syncConfig(dc); }
+  }
   { /* 291. 0.221.0-beta.1 : bêta ouverte, site officiel oenotrack.fr, passage des données de l’ancienne adresse */
   await (async () => { /* 291. 0.221.0-beta.1 : deux adresses officielles, passage des données de l'une à l'autre, bêta ouverte ; données fictives */
     const Jc = JSON.stringify; const LG6 = ['en', 'es', 'it', 'de', 'pt']; const lire = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8'); const N = 'https://oenotrack.fr'; const A = 'https://oenotrack.pages.dev'; const W = 'https://www.oenotrack.fr';
