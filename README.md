@@ -445,6 +445,7 @@ node tools/textes-a-traduire.cjs [fichiers]   # textes de l’interface pas enco
 | `src/head.html` | styles et en-tête de la page |
 | `test/` | tests du moteur et de l’interface ; `test/moteurs-geles/` : moteurs des versions précédentes, gelés (un fichier par contenu différent), pour vérifier que chaque version ouvre et synchronise les bases des autres — `test/anciennes/` en est reconstruit à la demande (`node tools/moteurs-geles.cjs restaurer`) |
 | `tools/` | paquet du site, pages fixes, icônes, données de test, textes à traduire |
+| `docs/` | rapports d’audit et études ; `docs/reprise/` : reprendre le projet ; `docs/revenir-en-arriere/` : remettre la version d’avant |
 
 La construction et les tests cherchent leurs outils dans `/opt/npm-tools/node_modules` : `node tools/lier-outils.cjs` y pose un lien vers ceux que `npm ci` a installés dans le dépôt (aux versions de `package.json`). Sur GitHub, les contrôles du moteur et la construction se lancent seuls à chaque demande de fusion (`.github/workflows/tests.yml`) ; les captures et fichiers produits par les tests vont dans `$OENOTRACK_TESTS` (par défaut `/tmp/oenotrack-tests`).
 
