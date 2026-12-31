@@ -24,7 +24,7 @@ const GUIDE_TEXTE_MAX = 240; // au-delà, une étape se lit mal sur un télépho
 // guides réunis en 0.220.0-alpha.1 : l'ancien identifiant ouvre le guide qui l'a repris
 const GUIDES_RENVOIS = { 'petit-domaine': 'bien-commencer', 'liste-intrants': 'listes-produits', 'materiel-plans': 'plans-batiments', 'certificats-vendeurs': 'certification-bio' };
 // rubrique des Paramètres : l'élément voulu, sinon son nom dans le menu (ordinateur) ou le retour à la liste (téléphone)
-const guideParam = (rub, cible) => `${cible ? `${cible} || ` : ''}[data-params-item="${rub}"] || [data-params-rubrique="${rub}"] .params-retour`;
+const guideParam = (rub, cible) => [cible, `[data-params-item="${rub}"]`, `[data-params-rubrique="${rub}"] .params-retour`].filter(Boolean).join(' || ');
 const GUIDES = [];
 // guides proposés : tous leurs modules affichés et autorisés (`voir(module)` = accès) ; Paramètres toujours (module fixe)
 // 0.200.0-alpha.1 : `vis(module, page)` = page affichée (type de structure et niveau) ; un guide dont tous les écrans sont cachés n'est pas proposé

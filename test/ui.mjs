@@ -208,3 +208,7 @@ export async function tracabilite(page, vue) { // '' ou 'chercher' : la recherch
   await page.click('#tab-trace'); await page.waitForTimeout(400); const c = vue && vue !== 'chercher'; await page.locator('main [role=tab]').nth(c ? 1 : 0).click(); await page.waitForTimeout(400);
   if (c) { await page.locator(`[data-controles-vue="${vue}"]`).first().click(); await page.waitForTimeout(500); }
 }
+// 0.220.0-alpha.1 : guide de « Comment faire ? » ouvert par son lien (#guide=…), quel que soit l'écran — plus de longue liste dans la fenêtre
+export async function ouvrirGuide(page, id) {
+  await page.evaluate((x) => { window.location.hash = `guide=${x}`; }, id); await page.waitForSelector(`[data-guide="${id}"]`); await page.waitForTimeout(150);
+}
