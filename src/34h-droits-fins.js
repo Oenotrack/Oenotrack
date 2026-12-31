@@ -27,6 +27,7 @@ const DFIN_ORIGINE = {
 // description affichée tant que le profil est d'origine (les données gardent la leur)
 const DFIN_DESCRIPTIONS = {
   pf_operateur: 'Saisie des opérations, analyses, réceptions d’intrants, hygiène et opérations à réaliser ; consultation du reste ; ni correction ni suppression, sauf ses saisies du jour, ni seuils de conformité, ni contrats d’achat.',
+  pf_labo: 'Saisie des analyses ; consultation de la cuverie, des opérations, de la traçabilité et des registres.', // 0.223
   pf_quai: 'Pesées, tickets et pressurages, avec la correction de ses saisies du jour ; consultation de la cuverie, des opérations à réaliser et de l’hygiène ; rien d’autre, ni contrats d’achat, ni clients, ni analyses.',
   pf_administratif: 'Partenaires et société, contrats d’achat, réceptions d’intrants, traçabilité, registres et déclarations ; consultation du reste ; ni réglages techniques, ni seuils de conformité, ni correction, ni suppression.',
   pf_qualite: 'Hygiène, équipements, analyses, dégustation, réceptions d’intrants et traçabilité ; consultation du reste ; ni correction ni suppression, ni seuils de conformité, ni contrats d’achat.',
@@ -34,7 +35,7 @@ const DFIN_DESCRIPTIONS = {
 /* ---------- profil prêt encore d'origine ---------- */
 // modules connus de la 0.203 : liste figée, un module ajouté plus tard ne change pas la signature
 const DFIN_MODULES = ['cuverie', 'pressoir', 'ops', 'previsions', 'plan', 'declass', 'analyses', 'degustation', 'tirage', 'cave', 'degorgement', 'mise', 'intrants', 'hygiene', 'equipements', 'trace', 'registres', 'params'];
-const dfinSignature = (p) => hash36(JSON.stringify([p.nom === PROFIL_LABO_ANCIEN ? PROFIL_LABO_NOM : String(p.nom || ''), String(p.description || ''), DFIN_MODULES.map((m) => profilNiveau(p, m)), Object.keys(p.speciaux || {}).filter((k) => p.speciaux[k]).sort()]));
+const dfinSignature = (p) => hash36(JSON.stringify([p.nom === PROFIL_LABO_ANCIEN ? PROFIL_LABO_NOM : String(p.nom || ''), String(p.description || ''), DFIN_MODULES.map((m) => profilNiveauBrut(p, m)), Object.keys(p.speciaux || {}).filter((k) => p.speciaux[k]).sort()]));
 // signatures de tous les profils prêts livrés de la 0.15 à la 0.203
 const DFIN_SIGNATURES = {
   pf_chef: ['lefo5rm4r6b6'],
@@ -49,6 +50,11 @@ function profilOrigine(p) {
   if (!p || !DFIN_ORIGINE[p.id] || !(DFIN_SIGNATURES[p.id] || []).includes(dfinSignature(p))) return false;
   if (!p.degustation) return true; const sans = { ...p }; delete sans.degustation; return JSON.stringify(profilDgDroits(p)) === JSON.stringify(profilDgDroits(sans)); // enregistré sans rien changer
 }
+/* 0.223 (chantier b) : le profil « Laboratoire » d'origine lit les Registres (registre des analyses, manipulations, acidification…). Comme la règle de
+   la 0.205, c'est calculé et jamais écrit : la fiche garde « registres : aucun », rien n'attend d'accord à la synchronisation, une version antérieure
+   garde son comportement. Un profil réglé par l'exploitation n'est jamais touché ; retirer l'accès dans la fiche écrit droitsFins, qui l'emporte. */
+const dfinLaboRegistres = (p) => !!p && p.id === 'pf_labo' && (p.modules || {}).registres === 'aucun' && !dfinRegle(p) && profilOrigine(p);
+function dfinLaboFiger(p, modules) { if (modules.registres === 'aucun' && dfinLaboRegistres(p)) p.droitsFins = { ...(p.droitsFins || {}), contrats: DFIN_ORIGINE.pf_labo.contrats, technique: DFIN_ORIGINE.pf_labo.technique }; }
 const profilDescAffiche = (p) => (!p ? '' : DFIN_DESCRIPTIONS[p.id] && !dfinRegle(p) && profilOrigine(p) ? DFIN_DESCRIPTIONS[p.id] : String(p.description || ''));
 const dfinRegle = (p) => { const x = p && p.droitsFins; return x && typeof x === 'object' && !Array.isArray(x) && (['aucun', 'lecture', 'ecriture'].includes(x.contrats) || typeof x.technique === 'boolean') ? x : null; };
 /**

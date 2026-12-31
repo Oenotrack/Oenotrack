@@ -5,8 +5,8 @@
 const AUDIT_TONS = { conforme: 'ok', obs: 'warn', nc: 'bad', na: '' };
 const auditPeriodeDefaut = (db) => { const t = todayISO(); const c = campOf(db, t) || (db.campagnes || [])[0]; return c ? { debut: c.debut, fin: t < c.fin ? t : c.fin } : { debut: `${t.slice(0, 4)}-01-01`, fin: t }; };
 function AuditResumeChips({ a }) {
-  const { db } = useApp(); const r = auditResume(db, a);
-  return <span className="flex flex-wrap gap-1">{r.conforme ? <Chip tone="ok">{`${r.conforme} conforme(s)`}</Chip> : null}{r.obs ? <Chip tone="warn">{`${r.obs} observation(s)`}</Chip> : null}{r.nc ? <Chip tone="bad">{`${r.nc} non-conformité(s)`}</Chip> : null}{r.attente ? <Chip>{`${r.attente} à voir`}</Chip> : null}</span>;
+  const { db } = useApp(); const r = auditResume(db, a); const pa = paResume(a); // 0.223
+  return <span className="flex flex-wrap gap-1">{r.conforme ? <Chip tone="ok">{`${r.conforme} conforme(s)`}</Chip> : null}{r.obs ? <Chip tone="warn">{`${r.obs} observation(s)`}</Chip> : null}{r.nc ? <Chip tone="bad">{`${r.nc} non-conformité(s)`}</Chip> : null}{r.attente ? <Chip>{`${r.attente} à voir`}</Chip> : null}{pa.ouvertes ? <Chip tone={pa.retard ? 'bad' : 'warn'}>{`${pa.ouvertes} action(s) à faire`}</Chip> : null}</span>;
 }
 // nouvel audit : type, période, auditeur
 function AuditForm({ modeleId, onClose, onCree }) {
@@ -146,6 +146,7 @@ function AuditPoint({ a, p, i }) {
       {(p.pieces || []).length ? <div className="mt-1 text-xs text-ink2">{'Pièces : '}{p.pieces.map((x, k) => <React.Fragment key={x}>{k ? ' · ' : ''}<span>{auditPieceNom(x)}</span></React.Fragment>)}</div> : null}
       {!clos ? <div className="mt-2 flex flex-wrap gap-1">{AUDIT_ETATS.map(([e, el]) => <Btn key={e} size="sm" kind={r.etat === e ? 'primary' : 'ghost'} onClick={() => act((d) => auditRepondre(d, a.id, p.id, { etat: r.etat === e ? '' : e }))} data-etat={e}>{el}</Btn>)}</div> : null}
       {!clos ? <div className="mt-2"><TI value={note} onChange={setNote} onBlur={() => { if (note !== (r.note || '')) act((d) => auditRepondre(d, a.id, p.id, { note })); }} placeholder="Constat, preuve présentée, action corrective…" aria-label={`Note du point ${i + 1}`} /></div> : r.note ? <p className="mt-1 text-sm">{r.note}</p> : null}
+      <PaPointBtn a={a} p={p} r={r} />
     </div>
   );
 }
@@ -201,6 +202,7 @@ function ModeAudit({ id, onClose }) {
         <div className="min-w-0 flex-1">
           <h3 className="mb-2 text-lg font-semibold">{(chaps.find((x) => x[0] === chap) || chaps[0])[1]}</h3>
           {chap === 'partage' ? <AuditPartageSec a={a} m={m} regs={regs} /> : chap === 'synthese' ? <div className="space-y-2">{m.points.map((p, i) => <AuditPoint key={p.id} a={a} p={p} i={i} />)}{!m.points.length ? <p className="help">Aucun point de contrôle : personnalisez le type d’audit.</p> : null}
+            <PlanActionSec a={a} />{/* 0.223 */}
             <AuditRapportsSec a={a} />
             {!clos ? <AuditPreparer a={a} m={m} regs={regs} /> : null}
             {!clos ? <Field label={<span className="inline-flex items-center gap-2"><span>Notes générales de l’audit</span><IaTrace ia={a.ia} /></span>}><TAD value={a.notes || ''} onChange={(v) => act((d) => auditSave(d, a.id, { notes: v }))} rows={3} aria-label="Notes de l’audit" /></Field> : a.notes ? <p className="text-sm" style={{ whiteSpace: 'pre-wrap' }}>{a.notes}</p> : null}</div>
@@ -212,7 +214,7 @@ function ModeAudit({ id, onClose }) {
         <ReportHead title={`Audit — ${a.nom}`} sub={`Période du ${fmtDate(a.debut)} au ${fmtDate(a.fin)} · audit du ${fmtDate(a.date)}${a.auditeur ? ` · ${a.auditeur}` : ''}${a.organisme ? ` (${a.organisme})` : ''}`} />
         <h3>Points de contrôle</h3>
         <RTable head={['Point de contrôle', 'Résultat', 'Note']} rows={m.points.map((p, i) => { const rr = (a.reponses || {})[p.id] || {}; return [<>{i + 1}. <span>{p.texte}</span></>, rr.etat ? (AUDIT_ETATS.find((e) => e[0] === rr.etat) || ['', ''])[1] : '—', rr.note || '']; })} />
-        {a.notes ? <p>{a.notes}</p> : null}
+        {a.notes ? <p>{a.notes}</p> : null}<PaImprime a={a} />
         {m.pieces.map((p) => <div key={p} className="rpt-section"><h3>{auditPieceNom(p)}</h3><AuditPiece piece={p} a={a} m={m} regs={regs} imprime /></div>)}
         <p className="muted reg-mention" data-reg-mention=""><span>{REG_MENTION}</span>{exp ? <b> <span>{REG_MENTION_EXP}</span></b> : null}</p>
       </div></div>
@@ -222,7 +224,7 @@ function ModeAudit({ id, onClose }) {
 function AuditsView() {
   const { db, act, confirm } = useApp(); const [edM, setEdM] = useState(null); const [nouv, setNouv] = useState(null); const [ouvert, setOuvert] = useState(null);
   const M = auditModeles(db); const A = [...(db.audits || [])].filter(Boolean).sort((x, y) => String(y.date).localeCompare(String(x.date)));
-  const suppr = async (a) => { if (await confirm({ title: `Supprimer l’audit du ${fmtDate(a.date)} ?`, body: 'Ses réponses et ses notes seront perdues.', ok: 'Supprimer', danger: true })) act((d) => auditSupprimer(d, a.id), 'Audit supprimé.'); };
+  const suppr = async (a) => { if (await confirm({ title: `Supprimer l’audit du ${fmtDate(a.date)} ?`, body: paListe(a).length ? 'Ses réponses, ses notes et son plan d’action seront perdus.' : 'Ses réponses et ses notes seront perdues.', ok: 'Supprimer', danger: true })) paEffacer(act((d) => auditSupprimer(d, a.id), 'Audit supprimé.')); };
   return (
     <div data-audits="">
       <Notice tone="info" title="Mode audit">Préparez la visite d’un auditeur (organisme bio ou Demeter, douanes, contrôle sanitaire, appellation…) : chaque type d’audit réunit les pièces qu’il attend — registres, bilan matière, stocks, test de traçabilité… — et ses points de contrôle. Pendant la visite, le mode audit présente tout chapitre par chapitre, note vos réponses, et le dossier s’imprime. Les types fournis sont des aide-mémoire à adapter : vérifiez-les avec votre organisme.</Notice>

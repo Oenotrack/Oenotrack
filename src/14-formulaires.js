@@ -11,6 +11,7 @@ const CP_TYPES = [
   ['texte', 'Texte court'], ['texteLong', 'Texte long'], ['nombre', 'Nombre'], ['calcul', 'Calcul (formule)'], ['date', 'Date'], ['heure', 'Heure'],
   ['ouinon', 'Case à cocher (oui)'], ['liste', 'Liste de choix'], ['multi', 'Choix multiples'],
   ['equip', 'Équipement (parc)'], // 0.172.0-alpha.1 : un ou plusieurs matériels du parc (16qd)
+  ['contenant', 'Contenant (référence)'], ['intrant', 'Intrant (référence, sans décompte de stock)'], ['photo', 'Photo (document joint)'], // 0.223.0-alpha.1 (16qe)
   ['duree', 'Durée (avec son unité)'], // 0.96.0-alpha.1 : nombre + unité choisie à la saisie (min, h, j) — op.champs[] garde l'unité avec la valeur
 ];
 // unités d'une durée (0.96.0-alpha.1) : la valeur reste un nombre, l'unité choisie est gardée avec elle (lue telle quelle par toutes les versions)
@@ -162,7 +163,7 @@ function formuleCalculer(arbre, vals) {
 function formuleEval(src, vals) { try { return formuleCalculer(formuleAnalyser(src).arbre, vals || {}); } catch (e) { return null; } }
 
 /* ---------- valeurs saisies ---------- */
-const cpVide = (d, v) => (d.type === 'ouinon' ? v !== true : d.type === 'multi' || d.type === 'equip' ? !(Array.isArray(v) && v.length) : d.type === 'calcul' ? v == null : v == null || String(v).trim() === '');
+const cpVide = (d, v) => (d.type === 'ouinon' ? v !== true : d.type === 'multi' || d.type === 'equip' || cpEstListe(d.type) ? !(Array.isArray(v) && v.length) : d.type === 'calcul' ? v == null : v == null || String(v).trim() === '');
 // valeurs des champs numériques et calculés (les calculs peuvent s'enchaîner)
 function champsNumeriques(defs, fv, vars) {
   const vals = { ...(vars || {}) }; defs.filter((d) => d.type === 'nombre').forEach((d) => { const v = fv[d.id]; vals[d.code] = hasNum(v) ? num(v) : null; });
@@ -176,6 +177,7 @@ function champsValeurs(defs, fv, vars, anciens) {
   defs.forEach((d) => {
     let v = d.type === 'calcul' ? calc[d.id] : fv[d.id];
     if (d.type === 'equip') { const e = cpEquipValeur(v); if (e) out.push({ id: d.id, code: d.code, label: d.label, type: 'equip', ...(d.journal === false ? { journal: false } : {}), ...e }); return; } // 0.172.0-alpha.1
+    if (cpEstListe(d.type)) { const e = cpListeValeur(d.type, v); if (e) out.push({ id: d.id, code: d.code, label: d.label, type: d.type, ...(d.journal === false ? { journal: false } : {}), ...e }); return; } // 0.223.0-alpha.1
     if (d.type === 'nombre' || d.type === 'duree') v = hasNum(v) ? num(v) : null; else if (d.type === 'ouinon') v = v === true ? true : null; else if (d.type === 'multi') v = Array.isArray(v) && v.length ? v.filter(Boolean) : null; else if (d.type !== 'calcul') v = v == null ? null : String(v).trim() || null;
     if (v == null) return; const un = d.type === 'duree' ? dureeUnite(d, fv[cpCleUnite(d.id)]) : d.unite;
     out.push({ id: d.id, code: d.code, label: d.label, type: d.type, ...(un ? { unite: un } : {}), ...(hasNum(d.dec) ? { dec: num(d.dec) } : {}), ...(d.journal === false ? { journal: false } : {}), valeur: v });
@@ -183,7 +185,7 @@ function champsValeurs(defs, fv, vars, anciens) {
   (Array.isArray(anciens) ? anciens : []).forEach((a) => { if (a && a.id && !defs.some((d) => d.id === a.id)) out.push(a); });
   return out;
 }
-const champsEtat = (op) => { const o = {}; (Array.isArray(op && op.champs) ? op.champs : []).forEach((c) => { if (c && c.id) { o[c.id] = c.type === 'equip' ? cpEquipEtat(c) : typeof c.valeur === 'number' ? String(c.valeur).replace('.', ',') : c.valeur; if (c.type === 'duree' && c.unite) o[cpCleUnite(c.id)] = c.unite; } }); return o; };
+const champsEtat = (op) => { const o = {}; (Array.isArray(op && op.champs) ? op.champs : []).forEach((c) => { if (c && c.id) { o[c.id] = c.type === 'equip' ? cpEquipEtat(c) : cpEstListe(c.type) ? cpListeEtat(c) : typeof c.valeur === 'number' ? String(c.valeur).replace('.', ',') : c.valeur; if (c.type === 'duree' && c.unite) o[cpCleUnite(c.id)] = c.unite; } }); return o; };
 // nombre affiché : décimales réglées, sinon celles saisies (jusqu'à 4)
 const fmtChamp = (v, dec) => (hasNum(dec) ? fmt(v, num(dec)) : num(v).toLocaleString('fr-FR', { maximumFractionDigits: 4 }));
 const champValeurTexte = (c) => { const v = c.valeur; if (v == null || v === '') return ''; if (c.type === 'ouinon') return v === true ? 'oui' : 'non'; if (Array.isArray(v)) return v.join(', '); if (typeof v === 'number') return `${fmtChamp(v, c.dec)}${c.unite ? ` ${c.unite}` : ''}`; if (c.type === 'date') return fmtDate(v); return `${v}${c.unite && c.type === 'texte' ? ` ${c.unite}` : ''}`; };
@@ -303,6 +305,7 @@ function formulairePersoNorm(type, liste) {
     const opts = uniq((p.options || []).map((o) => String(o || '').trim()).filter(Boolean)).slice(0, 60);
     if (['liste', 'multi'].includes(p.type) && !opts.length) return { msg: `« ${label} » : ajoutez au moins un choix.` };
     if (hasNum(p.min) && hasNum(p.max) && num(p.min) > num(p.max)) return { msg: `« ${label} » : le minimum dépasse le maximum.` };
+    if (p.type === 'photo' && CP_PHOTO_SANS.includes(type)) return { msg: `« ${label} » : pas de photo dans ce formulaire.` };
     const duree = p.type === 'duree';
     const it = { id, code, label, type: p.type, position: p.position === 'debut' ? 'debut' : 'fin', ...(p.obligatoire && p.type !== 'calcul' ? { obligatoire: true } : {}), ...(p.journal === false ? { journal: false } : {}), ...(type === 'pesee' && typeof p.siAltere === 'boolean' ? { siAltere: p.siAltere } : {}),
       ...(String(p.aide || '').trim() ? { aide: String(p.aide).trim().slice(0, 300) } : {}), ...(!duree && String(p.unite || '').trim() && CP_NUM.concat(['texte']).includes(p.type) ? { unite: String(p.unite).trim().slice(0, 16) } : {}),
@@ -311,7 +314,7 @@ function formulairePersoNorm(type, liste) {
       ...(['liste', 'multi'].includes(p.type) ? { options: opts } : {}), ...(p.type === 'equip' && cpEquipTypes(p).length ? { equipTypes: cpEquipTypes(p) } : {}),
       ...(p.replie && !p.obligatoire ? { replie: true } : {}), ...(p.type === 'date' && p.planifier && /^[a-z][a-z0-9_]{1,40}$/.test(String(p.planifier)) ? { planifier: String(p.planifier) } : {}), ...(p.origine ? { origine: true } : {}), ...(p.ligne && type === 'entree_mout' ? { ligne: true } : {}) /* 0.179.0-alpha.1 : rempli pour chaque moût */, ...(fcNorm(p.si) ? { si: fcNorm(p.si) } : {}) }; // 0.116.0-alpha.1 : condition d'affichage
     if (p.type === 'calcul') it.formule = String(p.formule || '').trim().slice(0, 300);
-    if (p.defaut != null && p.defaut !== '' && p.type !== 'calcul') it.defaut = p.type === 'equip' ? uniq([].concat(p.defaut).filter((x) => typeof x === 'string' && x)).slice(0, CP_EQUIP_MAX) : p.type === 'multi' ? [].concat(p.defaut).filter((x) => opts.includes(x)) : p.type === 'ouinon' ? !!(p.defaut === true || p.defaut === 'oui') : String(p.defaut).slice(0, 120);
+    if (p.defaut != null && p.defaut !== '' && p.type !== 'calcul' && !cpEstListe(p.type)) it.defaut = p.type === 'equip' ? uniq([].concat(p.defaut).filter((x) => typeof x === 'string' && x)).slice(0, CP_EQUIP_MAX) : p.type === 'multi' ? [].concat(p.defaut).filter((x) => opts.includes(x)) : p.type === 'ouinon' ? !!(p.defaut === true || p.defaut === 'oui') : String(p.defaut).slice(0, 120);
     if (it.defaut === false || (Array.isArray(it.defaut) && !it.defaut.length)) delete it.defaut;
     perso.push(it);
   }

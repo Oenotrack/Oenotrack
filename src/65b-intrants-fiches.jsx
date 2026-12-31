@@ -59,6 +59,13 @@ function ClMarque({ type, p, module }) {
   return <span className="inline-flex flex-wrap items-center gap-2" data-ia-a-verifier={p.id}><Chip tone="warn" title={(p.iaAVerifier || {}).fichier || ''}>🤖 lu par l’IA, à vérifier</Chip><span className="text-sm">{L.map((k, i) => <span key={k}>{i ? ', ' : ''}<span>{clChampNom(db, k)}</span></span>)}</span>{lect ? null : <Btn size="sm" onClick={() => act((d) => clVerifie(d, type, p.id, uid), 'Informations vérifiées.')} data-ia-verifie={p.id}>✓ Vérifié</Btn>}</span>;
 }
 
+/* ---------- 0.223 (chantier b) : lire automatiquement les FT et FDS au dépôt ; réglage de cet appareil, oui au départ ---------- */
+const LECTURE_FICHES_CLE = 'oenotrack-lecture-fiches';
+const lectureFichesAuto = () => { try { return localStorage.getItem(LECTURE_FICHES_CLE) !== 'non'; } catch (e) { return true; } };
+function LectureFichesReglage({ aide }) {
+  const [on, setOn] = useState(lectureFichesAuto); const regler = (v) => { try { if (v) localStorage.removeItem(LECTURE_FICHES_CLE); else localStorage.setItem(LECTURE_FICHES_CLE, 'non'); } catch (e) { /* stockage indisponible */ } setOn(v); };
+  return <div data-lecture-fiches={on ? 'oui' : 'non'}><Check checked={on} onChange={regler} label="Lire automatiquement les fiches FT et FDS au dépôt" />{aide ? <p className="help">Décoché : le document est joint sans être ouvert ; « Lire » en reprend les informations quand vous le voulez. Réglage de cet appareil.</p> : null}</div>;
+}
 /* ---------- revue du dépôt : un fichier par carte (type, produit reconnu, date de révision, action) ---------- */
 const FICHE_ACTIONS = [['ajouter', 'Joindre (version en vigueur)'], ['remplacer', 'Remplacer la version en vigueur (l’ancienne est archivée)'], ['archiver', 'Joindre comme version précédente (archivée)'], ['ignorer', 'Ne pas joindre']];
 function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0-alpha.1 : domaine = sorte de produit d'un dépôt fait depuis sa liste
@@ -74,21 +81,25 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
     const a = c ? ficheActionDefaut(dbR.current, c, r.genre, r.date, { nom: r.file.name, taille: r.file.size }) : { action: 'ignorer', raison: 'produit à choisir' };
     return { ...r, action: a.action, raison: a.raison, alerte: !!a.alerte || !c };
   };
-  useEffect(() => { (async () => {
-    for (const r0 of rows) {
-      if (!vivant.current) return; maj(r0.k, { etat: 'lecture', etape: 'Lecture…' });
+  const lire = async (liste) => { // 0.223 : tous au dépôt, ou au bouton « Lire »
+    for (const r0 of liste) {
+      if (!vivant.current) return; maj(r0.k, { etat: 'lecture', nonLu: false, etape: 'Lecture…' });
       let lu; let err = '';
       try { lu = await lireFicheProduit(r0.file, { onEtape: (t) => { if (vivant.current) maj(r0.k, { etape: t }); } }); } catch (e) { err = lectureEchec(r0.file, e); lu = { fichier: r0.file.name, taille: r0.file.size, mime: r0.file.type, ...ficheAnalyser('', { fichier: r0.file.name }) }; }
       if (!vivant.current) return;
       const cands = fixe ? [] : ficheCorrespondances(dbR.current, lu); const rec = fixe || ficheReconnu(cands);
       // 0.84.0-alpha.1 : lecture complète (fpLire : FT ou FDS, intrant, hygiène ou maintenance) ; détections des revendications et des allergènes (0.36.0-alpha.1)
       const fp = fpLire(lu.texte || lu.extrait || '', { genre: lu.genre, fichier: r0.file.name, titre: lu.titre });
-      maj(r0.k, (r) => avecAction({ ...r, etat: 'pret', etape: '', err, lu, cands, genre: lu.genre || 'autre', date: lu.date || '', version: lu.version || '', nom: nomProduitCasse(lu.nom || r.file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), cle: rec ? ficheCibleCle(rec) : '',
+      maj(r0.k, (r) => avecAction({ ...r, etat: 'pret', etape: '', err, lu, cands, genre: lu.genre || 'autre', date: lu.date || '', version: lu.version || '', nom: nomProduitCasse(lu.nom || r.file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), cle: r.choisi && r.cle ? r.cle : rec ? ficheCibleCle(rec) : '',
         infosScript: fp.vals, plusieurs: !!fp.plusieurs, detections: ficheDetections(dbR.current, lu.texte || lu.extrait), domaine: r.domaine || (rec ? fpDomaineDeType(rec.type) : fp.domaine || 'oenologique') }));
     }
     // informations de la fiche complétées par l'assistant IA (s'il est configuré) : d'office jusqu'à 10 documents, sinon sur demande
-    const A1 = iaPour('completer'); if (vivant.current && A1.pret && iaUsagePermis('completer', dbR.current) && rows.length <= 10) { await new Promise((res) => setTimeout(res, 60)); completer(rows.map((r) => r.k)); } // après l'affichage des lectures
-  })(); }, []);
+    const A1 = iaPour('completer'); if (vivant.current && A1.pret && iaUsagePermis('completer', dbR.current) && liste.length <= 10) { await new Promise((res) => setTimeout(res, 60)); completer(liste.map((r) => r.k)); } // après l'affichage des lectures
+  };
+  // 0.223 : lecture automatique décochée sur cet appareil → rien n'est ouvert ; type, produit et date d'après le nom du fichier, « Lire » par document
+  const nonLus = () => setRows((L) => L.map((r) => { const lu = { fichier: r.file.name, taille: r.file.size, mime: r.file.type, ...ficheAnalyser('', { fichier: r.file.name }) }; const cands = fixe ? [] : ficheCorrespondances(dbR.current, lu); const rec = fixe || ficheReconnu(cands);
+    return avecAction({ ...r, etat: 'pret', nonLu: true, lu, cands, genre: lu.genre || 'autre', date: lu.date || '', version: lu.version || '', nom: nomProduitCasse(lu.nom || r.file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ')), cle: rec ? ficheCibleCle(rec) : '', domaine: r.domaine || (rec ? fpDomaineDeType(rec.type) : 'oenologique') }); }));
+  useEffect(() => { if (lectureFichesAuto()) lire(rows); else nonLus(); }, []);
   const texteDe = (r) => String((r.lu && (r.lu.texte || r.lu.extrait)) || '');
   const completer = async (keys, actif) => { // actif : autre assistant choisi pour ce document (0.184)
     const A1 = actif || iaPour('completer'); if (!A1.pret) { toast('Configurez d’abord l’assistant IA : Paramètres › 🤖 Assistant IA.', 'bad'); return; }
@@ -117,7 +128,8 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
   const cibleInfos = (r) => (r.cle === 'nouveau' ? { type: fpCibleType(r.domaine) } : ficheCibleDeCle(r.cle));
   const tete = (r, L) => { const g = groupeDe(r); return joints(L || rows).find((x) => groupeDe(x) === g) || null; };
   const reunionDe = (r, L) => { const g = groupeDe(r); return fpReunir(joints(L || rows).filter((x) => groupeDe(x) === g).map((x) => { const F = fpFusion(x.infosScript, x.iaVals); return { genre: x.genre, date: x.date, fichier: x.file.name, vals: F.vals, src: F.src, ecarts: F.ecarts }; })); };
-  const detectionsDe = (r, L, R) => { const g = groupeDe(r); const D = {}; const srcs = {}; const deIa = (k) => R && (R.src[k] || {}).origine === 'ia'; // srcs : clés lues par l'IA seule (0.203.0-alpha.1) joints(L || rows).filter((x) => groupeDe(x) === g).forEach((x) => Object.assign(D, x.detections || {}));
+  const detectionsDe = (r, L, R) => { const g = groupeDe(r); const D = {}; const srcs = {}; const deIa = (k) => R && (R.src[k] || {}).origine === 'ia'; /* srcs : clés lues par l'IA seule (0.203.0-alpha.1) ; 0.223 : l'instruction suivante était avalée par ce commentaire, les détections du script (allergènes, revendications) n'étaient plus proposées */
+    joints(L || rows).filter((x) => groupeDe(x) === g).forEach((x) => Object.assign(D, x.detections || {}));
     if (R && R.vals.bio) { fpQualifsBio(dbR.current).forEach((q) => { if (!D[`rev:${q}`]) { D[`rev:${q}`] = R.vals.bio; if (deIa('bio')) srcs[`rev:${q}`] = 'ia'; } }); }
     if (R && Array.isArray(R.vals.allergenesListe) && R.vals.allergenesListe.length && (!D.allergenesListe || D.allergenesListe === 'aucun')) D.allergenesListe = R.vals.allergenesListe.join('|');
     if (R && typeof R.vals.contactAlimentaire === 'boolean' && !D.contactAlimentaire) { D.contactAlimentaire = R.vals.contactAlimentaire ? 'oui' : 'non'; if (deIa('contactAlimentaire')) srcs.contactAlimentaire = 'ia'; } return { D, srcs }; };
@@ -134,15 +146,15 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
   const retenu = (r, x) => lectConf && r.cle !== 'nouveau' && confCleFiche(cibleInfos(r), x.k);
   const coche = (r, x) => (retenu(r, x) ? false : r.choix[x.k] !== undefined ? r.choix[x.k] : x.complete && !(x.conflit && x.conflit.lecture) && clCoche(x)); const lusIa = (L) => L.filter((x) => x.src === 'ia').map((x) => x.k);
   const nInfos = (r) => propositions(r).filter((x) => coche(r, x)).length;
-  const choisir = (k, champ, v) => maj(k, (r) => avecAction({ ...r, [champ]: v, manuel: champ === 'action' ? true : champ === 'cle' ? false : r.manuel, ...(champ === 'action' ? { raison: v === 'ignorer' ? '' : r.raison } : {}) }));
+  const choisir = (k, champ, v) => maj(k, (r) => avecAction({ ...r, [champ]: v, ...(champ === 'cle' ? { choisi: true } : {}), manuel: champ === 'action' ? true : champ === 'cle' ? false : r.manuel, ...(champ === 'action' ? { raison: v === 'ignorer' ? '' : r.raison } : {}) }));
   // listes de produits : les candidats reconnus d'abord (avec leur score), puis tous les intrants et produits d'hygiène
   const tous = useMemo(() => [...(db.produits || []).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((p) => ({ value: `produit:${p.id}`, label: `${p.nom}${p.actif === false ? ' (inactif)' : ''}` })),
     ...hygListe(db).filter((p) => !p.archive).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((p) => ({ value: `produitHygiene:${p.id}`, label: `${p.nom} (produit d’hygiène)` })),
     ...produitsMaint(db).slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((p) => ({ value: `produitMaintenance:${p.id}`, label: `${p.nom} (produit de maintenance)` }))], [db.produits, db.produitsHygiene, db.produitsMaintenance]);
   const optionsDe = (r) => { const cs = r.cands.map((c) => ({ value: `${c.type}:${c.id}`, label: `${c.nom}${c.type === 'produitHygiene' ? ' (hygiène)' : c.type === 'produitMaintenance' ? ' (maintenance)' : ''} — reconnu à ${Math.round(c.score * 100)} %` })); const vus = new Set(cs.map((x) => x.value)); return [...cs, ...tous.filter((x) => !vus.has(x.value)), { value: 'nouveau', t: true, label: `➕ Nouveau produit : « ${r.nom || 'à nommer'} »` }]; };
   useIaRegle(); const A = iaPour('completer'); const sansIa = iaChoixActuel('completer') === IA_SANS; const pretes = rows.filter((r) => r.etat === 'pret'); const enCours = rows.some((r) => r.etat !== 'pret');
-  const aIdentifier = pretes.filter((r) => !r.ia && (!r.cle || !r.date || r.genre === 'autre') && r.lu && String(r.lu.extrait || '').trim().length > 40);
-  const aCompleter = pretes.filter((r) => !r.iaVals && r.iaInfos !== 'enCours' && (texteDe(r).replace(/\s+/g, '').length >= 80 || (r.lu && r.lu.ocr) || estPdf(r.file) || estImage(r.file)));
+  const aLire = pretes.filter((r) => r.nonLu); const aIdentifier = pretes.filter((r) => !r.ia && !r.nonLu && (!r.cle || !r.date || r.genre === 'autre') && r.lu && String(r.lu.extrait || '').trim().length > 40);
+  const aCompleter = pretes.filter((r) => !r.nonLu && !r.iaVals && r.iaInfos !== 'enCours' && (texteDe(r).replace(/\s+/g, '').length >= 80 || (r.lu && r.lu.ocr) || estPdf(r.file) || estImage(r.file)));
   const aJoindre = pretes.filter((r) => r.cle && r.action !== 'ignorer' && (r.cle !== 'nouveau' || String(r.nom || '').trim()));
   const identifier = async (liste) => {
     if (!A.pret) { toast('Configurez d’abord l’assistant IA : Paramètres › 🤖 Assistant IA.', 'bad'); return; }
@@ -199,14 +211,16 @@ function FichesDepot({ fichiers, cible, domaine, onClose, onFini }) { // 0.161.0
   const etatChip = (r) => (r.etat === 'lecture' || r.etat === 'attente' ? <Chip tone="info">{r.etat === 'attente' ? 'en attente' : 'lecture…'}</Chip> : !r.cle ? <Chip tone="warn">produit à choisir</Chip> : r.action === 'ignorer' ? <Chip>non joint</Chip> : r.action === 'remplacer' ? <Chip tone="ok">remplace l’ancienne</Chip> : r.action === 'archiver' ? <Chip>version précédente</Chip> : <Chip tone="ok">à joindre</Chip>);
   const titreFixe = fixe ? (ficheCibleObj(db, fixe) || {}).nom : '';
   return (
-    <Sheet wide title={fixe ? `Documents de « ${titreFixe} »` : 'Dépôt de fiches techniques et FDS'} sub={`${rows.length} fichier${rows.length > 1 ? 's' : ''} · ${pretes.length} lu${pretes.length > 1 ? 's' : ''}${enCours ? '…' : ''} — vérifiez le produit, le type et la date de révision avant de joindre`} onClose={onClose}
+    <Sheet wide title={fixe ? `Documents de « ${titreFixe} »` : 'Dépôt de fiches techniques et FDS'} sub={`${rows.length} fichier${rows.length > 1 ? 's' : ''} · ${pretes.filter((r) => !r.nonLu).length} lu${pretes.filter((r) => !r.nonLu).length > 1 ? 's' : ''}${enCours ? '…' : ''} — vérifiez le produit, le type et la date de révision avant de joindre`} onClose={onClose}
       footer={<><Btn className="mr-auto" onClick={onClose}>Annuler</Btn>{aIdentifier.length && !sansIa ? <Btn disabled={iaBusy || enCours || busy} onClick={() => identifier(aIdentifier)} title={A.pret ? `Envoie le début du texte des documents non reconnus et la liste de vos produits à ${A.nom}` : 'Assistant IA à configurer (Paramètres › 🤖 Assistant IA)'}>{iaBusy === 'identifier' ? '🤖 Identification…' : `🤖 Identifier avec l’IA (${aIdentifier.length})`}</Btn> : null}{A.pret && !sansIa && aCompleter.length ? <Btn disabled={iaBusy || enCours || busy} onClick={() => completer(aCompleter.map((r) => r.k))} title={`Envoie le texte des documents et le nom des produits à ${A.nom}`} data-completer-ia="">{iaBusy === 'completer' ? '🤖 Lecture en cours…' : `🤖 Compléter les fiches avec l’IA (${aCompleter.length})`}</Btn> : null}<Btn kind="primary" disabled={busy || enCours || (!aJoindre.length && !rows.some((r) => r.etat === 'pret' && nInfos(r)))} onClick={joindre}>{busy ? 'Enregistrement…' : !aJoindre.length && rows.some((r) => r.etat === 'pret' && nInfos(r)) ? 'Reprendre les informations' : `Joindre ${aJoindre.length} document${aJoindre.length > 1 ? 's' : ''}`}</Btn></>}>
       {aIdentifier.length && !A.pret && !enCours ? <div className="mb-3"><Notice tone="info" title={`${aIdentifier.length} document${aIdentifier.length > 1 ? 's' : ''} sans produit ou sans date reconnus`}>Choisissez-les à la main, ou laissez une IA les identifier avec votre propre compte (Claude, ChatGPT, Gemini, Mistral…). <button type="button" className="linkish" onClick={() => { onClose(); setTab('params', 'ia'); }}>Configurer l’assistant IA…</button></Notice></div> : null}
       {A.pret || sansIa ? <div className="mb-3"><LectureIaChoix usage="completer" /></div> : null}
+      <div className="mb-3"><LectureFichesReglage /></div>
+      {aLire.length ? <div className="mb-3 flex flex-wrap items-center gap-2" data-fiches-non-lues={aLire.length}><span className="help">Lecture automatique coupée sur cet appareil : type et date viennent du nom du fichier.</span><Btn size="sm" disabled={busy || enCours} onClick={() => lire(aLire)} data-fiches-lire-tout="">{`Lire tout (${aLire.length})`}</Btn></div> : null}
       <div className="space-y-2" data-fiches-depot="">
         {rows.map((r) => (
           <div key={r.k} className="card p-3" data-fiche-depot={r.file.name}>
-            <div className="flex flex-wrap items-center gap-2"><span aria-hidden="true">{docIcon(r.file.type || (/\.pdf$/i.test(r.file.name) ? 'application/pdf' : ''))}</span><b className="min-w-0 break-all">{r.file.name}</b><span className="text-xs text-ink2">{fmtSize(r.file.size)}{r.lu && r.lu.nbPages ? ` · ${r.lu.nbPages} p.` : ''}</span>{r.lu && r.lu.ocr ? <Chip tone="warn" title="Texte reconnu sur l’image : vérifiez">scan</Chip> : null}{r.plusieurs ? <Chip tone="warn" title={FP_PLUSIEURS_TEXTE} data-fiche-plusieurs="">plusieurs produits ?</Chip> : null}<span className="ml-auto">{etatChip(r)}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><span aria-hidden="true">{docIcon(r.file.type || (/\.pdf$/i.test(r.file.name) ? 'application/pdf' : ''))}</span><b className="min-w-0 break-all">{r.file.name}</b><span className="text-xs text-ink2">{fmtSize(r.file.size)}{r.lu && r.lu.nbPages ? ` · ${r.lu.nbPages} p.` : ''}</span>{r.lu && r.lu.ocr ? <Chip tone="warn" title="Texte reconnu sur l’image : vérifiez">scan</Chip> : null}{r.plusieurs ? <Chip tone="warn" title={FP_PLUSIEURS_TEXTE} data-fiche-plusieurs="">plusieurs produits ?</Chip> : null}<span className="ml-auto inline-flex flex-wrap items-center gap-2">{r.nonLu ? <Btn size="sm" disabled={busy || enCours} onClick={() => lire([r])} data-fiche-lire={r.file.name}>Lire</Btn> : null}{etatChip(r)}</span></div>
             {r.plusieurs ? <p className="mt-1 text-xs text-warn">⚠ {FP_PLUSIEURS_TEXTE}</p> : null}
             {r.etat !== 'pret' ? <div className="mt-1 text-sm text-ink2">{r.etape || 'En attente…'}</div> : (<>
               <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))' }}>

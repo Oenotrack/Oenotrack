@@ -164,6 +164,7 @@ function BaseView() {
       <Sec title="Mode d’affichage" data-mode-choix=""><ModePicker /></Sec>
       <Sec title="Animations"><AnimationsReglage /></Sec>
       <Sec title="Icônes"><IconesReglage /></Sec>
+      <Sec title="Dépôt des FT et FDS"><LectureFichesReglage aide /></Sec>
       <Sec title="Signaler un problème, soutenir le projet"><RetoursCard /></Sec>
       <Sec title="📊 Enregistreur de stabilité"><StabiliteCard /></Sec>
     </div>

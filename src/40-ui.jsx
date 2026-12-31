@@ -191,7 +191,7 @@ function ficheChampTrouver(root, champ) {
 function ficheErreur(r) {
   if (r && typeof r === 'object' && r.ok === false && nombresRefusMontrer()) r = fail(NOMBRE_REFUS_ENREGISTRER);
   if (r && typeof r === 'object' && r.ok === false && r.champ && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('oenotrack-champ-refuse', { detail: r.champ })); // 0.203.0-alpha.1 : champ masqué refusé = montré (useMontreMasques, 52a)
-  const s = SHEETS[SHEETS.length - 1] || (r && r.champ && [...REFUS_ZONES].reverse().find((z) => z.contient(r.champ))); if (s && s.erreur && r && typeof r === 'object') s.erreur(r.ok === false ? r : null); return r;
+  const s = SHEETS[SHEETS.length - 1] || (r && r.champ && [...REFUS_ZONES].reverse().find((z) => z.contient(r.champ))); if (s && s.erreur && r && typeof r === 'object') s.erreur(r.ok === false ? r : null); else if (!s && r && typeof r === 'object') refusSurPlace(r); /* 0.223.0-alpha.1 : liste modifiée sur place (52y) */ return r;
 }
 // act de l'application, avec l'erreur affichée sous le champ de la fiche ouverte (le message habituel reste)
 function useActFiche() { const { act } = useApp(); return useCallback((fn, msg, opts) => ficheErreur(act(fn, msg, opts)), [act]); }

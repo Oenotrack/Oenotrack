@@ -992,9 +992,10 @@ function previsionSave(db, s, id) {
   if (!OP_LABELS[s.type]) return fail('Type d’opération inconnu.');
   if (!db.previsions) db.previsions = [];
   const item = { type: s.type, date: s.date, f: clone(s.f || {}), resume: String(s.resume || '').slice(0, 600), notes: s.notes || '' };
-  let pid = id;
-  if (id) { const p = db.previsions.find((x) => x.id === id); if (!p) return fail('Prévision introuvable.'); Object.assign(p, item); }
+  let pid = id; let phAvant = []; // photos déjà jointes (0.223.0-alpha.1)
+  if (id) { const p = db.previsions.find((x) => x.id === id); if (!p) return fail('Prévision introuvable.'); phAvant = cpPhotosEtat(p.f); Object.assign(p, item); }
   else { pid = nid(db, 'pv'); db.previsions.push({ id: pid, statut: 'prevue', creeLe: todayISO(), opId: null, ...item }); }
+  cpPhotosJoindre(db, cpPhotosEtat(item.f), { type: 'prev', id: pid }, phAvant); // 0.223.0-alpha.1 : photos d'un champ ajouté (16qe)
   return okr({ id: pid });
 }
 function previsionStatut(db, id, statut, opId) {

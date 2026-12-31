@@ -129,6 +129,10 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'retour', id: l.pretId })} data-journee-action={l.cle}>✓ Rendu</Btn> : null}
       </JourneeLigne>);
     }
+    if (l.sorte === 'action') { // 0.223 : plan d'action d'un contrôle ou d'un audit
+      const t = journeeTextes(db, R, l);
+      return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<><span>{t.titre}</span> · <span translate="no">{t.sujet}</span></>} detail={<JourneeDetail L={t.detail} />}>{droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'action', id: l.actionId })} data-journee-action={l.cle}>Ouvrir l’action</Btn> : null}</JourneeLigne>);
+    }
     if (l.sorte === 'suivi') { // 0.220.0-alpha.1 : nuisibles, eau, formation
       const t = journeeTextes(db, R, l);
       return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<><span>{t.titre}</span>{t.sujet ? <> · <span translate="no">{t.sujet}</span></> : null}</>} detail={<JourneeDetail L={t.detail} />}>{droit(l.cle) ? <span data-journee-action={l.cle}><HsvRappelBtn l={l} onClick={hsvR.ouvrir} /></span> : null}</JourneeLigne>);
@@ -148,7 +152,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? ['hygiene', 'suivis'] : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -213,6 +217,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
       {autre && autre.k === 'bio' ? <CbVerifierSheet domaine={autre.domaine} id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bioTout' ? <CbToutSheet domaines={CB_DOMAINES} seulement={autre.cles} onClose={() => setAutre(null)} /> : null}
       {hsvR.fiche}
+      {autre && autre.k === 'action' ? <PlanActionForm id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'retour' ? <MpRendreSheet id={autre.id} onClose={() => setAutre(null)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
       {eq ? <EquipForm id={eq} onClose={() => setEq(null)} /> : null}

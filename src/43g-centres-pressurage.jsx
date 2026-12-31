@@ -46,7 +46,7 @@ function CentresSec() {
   const { db } = useApp(); const [form, setForm] = useState(null); const [arch, setArch] = useState(false); const suppr = useSupprimer(); const lectP = useLectureSeule('params'); const lect = useFdLecture(CT_DOMAINE); const L = ctCentres(db); const today = todayISO();
   const A = useMemo(() => fdATraiter(db, CT_DOMAINE, today), [db, today]); const n = useMemo(() => Object.fromEntries(L.map((c) => [c.id, ctUsage(db, c.id)])), [db]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Sec title={`Centres de pressurage (${L.filter((c) => !estArchive(c)).length})`} right={lectP ? null : <Btn onClick={() => setForm({})} data-centre-nouveau="">＋ Centre de pressurage</Btn>}>
+    <Sec title={`Centres de pressurage (${L.filter((c) => !estArchive(c)).length})`} right={lectP ? null : <><ImportNombreBtn sorte="centres" /><Btn onClick={() => setForm({})} data-centre-nouveau="">＋ Centre de pressurage</Btn></>}>
       <div className="space-y-3" data-centres={L.length}>
         <p className="help">Sociétés qui pressent les raisins de vos récoltants sans être vos partenaires : choisies seulement dans la réception de moûts, jamais proposées comme apporteur, vendeur, client ou destinataire.</p>
         {A.length ? <Notice tone="warn" title={`Certificats des centres à renouveler (${A.length})`}><ul className="list-disc pl-5">{A.map(({ x }) => <li key={x.id}><button type="button" className="linkish" onClick={() => setForm({ id: x.fournisseurId })}><span translate="no">{ctNom(db, x.fournisseurId)}</span></button>{' · '}<span>{fdTypeNom(x.type)}</span>{' '}<FdEtatChip x={x} date={today} /></li>)}</ul></Notice> : null}

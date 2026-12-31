@@ -45,6 +45,7 @@ function Eq({ db, value, onChange, catId, date }) {
   const NL = {}; [...P.associes, ...P.autres].forEach((e) => { const x = equipNonLibere(db, e.id, date); if (x) NL[e.id] = x; }); const rangs = (L) => [...L.filter((e) => !NL[e.id]), ...L.filter((e) => NL[e.id])];
   const box = (e) => <Check key={e.id} checked={V.includes(e.id)} label={NL[e.id] ? `${equipLibelle(e)} — ${NL[e.id].texte}` : equipLibelle(e)} onChange={(c) => onChange(c ? [...V, e.id] : V.filter((x) => x !== e.id))} />;
   return (<Group label="Équipements utilisés"><div data-eq-associes={P.associes.length} data-eq-filtre={P.filtre ? (P.tous ? 'aucun-associe' : 'oui') : 'non'}>
+    <EqHabituel catId={catId} date={date} value={V} onChange={onChange} />{/* 0.223.0-alpha.1 */}
     <div className="flex flex-wrap gap-x-4 gap-y-1">{rangs(P.associes).map(box)}</div>
     {P.tous ? <p className="help mt-1" data-eq-aucun-associe="">Aucun équipement en service n’est associé à cette opération : tous sont proposés (Opérations & Assemblages › ⚙ Catalogue des opérations).</p> : null}
     {P.autres.length ? <details className="mt-2" data-eq-autres={P.autres.length} open={nAutresCoches > 0}><summary className="cursor-pointer text-sm text-ink2">{`Autres équipements (${P.autres.length})`}</summary><div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{rangs(P.autres).map(box)}</div></details> : null}
@@ -787,6 +788,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       {regValide && !lecture ? <Field champ="motif" label={`Motif de la correction (${old.type === 'apport' ? 'registre des pesées' : 'carnet de pressoir'})`} help="Obligatoire si vous changez ce qui est inscrit au registre ; gardé au journal du pressoir."><TI value={f.motifRegistre || ''} onChange={(v) => upd({ motifRegistre: v })} placeholder="ex. erreur de saisie du poids" data-motif-registre="" /></Field> : null}
       <ChampsPerso defs={persoF} tous={persoOp} f={f} upd={upd} type={type} planifier={planifOK} />
       {VIN_CREE.includes(type) || VIN_APRES.includes(type) ? <CF k="vin" label="Stade et couleur du vin" bare><VinFields type={type} f={f} upd={upd} Rd={Rd} /></CF> : null}
+      <EqHabituelHors catId={cat.id} type={type} f={f} upd={upd} />{/* 0.223.0-alpha.1 */}
       <ChampsPlusBloc />{/* 0.201.0-alpha.1 : champs repliés et champs ajoutés repliés réunis */}
       {old && !ligne && !lecture && !regValide ? <EcrSuivi kind="op" id={old.id} date={old.date} jour={duJour} /> : old && !ligne ? <EcrChip kind="op" id={old.id} /> : null}{/* 0.191.0-alpha.1 : corrections gardées, motif */}
       <CF k="operateurs" label="Opérateur(s)" bare><OperateursPicker value={f.operateurs} onChange={(v) => upd({ operateurs: v })} label={<>{champEffectif(fcfg, type, 'operateurs').libelle || 'Opérateur(s)'}{champEffectif(fcfg, type, 'operateurs').obligatoire ? <CfReq /> : null}</>}

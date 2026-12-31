@@ -28,7 +28,7 @@ function fcChampsCibles(cfg, type, o) {
   const L = []; const lg = !!(o && o.ligne);
   champsStd(type).forEach((s) => { if (s.bare || (s.ligne && (!lg || FC_LIGNE_NON.includes(s.k))) || s.k === 'date' || s.k === 'docs' || s.k === 'vin' || s.k === 'operateurs') return;
     const nat = s.def === 'nombre' ? 'nombre' : FC_DEF_CHOIX.includes(s.def) ? 'choix' : 'texte'; const c = champCfg(cfg, s.k); L.push({ cle: s.k, label: (c && c.libelle) || s.label, nature: nat, ...(nat === 'choix' ? { def: s.def } : {}), ...(s.ligne ? { ligne: true } : {}) }); });
-  ((cfg && cfg.perso) || []).forEach((p) => { if (!p || !p.id || (p.ligne && !lg)) return;
+  ((cfg && cfg.perso) || []).forEach((p) => { if (!p || !p.id || cpEstListe(p.type) || (p.ligne && !lg)) return;
     const nat = ['nombre', 'calcul', 'duree'].includes(p.type) ? 'nombre' : p.type === 'liste' ? 'liste' : p.type === 'multi' || p.type === 'equip' ? 'multi' : p.type === 'ouinon' ? 'case' : 'texte';
     L.push({ cle: `perso:${p.id}`, label: p.label, nature: nat, ...(p.type === 'equip' ? { def: 'equip' } : ['liste', 'multi'].includes(nat) ? { options: p.options || [] } : {}), ...(p.ligne ? { ligne: true } : {}) }); // équipement (0.172.0-alpha.1) : identifiants du parc
     });
