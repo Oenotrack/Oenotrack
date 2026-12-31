@@ -94,6 +94,7 @@ GUIDES.push(
     { titre: 'Chantiers de mise', texte: 'Une journée de mise, en interne ou chez un prestataire, avec sa ligne et ses documents.', module: 'mise', sub: 'mettre', cible: '[data-chantier-mise-nouveau]' },
     { titre: 'Bag-in-box, fûts et autres conditionnements', texte: 'Ils sont dans la liste des formats. Mise en flacons › ⚙ Réglages : masquez ceux qui ne servent pas, ajoutez les vôtres.', module: 'mise', sub: 'reglages', cible: '[data-conditionnements]' },
     { titre: 'Cuves closes', texte: 'La prise de mousse se suit ici : pression relevée jusqu’à l’arrêt, puis mise sous pression.', module: 'mise', sub: 'mettre', cible: '[data-cuves-closes]', si: (db) => visiteCuveClose(db) },
+    { titre: 'Durée d’élevage de l’appellation', texte: 'À la mise en flacons, la durée d’élevage du cahier des charges est rappelée avec son texte (« encore n mois »). C’est un rappel : la mise reste possible.', module: 'mise', sub: 'mettre', cible: '[data-mise-nouvelle]' }, // 0.223
     ] },
   { id: 'cuve-close', theme: 'cave', modules: ['mise'], si: (db) => visiteCuveClose(db), titre: 'Faire une prise de mousse en cuve close', resume: 'Prise de mousse, relevés, arrêt par le froid et mise isobarométrique.',
     mots: 'cuve close charmat prise de mousse pression arrêt froid mise isobarométrique dosage effervescent', etapes: [

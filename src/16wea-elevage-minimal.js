@@ -22,8 +22,8 @@ const elvCle = (d) => d.an * 10000 + d.mois * 100 + d.jour;
 const elvIso = (d, recolte) => (d && recolte ? `${recolte + d.an}-${pad(d.mois)}-${pad(d.jour)}` : '');
 // bloc d'un cahier → { texte, fin, flaconsMois, mise (conditionnement permis plus tôt), dureeMois, vente } ou null
 function elvBloc(b) {
-  const el = String((b && b.el) || '').trim(); const mm = String((b && b.mm) || '').trim(); const plat = el.replace(/[’`]/g, "'"); const fin = elvDateTexte(el, "jusqu'au"); const vente = elvDateTexte(mm, "(?:[àa] partir du|apr[èe]s le|au plus t[ôo]t le|^)");
-  const fl = plat.match(/dont (\d+) mois[^;,]*?en bouteilles?/i); const dc = plat.match(/conditionnement possible d[èe]s le ([^)]*)/i); const mise = dc ? elvDateTexte(`dès le ${dc[1]}`, 'd[èe]s le') : null;
+  const el = String((b && b.el) || '').trim(); const mm = String((b && b.mm) || '').trim(); const plat = el.replace(/[’`]/g, "'"); const fin = elvDateTexte(el, "jusqu.au"); const vente = elvDateTexte(mm, "(?:[àa] partir du|apr[èe]s le|au plus t[ôo]t le|^)");
+  const fl = plat.match(/dont (\d+) mois[^;,]*?en bouteilles?/i); const dc = plat.match(/conditionnement possible d[èe]s le ([^)]*)/i); const mise = dc ? elvDateTexte(dc[1], '^') : null;
   let dureeMois = null; if (!fin) { const x = plat.replace(/\([^)]*\)/g, ' ').match(/(?:≥|au moins|plus de)?\s*(\d+)\s*(mois|ans)\b/i); if (x && /bois|f[ûu]t|r[ée]colte|[ée]levage/i.test(plat) && !/lies/i.test(plat) && (/minimum|≥|au moins|plus de/i.test(plat))) dureeMois = num(x[1]) * (/^ans$/i.test(x[2]) ? 12 : 1); }
   return fin || dureeMois || mise ? { texte: el, pour: String((b && b.p) || ''), fin, flaconsMois: fl ? num(fl[1]) : 0, mise, dureeMois, vente, venteTexte: mm } : null;
 }
