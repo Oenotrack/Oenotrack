@@ -107,21 +107,21 @@ function blocageEmplois(db, id) {
 }
 
 /* ---------- rappel ---------- */
-// départ : { type: 'intrant', produitId, arrivageIds } | { type: 'lot', id } | { type: 'fini', id }
+// départ : { type: 'intrant', produitId, arrivageIds } | { type: 'lot', id } | { type: 'fini', id } | { type: 'hygiene', produitId, numLot, du, au } (0.223)
 function rappelDepartDe(db, s) {
-  const x = s || {}; if (x.type === 'lot' && blocCible(db, 'lot', x.id)) return { type: 'lot', id: x.id }; if (x.type === 'fini' && blocCible(db, 'fini', x.id)) return { type: 'fini', id: x.id };
+  const x = s || {}; if (x.type === 'hygiene') return rhDepart(db, x); /* 0.223 : produit d'hygiène, selon les dates (25gb) */ if (x.type === 'lot' && blocCible(db, 'lot', x.id)) return { type: 'lot', id: x.id }; if (x.type === 'fini' && blocCible(db, 'fini', x.id)) return { type: 'fini', id: x.id };
   let arr = x.arrivageIds || (x.arrivageId ? [x.arrivageId] : []); let pid = x.produitId || '';
   if (!arr.length && String(x.numLot || '').trim()) { const c = norm(String(x.numLot).trim()); const L = (db.arrivages || []).filter((a) => a && norm(String(a.numLot || '').trim()) === c && (!pid || a.produitId === pid)); arr = L.map((a) => a.id); if (!pid && L[0]) { pid = L[0].produitId; arr = L.filter((a) => a.produitId === pid).map((a) => a.id); } }
   if (!pid && arr.length) pid = (blocCible(db, 'arrivage', arr[0]) || {}).produitId || '';
   return pid && (db.produits || []).some((p) => p && p.id === pid) ? { type: 'intrant', produitId: pid, arrivageIds: arr.filter((a) => (blocCible(db, 'arrivage', a) || {}).produitId === pid) } : null;
 }
 function rappelTitre(db, d) {
-  if (!d) return ''; if (d.type !== 'intrant') return `Lot ${blocNom(db, d.type, d.id)}`; const p = prodOf(db, d.produitId);
+  if (!d) return ''; if (d.type === 'hygiene') return rhTitre(db, d); if (d.type !== 'intrant') return `Lot ${blocNom(db, d.type, d.id)}`; const p = prodOf(db, d.produitId);
   return `${p.nom || ''}${(d.arrivageIds || []).length ? ` · lot(s) ${d.arrivageIds.map((a) => (blocCible(db, 'arrivage', a) || {}).numLot || '—').join(', ')}` : ' · tous lots fournisseurs'}`;
 }
 // lots de vin et lots finis touchés, au format de traceIntrant
 function rappelTrace(db, R, d) {
-  if (d.type === 'intrant') return traceIntrant(db, R, d);
+  if (d.type === 'intrant') return traceIntrant(db, R, d); if (d.type === 'hygiene') return rhTrace(db, R, d);
   const f0 = d.type === 'fini' ? blocCible(db, 'fini', d.id) : null; const ids = d.type === 'lot' ? [d.id, ...descendants(db, d.id)] : (db.ops || []).filter((o) => o && o.type === 'reprise' && o.remise && o.lotId && (o.remise.sources || []).some((x) => x && x.finiId === d.id)).flatMap((o) => [o.lotId, ...descendants(db, o.lotId)]);
   const lots = uniq(ids).map((id) => ({ lotId: id, direct: false, principal: d.type === 'lot' && id === d.id, apps: [], share: 1, from: [], ...stockOfLot(R, id), lot: (R.lots || {})[id] || lotById(db, id) || {} }));
   const finis = {}; if (f0) finis[f0.id] = { fini: f0, share: 1, apps: [], via: f0.sourceLotId, direct: true }; lots.forEach((r) => finisAval(db, r.lotId).forEach((f) => { if (!finis[f.id]) finis[f.id] = { fini: f, share: 1, apps: [], via: r.lotId, direct: false }; }));
