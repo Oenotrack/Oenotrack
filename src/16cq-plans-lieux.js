@@ -9,7 +9,7 @@
    même lieu). Une forme ne change jamais le plan de cuverie, et le plan de cuverie ne change jamais une forme. */
 const PLANS_LIEUX_MAX = 60; const PLAN_FORMES_MAX = 300; const PLAN_FORME_MIN = 0.015; const PLAN_RATIO_DEFAUT = 1.5;
 const PLAN_LIEUX_COULEURS = ['#8454B3', '#B3372F', '#C07A2C', '#5F7A8A', '#3E8E4E', '#A88B2D', '#6E8B3D', '#2F6FB3', '#1E9AA0', '#7A5A3A', '#77808A', '#C2589B'];
-const PLAN_LIEUX_TYPES = { nett: 'Zone de nettoyage', local: 'Pièce', element: 'Élément à nettoyer', zone: 'Cuves et fûts', emp: 'Flacons', site: 'Site entier', equip: 'Matériel', cont: 'Contenant' }; // 0.164.0-alpha.1 : d'après l'usage
+const PLAN_LIEUX_TYPES = { nett: 'Zone de nettoyage', local: 'Pièce', element: 'Élément à nettoyer', zone: 'Cuves et fûts', emp: 'Flacons', site: 'Site entier', equip: 'Matériel', cont: 'Contenant', poste: 'Poste contre les nuisibles' }; // 0.164.0-alpha.1 : d'après l'usage
 const planLieuTypeNom = (db, x) => PLAN_LIEUX_TYPES[x && x.type === 'local' && lieuGenre(locauxDe(db).find((l) => l && `local:${l.id}` === x.cle)) === 'element' ? 'element' : x && x.type] || '';
 const plansLieux = (db, siteId) => (Array.isArray(db && db.plansLieux) ? db.plansLieux : []).filter((p) => p && p.id && (!siteId || p.siteId === siteId));
 const planLieuxDe = (db, id) => plansLieux(db).find((p) => p.id === id) || null;
@@ -80,7 +80,7 @@ function planFormeSave(db, planId, f, uid, maintenant) {
   if (!old || old.cle !== cle) { const fr = p.formes.find((x) => x && x.cle === cle && x !== old); ['numero', 'icone'].forEach((k) => { if (fr && fr[k]) n[k] = fr[k]; else delete n[k]; }); }
   if (mode) n.mode = mode; else delete n.mode; if (mode === 'repere') delete n.pts;
   if (f.couleur !== undefined) { if (/^#[0-9a-f]{6}$/i.test(f.couleur || '')) n.couleur = f.couleur; else delete n.couleur; }
-  p.formes = old ? p.formes.map((x) => (x === old ? n : x)) : [...p.formes, n]; planLieuxTouche(p, uid, maintenant); return okr({ id: n.id });
+  p.formes = old ? p.formes.map((x) => (x === old ? n : x)) : [...p.formes, n]; planLieuxTouche(p, uid, maintenant); if (planPoseType(cle) === 'poste') hspUnePlace(db, cle, n.id, uid, maintenant); return okr({ id: n.id });
 }
 function planFormeDelete(db, planId, id, uid, maintenant) {
   const p = planLieuxDe(db, planId); if (!p || !(p.formes || []).some((x) => x && x.id === id)) return fail('Ce dessin n’existe plus sur le plan.');

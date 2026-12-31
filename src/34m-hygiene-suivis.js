@@ -79,6 +79,7 @@ function hsvPosteSave(db, s, id, uid, maintenant) {
   const numero = hsvT(s.numero, 20); if (!numero) return fail('Donnez un numéro au poste.', { champ: 'numero' }); if (!HSV_POSTES.some((x) => x[0] === s.type)) return fail('Choisissez le type de poste.', { champ: 'type' });
   const l = hsvLieu(db, s, old); if (!l.ok) return l; const pose = hsvDate(s.poseLe, 'poseLe'); if (!pose.ok) return pose; const ret = hsvDate(s.retireLe, 'retireLe', pose.v, 'Le retrait est avant la pose.'); if (!ret.ok) return ret;
   if (!ret.v && hsvEnPlace(db, 'nuisiblesPostes').some((x) => x.id !== id && plier(String(x.numero)) === plier(numero) && (x.siteId || '') === l.v.siteId)) return fail(`Le poste n° ${numero} existe déjà.`, { champ: 'numero' });
+  if (old && l.v.siteId && l.v.siteId !== old.siteId) hspOter(db, id, l.v.siteId, uid, maintenant); // 0.222.0 : poste passé sur un autre site, son dessin quitte l'ancien plan
   return hsvRanger(db, 'nuisiblesPostes', { numero, type: s.type, ...l.v, poseLe: pose.v, retireLe: ret.v, notes: hsvT(s.notes, 500) }, id, uid, maintenant, 'npo');
 }
 function hsvPassageSave(db, s, id, uid, maintenant) {
@@ -106,7 +107,7 @@ function hsvAnalyseSave(db, s, id, uid, maintenant) {
   if (parametres.length > 30) return fail('Au plus 30 mesures : joignez le bulletin.', { champ: 'parametres' });
   const action = conforme === 'non' ? hsvT(s.action, 500) : ''; const al = hsvDate(action ? s.actionLe : '', 'actionLe', d.v, 'L’action est avant l’analyse.'); if (!al.ok) return al;
   const p = hsvDate(s.prochaine, 'prochaine', addDays(d.v, 1), 'La prochaine analyse est après celle-ci.'); if (!p.ok) return p;
-  return hsvRanger(db, 'eauAnalyses', { date: d.v, pointId: s.pointId, laboratoire: hsvT(s.laboratoire, 120), reference: hsvT(s.reference, 60), conforme, parametres, action, actionLe: al.v, prochaine: p.v, notes: hsvT(s.notes, 1000) }, id, uid, maintenant, 'eaa');
+  return hsvRanger(db, 'eauAnalyses', { date: d.v, pointId: s.pointId, laboratoire: hsvT(s.laboratoire, 120), reference: hsvT(s.reference, 60), conforme, parametres, action, actionLe: al.v, prochaine: p.v, notes: hsvT(s.notes, 1000), ...hslTrace(s) }, id, uid, maintenant, 'eaa');
 }
 // une formation suivie par une ou plusieurs personnes : une ligne par personne (nouvelle), une seule en correction
 function hsvFormationSave(db, s, id, uid, maintenant) {
@@ -115,7 +116,7 @@ function hsvFormationSave(db, s, id, uid, maintenant) {
   if (L.some((x) => !operateurDe(db, x) && !(old && old.operateurId === x))) return fail('Personne introuvable.', { champ: 'operateurs' });
   if (!hygListeItems(db, 'hygFormations').some((x) => x.id === s.type) && !(old && old.type === s.type)) return fail('Choisissez la formation.', { champ: 'type' });
   const d = hsvDateFaite(s.date, hsvJour(maintenant), 'Une formation se note une fois suivie.'); if (!d.ok) return d; const f = hsvDate(s.fin, 'fin', d.v, 'La fin de validité est avant la formation.'); if (!f.ok) return f;
-  const champs = { type: s.type, date: d.v, organisme: hsvT(s.organisme, 120), fin: f.v, notes: hsvT(s.notes, 500) }; const ids = [];
+  const champs = { type: s.type, date: d.v, organisme: hsvT(s.organisme, 120), fin: f.v, notes: hsvT(s.notes, 500), ...hslTrace(s) }; const ids = [];
   for (const o of L) { const r = hsvRanger(db, 'formations', { operateurId: o, ...champs }, id, uid, maintenant, 'for'); if (!r.ok) return r; ids.push(r.id); }
   return okr({ id: ids[0], ids });
 }
@@ -124,6 +125,7 @@ function hsvDelete(db, coll, id) {
   if (!HSV_COLLS.includes(coll) || !hsvDe(db, coll, id)) return fail('Ligne introuvable.');
   if (coll === 'nuisiblesPostes' && hsvTous(db, 'nuisiblesPassages').some((x) => (x.constats || []).some((c) => c && c.posteId === id))) return fail('Ce poste figure dans des passages : notez plutôt sa date de retrait.');
   if (coll === 'eauPoints' && hsvTous(db, 'eauAnalyses').some((x) => x.pointId === id)) return fail('Ce point d’eau a des analyses : notez plutôt sa date de fin d’usage.');
+  if (coll === 'nuisiblesPostes') hspOter(db, id); // 0.222.0 : son dessin aussi
   db[coll] = db[coll].filter((x) => !x || x.id !== id); const type = HSV_DOCS[coll]; if (type) db.docs = (db.docs || []).filter((d) => !(d && d.cible && d.cible.type === type && d.cible.id === id)); return okr();
 }
 // action corrective ou reprise faite (date) ; sans date : de nouveau à faire
