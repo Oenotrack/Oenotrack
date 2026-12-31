@@ -39,7 +39,7 @@ function SechControleForm({ id, cid, onClose }) {
     <Field label="Remarque"><TA value={f.note} onChange={(v) => set('note', v)} rows={2} aria-label="Remarque" /></Field></div></FormSheet>);
 }
 // règle du cahier des charges en une phrase
-const SechRegle = ({ r }) => <div className="help" data-sechage-regle={r.appId}><span translate="no">{r.label}</span>{' : '}{r.joursMin ? <span>{`au moins ${fmt(r.joursMin)} jours de séchage`}</span> : null}{r.joursMin && r.sucresMin !== null ? ', ' : ''}{r.sucresMin !== null ? <span>{r.sucresMax !== null ? `${fmt(r.sucresMin)} à ${fmt(r.sucresMax)} g/L de sucre au pressurage` : r.strict ? `plus de ${fmt(r.sucresMin)} g/L de sucre au pressurage` : `au moins ${fmt(r.sucresMin)} g/L de sucre au pressurage`}</span> : null}{r.source ? <>{' '}<LienCdc url={r.source} /></> : null}</div>;
+const SechRegle = ({ r }) => <div className="help" data-sechage-regle={r.appId}><span translate="no">{r.label}</span>{' : '}{r.joursMin ? <span>{`au moins ${fmt(r.joursMin)} jours de séchage`}</span> : null}{r.joursMin && r.sucresMin !== null ? ', ' : ''}{r.sucresMin !== null ? <span>{r.sucresMax !== null ? `${fmt(r.sucresMin)} à ${fmt(r.sucresMax)} g/L de sucre au pressurage` : r.strict ? `plus de ${fmt(r.sucresMin)} g/L de sucre au pressurage` : `au moins ${fmt(r.sucresMin)} g/L de sucre au pressurage`}</span> : null}{r.source ? <>{' · '}<LienCdc url={r.source} /></> : null}</div>;
 const LienCdc = ({ url }) => { const u = lienNorm(url); return u ? <a className="underline" href={u} target="_blank" rel="noopener noreferrer">cahier des charges</a> : null; };
 
 function SechagesView({ annee }) {
