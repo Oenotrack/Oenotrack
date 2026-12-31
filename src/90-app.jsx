@@ -485,7 +485,7 @@ function App() {
     const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), fichier: o && o.fichier });
     nd.meta = { ...(nd.meta || {}), restaureLe: new Date().toISOString() }; // 0.87.0-alpha.1 : les marques de suppression plus anciennes ne retirent pas ses éléments
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
-    await appareilApresImport(nd); if (msg) toast(msg); return true;
+    await appareilApresImport(nd); const gardes = accesGardesDe(nd); if (msg) toast(`${msg}${accesGardesMsg(gardes.map((r) => r.nom))}`, gardes.length ? 'warn' : undefined); /* 0.225 (34ka) */ return true;
   };
   ctx.resetEmpty = resetEmpty; ctx.loadSample = loadSample; ctx.theme = theme; ctx.setTheme = setTheme; ctx.mode = mode; ctx.themeAct = themeAct; ctx.setThemeApp = setThemeApp;
 

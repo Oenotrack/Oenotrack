@@ -20,7 +20,16 @@ async function hslImageCanvas(file) {
   const c = await imageCanvas(file); const k = HSL_SCAN_COTE / Math.max(c.width, c.height); if (k > 0.95 && k < 1.1) return c; const z = Math.min(k, 2);
   const o = document.createElement('canvas'); o.width = Math.round(c.width * z); o.height = Math.round(c.height * z); const x = o.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, o.width, o.height); c.width = 0; return o;
 }
-const hslOcrPage = async (canvas, n) => { const p = await ocrCanvas(nettoyerScan(hslContraste(canvas)), n, 1); canvas.width = 0; return fdsTexteDePages([p]); };
+// 0.225 : page tournée d'un ou de plusieurs quarts de tour vers la droite (copie : l'image du document ne change pas)
+function hslTourner(canvas, quarts) {
+  const o = document.createElement('canvas'); const droit = quarts % 2 === 0; o.width = droit ? canvas.width : canvas.height; o.height = droit ? canvas.height : canvas.width;
+  const x = o.getContext('2d', { willReadFrequently: true }); x.translate(o.width / 2, o.height / 2); x.rotate((quarts * Math.PI) / 2); x.drawImage(canvas, -canvas.width / 2, -canvas.height / 2); return o;
+}
+function hslSensCanvas(canvas) { const W = canvas.width; const H = canvas.height; const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const E = new Uint8Array(W * H); for (let i = 0; i < E.length; i += 1) E[i] = d[i * 4] < 128 ? 1 : 0; return hslSensLignes(E, W, H); }
+const hslOcrPage = async (canvas, n) => {
+  const net = hslContraste(canvas); const lire = async (q) => { const c = hslTourner(net, q); const p = await ocrCanvas(nettoyerScan(c), n, 1); c.width = 0; return hslOcrPropre(fdsTexteDePages([p])); };
+  const r = await hslLireRedresse(lire, hslSensCanvas(net)); canvas.width = 0; return r.texte;
+};
 // → texte lu, ou '' (image illisible, fichier d'un autre type, module injoignable) ; onEtape(texte) : où en est la lecture ; encore() : écran toujours ouvert
 async function hslScanTexte(file, onEtape, encore) {
   let texte = '';

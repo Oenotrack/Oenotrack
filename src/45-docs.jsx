@@ -69,6 +69,7 @@ async function docErreurTexte(e, nom) {
 const docPutBrut = async (id, blob) => { const b = await coffreBlobChiffrer(blob); return idbRun('readwrite', (s) => s.put(b, id)); };
 // 0.100.0-alpha.1 : la place manque → copies locales de documents déjà envoyés dans le dossier relié libérées, puis nouvelle tentative
 const docPut = async (id, blob) => {
+  await docShaSuivre(id, blob); // 0.225 (33ka) : empreinte du contenu, écrite avec la fiche du document
   try { return await docPutBrut(id, blob); } catch (e) {
     docErreurNoter(e, 'écriture');
     if (docErreurCause(e) === 'quota' && DOC_DISTANT.liberer) { let n = 0; try { n = await DOC_DISTANT.liberer({ octets: ((blob && blob.size) || 0) * 2 + DOCS_LIBERER_MARGE, auto: true }); } catch (e2) { n = 0; } if (n) return docPutBrut(id, blob); }

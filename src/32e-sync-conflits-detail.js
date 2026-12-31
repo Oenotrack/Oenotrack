@@ -29,14 +29,16 @@ const SYNC_CHAMPS_LIBELLES = {
 };
 // 0.203.0-alpha.1 (audit L1-05) : noms des réglages réunis champ par champ
 const SYNC_SOUS_LIBELLES = { analysesStades: 'Paramètres d’analyse du stade' /* 0.217.0-alpha.1 */, analysesStadesPlus: 'Paramètres d’analyse selon le vin' /* 0.222 */, drm: 'DRM', rendementsEncuvage: 'Rendements à l’encuvage', pressoir: 'Pressoir', tirageProfil: 'Profil de tirage', declarationTirage: 'Déclarations de tirage', contratsAchat: 'Contrats d’achat', recolte: 'Déclaration de récolte', qr: 'Étiquettes QR', lotsCuveAuto: 'Lots de cuve automatiques', fermentation: 'Fermentation', partenairesNum: 'Numéros des partenaires', caisses: 'Suivi des caisses' };
-const syncConflitChampNom = (c) => { const p = String((c && c.cle) || '').split('.'); return p[0] === 'settings' && p[1] && SYNC_SOUS_LIBELLES[p[1]] && c.id ? `${SYNC_SOUS_LIBELLES[p[1]]} : ${c.id}` : syncChampLibelle(c.cle); };
+const syncConflitChampNom = (c, db) => { const x = syncReglageNom(db, c && c.cle, c && c.id); return x ? x.champ || x.reglage : syncChampLibelle(c && c.cle); }; // 0.225 : champ d'un réglage en clair (32ea) ; le réglage est nommé dans le titre
 const syncChampLibelle = (k) => { const base = String(k).split('.')[0]; const l = SYNC_CHAMPS_LIBELLES[base] || base; return String(k).includes('.') ? `${l} (${String(k).split('.').slice(1).join(' › ')})` : l; };
+// nombre avec les décimales qu'il porte, quatre au plus
+const syncNombreTexte = (v) => { const d = String(Math.round(Number(v) * 10000) / 10000).split('.')[1]; return fmt(v, d ? d.length : 0); };
 // valeur d'un champ en clair : identifiants traduits en noms, dates, volumes, listes résumées
 function syncValeurTexte(db, k, v) {
   if (v === undefined || v === null || v === '') return '—';
   const base = String(k).split('.').pop(); const de = (coll, id, champ) => { const x = ((db && db[coll]) || []).find((y) => y && y.id === id); return x ? (x[champ] || x.nom || x.code || id) : id; };
   if (typeof v === 'boolean') return v ? 'oui' : 'non';
-  if (typeof v === 'number') return /volL|vol$|L$/.test(base) ? (typeof fmtL === 'function' ? fmtL(v) : `${v} L`) : (typeof fmt === 'function' ? fmt(v) : String(v));
+  if (typeof v === 'number') return /volL|vol$|L$/.test(base) ? (typeof fmtL === 'function' ? fmtL(v) : `${v} L`) : syncNombreTexte(v); // 0.225 : décimales gardées (« 2,6 », avant : « 3 »)
   if (typeof v === 'string') {
     if (/^(contenantId|destId|sourceContenantId)$/.test(base)) return typeof contName === 'function' ? contName(db, v) : v;
     if (/^(lotId|sourceLotId|parentLotId)$/.test(base)) return de('lots', v, 'code');
@@ -50,7 +52,7 @@ function syncValeurTexte(db, k, v) {
   if (Array.isArray(v)) {
     if (!v.length) return 'aucun';
     if (v.every((x) => typeof x === 'string' || typeof x === 'number')) return v.map((x) => syncValeurTexte(db, base, x)).join(', ');
-    const parts = v.slice(0, 4).map((x) => (x && typeof x === 'object' ? [x.nom || x.label || (x.produitId ? de('produits', x.produitId, 'nom') : '') || (x.contenantId ? syncValeurTexte(db, 'contenantId', x.contenantId) : ''), x.qty != null ? `${fmt(num(x.qty))} ${x.unite || (x.produitId ? (((db && db.produits) || []).find((y) => y && y.id === x.produitId) || {}).unite || '' : '')}`.trim() : x.volL != null ? syncValeurTexte(db, 'volL', num(x.volL)) : ''].filter(Boolean).join(' ') : String(x))).filter(Boolean); // 0.156.0-alpha.2 : .filter sur la liste (avant : sur le texte d'un élément)
+    const parts = v.slice(0, 4).map((x) => (x && typeof x === 'object' ? [x.nom || x.label || (x.produitId ? de('produits', x.produitId, 'nom') : '') || (x.contenantId ? syncValeurTexte(db, 'contenantId', x.contenantId) : ''), x.qty != null ? `${syncNombreTexte(num(x.qty))} ${x.unite || (x.produitId ? (((db && db.produits) || []).find((y) => y && y.id === x.produitId) || {}).unite || '' : '')}`.trim() : x.volL != null ? syncValeurTexte(db, 'volL', num(x.volL)) : ''].filter(Boolean).join(' ') : String(x))).filter(Boolean); // 0.156.0-alpha.2 : .filter sur la liste (avant : sur le texte d'un élément)
     return `${v.length} élément(s)${parts.length ? ` : ${parts.join(' ; ')}${v.length > 4 ? ' ; …' : ''}` : ''}`;
   }
   if (typeof v === 'object') { const e = Object.entries(v).filter(([, x]) => x !== undefined && x !== null && x !== ''); return e.length ? e.slice(0, 4).map(([a, b]) => `${syncChampLibelle(a)} : ${typeof b === 'object' ? '…' : syncValeurTexte(db, a, b)}`).join(' ; ') + (e.length > 4 ? ' ; …' : '') : '—'; }
@@ -61,13 +63,15 @@ const syncValeurChemin = (o, k) => String(k).split('.').reduce((x, p) => (x && t
 function syncConflitDifferences(db, c, actuel) {
   const a = actuel === undefined ? syncConflitActuel(db, c) : actuel; const b = c && c.autre;
   if (!b || typeof b !== 'object' || !a || typeof a !== 'object') {
-    if (a === null || a === undefined || typeof a !== 'object') return b === null || b === undefined || typeof b === 'object' ? [] : [{ cle: c.cle, libelle: syncConflitChampNom(c), garde: syncValeurTexte(db, c.cle, a), autre: syncValeurTexte(db, c.cle, b) }];
+    if (a === null || a === undefined || typeof a !== 'object') return b === null || b === undefined || typeof b === 'object' ? [] : [{ cle: c.cle, libelle: syncConflitChampNom(c, db), garde: syncValeurTexte(db, c.cle, a), autre: syncValeurTexte(db, c.cle, b) }];
     return [];
   }
+  // 0.225 : un réglage fait d'une liste (paramètres d'un stade…) se compare d'un seul tenant
+  if (Array.isArray(a) || Array.isArray(b)) { const T = (x) => syncValeurTexte(db, c.cle, srnListe(db, c.cle, x)); return [{ cle: String(c.id), libelle: syncConflitChampNom(c, db), garde: T(a), autre: T(b) }]; }
   const J = (x) => JSON.stringify(x === undefined ? null : x);
   let cles = Array.isArray(c.champs) && c.champs.length ? c.champs.slice() : [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => J(a[k]) !== J(b[k]));
   cles = cles.filter((k) => !SYNC_CHAMPS_IGNORES.includes(String(k).split('.').pop()));
-  return cles.map((k) => ({ cle: k, libelle: syncChampLibelle(k), garde: syncValeurTexte(db, k, syncValeurChemin(a, k)), autre: syncValeurTexte(db, k, syncValeurChemin(b, k)), egal: J(syncValeurChemin(a, k)) === J(syncValeurChemin(b, k)) }))
+  return cles.map((k) => ({ cle: k, libelle: syncReglageChamp(db, c, k) || syncChampLibelle(k), garde: syncValeurTexte(db, k, syncValeurChemin(a, k)), autre: syncValeurTexte(db, k, syncValeurChemin(b, k)), egal: J(syncValeurChemin(a, k)) === J(syncValeurChemin(b, k)) }))
     .filter((x) => !x.egal).slice(0, 30);
 }
 // précisions pour reconnaître l'élément : cuves, lots, volume, n° de bon, partenaire (opérations) ; code, contact… (autres listes)
@@ -81,7 +85,7 @@ function syncConflitPrecisions(db, c, actuel) {
     if (conts.length) out.push(`cuve : ${conts.slice(0, 4).join(', ')}${conts.length > 4 ? '…' : ''}`);
     if (lots.length) out.push(`lot : ${lots.slice(0, 4).join(', ')}${lots.length > 4 ? '…' : ''}`);
     if (num(x.volL) > 0) out.push(syncValeurTexte(db, 'volL', num(x.volL)));
-    if (num(x.kg) > 0) out.push(`${fmt(num(x.kg))} kg`);
+    if (num(x.kg) > 0) out.push(`${syncNombreTexte(num(x.kg))} kg`);
     if (x.ref) out.push(`bon ${x.ref}`);
     if (x.apporteurId) out.push(syncValeurTexte(db, 'apporteurId', x.apporteurId));
     if (x.heure) out.push(x.heure);
@@ -113,7 +117,7 @@ function syncConflitDetail(db, c) {
 }
 function syncConflitDetailBrut(db, c) {
   const actuel = syncConflitActuel(db, c);
-  return { type: (typeof SYNC_NOMS !== 'undefined' && SYNC_NOMS[String(c.cle).split('.')[0]] || ['élément'])[0], titre: c.libelle || c.id, precisions: syncConflitPrecisions(db, c, actuel), differences: syncConflitDifferences(db, c, actuel), ouvrir: syncConflitOuvrir(db, c), present: actuel !== null };
+  return { type: (typeof SYNC_NOMS !== 'undefined' && SYNC_NOMS[String(c.cle).split('.')[0]] || ['élément'])[0], titre: syncReglageTexte(db, c.cle, c.id) || c.libelle || c.id, reglage: syncReglageNom(db, c.cle, c.id) /* 0.225 */, precisions: syncConflitPrecisions(db, c, actuel), differences: syncConflitDifferences(db, c, actuel), ouvrir: syncConflitOuvrir(db, c), present: actuel !== null };
 }
 // ---------- tri et actions en lot ----------
 const syncConflitType = (c) => String((c && c.cle) || '').split('.')[0];
@@ -124,7 +128,7 @@ function syncConflitsFiltrer(L, { type, du, au, q } = {}) {
   return (L || []).map((c, i) => ({ c, i })).filter(({ c }) => {
     if (type && syncConflitType(c) !== type) return false; const j = String(c.date || '').slice(0, 10);
     if (du && (!j || j < du)) return false; if (au && (!j || j > au)) return false;
-    if (Q) { const t = typeof fdCleRech === 'function' ? fdCleRech(`${c.libelle || ''} ${c.id || ''} ${c.appareil || ''}`) : `${c.libelle || ''} ${c.id || ''}`.toLowerCase(); if (!t.includes(Q)) return false; }
+    if (Q) { const nom = `${c.libelle || ''} ${c.id || ''} ${syncReglageTexte(null, c.cle, c.id)}`; const t = typeof fdCleRech === 'function' ? fdCleRech(`${nom} ${c.appareil || ''}`) : nom.toLowerCase(); if (!t.includes(Q)) return false; }
     return true;
   });
 }

@@ -35,7 +35,9 @@ const EXEMPLE_DOCS = [
   { id: 'docex-jauge', nom: 'Certificat de jaugeage Cuve S3 (exemple fictif).pdf', cat: 'verification', date: '2026-08-03',
     lignes: ['Certificat de jaugeage n° R.X1.26.00042', 'Cuve S3, inox, capacité 1 500 L.', 'Vérification du 15/07/2026 par un vérificateur agréé (fictif).'] },
   { id: 'docex-ordre', nom: 'Ordre de fabrication mises d’automne (exemple fictif).pdf', cat: 'ordre', date: '2026-11-20',
-    lignes: ['Ordre de fabrication — Mises d’automne, chai de Saumur', 'Rouge 2025 (Cuve S4), blanc sec 2026 (Cuve S7), cuve close (CC1).', 'Bouchage, capsules, gaz et contrôles selon la fiche de chantier.'] }];
+    lignes: ['Ordre de fabrication — Mises d’automne, chai de Saumur', 'Rouge 2025 (Cuve S4), blanc sec 2026 (Cuve S7), cuve close (CC1).', 'Bouchage, capsules, gaz et contrôles selon la fiche de chantier.'] },
+  { id: 'docex-bl', nom: 'Bon de livraison BL-S-2611-014 (exemple fictif).pdf', cat: 'livraison', date: '2026-11-30', // 0.225 : joint à une mise en carton
+    lignes: ['Bon de livraison BL-S-2611-014 — Chai de Saumur', 'Le 30/11/2026, mise en carton EXP26-001, client fictif.', 'Reçu sans réserve.'] }];
 // PDF d'une page (police Helvetica, codage WinAnsi), sans contenu actif : octets identiques sur tous les appareils
 function exempleDocOctets(id) {
   const d = EXEMPLE_DOCS.find((x) => x.id === id); if (!d) return new Uint8Array(0);
@@ -572,7 +574,7 @@ function exempleEnrichir(base) {
   { const tk = trouve(db.ops, (o) => o.id === cl1, 'pesée du Crémant');
     const cibles = { 'docex-fds-sk': { type: 'produit', id: pr('Métabisulfite de potassium') }, 'docex-ft-lev': { type: 'produit', id: pr('Levure fermentation primaire') }, 'docex-fds-meche': { type: 'produitHygiene', id: PH_SO2 },
       'docex-ticket': { type: 'op', id: tk.id }, 'docex-jauge': { type: 'contenant', id: CS.s3 }, 'docex-ordre': { type: 'chantierMise', id: CHM } };
-    EXEMPLE_DOCS.forEach((x) => must(docMetaAdd(db, { id: x.id, nom: x.nom, mime: 'application/pdf', taille: exempleDocOctets(x.id).length, cat: x.cat, cible: cibles[x.id], date: x.date, ...(x.revision ? { revision: x.revision } : {}),
+    EXEMPLE_DOCS.filter((x) => cibles[x.id]).forEach((x) => must(docMetaAdd(db, { id: x.id, nom: x.nom, mime: 'application/pdf', taille: exempleDocOctets(x.id).length, cat: x.cat, cible: cibles[x.id], date: x.date, ...(x.revision ? { revision: x.revision } : {}),
       garde: { statut: 'ok', usage: 'document', famille: 'pdf', type: 'pdf', nomType: 'PDF', raisons: [], avertissements: [], taille: exempleDocOctets(x.id).length } }), `document ${x.nom}`)); }
   { const D = { cl: must(drmProduitSave(db, { libelle: 'Crémant de Loire (vins de base)', libelleFiscal: 'VT_IG_AOP', manuel: true }, null, ''), 'produit de la DRM Crémant de Loire').id };
     const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id;
@@ -645,6 +647,13 @@ function exempleEnrichir(base) {
     [['2026-10-22', { kg: '330', sucres: '228' }], ['2026-11-12', { kg: '262', sucres: '284', triKg: '6', note: 'Grappes tournées, quelques baies moisies retirées' }], ['2026-12-02', { kg: '221', sucres: '331' }]].forEach(([date, x]) => must(sechControleSave(db, SE, { date, ...x }, null, '', q(date)), `contrôle du séchage du ${date}`));
     // déclaration de récolte : ce produit n'a pas encore de volume (code et zone de la douane, motif dit) ; le brouillon reste sans manque
     const DR = trouve(db.declarationsRecolte, (x) => x.numero === 'DR-2026', 'déclaration de récolte').id; const cleP = drCle(APV, 'blanc'); [['code', '4B999'], ['zone', 'B'], ['motif', 'autre'], ['motifTexte', 'Raisins mis à sécher, pas encore pressés (exemple fictif)']].forEach(([k, v]) => must(drDeclValeur(db, DR, cleP, k, v, ''), `déclaration de récolte, ${k}`)); figeTout(drDeclDe(db, DR)); }
+
+  // 0.225 (chantier c) : bon de livraison joint à une mise en carton ; champ « contenant » ajouté au suivi d'élevage en fût et rempli une fois
+  { const x = trouve(EXEMPLE_DOCS, (y) => y.id === 'docex-bl', 'bon de livraison'); const n = exempleDocOctets(x.id).length; const h = trouve(db.habillages, (y) => y.ref === 'BL-S-2611-014', 'carton BL-S-2611-014');
+    must(docMetaAdd(db, { id: x.id, nom: x.nom, mime: 'application/pdf', taille: n, cat: x.cat, cible: { type: HAB_DOC, id: h.id }, date: x.date, garde: { statut: 'ok', usage: 'document', famille: 'pdf', type: 'pdf', nomType: 'PDF', raisons: [], avertissements: [], taille: n } }), 'bon de livraison joint');
+    must(formulaireSave(db, 'elevage_bois', { champs: {}, perso: [...formulaireOrigine('elevage_bois').perso, { id: 'cpfuttemoin', type: 'contenant', label: 'Fût témoin' }] }), 'champ « Fût témoin »'); db.formulaires.forEach((y) => { if (y.modifieLe) y.modifieLe = EXEMPLE_JOUR; });
+    const def = trouve(formulaireDe(db, 'elevage_bois').perso, (y) => y.label === 'Fût témoin', 'champ « Fût témoin »'); const R0 = replay(db); const o = trouve(db.ops, (y) => y.sousType === 'elevage_bois' && y.date === '2026-12-04', 'suivi d’élevage du 04/12'); const ici = (R0.pinfo[o.portionId] || {}).contenantId;
+    const t = trouve(db.contenants, (y) => y.id !== ici && contEstBois(db, y) && y.siteId === trouve(db.contenants, (z) => z.id === ici, 'fût suivi').siteId, 'fût témoin'); o.champs = [...(o.champs || []), ...champsValeurs([def], { [def.id]: [{ id: t.id, nom: t.nom }] }, {})]; }
 
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;

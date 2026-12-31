@@ -394,7 +394,7 @@ function rtConstruire(db, R, depart, modele, opts) {
   if (D211 && D211.retires.length) { if (!D211.blocs.length) return fail(RT_DROITS_VIDE, { champ: 'blocs' }); m.blocs = D211.blocs; }
   const P = rtPerimetre(db, R, depart, m); if (!P.ok) return P;
   P.opt.identite = m.blocs.includes('identite');
-  const C = rtCommun(db, R, P, opts);
+  const C = rtCommun(db, R, P, opts); C.propriete = rtProprieteLisible(db, opts && opts.uid);
   // 0.171.0-alpha.1 : un élément par page — une partie par lot, lot fini ou contenant ; les blocs sont alors dans les parties
   // 0.183.0-alpha.1 : une période a trop de lots → d'un seul tenant, et le rapport le dit
   const D0 = m.parLot ? rtParties(db, R, P.depart, P) : []; const trop = P.type === 'periode' && D0.length > RT_PARTIES_MAX; const D = trop ? [] : D0;

@@ -155,8 +155,9 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       let u = new Uint8Array(await b.arrayBuffer());
       if (octetsChiffres(u)) {
         const k = await chiffrementCleAppareil(null); if (!k) throw { enLigne: true, message: `« ${nom} » est chiffré : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).` };
-        try { u = await dechiffrerOctets(k, u, id); } catch (erk) { if (erk && erk.autreDoc) throw { enLigne: true, message: `Le fichier de « ${nom} » dans le dossier est celui d’un autre document : il a été déplacé ou remplacé. Cherchez une copie saine sur un autre appareil de l’équipe.` }; throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
+        try { u = await dechiffrerOctets(k, u, id); } catch (erk) { if (erk && erk.autreDoc) throw docDeplaceErreur(id, nom, dbRef, applyDb, uidRef); throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
       }
+      if (await docAutreContenu(dbRef.current, d, u, docGetLocal)) throw docDeplaceErreur(id, nom, dbRef, applyDb, uidRef); // 0.225 (33ka)
       let v; try { v = await gardeAnalyser(u, nom, 'document', GARDE_OUTILS); } catch (erg) { v = { statut: 'refuse' }; }
       if (v.statut === 'refuse') throw { enLigne: true, message: `« ${nom} » a été refusé par la protection des importations.` };
       const blob = new Blob([v.octets || u], v.type ? { type: v.type } : (d.mime ? { type: d.mime } : {}));
