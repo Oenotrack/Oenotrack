@@ -2,6 +2,43 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.223.0-beta.1 — 31/12/2026
+
+- Vin de paille : mettez des pesées à sécher (Vendanges › Séchage), notez poids, sucres et tri, puis pressez. Les kilos pressés et la durée suivent le lot jusque dans la traçabilité.
+- À la mise en flacons, la durée d’élevage du cahier des charges de l’appellation est rappelée avec son texte (« encore n mois »). C’est un rappel, jamais un refus.
+- Méthode ancestrale : la pression attendue est calculée d’après les sucres restants à la mise.
+- Jaugeage : cochez « Ramener le volume à 20 °C » pour corriger un volume mesuré à une autre température ; les deux volumes sont gardés.
+- Nouvelle opération « Pasteurisation en flacons » (température, durée), pour des flacons en cave ou finis ; à afficher dans le catalogue des opérations.
+- Plan d’action : dans un contrôle ou un audit, chaque écart reçoit une action, un responsable, une échéance, une date de réalisation et sa preuve jointe ; les actions à mener sont rappelées dans « Ma journée », réunies dans Traçabilité › Contrôles, et imprimées avec l’audit.
+- Produit d’hygiène rappelé par son fournisseur : les cuves, le matériel, les lieux et les vins concernés sont retrouvés d’après les dates d’emploi, même quand le n° de lot n’a pas été noté (Traçabilité › Contrôles › Rappel d’un lot, ou la fiche du produit).
+- Fiches techniques et de sécurité : la lecture automatique au dépôt se coupe sur chaque appareil, avec un bouton « Lire » ; les allergènes et les revendications trouvés dans une fiche sont de nouveau proposés.
+- Formulaires : trois nouveaux types de champ — photo (jointe à l’opération), contenant et intrant (simples références, sans décompte de stock) ; dans les listes modifiées directement dans la page, un refus s’affiche aussi sous le champ.
+- Équipements utilisés : le matériel habituel de l’opération est proposé et se coche d’un geste ; rien n’est coché à votre place.
+- Centres de pressurage : reprise d’un tableur, avec la même revue que les partenaires. Question aux registres : filtre « Acheteur », quel que soit le nom écrit ce jour-là.
+- Grosses caves : enregistrer une opération, ouvrir la Cave et le journal d’hygiène et réunir deux appareils est nettement plus rapide. Les résultats sont strictement les mêmes.
+
+## 0.222.0-beta.1 — 31/12/2026
+
+- CAF individuelle : la mention est écrite sur le ticket de pesée, le bon de pressoir et le relevé d’apports du vigneron concerné.
+- CAF individuelle : avant d’enregistrer un transfert, un ouillage, un assemblage, un tirage ou un marc, Œnotrack prévient si le vin d’un vigneron va être mélangé avec celui d’un autre. Rien n’est bloqué.
+- Comptes de vins confiés : le marc d’un vigneron en CAF individuelle propose « Mettre au compte de … », cochée d’office. Le mouvement suit le marc ; vos marcs déjà saisis ne changent pas.
+- Raisins pressés chez un tiers : kilos de la taille à part, bon de pressoir joint à son marc, et pressurage écrit sur la fiche imprimée.
+- Partenaires et fournisseurs : archivez plusieurs fiches à la fois. Dans une expédition, la fiche du destinataire est reconnue et gardée.
+- Jeu d’exemple : un vigneron en CAF individuelle et un acheteur de flacons, fictifs.
+- « Prévu au plan » s’affiche aussi au tirage, au mutage, à l’encuvage, à l’écoulage, en cuve close, au levain et à la mise en flacons, et pour chaque contenant d’une saisie groupée. Rien n’est rempli d’office.
+- Quand le plan nomme un produit autrement que votre cave, les plus proches vous sont proposés : c’est vous qui choisissez.
+- La liste d’analyses d’un stade peut s’allonger selon la couleur, le type de vin et la revendication, et avoir son propre ordre ; à la réception de moûts, chaque analyse attendue est marquée.
+- « Ma journée » rappelle les analyses attendues des lots en cave, avec « Saisir l’analyse » ; la rubrique se décoche dans les seuils.
+- Nuisibles : posez vos postes un par un sur le plan d’un bâtiment, déplacez-les, et notez le constat d’un passage en touchant chaque poste. La couleur et le signe montrent le dernier constat ; le plan s’imprime avec sa liste.
+- Fiche d’un opérateur : ses formations, avec celles à renouveler ou expirées. Seuls ceux qui saisissent dans l’Hygiène ou gèrent les comptes les voient.
+- Bulletin d’eau et attestation de formation : le document déposé est lu sur votre appareil et ses valeurs sont proposées, à cocher. Le résultat du laboratoire n’est jamais coché d’office.
+- Corrections : dans l’eDR, un livreur sans parcelle enregistrée n’affiche plus 0 kg (son dépassement n’est pas calculé, et c’est dit) ; dans les listes, la souris posée sur le menu ne change plus le choix fait au clavier.
+
+## 0.221.0-beta.2 — 31/12/2026
+
+- La page d’accueil d’oenotrack.fr ne parle plus de l’ancienne adresse. « Emmener mes données » reste proposé à l’ancienne adresse, là où sont les données.
+- Pages légales du site : rien n’y est ajouté par l’hébergeur, et l’adresse de contact est écrite en clair. Pendant une mise à jour du site, un fichier demandé trop tôt n’est plus gardé à tort.
+
 ## 0.221.0-beta.1 — 31/12/2026
 
 - Œnotrack a son site officiel : oenotrack.fr. L’ancienne adresse, oenotrack.pages.dev, continue de marcher, comme les étiquettes QR déjà collées ; elle sert désormais à essayer les nouveautés.

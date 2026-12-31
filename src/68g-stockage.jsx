@@ -303,10 +303,11 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     const t = setInterval(tour, 30000); window.addEventListener('focus', tick); window.addEventListener('online', tick); document.addEventListener('visibilitychange', tick); tick();
     return () => { clearInterval(t); window.removeEventListener('focus', tick); window.removeEventListener('online', tick); document.removeEventListener('visibilitychange', tick); };
   }, [lie, etat.suspendu, etat.fournisseur, etat.dossier && etat.dossier.id]);
+  // 0.222 : page déjà en arrière-plan (application quittée juste après une saisie, appareil lent) : aucun délai
   // envoi après la dernière saisie : 3 s, un peu plus si le dernier envoi a été long (envoiDelai, 33j) — au plus une minute après la première
   useEffect(() => {
     if (!aEnvoyer) { depuisLe.current = 0; prevuLe.current = 0; return undefined; }
-    const n = Date.now(); if (!depuisLe.current || depuisLe.current > n) depuisLe.current = n; const d = envoiDelai({ duree: (etatRef.current.dernierEnvoi || {}).ms, depuis: depuisLe.current, maintenant: n });
+    const n = Date.now(); if (!depuisLe.current || depuisLe.current > n) depuisLe.current = n; const d = document.visibilityState === 'hidden' ? 0 : envoiDelai({ duree: (etatRef.current.dernierEnvoi || {}).ms, depuis: depuisLe.current, maintenant: n });
     prevuLe.current = n + d; const t = setTimeout(() => { depuisLe.current = 0; synchroRef.current(); }, d); return () => { clearTimeout(t); prevuLe.current = 0; };
   }, [aEnvoyer, db, etat.empreinteDistante]);
   // fermeture de la page : des saisies partent ou attendent → envoi aussitôt, et la page demande avant de se fermer

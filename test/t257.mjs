@@ -36,13 +36,13 @@ await page.screenshot({ path: `${SC}/shots/t257-relier.png` });
 await ligne(pose.sor).locator('input[type=checkbox]').click(); ok('2. une ligne décochée : « Relier (2) »', /Relier \(2\)/.test(await txt(top(page).locator('[data-pc-apres-relier]'))));
 await top(page).locator('[data-pc-apres-tout] input').click(); await page.waitForTimeout(200);
 ok('2. bilan : 2 mouvements à créer, 1 à relier', /2 mouvement\(s\) à créer/.test(await txt(top(page).locator('[data-pc-apres-bilan]'))) && /1 mouvement\(s\) déjà saisi\(s\) à relier/.test(await txt(top(page).locator('[data-pc-apres-bilan]'))), await txt(top(page).locator('[data-pc-apres-bilan]')));
-const av = await lireDb(page); await top(page).locator('[data-pc-apres-relier]').click(); await page.waitForTimeout(1200);
+const av = await lireDb(page); const n0 = av.comptesMouvements.length + 2; const deCl = (x) => x.comptesMouvements.filter((m) => m.partenaireId === pose.client); await top(page).locator('[data-pc-apres-relier]').click(); await page.waitForTimeout(1200);
 let d = await lireDb(page); const m1 = d.comptesMouvements.find((m) => m.apresCoup && m.apresCoup.id === pose.rec);
-ok('2. trois saisies reliées, une seule fois le mouvement de 1 800 L, opérations inchangées', d.comptesMouvements.length === 3 && d.comptesMouvements.every((m) => m.apresCoup) && JSON.stringify(d.ops) === JSON.stringify(av.ops) && m1.volL === 1000, d.comptesMouvements);
+ok('2. trois saisies reliées, une seule fois le mouvement de 1 800 L, opérations inchangées', d.comptesMouvements.length === n0 && deCl(d).length === 3 && deCl(d).every((m) => m.apresCoup) && JSON.stringify(d.ops) === JSON.stringify(av.ops) && m1.volL === 1000, d.comptesMouvements);
 ok('2. plus rien à relier ; mouvements marqués « ↳ relié après coup »', (await page.locator('[data-pc-apres]').count()) === 0 && (await page.locator('[data-pc-mouv-apres]').count()) === 3);
 // 3. délier puis écarter
 { const tr = page.locator('tr', { has: page.locator(`[data-pc-mouv-apres="${pose.mouv}"]`) }).first(); await tr.locator('[data-ligne-menu]').click(); await page.waitForTimeout(300); await page.locator('[data-pc-apres-delier]').click(); await page.waitForTimeout(700); }
-ok('3. délié : la saisie est de nouveau proposée, le compte ne change pas', (await page.locator('[data-pc-apres="1"]').count()) === 1 && (await lireDb(page)).comptesMouvements.length === 3);
+ok('3. délié : la saisie est de nouveau proposée, le compte ne change pas', (await page.locator('[data-pc-apres="1"]').count()) === 1 && (await lireDb(page)).comptesMouvements.length === n0);
 await page.locator('[data-pc-apres-ouvrir]').click(); await page.waitForTimeout(600); await top(page).locator('[data-pc-apres-ecarter]').click(); await page.waitForTimeout(400); await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(700);
 await page.keyboard.press('Escape'); await page.waitForTimeout(400);
 ok('3. « Ne plus proposer » : écartée, peut être proposée de nouveau', (await page.locator('[data-pc-apres-remettre="1"]').count()) === 1 && (await page.locator('[data-pc-apres="0"]').count()) === 1);
@@ -50,7 +50,7 @@ ok('3. « Ne plus proposer » : écartée, peut être proposée de nouveau', (aw
 await page.click('#tab-ops'); await page.waitForTimeout(600); await page.locator('main tbody tr', { hasText: 'T257-01' }).filter({ hasText: /Réception|Reprise/ }).first().locator('button', { hasText: 'Modifier' }).first().click(); await page.waitForTimeout(800);
 ok('4. formulaire de la réception : « Relié après coup au compte de … »', (await top(page).locator('[data-pc-op-apres="1"]').count()) === 1 && /Relié après coup au compte de/.test(await txt(top(page).locator('[data-pc-op-apres]'))));
 await top(page).locator('.inp.num').first().fill('9'); await top(page).locator('.sheet-f .btn-primary').last().click(); await page.waitForTimeout(1000);
-d = await lireDb(page); ok('4. corrigée à 900 L : le mouvement suit, sans doublon', d.comptesMouvements.length === 3 && d.comptesMouvements.find((m) => m.id === m1.id).volL === 900, d.comptesMouvements.map((m) => [m.id, m.volL]));
+d = await lireDb(page); ok('4. corrigée à 900 L : le mouvement suit, sans doublon', d.comptesMouvements.length === n0 && d.comptesMouvements.find((m) => m.id === m1.id).volL === 900, d.comptesMouvements.map((m) => [m.id, m.volL]));
 
 // 5. réserve de propriété
 await page.click('#tab-pressoir'); await page.waitForTimeout(600); await page.locator('[role=tab]', { hasText: 'Contrats & apports' }).click(); await page.waitForTimeout(1000);

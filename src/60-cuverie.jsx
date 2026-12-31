@@ -121,10 +121,10 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
   const [zoom, setZoom] = useState(null); const [ghost, setGhost] = useState(null);
   const dragRef = useRef(null); const gRef = useRef(null); const lp = useRef(null); const suppress = useRef(0);
   const zones = (zonesVues || site.zones || []).filter(Boolean);
-  const items = useMemo(() => conts.map((c) => ({ c, t: tileSize(db, c) })), [db, conts]);
+  const cad = useMemo(() => compCadres(db), [db]); // 0.144.0-alpha.1 : contenants à compartiments
+  const items = useMemo(() => conts.map((c) => ({ c, t: tileSize(db, c, cad) })), [db, conts, cad]);
   // 0.213.0-alpha.1 : très grand plan — toutes les cuves sont là (nom, volume, lot, clic), leur dessin se complète du haut vers le bas
   const nDessins = useParMorceaux(items.length, PLAN_TETE, PLAN_PAS); const dessines = useMemo(() => (nDessins >= items.length ? null : new Set(conts.slice().sort((a, b) => (a.y || 0) - (b.y || 0) || (a.x || 0) - (b.x || 0)).slice(0, nDessins).map((c) => c.id))), [conts.length, nDessins, items.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cad = useMemo(() => compCadres(db), [db]); // 0.144.0-alpha.1 : contenants à compartiments
   const zMembres = useMemo(() => (ghost && ghost.kind === 'z' && ghost.move ? new Set(zoneMembres(db, site.id, ghost.id).map((c) => c.id)) : null), [db, site.id, ghost && ghost.kind, ghost && ghost.id, ghost && ghost.move]);
   const posOf = (c) => (ghost && ghost.kind === 'c' && ghost.id === c.id ? ghost : zMembres && zMembres.has(c.id) ? { x: (c.x || 0) + ghost.x - ghost.x0, y: (c.y || 0) + ghost.y - ghost.y0 } : { x: c.x || 0, y: c.y || 0 });
   const cadreDe = (zn) => (ghost && ghost.kind === 'z' && ghost.id === zn.id ? ghost : zoneCadre(db, site.id, zn, posOf));
@@ -201,7 +201,7 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
                   {!edit ? <button type="button" className="dots pdots no-print" aria-label={`Opérations sur ${c.nom}`} title="Opérations (ou clic droit)" data-plan-menu={c.id}
                     onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }} onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openMenuAt(c.id, r.right - 8, r.bottom + 4, true); }}>⋯</button> : null}
                   {!edit ? <SuiviPastille suivi={suivi} contId={c.id} plan /> : null}
-                  {estCadre ? <div style={{ position: 'relative', width: t.sw }} data-plan-cadre={c.id}><ContainerGlyph db={db} R={R} c={c} width={t.sw} />{!edit ? <CadreZones db={db} R={R} c={c} width={t.sw} onOpen={onOpen} onMenu={(id, x, y) => openMenuAt(id, x, y, true)} sel={sel} suivi={suivi} /> : null}</div> : dessines && !dessines.has(c.id) ? <div style={{ height: t.sh }} data-plan-attente="" aria-hidden="true" /> : <ContainerGlyph db={db} R={R} c={c} width={t.sw} />}
+                  {estCadre ? <div style={{ position: 'relative', width: t.sw }} data-plan-cadre={c.id}><ContainerGlyph db={db} R={R} c={c} width={t.sw} />{!edit ? <CadreZones db={db} R={R} c={c} width={t.sw} onOpen={onOpen} onMenu={(id, x, y) => openMenuAt(id, x, y, true)} sel={sel} suivi={suivi} /> : null}</div> : dessines && !dessines.has(c.id) ? <div style={{ height: t.sh }} data-plan-attente="" aria-hidden="true" /> : <ContainerGlyph db={db} R={R} c={c} width={t.sw} cadre={false} />}
                   <div className="pname" title={c.nom}>{c.nom}</div>
                   <div className="psub num">{fmtHL(vol)} / {fmtL(c.volMax)}</div>
                   <div className="psub">{estCadre ? `${compDe(db, c.id).length} compartiments` : vol > 0 ? lotsShort(R, c.id) : (R.contLiq || {})[c.id] ? <span data-plan-liqueur={c.id}>{`Liqueur ${R.contLiq[c.id].code}`}</span> : 'vide'}</div>

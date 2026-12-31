@@ -16,7 +16,7 @@ const OPS_MULTI_TYPES = ['intrant', 'suivi', 'froid', 'filtration', 'jaugeage', 
 const OPS_MULTI_MAX = 200;
 const OPS_MULTI_REPARTS = ['dose', 'qte'];
 // valeurs relevées sur chaque contenant : jamais reprises du premier
-const OPS_MULTI_MESURES = { suivi: ['densite', 'tempC'], jaugeage: ['volMesure', 'hauteurMesure', 'baremeId', 'mesureJauge'], froid: ['envoiDestId', 'envoiVolL'], filtration: ['envoiDestId', 'envoiVolL'] }; // 0.102.0-alpha.1 : la destination du vin traité est propre à chaque contenant
+const OPS_MULTI_MESURES = { suivi: ['densite', 'tempC'], jaugeage: ['volMesure', 'hauteurMesure', 'baremeId', 'mesureJauge', 'jt20', 'jtTempC', 'jtCoef'], froid: ['envoiDestId', 'envoiVolL'], filtration: ['envoiDestId', 'envoiVolL'] }; // 0.102.0-alpha.1 : la destination du vin traité est propre à chaque contenant
 // champs de l'état du formulaire qui ne décrivent pas un contenant
 const OPS_MULTI_HORS = ['multi', 'repart', 'portionId', 'lignes', 'prepUses', 'pertes', 'champs', 'jauges', 'ia', 'codifChoix', 'motifRegistre'];
 

@@ -206,7 +206,7 @@ function caReceptions(db, a) {
         cepageIds: uniq([o.cepageId, ...(Array.isArray(o.complantation) ? o.complantation : [])].filter(Boolean)), cruIds: o.cruId ? [o.cruId] : [], parcelleId: o.parcelleId || '',
         appellationId: ps.appellationId || (p && p.appellationId) || '', couleur: '', qualif: o.qualifId || '', millesime: '', tap: hasNum(ps.tap) ? num(ps.tap) : null, etat: ps.etat || '', ref: o.ref || '' });
     } else if (o.type === 'entree_mout') {
-      const VT = ctVentilationDe(o); // 0.218.0-alpha.1 : pressés chez un tiers (31j)
+      const VT = ctVentilationDe(o, db); // 0.218.0-alpha.1 : pressés chez un tiers (31j)
       (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
         if (!e) return; const vol = sum(Array.isArray(e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e.volL); if (!(vol > 0)) return; const p = parc(e.parcelleId);
         ligneApporteurs(e, o).forEach((ap) => { if (!ap.id) return; const v = vol * ap.part; const tr = ctAchatRaisins(VT, i, ap.part); const vt = VT.find((x) => x.i === i);

@@ -18,8 +18,11 @@ function ficheRecBlocs(rows) {
     let x = B.find((y) => y.cle === cle); if (!x) { x = { cle, nom: ficheRecNom(b), ref: b.ref || '', rows: [], volL: 0 }; B.push(x); }
     x.rows.push(r); x.volL += num(r._volL);
   });
+  B.forEach((b) => { b.presses = ficheRecPresses(b.rows); }); // 0.222
   return B;
 }
+// 0.222 : pressurages chez un tiers des moûts listés, une phrase par apporteur (31k ctFichePresse)
+const ficheRecPresses = (rows) => uniq((rows || []).map((r) => (r && r._presse ? r._presse.texte : '')).filter(Boolean));
 // n blocs à remplir à la main (fiche vierge)
 const ficheRecBlocsVierges = (n) => Array.from({ length: clamp(parseInt(n, 10) || 0, 0, FICHE_REC_VIERGE_MAX) }, (_, i) => ({ cle: `v${i}`, nom: '', ref: '', rows: [], volL: 0, vierge: true }));
 // exemplaires : un par apporteur connu, dans l'ordre des moûts
@@ -30,7 +33,7 @@ function ficheRecExemplaires(rows) {
     b.apps.forEach((a) => {
       let x = E.find((y) => y.id === a.id); if (!x) { x = { id: a.id, nom: a.nom, refs: [], rows: [], volL: 0 }; E.push(x); }
       if (b.ref && !x.refs.includes(b.ref)) x.refs.push(b.ref); const v = num(r._volL) * a.part; x.volL += v;
-      x.rows.push({ comp: r.comp, origine: r.origine, numLot: r.numLot, vol: v > 0 ? fmt(v / 100, 2) : '', ech: '☐', _part: a.part < 0.9995 ? a.part : null });
+      x.rows.push({ comp: r.comp, origine: r.origine, numLot: r.numLot, vol: v > 0 ? fmt(v / 100, 2) : '', ech: '☐', _part: a.part < 0.9995 ? a.part : null, ...(r._presse && r._presse.pid === a.id ? { _presse: r._presse } : {}) }); // 0.222 : seulement son propre pressurage
     });
   });
   return E;

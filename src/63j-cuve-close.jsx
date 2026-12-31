@@ -23,6 +23,7 @@ function CuveCloseForm({ etape: e0, editId, preset, onClose, reprise }) {
       <FormCfgCtx.Provider value={FP.cfgv}><div className="space-y-3" data-cuve-close-form={etape}>{FP.barre}{FP.debut}
         <G><CF k="date" label="Date"><DI value={f.date} onChange={(v) => set('date', v)} /></CF><CF k="heure" label="Heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" /></CF></G>
         <CF k="portionId" label="Cuve close"><SI value={f.portionId} onChange={(v) => set('portionId', v)} options={portionOptions(db, Rd)} placeholder="Choisir la cuve…" aria-label="Cuve close" /></CF>
+        <PlanRepForme catId={catC} f={f} R={Rd} old={old} upd={(x) => setF((y) => ({ ...y, ...x }))} />{/* 0.222 */}
         <CsDejaFait forme="cuve_close" sousType={catC} date={f.date} conts={[(Rd.portions[f.portionId] || {}).contenantId]} sauf={editId} />{/* 0.212.0-alpha.1 */}
         {autres ? <div className="rounded-md border border-line p-3" data-cuve-close-sous-lot={f.sousLot ? 'oui' : 'non'}>
           <p className="text-sm">{`Le lot ${lotP.code || ''} est aussi dans ${autres.length} autre(s) contenant(s) : seule cette cuve devient un vin mousseux.`}</p>

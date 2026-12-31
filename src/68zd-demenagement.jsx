@@ -137,7 +137,7 @@ function DemenagementSheet({ onClose }) {
 
 /* ---------- bandeaux ---------- */
 function AdresseBandeau({ cache }) {
-  const { db, setTab } = useApp(); const active = useAdrPrete(); const role = adrRole(adrIci()); const [ouvert, setOuvert] = useState(() => role === 'ancienne' && !DM_ETAT.lecture && /[?&]emmener=1\b/.test(window.location.search)); const [tard, setTard] = useState(() => dmLs(DM_TARD_CLE)); const [vu, setVu] = useState(() => dmLs(DM_VU_CLE));
+  const { db } = useApp(); const active = useAdrPrete(); const role = adrRole(adrIci()); const [ouvert, setOuvert] = useState(() => role === 'ancienne' && !DM_ETAT.lecture && /[?&]emmener=1\b/.test(window.location.search)); const [tard, setTard] = useState(() => dmLs(DM_TARD_CLE));
   useEffect(() => { if (/[?&]emmener=1\b/.test(window.location.search)) retourAdresse(window.location.pathname + window.location.hash); const f = () => setOuvert(true); window.addEventListener(DM_EMMENER_EVT, f); return () => window.removeEventListener(DM_EMMENER_EVT, f); }, []);
   if (cache || !role) return null;
   const fiche = ouvert ? <DemenagementSheet onClose={() => setOuvert(false)} /> : null; const vierge = baseVierge(db);
@@ -150,14 +150,11 @@ function AdresseBandeau({ cache }) {
       <span className="mt-2 flex flex-wrap gap-2">{b === 'emmener' ? <Btn size="sm" kind="primary" libre onClick={() => setOuvert(true)} data-adresse-emmener="">Emmener mes données</Btn> : <><a className="btn btn-primary btn-sm" href={dmLienNouvelle()} data-adresse-aller="">{`Ouvrir ${adrNom(ADR_NOUVELLE)}`}</a><Btn size="sm" libre onClick={() => setOuvert(true)} data-adresse-emmener="">J’ai pourtant des données ici</Btn></>}<Btn size="sm" kind="ghost" libre onClick={plusTard} data-adresse-plus-tard="">Plus tard</Btn></span>
     </Notice></div>{fiche}</>;
   }
-  if (!vierge || vu) return null;
-  return <div className="wrap pb-3 no-print" data-adresse-bandeau="anciennes"><Notice tone="info" title="Vous utilisiez déjà Œnotrack ? Vos données ne sont pas perdues"><AnciennesDonneesTexte />
-    <span className="mt-2 flex flex-wrap gap-2"><AnciennesDonneesLien className="btn btn-primary btn-sm" /><Btn size="sm" libre onClick={() => setTab('params', 'sauvegarde')} data-adresse-fichier="">J’ai un fichier de sauvegarde</Btn><Btn size="sm" kind="ghost" libre onClick={() => { dmLsPoser(DM_VU_CLE, todayISO()); setVu('1'); }} data-adresse-jamais="">Je n’en avais pas</Btn></span></Notice></div>;
+  // 0.221.0-beta.2 (demande de l'exploitation) : plus aucun rappel de l'ancienne adresse à la nouvelle ; « emmener » se propose seulement là-bas
+  return null;
 }
-const AnciennesDonneesTexte = () => <span className="block">{`Elles sont restées à l’ancienne adresse, ${adrNom(ADR_ANCIENNES[0])}, dans le navigateur où vous les avez saisies. Allez les chercher : rien n’est à ressaisir.`}</span>;
+// page « /passage » ouverte seule : lien vers l'ancienne adresse
 const AnciennesDonneesLien = ({ className }) => <a className={className} href={`${ADR_ANCIENNES[0]}/?emmener=1`} data-adresse-chercher="">Aller les chercher</a>;
-// page de présentation de la nouvelle adresse, à la toute première ouverture
-function AnciennesDonneesAccueil() { const { db } = useApp(); if (adrRole(adrIci()) !== 'nouvelle' || !baseVierge(db)) return null; return <div data-accueil-anciennes=""><Notice tone="info" title="Vous utilisiez déjà Œnotrack ? Vos données ne sont pas perdues"><AnciennesDonneesTexte /><span className="mt-2 block"><AnciennesDonneesLien className="btn btn-sm" /></span></Notice></div>; }
 // Paramètres › Sauvegarde & Drive : toujours proposé sur l'ancienne adresse, même après « Plus tard »
 function AdresseCarte() { const active = useAdrPrete(); if (!active || adrRole(adrIci()) !== 'ancienne' || DM_ETAT.lecture) return null; return <section className="card space-y-2 p-4" data-adresse-carte=""><h3 className="text-lg font-semibold">{`Nouvelle adresse : ${adrNom(ADR_NOUVELLE)}`}</h3><p className="text-sm">Vos données sont ici, dans ce navigateur. Emmenez-les en une fois, puis travaillez seulement là-bas.</p><Btn libre onClick={dmEmmenerOuvrir}>Emmener mes données</Btn></section>; }
 // visiteur sans rien ici : conduit à la nouvelle adresse, une fois vérifié qu'elle répond (jamais pendant une saisie : présentation encore affichée)

@@ -47,10 +47,10 @@ function plafondValider(db, id, uid) { const p = plafondsMaterialiser(db).find((
 function plafondSupprimer(db, id) { const L = plafondsMaterialiser(db); const i = L.findIndex((x) => x.id === id); if (i < 0) return fail('Plafond introuvable.'); L.splice(i, 1); return okr(); }
 // type de vin d'un lot pour le plafond de SO₂ : effervescent (Champagne, ou vin tiré), sinon selon la couleur
 function lotTypeVin(db, R, lotId) {
-  const fini = !(R && R.lots && R.lots[lotId]) && (db.lotsFinis || []).find((x) => x.id === lotId);
+  const fini = !(R && R.lots && R.lots[lotId]) && elementDe(db.lotsFinis, lotId);
   if (fini) return fini.mise ? lotTypeVin(db, R, fini.sourceLotId) : catTypeVin(db, R, fini.sourceLotId, (R && R.lots && (R.lots[fini.sourceLotId] || {}).couleur) || '') || 'effervescent'; // lot fini : dégorgé (0.50.0-alpha.4 : ou mis en bouteille → type du vin mis)
-  const l = (R && R.lots && R.lots[lotId]) || (db.lots || []).find((x) => x.id === lotId) || {};
-  if (l.type === 'mise_bouteille' && typeof estMiseIsobaro === 'function' && estMiseIsobaro((db.ops || []).find((o) => o.id === l.opId))) return 'effervescent'; // 0.54.0-alpha.2 : mise isobarométrique
+  const l = (R && R.lots && R.lots[lotId]) || elementDe(db.lots, lotId) || {};
+  if (l.type === 'mise_bouteille' && typeof estMiseIsobaro === 'function' && estMiseIsobaro(opDe(db, l.opId))) return 'effervescent'; // 0.54.0-alpha.2 : mise isobarométrique
   // 0.204.0-alpha.1 : catégorie prouvée par une opération ou choisie à la réception (vin muté, pétillant, gazéifié, cuve close) — 16lb ;
   // un lot dont une petite part seulement est allée en cuve close reste un vin tranquille
   const tc = catTypeVin(db, R, l.id, l.couleur); if (tc) return tc;
@@ -177,19 +177,19 @@ function lotIntrantsCumul(db, R, lotId) {
 // SO₂ total d'un lot à une date, pendant le rejeu (0.38.0-alpha.3, lot fini issu d'un dégorgement) : dernière analyse jusqu'à cette date et
 // ajouts depuis, sinon ajouts cumulés
 function so2Herite(db, R, lotId, date) {
-  const an = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && a.date <= date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
+  const an = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && a.date <= date).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop();
   const ev = ((R.so2Ev || {})[lotId] || []).filter((x) => x.date <= date);
   return an ? num(an.valeurs.so2t) + sum(ev.filter((x) => x.date >= an.date), (x) => x.mgL) : (((R.conc || {})[lotId] || {})['@so2'] || 0) * 10;
 }
 function so2TotalEstime(db, R, lotId) {
-  const an = (db.analyses || []).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && (!R.upTo || a.date <= R.upTo)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop() || null;
+  const an = analysesLues(db, 'lotId', lotId).filter((a) => a && a.lotId === lotId && a.valeurs && hasNum(a.valeurs.so2t) && (!R.upTo || a.date <= R.upTo)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).pop() || null;
   const ev = (R.so2Ev || {})[lotId] || []; const cumul = (((R.conc || {})[lotId] || {})['@so2'] || 0) * 10; // g/hL de SO₂ → mg/L
   const pf = plafondSo2Lot(db, R, lotId);
   if (an) { const apres = ev.filter((x) => x.date >= an.date); /* le jour de l'analyse : correction faite après le prélèvement */ const depuis = sum(apres, (x) => x.mgL); const estime = num(an.valeurs.so2t) + depuis; return { analyse: an, base: num(an.valeurs.so2t), depuis, ajouts: apres, estime, cumul, plafond: pf, depasse: !!(pf && estime > pf.valeur + 1e-9) }; }
   return { analyse: null, base: null, depuis: null, ajouts: ev, estime: cumul > 0 ? cumul : null, cumul, sansAnalyse: true, plafond: pf, depasse: !!(pf && cumul > pf.valeur + 1e-9) };
 }
 // produits de sulfitage sans teneur en SO₂ connue (le SO₂ qu'ils apportent n'entre pas dans l'estimation)
-const so2TeneurInconnue = (db, R, lotId) => uniq((R.apps || []).filter((x) => x.lotId === lotId).map((x) => x.produitId)).map((id) => prodDe(db, id)).filter((p) => so2Teneur(p) == null && (p.famille === 'sulfitage' || catFamilleDevine(p.nom) === 'sulfitage'));
+const so2TeneurInconnue = (db, R, lotId) => uniq(appsLues(R, 'lotId', lotId).filter((x) => x.lotId === lotId).map((x) => x.produitId)).map((id) => prodDe(db, id)).filter((p) => so2Teneur(p) == null && (p.famille === 'sulfitage' || catFamilleDevine(p.nom) === 'sulfitage'));
 
 /* ---------- cahiers des charges : propositions lues dans le texte (script) ou par l'assistant IA, validées une à une ---------- */
 const CAHIER_SUBSTANCES = [

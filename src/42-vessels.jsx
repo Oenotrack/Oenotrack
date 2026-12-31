@@ -164,7 +164,11 @@ const VESSELS = {
 const formeLabel = (id) => (FORMES.find((f) => f.id === id) || { label: id }).label;
 
 /* Dessin d'un contenant : forme (type), matière (couleur + finition), niveau par lot (couleur = cépages), contour (revendication / échelle) */
-function ContainerSVG({ forme, matColor = '#B9C4CC', finition = 'lisse', bands = [], volMax = 1, contour = [], over, width = 80, empty }) {
+// 0.223.0-beta.1 : après chaque enregistrement la base est un nouvel objet et chaque cuve du plan était redessinée ; le dessin ne dépend que de ce
+// qu'il reçoit (forme, matière, bandes, contour, taille) : reçu à l'identique, il est gardé
+const dessinMemeListe = (a, b) => a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => (x && typeof x === 'object' ? dessinMemes(x, b[i]) : Object.is(x, b[i]))));
+const dessinMemes = (a, b) => { if (!a || !b || typeof b !== 'object') return a === b; const K = Object.keys(a); return K.length === Object.keys(b).length && K.every((k) => k in b && (Array.isArray(a[k]) ? Array.isArray(b[k]) && dessinMemeListe(a[k], b[k]) : Object.is(a[k], b[k]))); };
+const ContainerSVG = React.memo(function ContainerSVGDessin({ forme, matColor = '#B9C4CC', finition = 'lisse', bands = [], volMax = 1, contour = [], over, width = 80, empty }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const G = VESSELS[forme] || VESSELS.cuve; const [vw, vh] = G.vb; const H = G.y1 - G.y0;
   const c = { ink: 'var(--ink2)' };
@@ -209,7 +213,7 @@ function ContainerSVG({ forme, matColor = '#B9C4CC', finition = 'lisse', bands =
       {empty ? <text x={vw / 2} y={(G.y0 + G.y1) / 2 + 3} textAnchor="middle" fontSize="9" fill={videEncre(matColor)}>vide</text> : null}
     </svg>
   );
-}
+}, dessinMemes);
 
 // encre d'un motif : claire sur une couleur foncée, foncée sur une couleur claire
 const encreSur = (hex) => { const [r, g, b] = hex2rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5 ? '#ffffff' : '#000000'; };
@@ -252,11 +256,11 @@ function bandesDe(db, R, c) {
 // Contenant tel qu'il apparaît dans la base (type → forme, matière → couleur/finition, lots → intérieur (couleur + motif), critère choisi → contour)
 // 0.197.0-alpha.1 : dessin gardé tant que la base, son état rejoué et la taille ne changent pas (plus de 200 cuves : glisser, zoomer, choisir et
 // filtrer ne redessinent plus chaque cuve)
-const ContainerGlyph = React.memo(function ContainerGlyphDessin({ db, R, c, width }) {
-  if (c && !c.compDe && typeof contEstCadre === 'function' && contEstCadre(db, c)) return <CadreSVG db={db} R={R} c={c} width={width || tileSize(db, c).sw} />; // 0.144.0-alpha.1 : cadre et ses compartiments
-  const ps = contParts(R, c.id); const mat = matOf(db, c); const t = tileSize(db, c);
+const ContainerGlyph = React.memo(function ContainerGlyphDessin({ db, R, c, width, cadre }) {
+  if (c && !c.compDe && typeof contEstCadre === 'function' && (cadre === undefined ? contEstCadre(db, c) : cadre)) return <CadreSVG db={db} R={R} c={c} width={width || tileSize(db, c).sw} />; // 0.144.0-alpha.1 : cadre et ses compartiments
+  const ps = contParts(R, c.id); const mat = matOf(db, c);
   const bands = bandesDe(db, R, c);
-  return <ContainerSVG forme={formeOf(db, c)} matColor={mat.couleur} finition={mat.finition} volMax={c.volMax} bands={bands} contour={contourOf(db, R, c.id).colors} over={!!R.capOver[c.id]} width={width || t.sw} empty={!ps.length && !(R.contLiq || {})[c.id]} />;
+  return <ContainerSVG forme={formeOf(db, c)} matColor={mat.couleur} finition={mat.finition} volMax={c.volMax} bands={bands} contour={contourOf(db, R, c.id).colors} over={!!R.capOver[c.id]} width={width || tileSize(db, c).sw} empty={!ps.length && !(R.contLiq || {})[c.id]} />;
 });
 
 /* logo Œnotrack : 42b-logo.jsx (0.65.0-alpha.1) */

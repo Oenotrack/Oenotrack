@@ -11,7 +11,7 @@ function planLieuxCopier(db, id, s, uid, maintenant) {
   ['murs', 'ouvertures', 'reperes'].forEach((k) => { const L = planListe(p, k); if (L.length) n[k] = L.map((x) => neuf(x, 'tr')); });
   (n.ouvertures || []).forEach((o) => { if (o.mur && M[o.mur]) o.mur = M[o.mur]; });
   if (p.echelle) n.echelle = p.echelle;
-  if (s && s.lieux) n.formes = planListe(p, 'formes').filter((f) => siteId === p.siteId || (lieuEstElement(db, f.cle) && planElementsChoix(db, siteId).some((x) => x.cle === f.cle))).map((f) => neuf(f, 'fl'));
+  if (s && s.lieux) n.formes = planListe(p, 'formes').filter((f) => planPoseType(f.cle) !== 'poste').filter((f) => siteId === p.siteId || (lieuEstElement(db, f.cle) && planElementsChoix(db, siteId).some((x) => x.cle === f.cle))).map((f) => neuf(f, 'fl'));
   return okr({ id: n.id, n: (n.formes || []).length });
 }
 /* ---------- éléments posés d'un coup ---------- */
@@ -39,7 +39,7 @@ const PLAN_NET_ETATS = [
 function lieuNetCibles(db, cle) {
   const K = new Set(); const L = locauxDe(db).filter((l) => l && localActif(l)); const pose = (l) => { if (!l) return; K.add(`local:${l.id}`); L.filter((x) => x.elementDe === l.id).forEach((x) => K.add(`local:${x.id}`)); };
   const [t, a, b] = String(cle || '').split(':');
-  if (planPoseCle(cle)) return [`${t === 'equip' ? 'equipement' : 'contenant'}:${planPoseId(cle)}`]; // 0.197.0-alpha.1
+  if (planPoseType(cle) === 'poste') return []; if (planPoseCle(cle)) return [`${t === 'equip' ? 'equipement' : 'contenant'}:${planPoseId(cle)}`]; // 0.197.0-alpha.1
   if (lieuEstElement(db, cle)) { pose(L.find((l) => l.id === a)); return [...K]; }
   // un élément suivi endroit par endroit ne compte que pour cet endroit
   elemDuLieu(db, cle).forEach((l) => { const S = L.filter((x) => x.elementDe === l.id); if (S.length) S.filter((x) => x.lieuCle === cle).forEach((x) => K.add(`local:${x.id}`)); else if (localActif(l)) K.add(`local:${l.id}`); });
@@ -65,14 +65,14 @@ function lieuNettoyage(db, cle, jour) {
 const planNetCouleur = (etat) => (PLAN_NET_ETATS.find((x) => x.id === etat) || PLAN_NET_ETATS[4]).couleur;
 // par dessin : { cle: { etat, n } } et légende comptée (un lieu dessiné en plusieurs parties compte une fois)
 function planNettoyageEtats(db, plan, jour) {
-  const par = {}; planListe(plan, 'formes').forEach((f) => { if (!par[f.cle] && lieuDeCle(db, f.cle)) { const x = lieuNettoyage(db, f.cle, jour); par[f.cle] = { etat: x.etat, n: x.taches.length }; } });
+  const par = {}; planListe(plan, 'formes').forEach((f) => { if (!par[f.cle] && planPoseType(f.cle) !== 'poste' && lieuDeCle(db, f.cle)) { const x = lieuNettoyage(db, f.cle, jour); par[f.cle] = { etat: x.etat, n: x.taches.length }; } });
   return { par, classes: PLAN_NET_ETATS.map((e) => ({ ...e, n: Object.values(par).filter((x) => x.etat === e.id).length })).filter((e) => e.n) };
 }
 // feuille imprimée : lieux (nom, usage, type de zone, surface, nettoyage) puis éléments numérotés
 function planLieuxTableau(db, plan, jour) {
   const C = planCouches(db, plan); const E = planNettoyageEtats(db, plan, jour); const N = planNumeros(db, plan); const net = (cle) => (PLAN_NET_ETATS.find((x) => x.id === (E.par[cle] || {}).etat) || PLAN_NET_ETATS[4]).label; const vus = new Set(); const lieux = [];
   const T = [...C.lieux, ...C.zones]; T.forEach((f) => { const l = lieuDeCle(db, f.cle); if (!l || vus.has(f.cle)) return; vus.add(f.cle); const F = T.filter((x) => x.cle === f.cle); const a = F.map((x) => planAireM2(plan, x)); lieux.push({ cle: f.cle, nom: l.nom, usage: planLieuTypeNom(db, l), zone: l.zone ? hygLieuNom(l.zone) : '', aire: a.every((x) => x > 0) ? sum(a, (x) => x) : null, parties: F.length, net: net(f.cle) }); });
-  const elements = Object.keys(N).map((cle) => { const l = locauxDe(db).find((x) => x && `local:${x.id}` === cle); return { n: N[cle], cle, type: planPoseType(cle), nom: l ? l.label : (lieuDeCle(db, cle) || {}).nom || '', ou: l ? elemEndroits(db, l).map((y) => elemLieuNom(db, y)).join(', ') : '', net: net(cle) }; }).sort((a, b) => a.n - b.n);
+  const elements = Object.keys(N).map((cle) => { const l = locauxDe(db).find((x) => x && `local:${x.id}` === cle); return { n: N[cle], cle, type: planPoseType(cle), nom: l ? l.label : (lieuDeCle(db, cle) || {}).nom || '', ou: l ? elemEndroits(db, l).map((y) => elemLieuNom(db, y)).join(', ') : '', net: net(cle) }; }).sort((a, b) => hspNumCompare(a.n, b.n));
   return { lieux: lieux.sort((a, b) => frCompareNum(a.nom, b.nom)), elements };
 }
 /* ---------- étiquettes QR des lieux ---------- */

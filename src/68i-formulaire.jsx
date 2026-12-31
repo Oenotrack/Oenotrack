@@ -105,13 +105,13 @@ function FormulaireEditor({ catId, type: typeP, onClose }) {
             {manquants.length ? <Btn size="sm" onClick={ajouterOrigine} data-fe-origine-ajouter={manquants.length} title={manquants.map((m) => m.label).join(' · ')}>＋ Champs d’origine ({manquants.length})</Btn> : null}</div>
         </div>
       </Group>
-      {ed ? <ChampPersoForm pesee={pesee} mouts={mouts} ciblesL={ciblesL} cibles={cibles} init={ed.i >= 0 ? cfg.perso[ed.i] : null} autres={cfg.perso.filter((_, k) => k !== ed.i)} onClose={() => setEd(null)}
+      {ed ? <ChampPersoForm sansPhoto={CP_PHOTO_SANS.includes(type)} pesee={pesee} mouts={mouts} ciblesL={ciblesL} cibles={cibles} init={ed.i >= 0 ? cfg.perso[ed.i] : null} autres={cfg.perso.filter((_, k) => k !== ed.i)} onClose={() => setEd(null)}
         onSave={(p0) => { const { allege, ...p } = p0; setCfg((x) => ({ ...x, perso: ed.i >= 0 ? x.perso.map((y, k) => (k === ed.i ? p : y)) : [...x.perso, p] })); setEd(null); }} /> : null}
     </FormSheet>
   );
 }
 // un champ personnalisé : type, nom, unité, bornes, choix, formule, valeur par défaut, place
-function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, ciblesL }) {
+function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, ciblesL, sansPhoto }) {
   const { db } = useApp();
   const [p, setP] = useState(() => ({ type: 'texte', label: '', unite: '', dec: '', min: '', max: '', options: [], formule: '', obligatoire: false, defaut: '', aide: '', position: 'fin', journal: true, ...(init ? clone(init) : {}), ...(init && init.journal === false ? { journal: false } : { journal: true }) }));
   const [opts, setOpts] = useState(() => ((init && init.options) || []).join('\n')); const [err, setErr] = useState('');
@@ -132,7 +132,7 @@ function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, c
   return (
     <FormSheet title={init ? `Champ « ${init.label} »` : 'Nouveau champ personnalisé'} sub="Il s’ajoute au formulaire de cette opération." onClose={onClose} onSave={ok} saveLabel={init ? 'Appliquer' : 'Ajouter le champ'}>
       <G><Field label="Nom du champ"><TI value={p.label} onChange={(v) => upd({ label: v })} placeholder="ex. Température en fin d’opération" aria-label="Nom du champ" autoFocus={!init} /></Field>
-        <Field label="Type"><ListeSelect className="inp" value={p.type} onChange={(e) => upd({ type: e.target.value, defaut: '' })} aria-label="Type de champ">{CP_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect></Field></G>
+        <Field label="Type"><ListeSelect className="inp" value={p.type} onChange={(e) => upd({ type: e.target.value, defaut: '' })} aria-label="Type de champ">{CP_TYPES.filter(([v]) => v !== 'photo' || !sansPhoto || p.type === 'photo').map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect></Field></G>
       {(num1 || p.type === 'texte') && p.type !== 'duree' ? <G n={3}><Field label="Unité (facultatif)"><TI value={p.unite || ''} onChange={(v) => upd({ unite: v })} placeholder={num1 ? 'ex. °C, bar, g/L' : 'ex. réf.'} aria-label="Unité" /></Field>
         {num1 ? <Field label="Décimales"><ListeSelect className="inp" value={hasNum(p.dec) ? String(p.dec) : ''} onChange={(e) => upd({ dec: e.target.value })} aria-label="Décimales"><option value="">auto</option>{[0, 1, 2, 3, 4].map((d) => <option key={d} value={d}>{d}</option>)}</ListeSelect></Field> : <div />}
         {p.type === 'nombre' ? <div className="grid grid-cols-2 gap-2"><Field label="Minimum"><NI value={p.min ?? ''} onChange={(v) => upd({ min: v })} aria-label="Minimum" /></Field><Field label="Maximum"><NI value={p.max ?? ''} onChange={(v) => upd({ max: v })} aria-label="Maximum" /></Field></div> : <div />}</G> : null}
@@ -140,12 +140,13 @@ function ChampPersoForm({ init, autres, onSave, onClose, pesee, cibles, mouts, c
         <Field label="Unité proposée d’abord"><ListeSelect className="inp" value={dureeUnite(p, p.unite)} onChange={(e) => upd({ unite: e.target.value })} aria-label="Unité proposée d’abord">{dureeUnites(p).map((u) => <option key={u} value={u}>{(DUREE_UNITES.find((y) => y[0] === u) || [u, u])[1]}</option>)}</ListeSelect></Field></G> : null}
       {p.type === 'date' ? <Field label="Proposer de planifier une opération à cette date (facultatif)" help="Une case « Planifier … à cette date » s’affiche sous la date : l’opération rejoint la liste « À réaliser » seulement si elle est cochée."><ListeSelect className="inp" value={p.planifier || ''} onChange={(e) => upd({ planifier: e.target.value || undefined })} aria-label="Opération à planifier"><option value="">— aucune —</option>{opSurPortion(db).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</ListeSelect></Field> : null}
       {p.type === 'equip' ? <CpEquipTypesChoix value={p.equipTypes} onChange={(v) => upd({ equipTypes: v })} /> : null}{/* 0.172.0-alpha.1 */}
+      {cpEstListe(p.type) ? <p className="help" data-cp-type-aide={p.type}>{p.type === 'photo' ? 'Les photos rejoignent les documents joints de l’opération.' : p.type === 'intrant' ? 'Simple référence à un produit ou à un lot du fournisseur : rien n’est retiré du stock.' : 'Simple référence à une ou plusieurs cuves : aucun mouvement de vin.'}</p> : null}{/* 0.223.0-alpha.1 */}
       {choix ? <Field label="Choix proposés (un par ligne)"><TA value={opts} onChange={setOpts} rows={4} placeholder={'Conforme\nÀ surveiller\nNon conforme'} aria-label="Choix proposés" /></Field> : null}
       {p.type === 'calcul' ? <Group label="Formule" help={fErr ? <span className="text-bad">Formule : {fErr}.</span> : essai != null ? `Essai avec 10 pour chaque variable : ${fmt(essai, 2)}` : 'Opérations + − × ÷ et parenthèses ; fonctions min( ), max( ), abs( ), arrondi(x ; décimales).'}>
         <TI value={p.formule} onChange={(v) => upd({ formule: v })} placeholder="ex. tempfin - tempdebut" aria-label="Formule" spellCheck={false} />
         <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Variables disponibles">{vars.map(([v, l]) => <button key={v} type="button" className="chip" style={{ cursor: 'pointer' }} title={l} onClick={() => upd({ formule: `${p.formule}${p.formule && !/[\s(+\-*/]$/.test(p.formule) ? ' ' : ''}${v}` })}>{v}</button>)}</div>
       </Group> : null}
-      {p.type !== 'calcul' ? <Field label={p.type === 'ouinon' ? 'Coché par défaut' : 'Valeur par défaut (facultatif)'}>{p.type === 'ouinon' ? <Check checked={p.defaut === true} onChange={(v) => upd({ defaut: v })} label="oui" />
+      {p.type !== 'calcul' && !cpEstListe(p.type) ? <Field label={p.type === 'ouinon' ? 'Coché par défaut' : 'Valeur par défaut (facultatif)'}>{p.type === 'ouinon' ? <Check checked={p.defaut === true} onChange={(v) => upd({ defaut: v })} label="oui" />
         : p.type === 'liste' ? <ListeSelect className="inp" value={p.defaut || ''} onChange={(e) => upd({ defaut: e.target.value })} aria-label="Valeur par défaut"><option value="">— aucune —</option>{L.map((o) => <option key={o} value={o}>{o}</option>)}</ListeSelect>
         : p.type === 'equip' ? <CpEquipChoix d={{ ...p, label: 'Valeur par défaut' }} value={p.defaut || []} onChange={(v) => upd({ defaut: v })} />
         : p.type === 'multi' ? <div className="flex flex-wrap gap-1.5">{L.map((o) => { const d = [].concat(p.defaut || []).filter(Boolean); return <button key={o} type="button" className={cx('opr-tog', d.includes(o) && 'on')} aria-pressed={d.includes(o)} onClick={() => upd({ defaut: d.includes(o) ? d.filter((x) => x !== o) : [...d, o] })}>{o}</button>; })}</div>

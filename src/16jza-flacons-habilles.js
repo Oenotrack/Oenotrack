@@ -28,7 +28,7 @@ function habExpeditions(h) {
   }
   const compte = !!(h.compte && h.compte.actif && h.compte.partenaireId);
   if (!String(h.destinataire || '').trim() && !compte) return [];
-  return [{ id: HAB_EXP_AUTO, auto: true, date: h.date || '', nb: num(h.nb), ...(h.nbCartons != null ? { nbCartons: num(h.nbCartons) } : {}), destinataire: String(h.destinataire || '').trim(), ref: String(h.ref || '').trim() }];
+  return [{ id: HAB_EXP_AUTO, auto: true, date: h.date || '', nb: num(h.nb), ...(h.nbCartons != null ? { nbCartons: num(h.nbCartons) } : {}), destinataire: String(h.destinataire || '').trim(), ref: String(h.ref || '').trim(), ...(h.destRef ? { destRef: h.destRef } : {}) }];
 }
 const habExpAuto = (h) => habExpeditions(h).some((e) => e.auto);
 // expéditions de tous les cartons d'un lot fini, habillages intermédiaires compris : [{ h, code, date, nb, destinataire, ref }]
@@ -132,7 +132,7 @@ function habExpedier(db, ids, s, o) {
   const le = c0.maintenant || new Date().toISOString(); const out = []; const sauve = { h: db.habillages, cm: db.comptesMouvements, ca: db.comptesAttributions }; const nvx = [];
   faits.forEach(({ h, n, av }) => { const p = Math.round(num(h.parCarton)); const e = { ...(old || {}), id: old ? old.id : nid(db, 'exp'), date: x.date, nb: Math.round(n), destinataire: dest, ref: String(x.ref || '').trim().slice(0, 120), par: c0.par || '', le };
     if (p > 0) e.nbCartons = Math.ceil(n / p); else delete e.nbCartons;
-    if (compte) e.compte = compte; else delete e.compte;
+    if (compte) e.compte = compte; else delete e.compte; destRefPoser(db, e, old); // 0.222 (31k)
     nvx.push({ nv: habExpEcrire(db, h, old ? av.map((y) => (y.id === old.id ? e : y)) : [...av, e]), h }); out.push(e.id); });
   for (const y of nvx) { const r = habCompteSuivre(db, y.nv, y.h, c0.par, le); if (!r.ok) { db.habillages = sauve.h; db.comptesMouvements = sauve.cm; db.comptesAttributions = sauve.ca; return r; } }
   return okr({ ids: out, n: faits.length, nb: sum(faits, (f) => f.n) });

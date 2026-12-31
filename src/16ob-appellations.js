@@ -39,7 +39,7 @@ function appRefParNom(nom, region) {
   const L = appRef().filter((a) => appEnVigueur(a) && [a.nom, ...String(a.nom).split(' / '), ...(a.alias || [])].some((x) => appNomCle(x) === k));
   return L.find((a) => a.region === region) || (L.length === 1 ? L[0] : null);
 }
-const appRefDef = (id) => appRef().find((a) => a.id === id) || null;
+const appRefDef = (id) => elementDe(appRef(), id) || null;
 const appEnVigueur = (a) => a.etat !== 'annulee' && a.etat !== 'demande' && a.etat !== 'abrogee'; // 0.50.0-alpha.3 : abrogée d'après le cahier des charges
 const appRefRegion = (region) => appRef().filter((a) => a.region === region);
 // types de vins (ids de PROFIL_TYPES) qu'une appellation autorise ; couleurs non précisées = blanc, rosé et rouge

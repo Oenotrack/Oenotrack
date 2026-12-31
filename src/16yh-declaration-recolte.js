@@ -111,7 +111,7 @@ function drReceptions(db, R, a) {
       out.push({ opId: o.id, kind: 'pesee', date: o.date, pid: o.apporteurId || '', propre: drEstPropre(db, o.apporteurId, reg), appellationId: appId, couleur, cle: drCle(appId, couleur), parcelleId: o.parcelleId || '',
         kg: num(o.kg), kgNonPresse: Math.max(0, num(o.kg) - v.kgPresses), volL: v.volL, moutL: 0, sites: v.sites, estime: v.estime, ...(cafiLivraison(db, o.apporteurId, o) ? { cafi: true } : {}) }); // 0.216.0-alpha.1 : CAF individuelle
     } else if (o.type === 'entree_mout') {
-      const VT = ctVentilationDe(o); // 0.218.0-alpha.1 : pressés chez un tiers (31j) — achat de raisins ou de moûts selon le cas choisi
+      const VT = ctVentilationDe(o, db); // 0.218.0-alpha.1 : pressés chez un tiers (31j) — achat de raisins ou de moûts selon le cas choisi
       (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
         if (!e) return; const vol = sum(Array.isArray(e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e.volL); if (!(vol > 0)) return; const p = parc(e.parcelleId); const appId = (p && p.appellationId) || drAppDuCru(db, e.cruId || (p && p.cruId)); const couleur = e.couleur || 'blanc';
         const sites = {}; (Array.isArray(e.dests) ? e.dests : []).forEach((d) => { const s = drSiteDe(db, d && d.contenantId); if (s && num(d.volL) > 0) sites[s] = (sites[s] || 0) + num(d.volL); });

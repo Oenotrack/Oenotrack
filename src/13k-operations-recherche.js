@@ -15,6 +15,7 @@ const OPS_MOTS = {
 // saisies hors du catalogue des opérations : [id, libellé, module, page (identifiant), nom affiché de la page, mots usuels, condition]
 const SAISIES_AILLEURS = [
   ['pesee', 'Pesée de vendange', 'pressoir', 'pesees', 'Pesées', 'peser poids raisins apport vendange bascule passerillage passerillé vin de paille'],
+  ['sechage', 'Séchage des raisins', 'pressoir', 'sechages', 'Séchage', 'sécher raisins vin de paille passerillage claies', (db) => profilVeutSechage(db)],
   ['pressurage', 'Pressurage', 'pressoir', 'marcs', 'Pressurages', 'presser pressoir marc'],
   ['encuvage', 'Encuvage de la vendange', 'pressoir', 'rouges', 'Encuvage & écoulage', 'encuver cuvage vendange rouge', (db) => profilVeutRouge(db)],
   ['analyse', 'Analyse', 'analyses', 'saisies', 'Saisies d’analyses', 'analyser laboratoire bulletin résultats pH TAV acidité'],

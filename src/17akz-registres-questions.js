@@ -6,7 +6,7 @@ const REGQ_MAX = 100; const REGQ_NOM_MAX = 200;
 function regqFiltreNet(x) {
   if (!x || typeof x !== 'object' || !x.reg) return null; const s = (v, n) => String(v || '').slice(0, n); const P = x.periode && typeof x.periode === 'object' ? x.periode : {};
   const conditions = (Array.isArray(x.conditions) ? x.conditions : []).slice(0, IA_REGISTRES_COND_MAX).filter((k) => k && k.cle).map((k) => ({ cle: s(k.cle, 120), contient: (Array.isArray(k.contient) ? k.contient : []).slice(0, 8).map((t) => s(t, 60)).filter(Boolean), sauf: !!k.sauf, min: hasNum(k.min) ? num(k.min) : null, max: hasNum(k.max) ? num(k.max) : null }));
-  return { reg: s(x.reg, 60), titre: s(x.titre, 160), periode: Object.fromEntries(['mode', 'campId', 'du', 'au'].filter((k) => P[k]).map((k) => [k, s(P[k], 60)])), colonnes: (Array.isArray(x.colonnes) ? x.colonnes : []).slice(0, 60).map((c) => s(c, 120)), tri: x.tri && x.tri.col ? { col: s(x.tri.col, 120), sens: x.tri.sens === 'desc' ? 'desc' : 'asc' } : null, conditions, explication: s(x.explication, 240) };
+  return { reg: s(x.reg, 60), titre: s(x.titre, 160), periode: Object.fromEntries(['mode', 'campId', 'du', 'au'].filter((k) => P[k]).map((k) => [k, s(P[k], 60)])), colonnes: (Array.isArray(x.colonnes) ? x.colonnes : []).slice(0, 60).map((c) => s(c, 120)), tri: x.tri && x.tri.col ? { col: s(x.tri.col, 120), sens: x.tri.sens === 'desc' ? 'desc' : 'asc' } : null, conditions, explication: s(x.explication, 240), ...(regaNet(x.acheteur) ? { acheteur: regaNet(x.acheteur) } : {}) }; // acheteur : 0.223.0-alpha.1 (17akza)
 }
 const regqListe = (db) => (db.registresQuestions || []).filter((q) => q && q.id && q.filtre).slice().sort((a, b) => frCompareBase(a.nom, b.nom));
 // résultat prêt à appliquer (même forme que iaRegistresLire)

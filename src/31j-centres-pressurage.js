@@ -6,7 +6,7 @@
      db.centresPressurage = [{ id, nom, commune, cp, adresse, siret, agrement, contact, notes, certifBio?, archive?, par, le, maj, majPar }]
      apporteurs[].centresPressurage = [ids] : centres habituels d'un récoltant (le premier est repris à l'entrée, modifiable)
      ops[] (entree_mout).pressages = [{ partId (onglet du partenaire), centreId, cas: mouts | raisins | cafi | '' (votre exploitation),
-       marcs: [{ id, date, num, kg, lignes: [clés de moûts] | absent (tous), produits: [{ nom, produitId?, qty, unite, numLot }] }] }]
+       marcs: [{ id, date, num, kg, kgTaille? (0.222 : kilos de la taille, compris dans kg), lignes: [clés de moûts] | absent (tous), produits: [{ nom, produitId?, qty, unite, numLot }] }] }]
      ops[].entrees[].marcs = [ids] : marcs d'où vient ce moût, seulement quand il ne vient pas de tous
      contratsAchat[].centreId : centre relié à l'ancien texte libre (centrePressurage, toujours gardé)
    Les kilos pressés ailleurs n'entrent jamais dans le registre des pesées ni dans le carnet de pressoir ; les produits ajoutés là-bas comptent
@@ -93,7 +93,8 @@ function ctPressagesNorm(db, op) {
     const marcs = []; const M = (Array.isArray(p.marcs) ? p.marcs : []).slice(0, CT_MARCS_MAX);
     for (let j = 0; j < M.length; j += 1) {
       const m = M[j] || {}; const cm = `${ch}.marcs.${j}`; const date = ctTxt(m.date, 10); if (date && !isoValide(date)) return { msg: 'Date du pressurage invalide.', champ: `${cm}.date` }; if (date && isoOK(op.date) && date > op.date) return { msg: 'Le pressurage est après la réception des moûts : vérifiez la date.', champ: `${cm}.date` };
-      if (!ctVide(m.kg) && (!hasNum(m.kg) || num(m.kg) < 0 || num(m.kg) > 1000000)) return { msg: 'Kilos pressés invalides.', champ: `${cm}.kg` }; const pr = []; const L = (Array.isArray(m.produits) ? m.produits : []).slice(0, CT_PRODUITS_MAX);
+      if (!ctVide(m.kg) && (!hasNum(m.kg) || num(m.kg) < 0 || num(m.kg) > 1000000)) return { msg: 'Kilos pressés invalides.', champ: `${cm}.kg` };
+      if (!ctVide(m.kgTaille) && (!hasNum(m.kgTaille) || num(m.kgTaille) < 0)) return { msg: 'Kilos de la taille invalides.', champ: `${cm}.kgTaille` }; if (num(m.kgTaille) > 0 && num(m.kgTaille) > num(m.kg)) return { msg: 'Les kilos de la taille sont compris dans les kilos pressés : ils ne peuvent pas les dépasser.', champ: `${cm}.kgTaille` }; const pr = []; const L = (Array.isArray(m.produits) ? m.produits : []).slice(0, CT_PRODUITS_MAX);
       for (let k = 0; k < L.length; k += 1) {
         const x = L[k] || {}; const cp = `${cm}.produits.${k}`; const def = x.produitId ? (db.produits || []).find((y) => y && y.id === x.produitId) || null : null; const nom = ctTxt(x.nom, 80) || (def ? ctTxt(def.nom, 80) : ''); const qv = ctVide(x.qty); const lot = ctTxt(x.numLot, 60);
         if (!nom && qv && !lot) continue; if (!nom) return { msg: 'Indiquez le produit ajouté au pressoir.', champ: `${cp}.nom` }; if (!qv && (!hasNum(x.qty) || !(num(x.qty) > 0))) return { msg: 'Dose ou quantité invalide.', champ: `${cp}.qty` };
@@ -101,7 +102,7 @@ function ctPressagesNorm(db, op) {
         pr.push({ nom, ...(def || x.produitId ? { produitId: x.produitId } : {}), qty: qv ? null : num(x.qty), unite, numLot: lot });
       }
       const num0 = ctTxt(m.num, 40); const kg = ctVide(m.kg) || !(num(m.kg) > 0) ? null : Math.round(num(m.kg) * 10) / 10; if (!date && !num0 && kg == null && !pr.length) continue; const id = ctTxt(m.id, 20) || `m${j + 1}`;
-      marcs.push({ id: marcs.some((y) => y.id === id) ? `${id}-${j + 1}` : id, date, num: num0, kg, ...(m.estime && kg != null ? { estime: true } : {}), produits: pr });
+      marcs.push({ id: marcs.some((y) => y.id === id) ? `${id}-${j + 1}` : id, date, num: num0, kg, ...(kg != null && num(m.kgTaille) > 0 ? { kgTaille: Math.round(num(m.kgTaille) * 10) / 10 } : {}), ...(m.estime && kg != null ? { estime: true } : {}), produits: pr });
     }
     if (!p.centreId) { if (marcs.length) return { msg: 'Choisissez le centre de pressurage.', champ: `${ch}.centreId` }; continue; }
     const cas = ctCasDef(p.cas) ? p.cas : ''; if (!cas && part.apporteurId && !drEstPropre(db, part.apporteurId)) return { msg: 'Précisez ce que vous recevez : ses moûts, ses raisins pressés là-bas ou une CAF individuelle.', champ: `${ch}.cas` };
@@ -137,7 +138,7 @@ const ctMarcNeuf = (L, x) => { let n = (L || []).length + 1; while ((L || []).so
 const ctProduitNeuf = () => ({ nom: '', produitId: '', qty: '', unite: 'g/hL', numLot: '' });
 function ctFormDeOp(op) {
   const P = moutPartenaires(op); const out = {};
-  ctPressages(op).forEach((p) => { const k = P.some((x) => x.id === p.partId) ? p.partId : P.length === 1 ? P[0].id : ''; if (!k) return; out[k] = { centreId: p.centreId, cas: p.cas || '', dou: '', le: '', marcs: ctMarcs(p).map((m) => ({ id: m.id, date: m.date || '', num: m.num || '', kg: ctS(m.kg), ...(m.estime ? { estime: true } : {}), produits: (m.produits || []).map((y) => ({ nom: y.nom || '', produitId: y.produitId || '', qty: ctS(y.qty), unite: y.unite || 'g/hL', numLot: y.numLot || '' })) })) }; }); return out;
+  ctPressages(op).forEach((p) => { const k = P.some((x) => x.id === p.partId) ? p.partId : P.length === 1 ? P[0].id : ''; if (!k) return; out[k] = { centreId: p.centreId, cas: p.cas || '', dou: '', le: '', marcs: ctMarcs(p).map((m) => ({ id: m.id, date: m.date || '', num: m.num || '', kg: ctS(m.kg), ...(num(m.kgTaille) > 0 ? { kgTaille: ctS(m.kgTaille) } : {}), ...(m.estime ? { estime: true } : {}), produits: (m.produits || []).map((y) => ({ nom: y.nom || '', produitId: y.produitId || '', qty: ctS(y.qty), unite: y.unite || 'g/hL', numLot: y.numLot || '' })) })) }; }); return out;
 }
 // marcs d'un moût dans le formulaire, seulement s'il ne vient pas de tous (la clé de la ligne sert si une version antérieure a perdu e.marcs)
 function ctFormMarcs(op, e, P) { const p = e ? ctDeMout(op, e, P) : null; const n = ctMarcs(p).length; const L = p && n > 1 ? ctMarcsDe(p, e).map((m) => m.id) : []; return L.length && L.length < n ? L : null; }
@@ -155,15 +156,17 @@ function ctFormIa(db, f0, tab, pid, x, sauf) {
 
 /* ---------- répartition : un marc peut donner plusieurs moûts, un moût venir de plusieurs marcs ----------
    Le volume d'un moût est partagé entre ses marcs selon leurs kilos (à parts égales s'il en manque) ; les kilos d'un marc sont partagés entre
-   ses moûts selon ces volumes. → [{ i, e, vol, p, marcs: [{ m, volL }], kg, sansKg }] : seulement les moûts pressés chez un tiers */
+   ses moûts selon ces volumes. Kilos de la taille notés (0.222) : ils vont aux seuls moûts de taille, le reste aux autres ; une taille qui n'est pas
+   livrée n'emporte pas ses kilos. → [{ i, e, vol, p, marcs: [{ m, volL, totL, kg }], kg, sansKg }] : seulement les moûts pressés chez un tiers */
+const ctKgPart = (m, taille) => (num(m && m.kgTaille) > 0 ? (taille ? num(m.kgTaille) : Math.max(0, num(m.kg) - num(m.kgTaille))) : num(m && m.kg));
 const ctVolMout = (e) => sum(Array.isArray(e && e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e && e.volL);
-function ctVentilation(op) {
-  if (!ctPressages(op).length) return []; const P = moutPartenaires(op); const tot = new Map();
+function ctVentilation(op, db) {
+  if (!ctPressages(op).length) return []; const P = moutPartenaires(op); const tot = new Map(); const totK = new Map(); const cleK = (m, t) => (num(m.kgTaille) > 0 ? `${m.id}|${t ? 't' : 'c'}` : `${m.id}|`);
   const L = (Array.isArray(op.entrees) ? op.entrees : []).map((e, i) => {
-    const p = e ? ctDeMout(op, e, P) : null; const vol = p ? ctVolMout(e) : 0; if (!p || !(vol > 0)) return null; const M = ctMarcsDe(p, e); const tous = M.length > 0 && M.every((m) => num(m.kg) > 0); const w = sum(M, (m) => (tous ? num(m.kg) : 1));
-    return { i, e, vol, p, marcs: M.map((m) => { const volL = vol * (tous ? num(m.kg) : 1) / w; tot.set(m, (tot.get(m) || 0) + volL); return { m, volL }; }) };
+    const p = e ? ctDeMout(op, e, P) : null; const vol = p ? ctVolMout(e) : 0; if (!p || !(vol > 0)) return null; const M = ctMarcsDe(p, e); const taille = M.some((m) => num(m.kgTaille) > 0) && ctFraction(db, e) === 'taille'; const k = (m) => ctKgPart(m, taille); const tous = M.length > 0 && M.every((m) => k(m) > 0); const w = sum(M, (m) => (tous ? k(m) : 1));
+    return { i, e, vol, p, taille, marcs: M.map((m) => { const volL = vol * (tous ? k(m) : 1) / w; const c = `${p.partId}|${cleK(m, taille)}`; tot.set(m, (tot.get(m) || 0) + volL); totK.set(c, (totK.get(c) || 0) + volL); return { m, volL, c }; }) };
   }).filter(Boolean);
-  L.forEach((x) => { x.marcs.forEach((y) => { y.totL = tot.get(y.m); }); x.estime = x.marcs.some((y) => y.m.estime); x.sansKg = !x.marcs.length || x.marcs.some((y) => !(num(y.m.kg) > 0)); x.kg = sum(x.marcs, (y) => (num(y.m.kg) > 0 ? num(y.m.kg) * y.volL / y.totL : 0)); });
+  L.forEach((x) => { x.marcs.forEach((y) => { y.totL = tot.get(y.m); y.kg = num(y.m.kg) > 0 ? ctKgPart(y.m, x.taille) * y.volL / totK.get(y.c) : 0; delete y.c; }); x.estime = x.marcs.some((y) => y.m.estime); x.sansKg = !x.marcs.length || x.marcs.some((y) => !(num(y.m.kg) > 0)); x.kg = sum(x.marcs, (y) => y.kg); });
   return L;
 }
 const ctKgEstime = (volL) => Math.round(num(volL) * CT_KG_PAR_L);
@@ -222,7 +225,7 @@ function ctBioReceptions(db) {
 }
 // conformité d'un lot bio, comme pour les vendeurs : l'absence de certificat n'est signalée que si au moins un document de centre est rangé
 function confCentresBio(db, R, lotId) {
-  if (!ctCentres(db).length) return []; const suivi = fdDocs(db, CT_DOMAINE).length > 0; if (!suivi && !ctCentres(db).some((c) => cbAlerte(c))) return []; const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
+  if (!ctCentres(db).length) return []; const suivi = fdDocs(db, CT_DOMAINE).length > 0; if (!suivi && !ctCentres(db).some((c) => cbAlerte(c))) return []; const fini = elementDe(db.lotsFinis, lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
   const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...ancestors(db, src)]); const m = {};
   ctBioReceptions(db).filter((r) => r.lotIds.some((x) => ids.has(x))).forEach((r) => { const e = ctBioEtat(db, r.cid, r.date); if (!e || e.ok || (!suivi && !e.arret)) return; const x = (m[r.cid] = m[r.cid] || { type: 'centreBio', centreId: r.cid, partenaire: e.centre.nom, valeur: 0, date: '', ops: [] }); if (x.ops.includes(r.opId)) return; x.ops.push(r.opId); x.valeur += 1; if (r.date >= x.date) { x.date = r.date; x.fin = e.doc ? e.doc.fin : ''; if (e.arret) x.arret = e.arret; else delete x.arret; } });
   return Object.values(m).sort((a, b) => frCompareNum(a.partenaire, b.partenaire));
@@ -232,11 +235,11 @@ const ctBioTexte = (a) => (a.arret ? cbAlerteTexte(a.partenaire, a.arret) : a.fi
 /* ---------- contrats, déclarations, eDR ---------- */
 // kilos d'un moût acheté en raisins, pour un partenaire de part « part » → champs d'une pesée ; null : le moût reste un moût
 function ctAchatRaisins(V, i, part) { const x = V.find((y) => y.i === i); if (!x || x.p.cas !== 'raisins') return null; const v = x.vol * part; return { kg: x.kg * part, centreId: x.p.centreId, sansKg: x.sansKg, estime: !!x.estime, estimeKg: x.sansKg ? ctKgEstime(v) : 0, volL: v, marcs: x.marcs.map((y) => y.m.num).filter(Boolean) }; }
-const ctVentilationDe = (o) => (o && o.pressages ? ctVentilation(o) : []);
+const ctVentilationDe = (o, db) => (o && o.pressages ? ctVentilation(o, db) : []);
 // pesées pressées ailleurs, sous la forme lue par l'eDR : une par moût et par partenaire ; sans kilos notés : comptées à part (sansKg)
 function ctEdrPesees(db, a) {
   const L = []; const sans = {};
-  (db.ops || []).forEach((o) => { if (!ctPressages(o).length || !isoOK(o.date) || caCampagneDe(o.date) !== a) return; ctVentilation(o).forEach((x) => { const e = x.e; const rouge = (e.couleur || 'blanc') === 'rouge'; const reb = ctFraction(db, e) === 'rebeche'; const sites = {}; (Array.isArray(e.dests) ? e.dests : []).forEach((d) => { const s = drSiteDe(db, d && d.contenantId); if (s && num(d.volL) > 0) sites[s] = (sites[s] || 0) + num(d.volL); });
+  (db.ops || []).forEach((o) => { if (!ctPressages(o).length || !isoOK(o.date) || caCampagneDe(o.date) !== a) return; ctVentilation(o, db).forEach((x) => { const e = x.e; const rouge = (e.couleur || 'blanc') === 'rouge'; const reb = ctFraction(db, e) === 'rebeche'; const sites = {}; (Array.isArray(e.dests) ? e.dests : []).forEach((d) => { const s = drSiteDe(db, d && d.contenantId); if (s && num(d.volL) > 0) sites[s] = (sites[s] || 0) + num(d.volL); });
     ligneApporteurs(e, o).forEach((ap) => { const v = x.vol * ap.part; if (x.sansKg) { const g = sans[ap.id] || (sans[ap.id] = { n: 0, volL: 0, centres: [] }); g.n += 1; g.volL += v; const c = ctNom(db, x.p.centreId); if (!g.centres.includes(c)) g.centres.push(c); }
       if (!(x.kg > 0)) return; const sp = {}; Object.keys(sites).forEach((s) => { sp[s] = sites[s] * ap.part; });
       L.push({ op: { id: `tiers|${o.id}|${x.i}|${ap.id}`, type: 'apport', tiers: true, opId: o.id, date: o.date, kg: x.kg * ap.part, apporteurId: ap.id, cruId: e.cruId || '', parcelleId: e.parcelleId || '', pesee: {}, centre: ctNom(db, x.p.centreId), cafi: x.p.cas === 'cafi' }, P: { blanc: reb || rouge ? 0 : v, rouge: !reb && rouge ? v : 0, reb: reb ? v : 0, sites: sp, kgPresses: x.kg * ap.part } }); }); }); });
@@ -256,17 +259,17 @@ const ctContratCentre = (db, c) => (c && c.centreId && ctCentre(db, c.centreId) 
 // pressurages chez un tiers des lots donnés (ids de lots de moût) → [{ cle, opId, centreId, date, num, kg, volL, pid, cas, reception, produits, lotIds }]
 function ctPressuragesLots(db, lotIds) {
   const ids = lotIds instanceof Set ? lotIds : new Set(lotIds || []); const out = [];
-  (db.ops || []).forEach((o) => { if (!ctPressages(o).length || !(o.lots || []).some((l) => l && ids.has(l.lotId))) return; const G = moutLots(o).filter((l) => ids.has(l.lotId)); const V = ctVentilation(o); const P = moutPartenaires(o); const m = new Map();
-    G.forEach((l) => l.parts.forEach((pa) => { const x = V.find((y) => y.i === pa.i); if (!x) return; const E = x.marcs.length ? x.marcs : [{ m: null, volL: x.vol, totL: x.vol }];
-      E.forEach(({ m: mc, volL, totL }) => { const k = `${o.id}|${x.p.partId}|${mc ? mc.id : ''}`; const v = pa.vol * volL / x.vol; const g = m.get(k) || { cle: k, opId: o.id, centreId: x.p.centreId, cas: x.p.cas || '', date: mc ? mc.date || '' : '', num: mc ? mc.num || '' : '', kg: 0, kgMarc: mc ? mc.kg : null, volL: 0, pid: (P.find((y) => y.id === x.p.partId) || {}).apporteurId || '', reception: o.date, produits: mc ? mc.produits || [] : [], lotIds: [] };
-        g.volL += v; if (mc && num(mc.kg) > 0) g.kg += num(mc.kg) * v / totL; if (!g.lotIds.includes(l.lotId)) g.lotIds.push(l.lotId); m.set(k, g); }); })); m.forEach((g) => out.push(g)); });
+  (db.ops || []).forEach((o) => { if (!ctPressages(o).length || !(o.lots || []).some((l) => l && ids.has(l.lotId))) return; const G = moutLots(o).filter((l) => ids.has(l.lotId)); const V = ctVentilation(o, db); const P = moutPartenaires(o); const m = new Map();
+    G.forEach((l) => l.parts.forEach((pa) => { const x = V.find((y) => y.i === pa.i); if (!x) return; const E = x.marcs.length ? x.marcs : [{ m: null, volL: x.vol, kg: 0 }];
+      E.forEach(({ m: mc, volL, kg }) => { const k = `${o.id}|${x.p.partId}|${mc ? mc.id : ''}`; const v = pa.vol * volL / x.vol; const g = m.get(k) || { cle: k, opId: o.id, centreId: x.p.centreId, cas: x.p.cas || '', date: mc ? mc.date || '' : '', num: mc ? mc.num || '' : '', kg: 0, kgMarc: mc ? mc.kg : null, ...(mc && num(mc.kgTaille) > 0 ? { kgTaille: mc.kgTaille } : {}), volL: 0, pid: (P.find((y) => y.id === x.p.partId) || {}).apporteurId || '', reception: o.date, produits: mc ? mc.produits || [] : [], lotIds: [] };
+        g.volL += v; if (mc && volL > 0) g.kg += num(kg) * v / volL; if (!g.lotIds.includes(l.lotId)) g.lotIds.push(l.lotId); m.set(k, g); }); })); m.forEach((g) => out.push(g)); });
   return out.sort((a, b) => String(a.date || a.reception).localeCompare(String(b.date || b.reception)));
 }
 const ctProduitTexte = (x) => `${[x.nom, x.qty == null ? '' : `${fictifNb(x.qty)} ${ctUniteNom(x.unite)}`].filter(Boolean).join(' ')}${x.numLot ? ` (lot ${x.numLot})` : ''}`;
-const ctPressurageTexte = (g) => [g.num ? `marc ${g.num}` : '', g.kgMarc ? `${fmt(g.kgMarc)} kg` : '', (g.produits || []).map(ctProduitTexte).join(', ')].filter(Boolean).join(' · ');
+const ctPressurageTexte = (g) => [g.num ? `marc ${g.num}` : '', g.kgMarc ? ctMarcKgTexte({ kg: g.kgMarc, kgTaille: g.kgTaille }) : '', (g.produits || []).map(ctProduitTexte).join(', ')].filter(Boolean).join(' · ');
 // un moût, en une phrase : centre, dates, n° de marc et kilos (registre des apports, résumé d'une opération)
 function ctMoutTexte(db, op, e) {
-  const p = ctDeMout(op, e); if (!p) return ''; const M = ctMarcsDe(p, e); const x = ctVentilation(op).find((y) => y.e === e); const D = uniq(M.map((m) => m.date).filter(Boolean)).sort();
+  const p = ctDeMout(op, e); if (!p) return ''; const M = ctMarcsDe(p, e); const x = ctVentilation(op, db).find((y) => y.e === e); const D = uniq(M.map((m) => m.date).filter(Boolean)).sort();
   return [ctNom(db, p.centreId), D.map(fmtDate).join(', '), M.some((m) => m.num) ? `marc ${M.map((m) => m.num).filter(Boolean).join(', ')}` : '', x && x.kg > 0 ? `${fmt(Math.round(x.kg))} kg${x.estime ? ' (estimés)' : ''}` : ''].filter(Boolean).join(' · ');
 }
 // entrées de moûts trouvées par le nom du centre ou le n° de marc : [{ op, centreId, marcs }]
@@ -276,7 +279,7 @@ function ctChercher(db, q, marc) {
 }
 // entrées reçues d'un centre, pour sa fiche : [{ opId, date, pids, kg, volL, marcs }]
 function ctReceptions(db, id) {
-  return (db.ops || []).filter((o) => ctPressages(o).some((p) => p.centreId === id)).map((o) => { const V = ctVentilation(o).filter((x) => x.p.centreId === id); const P = moutPartenaires(o); const L = ctPressages(o).filter((p) => p.centreId === id); return { opId: o.id, date: o.date, pids: uniq(L.map((p) => (P.find((y) => y.id === p.partId) || {}).apporteurId).filter(Boolean)), kg: sum(V, (x) => x.kg), volL: sum(V, (x) => x.vol), marcs: L.flatMap((p) => ctMarcs(p).map((m) => m.num)).filter(Boolean) }; }).sort((a, b) => b.date.localeCompare(a.date));
+  return (db.ops || []).filter((o) => ctPressages(o).some((p) => p.centreId === id)).map((o) => { const V = ctVentilation(o, db).filter((x) => x.p.centreId === id); const P = moutPartenaires(o); const L = ctPressages(o).filter((p) => p.centreId === id); return { opId: o.id, date: o.date, pids: uniq(L.map((p) => (P.find((y) => y.id === p.partId) || {}).apporteurId).filter(Boolean)), kg: sum(V, (x) => x.kg), volL: sum(V, (x) => x.vol), marcs: L.flatMap((p) => ctMarcs(p).map((m) => m.num)).filter(Boolean) }; }).sort((a, b) => b.date.localeCompare(a.date));
 }
 // lieu d'enlèvement d'un titre de mouvement : le centre où les moûts de ce récoltant ont été pressés ; null = comme avant
 function ctLieuEnlevement(db, op, pid) {

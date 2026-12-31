@@ -87,7 +87,7 @@ function echantillonsCreer(db, lignes, commun, uid, maintenant) {
   return okr({ ids, codes: prets.map((p) => p.code), n: ids.length });
 }
 // analyses rattachées à un échantillon
-const echAnalyses = (db, id) => (db.analyses || []).filter((a) => a && a.echantillonId === id);
+const echAnalyses = (db, id) => analysesLues(db, 'echantillonId', id).filter((a) => a && a.echantillonId === id);
 // statut affiché : « résultats reçus » dès qu'une analyse y est rattachée
 // 0.196.0-alpha.1 : résultats reportés dans une entrée de moûts (op.entrees[].echantillonId, posé par le bulletin de l'entrée) : reçu aussi
 const ECH_MOUTS = new WeakMap();
