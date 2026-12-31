@@ -2,8 +2,10 @@
 
 ## Tenir la liste à jour (`suivi.json`)
 
-`suivi.json`, à la racine du dépôt, est lu par l’application (« Problèmes connus »). Le changer sur la branche `main` suffit : pas besoin d’une
-nouvelle version. Les appareils le relisent à l’ouverture de la page ; hors ligne, ils montrent la dernière copie.
+`suivi.json`, à la racine du dépôt, est lu par l’application (« Problèmes connus »). Pas besoin d’une nouvelle version : le changer suffit.
+Chaque site lit **son propre** fichier (`docs/deux-sites`) : sur `main` il apparaît au site de test, sur `validee` à oenotrack.fr. Une demande de
+fusion vers `validee` qui ne touche que ce fichier ne publie aucune nouveauté ; elle suit la même règle : accord du vigneron. Les appareils le
+relisent à l’ouverture de la page ; hors ligne, ils montrent la dernière copie.
 
 ```json
 {
@@ -26,6 +28,8 @@ nouvelle version. Les appareils le relisent à l’ouverture de la page ; hors l
 ## L’envoi (`functions/api/signalement.js`)
 
 Le relais du site remet le message à la boîte feedback@oenotrack.fr par le serveur d’envoi d’OVHcloud (port 465, TLS).
+
+Ces variables vont dans le projet **`oenotrack-valide`** (oenotrack.fr). Dans le projet `oenotrack`, elles ne servent qu’à essayer l’envoi.
 
 | Variable (Cloudflare Pages, Production seulement) | Obligatoire | Valeur |
 |---|---|---|
