@@ -95,9 +95,9 @@ function catFractions(R, lotId) {
 /* catégorie d'un lot ou d'un lot fini à la date du rejeu : { id, mentions: [ids], part (part du vin concernée, 1 = tout), melange (autre
    catégorie présente à moins de la moitié), prouvee (une opération ou une saisie la prouve) } */
 function lotCategorie(db, R, lotId) {
-  const l = (R && R.lots && R.lots[lotId]) || (db.lots || []).find((x) => x && x.id === lotId) || null;
+  const l = (R && R.lots && R.lots[lotId]) || elementDe(db.lots, lotId) || null;
   if (!l) {
-    const fi = (db.lotsFinis || []).find((x) => x && x.id === lotId); if (!fi) return { id: '', mentions: [], part: 1, melange: '', prouvee: false };
+    const fi = elementDe(db.lotsFinis, lotId); if (!fi) return { id: '', mentions: [], part: 1, melange: '', prouvee: false };
     const s = lotCategorie(db, R, fi.sourceLotId); return !fi.mise && ['vin', 'mout', ''].includes(s.id) ? { ...s, id: 'mousseux' } : s;
   }
   const F = catFractions(R, l.id); const f = (k) => F[CAT_CLES[k]] || 0; const M = CAT_MENTIONS.map((m) => m[0]).filter((k) => f(k) >= 0.5 - 1e-9);
@@ -105,7 +105,7 @@ function lotCategorie(db, R, lotId) {
   const r = (id, prouvee) => ({ id, mentions: M, part: prouvee && f(id) > 0 ? Math.min(1, f(id)) : 1, melange: mix && mix !== id ? mix : '', prouvee });
   if (typeof lotEstLies === 'function' && lotEstLies(l)) return r('lies', false);
   const k = C.find((x) => f(x) >= 0.5 - 1e-9); if (k) return r(k, true);
-  if (l.type === 'mise_bouteille') return r(typeof estMiseIsobaro === 'function' && estMiseIsobaro((db.ops || []).find((o) => o && o.id === l.opId)) ? 'cuve_close' : 'vin', false);
+  if (l.type === 'mise_bouteille') return r(typeof estMiseIsobaro === 'function' && estMiseIsobaro(opDe(db, l.opId)) ? 'cuve_close' : 'vin', false);
   if ((R && R.tir && R.tir[l.id]) || l.type === 'cuvee_tirage') return r('mousseux', false);
   const ph = stadePhase(db, l.stade); return r(ph === 'bout' ? 'mousseux' : ph === 'mout' || ph === 'ferm' ? 'mout' : 'vin', false);
 }
@@ -129,8 +129,8 @@ function lotTitre(db, R, lotId, k, date, profondeur) {
   const o = R && R.titres && R.titres[lotId] && R.titres[lotId][k]; if (o && (!date || o.date <= date) && (!an || o.date >= an.date)) return { v: o.v, date: o.date, source: 'operation', sousType: o.sousType };
   if (an || num(profondeur) >= 6) return an;
   // vin mis en flacons, ou même vin sous un nouveau n° (sous-lot, lot de cuve ; assemblage ou écoulage d'un vin de catégorie prouvée) : titre de ses lots d'origine, au prorata des volumes
-  const l = (R && R.lots && R.lots[lotId]) || (db.lots || []).find((x) => x && x.id === lotId); if (!l) return null; const S = (l.sources || []).filter((s) => s && s.lotId && num(s.volL) > 0); if (!S.length) return null;
-  const op = (db.ops || []).find((x) => x && x.id === l.opId); if (!op || !((estMise(op) && !estMiseIsobaro(op)) || (op.type === 'assemblage' && (op.sousType === 'lot_cuve' || (R && R.catOps && lotCategorie(db, R, lotId).prouvee))))) return null;
+  const l = (R && R.lots && R.lots[lotId]) || elementDe(db.lots, lotId); if (!l) return null; const S = (l.sources || []).filter((s) => s && s.lotId && num(s.volL) > 0); if (!S.length) return null;
+  const op = opDe(db, l.opId); if (!op || !((estMise(op) && !estMiseIsobaro(op)) || (op.type === 'assemblage' && (op.sousType === 'lot_cuve' || (R && R.catOps && lotCategorie(db, R, lotId).prouvee))))) return null;
   const V = S.map((s) => { const t = lotTitre(db, R, s.lotId, k, date && date < op.date ? date : op.date, num(profondeur) + 1); if (!t) return null; const fin = R && R.sortieFerm && R.sortieFerm[s.lotId]; return k === 'sucres' && fin && t.date < fin ? null : { ...t, vol: num(s.volL) }; });
   if (V.some((x) => !x)) return null; const tot = sum(V, (x) => x.vol); return { v: Math.round(sum(V, (x) => x.v * x.vol) / tot * 100) / 100, date: V.map((x) => x.date).sort()[V.length - 1], source: 'origine' };
 }

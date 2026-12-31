@@ -43,7 +43,7 @@ const vbSuivis = (db, L) => (vbSuivi(db) ? L : L.filter((a) => a.arret));
 const vbConcerne = (db) => vbSuivi(db) || (db.apporteurs || []).some((a) => cbAlerte(a));
 // conformité d'un lot bio : ses réceptions et celles de ses lots d'origine
 function confVendeursBio(db, R, lotId) {
-  if (!vbConcerne(db)) return []; const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
+  if (!vbConcerne(db)) return []; const fini = elementDe(db.lotsFinis, lotId); const l = (R.lots || {})[lotId] || fini; if (!l || !vbQualifBio(db, l.qualif)) return [];
   const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...ancestors(db, src)]); return vbSuivis(db, vbManques(db, vendeurBioReceptions(db).filter((r) => r.lotIds.some((x) => ids.has(x)))));
 }
 const vbTexte = (a) => (a.arret ? cbAlerteTexte(a.partenaire, a.arret) : a.fin ? `Certificat bio de « ${a.partenaire} » expiré le ${fmtDate(a.fin)}, réception du ${fmtDate(a.date)}` : `Aucun certificat bio valable pour « ${a.partenaire} » à la réception du ${fmtDate(a.date)}`);

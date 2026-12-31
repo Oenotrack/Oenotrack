@@ -386,6 +386,7 @@ citrate-cuivre|nop-made-with|non|||absent de la liste nationale (§ 205.605 / §
 filtration|nop-made-with|condition|||Terre de diatomées (aide de filtration alimentaire seulement), perlite (aide de filtration seulement), cellulose (aide de filtration ; cellulose microcristalline interdite)|nop|§ 205.605(a)(10), (a)(22), (b)(11)|v
 sucre|nop-made-with|condition|||Raisins 100 % biologiques (moût concentré de raisin biologique) ; saccharose non biologique admis comme autre ingrédient agricole — à confirmer|nop|§ 205.301(c) ; AMS, Organic Wine: Oversight, Labeling + Trade (2012)|`;
 const REG_REGLES = REG_REGLES_TXT.split('\n').map((l) => { const [compose, label, statut, d, t, condition, texte, ref, v] = l.split('|'); return { compose, label, statut, doseMax: d ? Number(d) : null, teneurMax: t ? Number(t) : null, condition: condition || '', source: REG_TEXTES[texte] || '', ref: ref || '', verifie: v === 'v' }; });
+const REG_PAR_CLE = new Map(); REG_REGLES.forEach((r) => { const k = `${r.label}|${r.compose}`; if (!REG_PAR_CLE.has(k)) REG_PAR_CLE.set(k, r); }); // 0.223.0-beta.1 : première règle de chaque référentiel × composé
 // plafonds de SO₂ total (mg/L) : référentiel|vin|valeur|précision|texte|article|v (vérifié)
 const REG_SO2_TXT = `ue|rouge|150|sucres < 5 g/L (200 au-delà)|ue_so2|A.1 a) et A.2 a)|v
 ue|blanc_rose|200|sucres < 5 g/L (250 au-delà)|ue_so2|A.1 b) et A.2 b)|v
@@ -492,7 +493,7 @@ function refComposesDe(p) {
 /* ---------- règle d'un composé pour un référentiel, combinée sur plusieurs référentiels ---------- */
 function refRegle(db, labelId, composeId) {
   const ex = refReglage(db).exceptions[`${labelId}|${composeId}`];
-  const r = REG_REGLES.find((x) => x.label === labelId && x.compose === composeId);
+  const r = REG_PAR_CLE.get(`${labelId}|${composeId}`);
   if (ex && REG_STATUTS[ex.statut]) return { compose: composeId, label: labelId, statut: ex.statut, doseMax: hasNum(ex.doseMax) ? num(ex.doseMax) : null, teneurMax: hasNum(ex.teneurMax) ? num(ex.teneurMax) : null, condition: String(ex.condition || (r && r.condition) || ''), source: `Correction de l’exploitation${ex.le ? ` (${ex.le})` : ''}`, exception: true, aVerifier: false, par: ex.par || '', le: ex.le || '' };
   if (r) return { ...r, exemple: !r.verifie, aVerifier: !r.verifie };
   const l = refLabel(labelId); if (l && l.defaut === 'non') return { compose: composeId, label: labelId, statut: 'non', doseMax: null, teneurMax: null, condition: 'Aucun intrant hors de ceux que le label accepte', source: REG_TEXTES[l.texte] || '', defaut: true, exemple: !l.verifie, aVerifier: !l.verifie };
@@ -589,7 +590,7 @@ function refSo2Palier(r, labelId, vin, ctx) {
 function refSo2Contexte(db, R, lotId) {
   // 0.204.0-alpha.1 (audit L6c-16) : sucres d'un lot de mise = ceux du vin mis (lots d'origine) ; un mutage ou une édulcoration enregistrés après l'analyse font foi (16lb)
   const sucresDe = (id) => { const t = lotTitre(db, R, id, 'sucres'); return t ? t.v : null; };
-  const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); let sucres = sucresDe(lotId);
+  const fini = elementDe(db.lotsFinis, lotId); let sucres = sucresDe(lotId);
   if (sucres === null && fini) { sucres = fini.mise ? sucresDe(fini.sourceLotId) : (hasNum(fini.dosageGL) ? num(fini.dosageGL) : null); }
   const src = fini ? fini.sourceLotId : lotId; let apps = [];
   try { apps = typeof lotAppellations === 'function' && R && R.lots && R.lots[src] ? lotAppellations(db, R, src).filter((x) => x.appId).map((x) => x.label) : []; } catch (e) { apps = []; }
@@ -627,7 +628,7 @@ function lotConformite(db, R, lotId) {
 }
 // lots en alerte (registre de traçabilité, cuverie) : lots du rejeu ayant au moins une alerte non justifiée (ou toutes avec tous)
 function lotsNonConformes(db, R, tous) {
-  return avecCuvesCloses(db, () => Object.keys(R.lots || {}).map((id) => ({ lotId: id, alertes: lotConformite(db, R, id) }))).filter((x) => x.alertes.length && (tous || x.alertes.some(confCompte)));
+  return avecLectures(db, () => avecCuvesCloses(db, () => Object.keys(R.lots || {}).map((id) => ({ lotId: id, alertes: lotConformite(db, R, id) })))).filter((x) => x.alertes.length && (tous || x.alertes.some(confCompte)));
 }
 const refAlerteTexte = (db, a) => {
   const L = a.label ? refLabelNom(a.label) : ''; const nom = a.p ? a.p.nom : 'Intrant';

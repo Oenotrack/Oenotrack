@@ -20,7 +20,7 @@ function confAuxiliaire(p) {
 // dose la plus forte d'un traitement de ce produit sur le lot ou ses lots d'origine (g/hL ou mL/hL du produit)
 function confDoseTraitementMax(db, R, lotId, produitId) {
   const ids = new Set([lotId, ...(typeof ancestors === 'function' ? ancestors(db, lotId) : [])]);
-  return (R.apps || []).filter((x) => x && x.produitId === produitId && x.lotId && ids.has(x.lotId) && x.dose != null).reduce((m, x) => Math.max(m, x.dose), 0);
+  return appsLues(R, 'produitId', produitId).filter((x) => x && x.produitId === produitId && x.lotId && ids.has(x.lotId) && x.dose != null).reduce((m, x) => Math.max(m, x.dose), 0);
 }
 // clé d'une alerte (type et produit ou composé), pour l'écarter
 const confCle = (a) => `${a.type}|${a.produitId || a.espece || a.apporteurId || a.centreId || ''}${a.arret ? `|${a.arret.k}` : ''}`; // 0.215.0-alpha.1 : une suspension n'est pas couverte par l'écart d'un certificat manquant

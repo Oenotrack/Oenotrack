@@ -24,6 +24,14 @@ function analysesLues(db, cle, id) {
   let M = X[cle]; if (!M) { M = X[cle] = new Map(); T.forEach((a) => { if (!a) return; const L = M.get(a[cle]); if (L) L.push(a); else M.set(a[cle], [a]); }); }
   return M.get(id) || LUES_VIDE;
 }
+// 0.223.0-beta.1 : intrants d'un état rejoué terminé (R.apps ne change plus) rangés par opération, lot ou produit ; l'appelant garde sa condition
+const APPS_LUES = new WeakMap();
+function appsLues(R, cle, id) {
+  const T = (R && R.apps) || []; if (!R || T.length < 40 || !R_FINIS.has(R)) return T;
+  let X = APPS_LUES.get(R); if (!X || X.T !== T || X.n !== T.length) { X = { T, n: T.length }; APPS_LUES.set(R, X); }
+  let M = X[cle]; if (!M) { M = X[cle] = new Map(); T.forEach((a) => { if (!a) return; const L = M.get(a[cle]); if (L) L.push(a); else M.set(a[cle], [a]); }); }
+  return M.get(id) || LUES_VIDE;
+}
 // calcul en cours : lots dont une prise de mousse en cuve close est enregistrée, lus une seule fois pendant fn (lotEstCuveClose)
 let CUVES_CLOSES_LUES = null;
 function avecCuvesCloses(db, fn) {

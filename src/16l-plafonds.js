@@ -47,10 +47,10 @@ function plafondValider(db, id, uid) { const p = plafondsMaterialiser(db).find((
 function plafondSupprimer(db, id) { const L = plafondsMaterialiser(db); const i = L.findIndex((x) => x.id === id); if (i < 0) return fail('Plafond introuvable.'); L.splice(i, 1); return okr(); }
 // type de vin d'un lot pour le plafond de SO₂ : effervescent (Champagne, ou vin tiré), sinon selon la couleur
 function lotTypeVin(db, R, lotId) {
-  const fini = !(R && R.lots && R.lots[lotId]) && (db.lotsFinis || []).find((x) => x.id === lotId);
+  const fini = !(R && R.lots && R.lots[lotId]) && elementDe(db.lotsFinis, lotId);
   if (fini) return fini.mise ? lotTypeVin(db, R, fini.sourceLotId) : catTypeVin(db, R, fini.sourceLotId, (R && R.lots && (R.lots[fini.sourceLotId] || {}).couleur) || '') || 'effervescent'; // lot fini : dégorgé (0.50.0-alpha.4 : ou mis en bouteille → type du vin mis)
-  const l = (R && R.lots && R.lots[lotId]) || (db.lots || []).find((x) => x.id === lotId) || {};
-  if (l.type === 'mise_bouteille' && typeof estMiseIsobaro === 'function' && estMiseIsobaro((db.ops || []).find((o) => o.id === l.opId))) return 'effervescent'; // 0.54.0-alpha.2 : mise isobarométrique
+  const l = (R && R.lots && R.lots[lotId]) || elementDe(db.lots, lotId) || {};
+  if (l.type === 'mise_bouteille' && typeof estMiseIsobaro === 'function' && estMiseIsobaro(opDe(db, l.opId))) return 'effervescent'; // 0.54.0-alpha.2 : mise isobarométrique
   // 0.204.0-alpha.1 : catégorie prouvée par une opération ou choisie à la réception (vin muté, pétillant, gazéifié, cuve close) — 16lb ;
   // un lot dont une petite part seulement est allée en cuve close reste un vin tranquille
   const tc = catTypeVin(db, R, l.id, l.couleur); if (tc) return tc;
@@ -189,7 +189,7 @@ function so2TotalEstime(db, R, lotId) {
   return { analyse: null, base: null, depuis: null, ajouts: ev, estime: cumul > 0 ? cumul : null, cumul, sansAnalyse: true, plafond: pf, depasse: !!(pf && cumul > pf.valeur + 1e-9) };
 }
 // produits de sulfitage sans teneur en SO₂ connue (le SO₂ qu'ils apportent n'entre pas dans l'estimation)
-const so2TeneurInconnue = (db, R, lotId) => uniq((R.apps || []).filter((x) => x.lotId === lotId).map((x) => x.produitId)).map((id) => prodDe(db, id)).filter((p) => so2Teneur(p) == null && (p.famille === 'sulfitage' || catFamilleDevine(p.nom) === 'sulfitage'));
+const so2TeneurInconnue = (db, R, lotId) => uniq(appsLues(R, 'lotId', lotId).filter((x) => x.lotId === lotId).map((x) => x.produitId)).map((id) => prodDe(db, id)).filter((p) => so2Teneur(p) == null && (p.famille === 'sulfitage' || catFamilleDevine(p.nom) === 'sulfitage'));
 
 /* ---------- cahiers des charges : propositions lues dans le texte (script) ou par l'assistant IA, validées une à une ---------- */
 const CAHIER_SUBSTANCES = [

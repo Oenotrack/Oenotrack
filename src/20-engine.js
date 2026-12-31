@@ -542,7 +542,7 @@ function dluoState(dluo, ref) {
 }
 
 /* ---------- généalogie ---------- */
-const lotById = (db, id) => db.lots.find((l) => l.id === id);
+const lotById = (db, id) => elementDe(db.lots, id); // 0.223.0-beta.1 : place rangée (20c)
 const parentsOf = (db, id) => { const l = lotById(db, id); return l ? (l.parentIds || []) : []; };
 const childrenOf = (db, id) => db.lots.filter((l) => (l.parentIds || []).includes(id));
 const finisOf = (db, id) => (db.lotsFinis || []).filter((f) => f.sourceLotId === id);
