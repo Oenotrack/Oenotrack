@@ -32,7 +32,7 @@ function DrmRegimeProposeCell({ x, onPoser, lect }) {
 // au-dessus du tableau : tous les régimes proposés d'un geste, un bouton par régime
 function DrmRegimesProposes({ lignes, onPoser, lect }) {
   const P = drmRegimesProposes(lignes); const K = Object.keys(P); if (lect || !K.length || K.reduce((n, k) => n + P[k].length, 0) < 2) return null;
-  return (<div className="mb-2 flex flex-wrap items-center gap-2 text-sm" data-drm-regimes-proposes={K.join(' ')}><span>D’après leurs titres :</span>{K.map((k) => <Btn key={k} size="sm" onClick={() => onPoser(P[k], k)} data-drm-regimes-prendre={k}>{k === 'suspendus' ? `Droits suspendus pour ${P[k].length} expédition(s)` : `Droits acquittés pour ${P[k].length} expédition(s)`}</Btn>)}</div>);
+  return (<div className="mb-2 flex flex-wrap items-center gap-2 text-sm" data-drm-regimes-proposes={K.join(' ')}><span>D’après leurs titres ou références :</span>{K.map((k) => <Btn key={k} size="sm" onClick={() => onPoser(P[k], k)} data-drm-regimes-prendre={k}>{k === 'suspendus' ? `Droits suspendus pour ${P[k].length} expédition(s)` : `Droits acquittés pour ${P[k].length} expédition(s)`}</Btn>)}</div>);
 }
 
 /* ---------- volume complémentaire individuel ---------- */
