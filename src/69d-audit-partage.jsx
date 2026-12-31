@@ -38,7 +38,7 @@ function useAuditPieceOctets({ a, m, regs }) {
   useEffect(() => {
     if (!rendu || !ref.current) return;
     (async () => {
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await hspFondsPrets(ref.current); // 0.224 : image du fond d'un plan
       const bytes = await pdfOctets({ units: [{ el: ref.current, orientation: rendu.type === 'rapport' ? 'paysage' : rendu.type === 'dossier' && !a.cible ? 'paysage' : rendu.type === 'fiche' && !ref.current.querySelector('.fiche.portrait') ? 'paysage' : 'portrait', fit: 'width' }], root: ref.current, title: rendu.titre, author: (db.entreprise || {}).nom, toast });
       const res = attente.current; attente.current = null; setRendu(null); if (res) res(bytes ? { octets: new Uint8Array(bytes), mime: 'application/pdf', nom: `${nomFichierPropre(rendu.titre)}.pdf` } : null);
     })();
