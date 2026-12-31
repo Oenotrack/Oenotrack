@@ -180,7 +180,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (!L.length) return 0;
       const R = await P.listerDocs(e0.dossier); const la = new Set(Object.keys(R).map((n) => docIdDistant(n))); // présence vérifiée dans le dossier avant de retirer la copie locale
       const lib = {}; let n = 0; let oct = 0;
-      for (const x of L) { if (!la.has(x.id)) continue; try { await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
+      for (const x of L) { if (!la.has(x.id)) continue; try { await docLireDistant(x.id); /* 0.225 : copie du dossier relue et reconnue d'abord — échangée ou illisible, la bonne copie reste ici */ await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
       if (n) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, docsLiberes: { ...(cur.docsLiberes || {}), ...lib } } : cur)); if (o.auto) { const msg = `Place libérée sur cet appareil : ${n} document(s) déjà dans ${P.nom} (${docTaille(oct)}) se téléchargeront à l’ouverture.`; setTimeout(() => toast(msg, 'warn'), 1800); } } // après le message de l'action en cours (un seul message à la fois)
       return n;
     } catch (er0) { if (o.auto) return 0; const er = cloudErreur(er0); throw { message: er.auth ? `Reconnectez-vous à ${P.nom} pour libérer de la place.` : er.reseau ? 'Une connexion est nécessaire pour vérifier les documents du dossier avant de libérer de la place.' : er.message || 'Libération impossible.' }; }
