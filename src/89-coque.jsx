@@ -228,6 +228,8 @@ function MenuModulesSheet({ onglets, visibles, tab, badge, onTab, onAide, onVisi
           {visibles.includes('params') ? <button type="button" className={cx('menu-module', tab === 'params' && 'actif')} onClick={() => onTab('params')} data-menu-module="params"><span aria-hidden="true">⚙</span><span className="min-w-0 flex-1 text-left">Paramètres</span></button> : null}
           <button type="button" className="menu-module" onClick={onAide} data-menu-aide=""><span aria-hidden="true">💬</span><span className="min-w-0 flex-1 text-left">Comment faire ?</span></button>
           <button type="button" className="menu-module" onClick={onVisite} data-menu-visite=""><span aria-hidden="true">❓</span><span className="min-w-0 flex-1 text-left">Visite guidée</span></button>
+          <SignalerBouton brut className="menu-module" data-menu-signaler=""><span aria-hidden="true">📝</span><span className="min-w-0 flex-1 text-left">Signaler un problème</span></SignalerBouton>
+          <ProblemesBouton brut className="menu-module"><span aria-hidden="true">🔧</span><span className="min-w-0 flex-1 text-left">Problèmes connus</span></ProblemesBouton>
         </div></div>
       </div>
     </Sheet>

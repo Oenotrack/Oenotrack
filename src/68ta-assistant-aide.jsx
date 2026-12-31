@@ -34,7 +34,7 @@ function AssistantAide({ onClose, guide0 }) {
   const bouton = (x, dejaEcran) => <button key={x.id} type="button" className="btn btn-sm justify-between text-left" style={{ width: '100%', whiteSpace: 'normal', height: 'auto' }} onClick={() => setGid(x.id)} {...(dejaEcran === true ? { 'data-guide-ecran': x.id } : { 'data-guide-ouvrir-guide': x.id })}>
               <span style={{ flex: 1 }}><b className="block">{x.titre}</b><span className="text-xs text-ink2">{x.resume}</span></span><span aria-hidden="true">›</span></button>;
   return (<Sheet title="💬 Comment faire ?" sub="Posez votre question ou tapez un mot ; « Me montrer » désigne chaque élément à l’écran." onClose={onClose}
-    footer={<Btn onClick={onClose}>Fermer</Btn>}>
+    footer={<><SignalerBouton className="mr-auto" /><ProblemesBouton /><Btn onClick={onClose}>Fermer</Btn></>}>
     <div data-comment-faire="">
       {g ? <div data-guide={g.id}>
         <div className="mb-2 flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={() => setGid(null)} data-guide-retour="">← Tous les guides</Btn><span className="ml-auto" />{nMontrer ? <Btn size="sm" kind="primary" onClick={() => montrer(0)} data-guide-montrer-tout="">{`▶ Me montrer tout le guide (${nMontrer})`}</Btn> : null}</div>

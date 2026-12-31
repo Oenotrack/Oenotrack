@@ -48,7 +48,7 @@ function StabiliteReleveSheet({ titre, session, releves, erreurs, onClose }) {
   const enregistrer = () => saveFile(`oenotrack-stabilite-${todayISO()}.txt`, new Blob([texte], { type: 'text/plain' }), 'text/plain');
   return (
     <Sheet wide title={titre} sub="Mémoire, écran ouvert et synchronisation, notés toutes les 30 secondes sur cet appareil. Aucune donnée de l’exploitation." onClose={onClose}
-      footer={<><Btn onClick={enregistrer} data-stab-enregistrer="">⬇ Enregistrer (texte)</Btn><Btn kind="primary" onClick={copier} data-stab-copier="">⧉ Copier le relevé</Btn></>}>
+      footer={<><SignalerBouton className="mr-auto" erreur={sigErreurReleve({ releves, erreurs })} /><Btn onClick={enregistrer} data-stab-enregistrer="">⬇ Enregistrer (texte)</Btn><Btn kind="primary" onClick={copier} data-stab-copier="">⧉ Copier le relevé</Btn></>}>
       <div className="space-y-3" data-stab-releve="">
         <StabTendanceTexte releves={releves} />
         <p className="help">{`${(releves || []).length} relevé(s), ${(erreurs || []).length} erreur(s).`}</p>
@@ -65,7 +65,7 @@ function StabiliteBandeau({ incidents, onVus }) {
     <Notice tone="warn" title="Œnotrack s’est fermé de façon inattendue">
       <span className="block">{`Dernier relevé le ${stabJour((der && der.t) || x.session.debut)}.`} <span>Le relevé de cette session est gardé sur cet appareil : transmettez-le pour trouver la cause.</span></span>
       <span className="mt-1 block"><StabTendanceTexte releves={x.releves} /></span>
-      <span className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" onClick={() => setVoir(x)} data-stab-voir="">Voir le relevé</Btn><Btn size="sm" onClick={onVus} data-stab-vu="">Ne plus afficher</Btn></span>
+      <span className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" onClick={() => setVoir(x)} data-stab-voir="">Voir le relevé</Btn><SignalerBouton size="sm" erreur={sigErreurReleve(x)} /><Btn size="sm" onClick={onVus} data-stab-vu="">Ne plus afficher</Btn></span>
     </Notice>
     {voir ? <StabiliteReleveSheet titre="Relevé de la session fermée de façon inattendue" session={voir.session} releves={voir.releves} erreurs={voir.erreurs} onClose={() => setVoir(null)} /> : null}
   </div>);

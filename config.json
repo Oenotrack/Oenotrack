@@ -6,6 +6,9 @@
   "traces": {
     "relais": "api/certificat-bio"
   },
+  "signalement": {
+    "relais": "api/signalement"
+  },
   "microsoft": {
     "clientId": "15becbba-69c8-4a85-b7e3-6aa3423adace"
   },
@@ -18,5 +21,9 @@
     "hebergeur": {
       "id": "cloudflare"
     }
+  },
+  "soutien": {
+    "adresse": "",
+    "nom": ""
   }
 }

@@ -57,6 +57,7 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
       </main>
       <footer className="accueil-pied">
         <LegalLiens onOuvrir={onLegal} />
+        <span className="legal-liens"><SignalerBouton brut /><ProblemesBouton brut /></span><SoutienLien phrase />
         <span>Logiciel gratuit · tous droits réservés · version de test {APP_VERSION}{siteOfficielIci(hote) ? '' : <> · site officiel : <a className="linkish" href={OENOTRACK_SITE} target="_blank" rel="noopener noreferrer">{OENOTRACK_SITE.replace(/^https:\/\//, '')}</a></>}</span>
       </footer>
     </div>

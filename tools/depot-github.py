@@ -20,6 +20,7 @@ for n in SITE:
 for n in ['app', 'vendor']:  # 0.208.0-alpha.1 : programme, données et langues du site (app/), bibliothèques (vendor/) — remplacés en entier, sans reste d'une version d'avant
     if os.path.isdir(os.path.join(web, n)): shutil.rmtree(os.path.join(depot, n), ignore_errors=True); shutil.copytree(os.path.join(web, n), os.path.join(depot, n))
 if not os.path.exists(os.path.join(depot, 'config.json')): shutil.copy(os.path.join(web, 'config.json'), os.path.join(depot, 'config.json'))
+if not os.path.exists(os.path.join(depot, 'suivi.json')): shutil.copy(os.path.join(web, 'suivi.json'), os.path.join(depot, 'suivi.json'))  # 0.220.0-beta.1 : tenu à jour dans le dépôt, jamais remplacé
 for n in ['LISEZ-MOI.txt', 'code-source.zip']:
     if os.path.exists(os.path.join(depot, n)): os.remove(os.path.join(depot, n))
 PRIVES = {os.path.join('test', 't37.mjs')}
