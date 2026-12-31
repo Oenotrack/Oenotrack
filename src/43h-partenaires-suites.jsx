@@ -17,9 +17,9 @@ function CafiMelangeAvis({ specs, R }) {
   const { db } = useApp(); const L = useMemo(() => { try { return cafiMelanges(db, R, specs); } catch (e) { return []; } }, [db, R, ...(specs || [])]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!L.length) return null; const Codes = ({ L: C }) => <b translate="no">{C.slice(0, 6).map((k) => (/^(pesée n° .+|ce marc|ce vin|moût n° \d+)$/.test(k) ? hygTr(k) : k)).join(', ')}{C.length > 6 ? '…' : ''}</b>;
   return (<div data-cafi-melange={L.length}><Notice tone="warn" title="CAF individuelle : mélange avec du vin d’un autre propriétaire">
-    <ul className="list-disc pl-5">{L.map((g) => <li key={`${g.quoi}${g.cid}`} data-cafi-melange-quoi={g.quoi}>{g.quoi === 'cuve' ? <><span>Cuve</span> <b translate="no">{contName(db, g.cid)}</b>{' : '}</> : g.quoi === 'marc' ? <><span>Dans ce marc</span>{' : '}</> : null}
+    <ul className="list-disc pl-5">{L.map((g) => <li key={`${g.quoi}${g.cid}`} data-cafi-melange-quoi={g.quoi}>{g.quoi === 'cuve' ? <><b translate="no">{contName(db, g.cid)}</b>{' : '}</> : g.quoi === 'marc' ? <><span>Dans ce marc</span>{' : '}</> : null}
       {g.clients.map((c, i) => <React.Fragment key={c.pid}>{i ? ' ; ' : ''}<span>ce qui appartient à</span> <b translate="no">{c.nom}</b>{c.siens.length ? <>{' ('}<Codes L={c.siens} />{')'}</> : null}</React.Fragment>)}{g.clients.length < 2 && g.autres.length ? <> <span>rejoint</span> <Codes L={g.autres} /></> : null}</li>)}</ul>
-    <div className="mt-1">Ces vins ne pourront plus être séparés. Assurez-vous de son accord, et notez ce qui revient à chacun (Registres › Comptes des partenaires).</div>
+    <div className="mt-1">Ces vins ne pourront plus être séparés. Assurez-vous de son accord, et notez ce qui revient à chacun (Registres › Vins de vos clients).</div>
     <div className="help">L’enregistrement reste possible.</div></Notice></div>);
 }
 // carnet de pressoir : état des cuves à la date du marc, sans lui
