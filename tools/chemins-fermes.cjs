@@ -8,6 +8,8 @@
 // avec le relais de connexion Google ; et une Function sur trop d'adresses peut couper le site. Les règles de _redirects ne comptent pas, n'exécutent
 // rien, et une règle mal comprise laisse seulement son chemin ouvert. Le dépôt étant public, il s'agit de ne pas publier deux fois, pas de cacher.
 //   node tools/chemins-fermes.cjs --ecrire DOSSIER   écrit _redirects et absent/404.html (appelé par tools/paquet-web.py)
+// 0.222.0-beta.1 : la même page aussi dans app/, guides/ et vendor/. Pendant une livraison, un fichier demandé trop tôt recevait la page d'accueil avec
+// l'en-tête « gardé un an » : un relais de l'hébergeur la gardait à la place du fichier (constaté le 31/12/2026). Une réponse 404 n'est jamais gardée.
 const fs = require('fs'); const path = require('path');
 const LISTE = JSON.parse(fs.readFileSync(path.join(__dirname, 'chemins-fermes.json'), 'utf8'));
 const LIMITES = { fixes: 2000, motifs: 100, ligne: 1000 }; // limites de l'hébergeur (documentation relue le 31/12/2026)
@@ -15,6 +17,8 @@ const LIMITES = { fixes: 2000, motifs: 100, ligne: 1000 }; // limites de l'hébe
 const LOCAUX = new Set(['.git', '.claude', 'dist', 'node_modules', 'NOTES.md', 'published-fragment.html', 'code-source.zip', '.DS_Store']);
 // lus par l'hébergeur, jamais servis
 const REGLAGES = new Set(['_headers', '_redirects', '_routes.json']);
+// dossiers de fichiers à nom unique : un fichier absent y répond 404, jamais la page d'accueil
+const DOSSIERS_404 = ['app', 'guides', 'vendor'];
 
 // adresses exactes d'abord (l'hébergeur le demande), motifs ensuite ; un dossier est fermé avec et sans barre finale
 const regles = (L = LISTE) => [...L.fichiers, ...L.dossiers].map((x) => `${x} ${L.vers} 200`).concat(L.dossiers.map((x) => `${x}/* ${L.vers} 200`)).join('\n') + '\n';
@@ -69,11 +73,12 @@ function controler({ racine, site, texte }) {
   });
   return pb;
 }
-module.exports = { LISTE, regles, page, lire, controler, LIMITES };
+module.exports = { LISTE, DOSSIERS_404, regles, page, lire, controler, LIMITES };
 if (require.main === module) {
   const [, , quoi, dossier] = process.argv; if (quoi !== '--ecrire' || !dossier) { console.error('Usage : node tools/chemins-fermes.cjs --ecrire DOSSIER'); process.exit(2); }
   const t = regles(); const R = lire(t); if (R.erreurs.length) { console.error(R.erreurs.join('\n')); process.exit(1); }
   fs.rmSync(path.join(dossier, 'absent'), { recursive: true, force: true }); fs.mkdirSync(path.join(dossier, 'absent'), { recursive: true });
   fs.writeFileSync(path.join(dossier, '_redirects'), t); fs.writeFileSync(path.join(dossier, 'absent', '404.html'), page());
+  DOSSIERS_404.filter((x) => fs.existsSync(path.join(dossier, x))).forEach((x) => fs.writeFileSync(path.join(dossier, x, '404.html'), page()));
   console.log(`chemins fermés du site : ${LISTE.fichiers.length} fichiers et ${LISTE.dossiers.length} dossiers (404, sans programme de l'hébergeur)`);
 }

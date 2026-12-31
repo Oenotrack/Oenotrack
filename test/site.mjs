@@ -17,7 +17,11 @@ export async function servirSite({ dossier, port }) {
     const dit = (code, h, corps) => { S.journal.push({ p, code, octets: corps ? corps.length : 0 }); r.writeHead(code, h); r.end(corps); };
     if (panne && panne.quoi === '404') { dit(404, { 'Content-Type': 'text/html' }, Buffer.from('<h1>404</h1>')); return; }
     if (p.startsWith('/api/')) { dit(S.relais, { 'Content-Type': 'application/json' }, Buffer.from('{}')); return; } // relais de connexion : pas d'essai ici (405 : en service, refuse un GET)
-    let f = path.join(S.dossier, p); if (!path.extname(p) && fs.existsSync(`${f}.html`)) f += '.html'; if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(S.dossier, 'index.html');
+    let f = path.join(S.dossier, p); if (!path.extname(p) && fs.existsSync(`${f}.html`)) f += '.html'; if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+      // 0.222.0-beta.1 : fichier absent — la page 404 la plus proche en remontant les dossiers (jamais gardée), sinon la page d'accueil
+      let d = path.dirname(f); while (d.startsWith(S.dossier) && !fs.existsSync(path.join(d, '404.html'))) d = path.dirname(d);
+      if (d.startsWith(S.dossier)) { dit(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }, fs.readFileSync(path.join(d, '404.html'))); return; }
+      f = path.join(S.dossier, 'index.html'); }
     let o = fs.readFileSync(f); if (panne && panne.quoi === 'coupe') o = o.subarray(0, Math.floor(o.length / 2)); if (panne && panne.quoi === 'modifie') o = Buffer.from(o.toString('utf8').replace(/"[^"]{3}/, '"xyz'));
     const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' }; regles().forEach(([re, H]) => { if (re.test(p)) Object.keys(H).forEach((k) => { if (H[k] === null) delete h[k]; else h[k] = H[k]; }); });
     const sha = crypto.createHash('sha1').update(o).digest('hex'); h.ETag = `"${sha}"`; if (q.headers['if-none-match'] === h.ETag) { dit(304, h); return; }

@@ -2,6 +2,11 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.221.0-beta.2 — 31/12/2026
+
+- La page d’accueil d’oenotrack.fr ne parle plus de l’ancienne adresse. « Emmener mes données » reste proposé à l’ancienne adresse, là où sont les données.
+- Pages légales du site : rien n’y est ajouté par l’hébergeur, et l’adresse de contact est écrite en clair. Pendant une mise à jour du site, un fichier demandé trop tôt n’est plus gardé à tort.
+
 ## 0.221.0-beta.1 — 31/12/2026
 
 - Œnotrack a son site officiel : oenotrack.fr. L’ancienne adresse, oenotrack.pages.dev, continue de marcher, comme les étiquettes QR déjà collées ; elle sert désormais à essayer les nouveautés.

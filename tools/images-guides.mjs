@@ -25,7 +25,7 @@ function manifesteEcrire(M) {
 }
 const cites = (M) => new Set(Object.values(M).flatMap((g) => Object.values(g).map((v) => v.split('|')[0])));
 export function verifier() {
-  const M = manifesteLire(); const L = fs.existsSync(DOSSIER) ? fs.readdirSync(DOSSIER) : []; const C = cites(M); const E = [];
+  const M = manifesteLire(); const L = fs.existsSync(DOSSIER) ? fs.readdirSync(DOSSIER).filter((f) => f !== '404.html') : []; const C = cites(M); const E = [];
   C.forEach((f) => { if (!L.includes(f)) E.push(`${f} : cité par un guide, absent de guides/`); }); let total = 0;
   L.forEach((f) => { if (!C.has(f)) E.push(`${f} : dans guides/, cité par aucun guide`); const u = fs.readFileSync(path.join(DOSSIER, f)); total += u.length; const h = /-([0-9a-f]{8})\.webp$/.exec(f); if (!h || empreinte(u) !== h[1]) E.push(`${f} : empreinte différente de son nom`); if (u.toString('latin1', 8, 12) !== 'WEBP') E.push(`${f} : pas une image webp`); });
   if (total > BUDGET) E.push(`${(total / 1048576).toFixed(1)} Mo d'images, ${BUDGET / 1048576} au plus`); return { erreurs: E, n: L.length, total };

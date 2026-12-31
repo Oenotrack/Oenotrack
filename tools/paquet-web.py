@@ -164,6 +164,9 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n"
            # 0.220.0-alpha.1 : images des guides, même règle (l'empreinte est dans le nom)
            "/guides/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+           # 0.222.0-beta.1 : pages légales et page des QR — « no-transform » : l'hébergeur n'y ajoute rien (il brouillait l'adresse de contact et y
+           # posait sa mesure d'audience, vus le 31/12/2026) ; la page principale, elle, refuse déjà tout programme ajouté (sa politique de sécurité)
+           + "".join(f"/{x[:-5]}*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n" for x in PAGES_FIXES) +
            # 0.221.0-beta.1 : page qui reçoit les données de l'ancienne adresse (30g-demenagement.js) — avec l'en-tête du reste du site, le navigateur
            # coupe le lien entre deux adresses différentes et les deux pages ne se voient pas (essayé). « ! » retire ce que « /* » a posé : la règle
            # doit rester après elle. « /passage » et « /passage.html » (l'hébergeur renvoie l'une vers l'autre, et la règle vaut aussi pour ce renvoi)
