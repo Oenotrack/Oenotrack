@@ -206,10 +206,11 @@ function caReceptions(db, a) {
         cepageIds: uniq([o.cepageId, ...(Array.isArray(o.complantation) ? o.complantation : [])].filter(Boolean)), cruIds: o.cruId ? [o.cruId] : [], parcelleId: o.parcelleId || '',
         appellationId: ps.appellationId || (p && p.appellationId) || '', couleur: '', qualif: o.qualifId || '', millesime: '', tap: hasNum(ps.tap) ? num(ps.tap) : null, etat: ps.etat || '', ref: o.ref || '' });
     } else if (o.type === 'entree_mout') {
+      const VT = ctVentilationDe(o); // 0.218.0-alpha.1 : pressés chez un tiers (31j)
       (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
         if (!e) return; const vol = sum(Array.isArray(e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e.volL); if (!(vol > 0)) return; const p = parc(e.parcelleId);
-        ligneApporteurs(e, o).forEach((ap) => { if (!ap.id) return; const v = vol * ap.part;
-          out.push({ opId: o.id, ligne: i, kind: 'mout', produit: 'mouts', date: o.date, campagne: caCampagneDe(o.date), partenaireId: ap.id, volL: v, qte: v / 100, unite: 'hL', num: null,
+        ligneApporteurs(e, o).forEach((ap) => { if (!ap.id) return; const v = vol * ap.part; const tr = ctAchatRaisins(VT, i, ap.part); const vt = VT.find((x) => x.i === i);
+          out.push({ opId: o.id, ligne: i, ...(tr ? { kind: 'pesee', produit: 'raisins', kg: tr.kg, qte: tr.kg, unite: 'kg', tiers: { centreId: tr.centreId, sansKg: tr.sansKg, estimeKg: tr.estimeKg, volL: v, marcs: tr.marcs } } : { kind: 'mout', produit: 'mouts', volL: v, qte: v / 100, unite: 'hL', ...(vt ? { centreId: vt.p.centreId } : {}) }), date: o.date, campagne: caCampagneDe(o.date), partenaireId: ap.id, num: null,
             cepageIds: e.cepageId ? [e.cepageId] : [], cruIds: e.cruId ? [e.cruId] : [], parcelleId: e.parcelleId || '', appellationId: (p && p.appellationId) || '', couleur: e.couleur || '', qualif: e.qualifId || '',
             millesime: String(e.millesime || o.millesime || ''), tap: hasNum((e.analyses || {}).tap) ? num(e.analyses.tap) : null, etat: '', ref: ligneRef(o, e), numLot: e.numLot || '' }); });
       });
@@ -286,6 +287,7 @@ const CA_ETATS = { aucun: ['Rien reçu', ''], reste: ['Reste à livrer', 'info']
 function caAlertes(db, lignes, hors) {
   const A = [];
   lignes.forEach((l) => { if (l.etat === 'depasse') A.push({ tone: 'warn', contratId: l.contrat.id, msg: `Contrat ${l.contrat.numero} (${apporteurName(db, l.contrat.partenaireId)}) : ${caQteTexte(l.recu, l.unite)} reçus pour ${caQteTexte(l.engage, l.unite)} engagés (${caQteTexte(l.max, l.unite)} au plus).` }); });
+  const sk = lignes.flatMap((l) => l.items).filter((r) => r.tiers && r.tiers.sansKg); if (sk.length) A.push({ tone: 'warn', k: 'tiersSansKg', msg: `${sk.length} livraison(s) pressée(s) chez un tiers sans tous les kilos notés : complétez l’entrée de moûts (environ ${fmt(sum(sk, (r) => r.tiers.estimeKg))} kg d’après les volumes, estimé).` }); // 0.218.0-alpha.1
   if (hors.length) A.push({ tone: 'warn', msg: `${hors.length} livraison(s) d’un partenaire sous contrat ne correspondent à aucun de ses contrats.` });
   return A;
 }

@@ -429,10 +429,11 @@ function replay(db, upTo, opts) {
         break;
       }
       case 'entree_mout': { // un lot de moût par cuve de destination ; plusieurs moûts (compartiments) peuvent aller dans la même cuve
+        const VT = Array.isArray(op.pressages) && op.pressages.length ? ctVentilation(op) : []; // 0.218.0-alpha.1 : produits ajoutés au pressoir d'un tiers
         moutLots(op).forEach((l) => {
           touch(op, l.lotId);
           mixWarn(op, l.qualifs, `le lot ${l.code || ''} (${cont[l.contenantId] ? cont[l.contenantId].nom : 'cuve'})`);
-          if (l.vol > 0) { addPortion(op, l.lotId, l.contenantId, l.vol, l.portionId, {}); flow(op, 'entree', l.vol, { lotId: l.lotId, mout: true }); checkCap(op, l.contenantId); }
+          if (l.vol > 0) { const T = VT.length ? ctAjoutsLot(db, op, l, VT) : null; addPortion(op, l.lotId, l.contenantId, l.vol, l.portionId, T ? T.conc : {}); if (T && T.L.length) ctRejeu(db, R, op, l, T, warn); flow(op, 'entree', l.vol, { lotId: l.lotId, mout: true }); checkCap(op, l.contenantId); }
         });
         break;
       }

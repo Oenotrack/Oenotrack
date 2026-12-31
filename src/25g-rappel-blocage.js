@@ -149,7 +149,9 @@ function rappelEtat(db, R, depart) {
   rappelPreps(db, R, d, T).forEach((p) => restes.push({ kind: 'prep', id: p.id, nom: p.code || '', designation: PREP_TYPES[p.ptype] || '', lieu: p.contenantId ? contName(db, p.contenantId) : '', volL: r2(num(p.remaining)), nb: null, etat: 'Liqueur ou levain en stock' }));
   T.arrs.forEach((x) => { if (x.reste > 0.005) restes.push({ kind: 'arrivage', id: x.a.id, nom: x.a.numLot || '—', designation: prodOf(db, x.a.produitId).nom || '', lieu: '', volL: null, nb: null, qte: r2(x.reste), unite: prodOf(db, x.a.produitId).unite || '', etat: 'Stock d’intrants' }); });
   restes.forEach((r) => { r.blocage = blocageDe(db, r.kind, r.id); });
-  return { depart: d, titre: rappelTitre(db, d), T, livraisons: liv, clients, restes,
+  // 0.218.0-alpha.1 : en amont, les centres qui ont pressé les moûts du lot et de ses lots d'origine
+  const src = d.type === 'lot' ? d.id : d.type === 'fini' ? (blocCible(db, 'fini', d.id) || {}).sourceLotId : ''; const amont = src ? ctAPrevenir(db, new Set([src, ...ancestors(db, src)])) : [];
+  return { depart: d, titre: rappelTitre(db, d), T, amont, livraisons: liv, clients, restes,
     resume: { lots: T.lots.length, finis: T.finis.length, clients: clients.filter((c) => c.tiers).length, livraisons: liv.length, sansNom: liv.filter((x) => !x.tiers).length, resteL: r2(sum(restes, (r) => num(r.volL))), resteNb: sum(restes, (r) => num(r.nb)) } };
 }
 // coordonnées connues d'un destinataire : partenaire du même nom
@@ -161,6 +163,8 @@ function rappelContact(db, nom) {
 const rappelQte = (x) => (num(x.cartons) > 0 ? `${regLivQte(x)} · ${fmt(num(x.cartons))} carton(s)` : regLivQte(x));
 const RAPPEL_ENTETES = ['Destinataire', 'Coordonnées', 'Livraisons', 'Volume (hL)', 'Flacons', 'Documents', 'Prévenu le', 'Par'];
 const rappelListe = (E) => E.clients.map((c) => [c.tiers || 'Destinataire non renseigné', c.contact, c.livraisons.map((x) => `${fmtDate(x.date)} · ${x.lot}${x.designation ? ` ${x.designation}` : ''} · ${rappelQte(x)}`).join(' ; '), c.volL ? r2(c.volL / 100) : '', c.nb || '', c.docs.join(' ; '), '', '']);
+const RAPPEL_AMONT_ENTETES = ['Centre de pressurage', 'Coordonnées', 'Marcs', 'Pressurages', 'Prévenu le', 'Par'];
+const rappelAmont = (E) => (E.amont || []).map((c) => [c.nom, [c.contact, c.adresse].filter(Boolean).join(' · '), c.marcs.join(', '), c.dates.map(fmtDate).join(', '), '', '']);
 const RAPPEL_RESTES_ENTETES = ['Nature', 'Lot', 'Désignation', 'Où', 'Volume (hL)', 'Flacons', 'Quantité', 'État'];
 const rappelRestes = (E) => E.restes.map((r) => [r.etat, r.nom, r.designation, r.lieu, r.volL ? r2(r.volL / 100) : '', r.nb || '', r.qte ? `${fmt(r.qte, 2)} ${r.unite}` : '', r.blocage ? 'bloqué' : 'non bloqué']);
 // 0.209.0-alpha.1 (audit L5-25) : flacons encore sur lattes du même lot de tirage, qui n'ont pas reçu la liqueur d'expédition recherchée

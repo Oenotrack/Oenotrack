@@ -41,7 +41,7 @@ function rpLignes(db) {
 // origines réservées : pesées { opId: clé }, moûts { 'opId|rang|partenaire': clé }, vins { opId: clé }
 function rpOrigines(L) {
   const o = { pesees: {}, mouts: {}, vins: {} };
-  L.filter((x) => x.active).forEach((x) => x.ligne.items.forEach((r) => { if (r.kind === 'pesee') o.pesees[r.opId] = x.cle; else if (r.kind === 'mout') o.mouts[`${r.opId}|${r.ligne}|${r.partenaireId}`] = x.cle; else o.vins[r.opId] = x.cle; }));
+  L.filter((x) => x.active).forEach((x) => x.ligne.items.forEach((r) => { if (r.kind === 'pesee' && !r.tiers) o.pesees[r.opId] = x.cle; else if (r.kind === 'mout' || r.tiers /* 0.218.0-alpha.1 : raisins pressés chez un tiers, reçus en moûts */) o.mouts[`${r.opId}|${r.ligne}|${r.partenaireId}`] = x.cle; else o.vins[r.opId] = x.cle; }));
   return o;
 }
 const rpAdd = (m, k, v) => { if (v > 1e-9) m[k] = (m[k] || 0) + v; };

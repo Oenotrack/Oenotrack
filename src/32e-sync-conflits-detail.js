@@ -95,7 +95,7 @@ function syncConflitPrecisions(db, c, actuel) {
   return out;
 }
 // où ouvrir l'élément : opération (formulaire), lot, contenant, lot fini ; sinon le module de la collection
-const SYNC_CONFLIT_MODULES = { produits: ['intrants', 'produits'], arrivages: ['intrants', 'stocks'], fournisseurs: ['intrants', 'fourn'], analyses: ['analyses'], hygiene: ['hygiene'], apporteurs: ['params', 'partenaires'], degustations: ['degustation'], previsions: ['previsions'], parcelles: ['params', 'profil'], crus: ['params', 'profil'] };
+const SYNC_CONFLIT_MODULES = { produits: ['intrants', 'produits'], arrivages: ['intrants', 'stocks'], fournisseurs: ['intrants', 'fourn'], analyses: ['analyses'], hygiene: ['hygiene'], apporteurs: ['params', 'partenaires'], centresPressurage: ['params', 'partenaires'], degustations: ['degustation'], previsions: ['previsions'], parcelles: ['params', 'profil'], crus: ['params', 'profil'] };
 function syncConflitOuvrir(db, c) {
   const k = String(c && c.cle).split('.')[0]; const x = c ? syncConflitActuel(db, c) : null;
   if (k === 'ops' && x) return { kind: 'op', type: x.type, id: x.id };

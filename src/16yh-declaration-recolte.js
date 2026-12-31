@@ -111,11 +111,12 @@ function drReceptions(db, R, a) {
       out.push({ opId: o.id, kind: 'pesee', date: o.date, pid: o.apporteurId || '', propre: drEstPropre(db, o.apporteurId, reg), appellationId: appId, couleur, cle: drCle(appId, couleur), parcelleId: o.parcelleId || '',
         kg: num(o.kg), kgNonPresse: Math.max(0, num(o.kg) - v.kgPresses), volL: v.volL, moutL: 0, sites: v.sites, estime: v.estime, ...(cafiLivraison(db, o.apporteurId, o) ? { cafi: true } : {}) }); // 0.216.0-alpha.1 : CAF individuelle
     } else if (o.type === 'entree_mout') {
-      (Array.isArray(o.entrees) ? o.entrees : []).forEach((e) => {
+      const VT = ctVentilationDe(o); // 0.218.0-alpha.1 : pressés chez un tiers (31j) — achat de raisins ou de moûts selon le cas choisi
+      (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
         if (!e) return; const vol = sum(Array.isArray(e.dests) ? e.dests : [], (d) => num(d && d.volL)) || num(e.volL); if (!(vol > 0)) return; const p = parc(e.parcelleId); const appId = (p && p.appellationId) || drAppDuCru(db, e.cruId || (p && p.cruId)); const couleur = e.couleur || 'blanc';
         const sites = {}; (Array.isArray(e.dests) ? e.dests : []).forEach((d) => { const s = drSiteDe(db, d && d.contenantId); if (s && num(d.volL) > 0) sites[s] = (sites[s] || 0) + num(d.volL); });
-        ligneApporteurs(e, o).forEach((ap) => { const k = ap.part; const sp = {}; Object.keys(sites).forEach((s) => { sp[s] = sites[s] * k; });
-          out.push({ opId: o.id, kind: 'mout', date: o.date, pid: ap.id || '', propre: drEstPropre(db, ap.id, reg), appellationId: appId, couleur, cle: drCle(appId, couleur), parcelleId: e.parcelleId || '', kg: 0, kgNonPresse: 0, volL: vol * k, moutL: vol * k, sites: sp, estime: false, ...(cafiLivraison(db, ap.id, o) ? { cafi: true } : {}) }); });
+        ligneApporteurs(e, o).forEach((ap) => { const k = ap.part; const sp = {}; Object.keys(sites).forEach((s) => { sp[s] = sites[s] * k; }); const tr = ctAchatRaisins(VT, i, k); const vt = VT.find((x) => x.i === i);
+          out.push({ opId: o.id, kind: tr ? 'pesee' : 'mout', date: o.date, pid: ap.id || '', propre: drEstPropre(db, ap.id, reg), appellationId: appId, couleur, cle: drCle(appId, couleur), parcelleId: e.parcelleId || '', kg: tr ? tr.kg : 0, kgNonPresse: 0, volL: vol * k, moutL: tr ? 0 : vol * k, sites: sp, ...(vt ? { tiers: vt.p.centreId, tiersKg: vt.kg * k, tiersSansKg: vt.sansKg, rebecheL: tr && ctFraction(db, e) === 'rebeche' ? vol * k : 0 } : {}), estime: false, ...(cafiLivraison(db, ap.id, o) ? { cafi: true } : {}) }); });
       });
     }
   });
@@ -297,9 +298,9 @@ function drReleveVendeurs(db, R, a) {
     const p = (db.apporteurs || []).find((x) => x && x.id === pid) || {}; const associe = coop && p.associe && !(p.associe.retrait && p.associe.retrait.date && p.associe.retrait.date <= `${a}-12-31`); const parC = {};
     parP[pid].forEach((r) => { (parC[r.cle] = parC[r.cle] || []).push(r); });
     const produits = Object.keys(parC).map((cle) => { const L = parC[cle]; const { appellationId, couleur } = drCleDecoupe(cle); const s = sup(L); const rais = L.filter((r) => r.kind === 'pesee'); const mts = L.filter((r) => r.kind === 'mout');
-      const volL = Math.round(sum(rais, (r) => r.volL)); const moutL = Math.round(sum(mts, (r) => r.moutL)); const rend = drRendement(db, appellationId, couleur);
+      const tiers = L.filter((r) => r.tiers); const volL = Math.round(sum(rais, (r) => r.volL)); const moutL = Math.round(sum(mts, (r) => r.moutL)); const rend = drRendement(db, appellationId, couleur);
       return { cle, appellationId, couleur, libelle: drLibelle(db, appellationId, couleur), code: drCode(db, appellationId, couleur), ares: s.ares, parcelles: s.parcelles, kg: sum(rais, (r) => r.kg), volL, moutL, moutVolL: moutL,
-        kgNonPresse: sum(rais, (r) => r.kgNonPresse), estime: L.some((r) => r.estime), qL: drDraPropose(volL + moutL, rend, s.ares), rendement: rend, receptions: L.length, ...(L.some((r) => r.cafi) ? { cafi: { kg: sum(rais.filter((r) => r.cafi), (r) => r.kg), volL: Math.round(sum(rais.filter((r) => r.cafi), (r) => r.volL)), moutL: Math.round(sum(mts.filter((r) => r.cafi), (r) => r.moutL)) } } : {}) /* 0.216.0-alpha.1 */ }; }).sort((x, y) => x.libelle.localeCompare(y.libelle, 'fr'));
+        kgNonPresse: sum(rais, (r) => r.kgNonPresse), estime: L.some((r) => r.estime), qL: drDraPropose(volL + moutL, rend, s.ares), rendement: rend, receptions: L.length, ...(tiers.length ? { tiers: { centres: uniq(tiers.map((r) => ctNom(db, r.tiers))), kg: sum(tiers, (r) => r.tiersKg), sansKg: tiers.filter((r) => r.tiersSansKg).length } } : {}) /* 0.218.0-alpha.1 */, ...(L.some((r) => r.cafi) ? { cafi: { kg: sum(rais.filter((r) => r.cafi), (r) => r.kg), volL: Math.round(sum(rais.filter((r) => r.cafi), (r) => r.volL)), moutL: Math.round(sum(mts.filter((r) => r.cafi), (r) => r.moutL)) } } : {}) /* 0.216.0-alpha.1 */ }; }).sort((x, y) => x.libelle.localeCompare(y.libelle, 'fr'));
     return { partenaireId: pid, nom: p.nom || '', ident: p.ident || '', adresse: typeof tmAdresseTexte === 'function' && p.titre ? tmAdresseTexte(p.titre) : (p.commune || ''), coop: !!associe,
       ligneRaisins: associe ? 'I' : 'G', ligneMouts: associe ? 'I' : 'H', produits, kg: sum(produits, (x) => x.kg), volL: sum(produits, (x) => x.volL), moutL: sum(produits, (x) => x.moutL), ...(produits.some((x) => x.cafi) ? { cafi: true } : {}) };
   }).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
@@ -327,7 +328,7 @@ function drReleveFeuilles(db, R, a, pids) {
   const L = [[`Relevés pour les vendeurs — vendanges ${a}`, dec.nom, dec.evv ? `EVV ${dec.evv}` : ''], [DR_MENTION_RELEVE], [],
     ['Vendeur', 'Identifiant (CVI)', 'Code produit', 'Produit', 'Superficie (ha)', 'Ligne', 'Raisins (kg)', 'Volume de vin obtenu issu des raisins (hL)', 'Moûts (hL)', 'Volume de vin obtenu issu des moûts (hL)', 'Dépassement proposé, ligne Q (hL)', 'Remarque']];
   V.forEach((v) => v.produits.forEach((p) => L.push([v.nom, v.ident, p.code, p.libelle, Math.round(p.ares * 100) / 10000, p.cafi ? cafiReleveLignes(v, p).join(', ') : p.moutL > 0 && !(p.kg > 0) ? v.ligneMouts : v.ligneRaisins, p.kg || '', p.kg ? drHL(p.volL) : '', p.moutL ? drHL(p.moutL) : '', p.moutL ? drHL(p.moutVolL) : '', drHL(p.qL) || '',
-    [p.estime ? 'volume estimé (vendange en cuve)' : '', p.kgNonPresse > 0.5 ? `${fmt(p.kgNonPresse)} kg pas encore pressés` : ''].filter(Boolean).join(' ; ')])));
+    [p.estime ? 'volume estimé (vendange en cuve)' : '', p.kgNonPresse > 0.5 ? `${fmt(p.kgNonPresse)} kg pas encore pressés` : '', ctReleveRemarque(p)].filter(Boolean).join(' ; ')])));
   const E = typeof edrLivreursFeuille === 'function' ? edrLivreursFeuille(db, R, a, pids) : null;
   return [{ nom: 'Relevés vendeurs', lignes: L }, ...(E && E.n ? [{ nom: E.nom, lignes: E.lignes }] : [])];
 }

@@ -528,10 +528,10 @@ function tmDepuisOps(db, R, opIds, type0) {
       A.push(tmArticleDepuisLot(db, R, type, lotId, { volL: num(op.nb) * cL, nb: num(op.nb), contenanceL: cL, fini: true, opId: op.id, date: op.date })); pid = pid || (op.sortie && op.sortie.destinataireId) || '';
     } else { const lotId = tmLotDeOp(db, R, op); A.push(tmArticleDepuisLot(db, R, type, lotId, { volL: num(op.volL), opId: op.id, date: op.date })); nomDest = nomDest || tmTxt(op.destinataire, 182); { const ac = pid ? null : partenaireDeNom(db, op.destinataire); if (partenaireAcheteur(ac)) pid = ac.id; } /* 0.216.0-alpha.1 : coordonnées de l'acheteur */ pid = pid || op.apporteurId || ''; }
   });
-  const P = pid ? tmPartenaire(db, pid) : null; const S = tmReglage(db);
+  const P = pid ? tmPartenaire(db, pid) : null; const S = tmReglage(db); const LE = enl && !rais ? ctLieuEnlevement(db, o0, pid) : null; // 0.218.0-alpha.1 : pressé chez un tiers, enlevé là-bas ; le vendeur reste le récoltant
   const titre = { type: enl && type === 'dae' ? 'mvv' : type, action: enl ? 'enlevement' : 'creation', circulation: 'france', date: o0.date, heure: TM_RE.heure.test(o0.heure || '') ? o0.heure : '',
     destinataire: enl ? {} : P ? { partenaireId: P.partenaireId, ident: P.ident, tva: P.tva, nom: P.nom, rue: P.rue, numero: P.numero, cp: P.cp, ville: P.ville } : { nom: nomDest },
-    livraison: !enl && P && P.entrepot ? { ident: P.entrepot } : {}, expedition: enl && P ? { nom: P.nom, rue: P.rue, numero: P.numero, cp: P.cp, ville: P.ville } : {}, ...(enl && P ? { vendeurId: P.partenaireId } : {}),
+    livraison: !enl && P && P.entrepot ? { ident: P.entrepot } : {}, expedition: LE || (enl && P ? { nom: P.nom, rue: P.rue, numero: P.numero, cp: P.cp, ville: P.ville } : {}), ...(enl && P ? { vendeurId: P.partenaireId } : {}),
     facture: { numero: tmTxt(o0.ref, 35), date: '' }, transport: { mode: '3', duree: 4, uniteDuree: 'H', organisateur: '1', transporteur: {}, unites: [{ code: '2', immat: '', scelle: '' }] },
     destinationType: '1', garantie: S.garantie, articles: A, opIds: ops.map((o) => o.id), notes: '' };
   return okr({ titre });

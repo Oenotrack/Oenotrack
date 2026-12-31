@@ -99,13 +99,13 @@ function dpCalcul(db, R, a, type, exclus) {
   const lignes = Object.keys(par).map((k) => {
     const L = par[k]; const { cle, partenaireId } = dpCleDecoupe(k); const { appellationId, couleur } = drCleDecoupe(cle); const p = dpPartenaire(db, partenaireId) || {}; const s = sup(L);
     const rais = L.filter((r) => r.kind === 'pesee'); const mts = L.filter((r) => r.kind === 'mout');
-    const reb = sum(rais, (r) => ((parts[r.opId] || {}).rebecheL || 0)); liesL += sum(rais, (r) => ((parts[r.opId] || {}).liesL || 0));
+    const reb = sum(rais, (r) => (r.tiers ? num(r.rebecheL) : (parts[r.opId] || {}).rebecheL || 0)); /* 0.218.0-alpha.1 : pressés chez un tiers */ liesL += sum(rais, (r) => ((parts[r.opId] || {}).liesL || 0));
     const volR = Math.max(0, Math.round(sum(rais, (r) => r.volL) - reb)); const moutL = Math.round(sum(mts, (r) => r.moutL)); const sites = {};
     L.forEach((r) => Object.keys(r.sites || {}).forEach((x) => { sites[x] = (sites[x] || 0) + r.sites[x]; }));
     const rend = drRendement(db, appellationId, couleur);
     return { k, cle, partenaireId, appellationId, couleur, libelle: drLibelle(db, appellationId, couleur), code: drCode(db, appellationId, couleur), zone: drZonePropose(db, appellationId),
       nom: p.nom || '', ident: p.ident || '', associe: dpAssocie(db, p, a), ares: s.ares, parcelles: s.parcelles, kg: sum(rais, (r) => r.kg), volRaisins: volR, moutL, volMouts: moutL, rebeche: Math.round(reb),
-      sites, kgNonPresse: sum(rais, (r) => r.kgNonPresse), estime: L.some((r) => r.estime), rendement: rend, eliminerPropose: type === 'cooperative' ? drDraPropose(volR + moutL, rend, s.ares) : 0, receptions: L.length, calcule: true };
+      sites, kgNonPresse: sum(rais, (r) => r.kgNonPresse), estime: L.some((r) => r.estime), rendement: rend, eliminerPropose: type === 'cooperative' ? drDraPropose(volR + moutL, rend, s.ares) : 0, receptions: L.length, calcule: true, ...(L.some((r) => r.tiers) ? { tiers: { centres: uniq(L.filter((r) => r.tiers).map((r) => ctNom(db, r.tiers))), sansKg: L.filter((r) => r.kind === 'pesee' && r.tiersSansKg).length } } : {}) };
   }).sort((x, y) => x.libelle.localeCompare(y.libelle, 'fr') || x.nom.localeCompare(y.nom, 'fr'));
   return { lignes, liesL: Math.round(liesL), exclus: nExclus.size };
 }
