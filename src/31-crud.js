@@ -11,9 +11,10 @@ const typeEstBelon = (t) => !!t && (t.id === 'belon' || norm(String(t.label || '
 const typeFormeDe = (t) => { const f = (t && t.forme) || 'cuve'; return f === 'cuve' && typeEstBelon(t) && !t.formeChoisie ? 'belon' : f; };
 const formeOf = (db, c) => typeFormeDe((db.lists.typesContenant || []).find((x) => x.id === c.type));
 const matOf = (db, c) => (db.lists.matieres || []).find((x) => x.id === c.matiere) || { couleur: '#B9C4CC', finition: 'lisse' };
-function tileSize(db, c) { // dimension du dessin (sw × sh) et de la vignette complète (w × h, avec l'étiquette)
+// 0.223.0-beta.1 : cadres = compCadres(db) déjà lu par le plan (sinon chaque cuve relit tous les contenants)
+function tileSize(db, c, cadres) { // dimension du dessin (sw × sh) et de la vignette complète (w × h, avec l'étiquette)
   const vb = FORME_VB[formeOf(db, c)] || [80, 104]; let k = clamp(Math.pow((num(c.volMax) || 1000) / 3000, 0.3), 0.72, 1.5);
-  if (c && !c.compDe && typeof contEstCadre === 'function' && contEstCadre(db, c)) k = Math.max(k, 1.2 + 0.08 * Math.max(0, compDe(db, c.id).length - 2)); // 0.144.0-alpha.1 : un cadre est dessiné plus grand (compartiments à toucher)
+  if (c && !c.compDe && typeof contEstCadre === 'function' && (cadres ? cadres.has(c.id) : contEstCadre(db, c))) k = Math.max(k, 1.2 + 0.08 * Math.max(0, compDe(db, c.id).length - 2)); // 0.144.0-alpha.1 : un cadre est dessiné plus grand (compartiments à toucher)
   const sw = Math.round(vb[0] * k), sh = Math.round(vb[1] * k); return { sw, sh, w: Math.max(sw, 108), h: sh + 54 };
 }
 function freeSlot(rects, w, h) {

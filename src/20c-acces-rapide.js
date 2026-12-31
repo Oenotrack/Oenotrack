@@ -11,6 +11,13 @@ function elementDe(L, id) {
   P = { n: L.length, M: new Map() }; L.forEach((x, i) => { if (x && x.id !== undefined && !P.M.has(x.id)) P.M.set(x.id, i); }); PLACE_DE.set(L, P); return bon();
 }
 const opDe = (db, id) => elementDe(db && db.ops, id);
+// 0.223.0-beta.1 : premier tirage d'un lot (une ligne de la Cave en demande un par lot), place rangée et toujours vérifiée
+const TIRAGE_DE = new WeakMap();
+function tirageDuLot(db, lotId) {
+  const L = (db && db.ops) || []; const ok = (o) => !!o && o.type === 'tirage' && o.lotId === lotId; let P = TIRAGE_DE.get(L);
+  if (!P || P.n !== L.length) { P = { n: L.length, M: new Map() }; L.forEach((o, i) => { if (o && o.type === 'tirage' && !P.M.has(o.lotId)) P.M.set(o.lotId, i); }); TIRAGE_DE.set(L, P); }
+  const i = P.M.get(lotId); return i !== undefined && ok(L[i]) ? L[i] : L.find(ok) || null;
+}
 // 0.223.0-beta.1 : analyses rangées par lot (ou par préparation) pendant un calcul (rejeu, conformité des lots) — chaque dégorgement ou liqueur
 // versée relisait toutes les analyses de la cave. Rend les analyses de id dans l'ordre de db.analyses, ou toute la liste hors d'un calcul :
 // l'appelant garde toujours sa propre condition (lotId, date, valeurs), donc le même résultat dans les deux cas.

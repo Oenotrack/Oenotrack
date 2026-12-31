@@ -23,7 +23,7 @@
 // flacons finis sans dégorgement (pétillant, méthode ancestrale vendue sur ses lies) : comportement « dégorgement » de sous-type propre (audit L6c-20)
 const SANS_DEGORGEMENT = 'sans_degorgement'; const estSansDegorgement = (op) => !!op && op.type === 'degorgement' && op.sousType === SANS_DEGORGEMENT;
 // bouton « Sans dégorgement… » : lot en cave de catégorie pétillant, ou tiré en méthode ancestrale
-const sansDegorgementPropose = (db, R, lotId) => { if (['petillant', 'gaz_petillant'].includes(lotCategorie(db, R, lotId).id)) return true; const l = (R.lots || {})[lotId]; const o = l && (db.ops || []).find((x) => x && x.id === l.opId); return !!o && o.type === 'tirage' && o.mode === 'ancestrale'; };
+const sansDegorgementPropose = (db, R, lotId) => { if (['petillant', 'gaz_petillant'].includes(lotCategorie(db, R, lotId).id)) return true; const l = (R.lots || {})[lotId]; const o = l && opDe(db, l.opId); return !!o && o.type === 'tirage' && o.mode === 'ancestrale'; };
 const CAT_VINS = [
   { id: 'vin', label: 'Vin', court: 'Vin' },
   { id: 'liqueur', label: 'Vin muté (vin de liqueur, vin doux naturel, mistelle)', court: 'Vin muté' },
