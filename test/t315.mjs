@@ -8,7 +8,7 @@ const dir = path.dirname(new URL(import.meta.url).pathname); const web = path.jo
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko += 1; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 900) : ''); };
 if (!fs.existsSync(path.join(web, 'app'))) { console.log('✗ ÉCHEC paquet web absent : python3 tools/paquet-web.py'); process.exit(1); }
-const APP = fs.readdirSync(path.join(web, 'app')).sort(); const nomDe = (f) => f.replace(/-[0-9a-f]{12}\.js$/, ''); const page0 = fs.readFileSync(path.join(web, 'index.html'), 'utf8'); const sw0 = fs.readFileSync(path.join(web, 'sw.js'), 'utf8');
+const APP = fs.readdirSync(path.join(web, 'app')).filter((f) => /\.js$/.test(f)).sort(); const nomDe = (f) => f.replace(/-[0-9a-f]{12}\.js$/, ''); const page0 = fs.readFileSync(path.join(web, 'index.html'), 'utf8'); const sw0 = fs.readFileSync(path.join(web, 'sw.js'), 'utf8');
 const LG = { en: ['English', 'Settings'], es: ['Español', 'Configuración'], it: ['Italiano', 'Impostazioni'], de: ['Deutsch', 'Einstellungen'], pt: ['Português', 'Definições'] };
 const attendre = async (f, ms = 30000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const r = await f().catch(() => false); if (r) return r; await new Promise((x) => { setTimeout(x, 150); }); } return false; }; // une page qui se recharge n'est pas une erreur
 
@@ -32,6 +32,12 @@ const contexte = async (o = {}) => {
   const versions = () => page.evaluate(() => caches.keys().then((k) => k.filter((x) => x.startsWith('oenotrack-')).sort())); const gardes = () => page.evaluate(async () => { const o = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) if (/\/app\//.test(r.url)) o.push(r.url.split('/app/')[1]); return o.sort(); });
   return { ctx, page, errors, app, panne, installe, versions, gardes, texte: (s) => page.locator(s).innerText().then((x) => x.replace(/\s+/g, ' ')) };
 };
+/* ---------- 1 bis. fichier demandé trop tôt pendant une livraison (0.222.0-beta.1) ---------- */
+{
+  const lire = async (p) => { const r = await fetch(S.adresse + p); return { s: r.status, c: r.headers.get('cache-control') || '', t: await r.text() }; };
+  for (const p of ['app/langue-de-7-000000000000.js', 'guides/absent-1-00000000.webp', 'vendor/absent.js']) { const r = await lire(p); ok(`1 bis. ${p.split('/')[0]}/ : un fichier absent répond 404, jamais gardé, jamais la page d’accueil`, r.s === 404 && r.c === 'no-store' && !/id="root"/.test(r.t), [r.s, r.c]); }
+  const r = await lire('cgu'); ok('1 bis. pages légales : l’hébergeur n’y ajoute rien (adresse de contact lisible, aucune mesure d’audience)', r.s === 200 && /no-transform/.test(r.c) && !/immutable/.test(r.c), r.c); S.vider();
+}
 const choisir = (page, lg) => page.evaluate((id) => langueChanger(id), lg);
 
 /* ---------- 2. première visite, puis hors ligne dans les six langues ---------- */
@@ -92,7 +98,7 @@ const S2 = await servirSite({ dossier: web, port: 8916 });
   S2.pannes = []; S2.vider(); await maj(); await attendre(async () => (await X.versions()).join().includes('suivante-1')); const pris = S2.demandes(/^\/app\//).filter((d) => d.startsWith('200')).map((d) => d.split('/app/')[1]).sort(); const Mo = S2.transmis() / 1e6;
   ok(`6. nouvelle version : seuls les ${N.length} fichiers changés peuvent être téléchargés (celui déjà reçu à l’essai d’avant ne l’est plus) (${Mo.toFixed(2)} Mo en tout)`, pris.length > 0 && pris.every((f) => N.includes(f)) && Mo < 2, [pris, Mo]);
   await X.page.evaluate(() => sessionStorage.removeItem('oenotrack-sw-maj')).catch(() => null); await X.page.reload(); ok('6. … appliquée au démarrage suivant', await attendre(() => X.page.evaluate(() => window.__suivante === 1 && !!document.querySelector('#tab-params'))));
-  ok('6. … une seule version gardée, avec ses fichiers à elle : jamais deux versions mêlées', await attendre(async () => (await X.versions()).join() === 'oenotrack-suivante-1' && JSON.stringify(await X.gardes()) === JSON.stringify(fs.readdirSync(path.join(v2, 'app')).sort())), [await X.versions(), (await X.gardes()).length]);
+  ok('6. … une seule version gardée, avec ses fichiers à elle : jamais deux versions mêlées', await attendre(async () => (await X.versions()).join() === 'oenotrack-suivante-1' && JSON.stringify(await X.gardes()) === JSON.stringify(fs.readdirSync(path.join(v2, 'app')).filter((f) => /\.js$/.test(f)).sort())), [await X.versions(), (await X.gardes()).length]);
   await X.ctx.setOffline(true); await X.page.reload(); ok('6. … et s’ouvre sans réseau', await X.app() && await X.page.evaluate(() => window.__suivante === 1)); await X.ctx.close(); S2.changer(web);
 }
 /* ---------- 7. depuis le site d'une seule page (jusqu'à la 0.205), et retour ---------- */
