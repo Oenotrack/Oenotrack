@@ -55,7 +55,7 @@ function cafiReunions(db, R, specs) {
     else if (s.type === 'pressurage') {
       const A = (s.charges || []).map((c) => ({ c, a: opDe(db, c && c.apportId) })).filter((x) => x.a && num(x.c.kg) > 0).map(({ c, a }) => ({ cle: `a:${a.id}`, code: `pesée n° ${regNum(a) || '?'}`, w: num(c.kg), p: { [cafiPesee(db, a) ? a.apporteurId : '']: 1 } }));
       out.push({ quoi: 'marc', cid: '', L: A }); if (A.length) { const m = { cle: `m:${i}`, code: 'ce marc', p: cafiPondere(A) }; (s.fractions || []).forEach((f) => { if (f && num(f.volL) > 0) verser(f.contenantId, [m]); }); }
-    } else if (s.type === 'entree_mout') (s.entrees || []).forEach((e, k) => { if (!e) return; const p = cafiPondere(ligneApporteurs(e, s).map((a) => ({ p: { [a.id && cafiLivraison(db, a.id, s) ? a.id : '']: 1 }, w: a.part }))); (e.dests || []).forEach((d) => { if (d && num(d.volL) > 0) verser(d.contenantId, [{ cle: `e:${i}:${k}`, code: e.numLot || `moût ${k + 1}`, p }]); }); });
+    } else if (s.type === 'entree_mout') (s.entrees || []).forEach((e, k) => { if (!e) return; const p = cafiPondere(ligneApporteurs(e, s).map((a) => ({ p: { [a.id && cafiLivraison(db, a.id, s) ? a.id : '']: 1 }, w: a.part }))); (e.dests || []).forEach((d) => { if (d && num(d.volL) > 0) verser(d.contenantId, [{ cle: `e:${i}:${k}`, code: e.numLot || `moût n° ${k + 1}`, p }]); }); });
     else if (s.type === 'reprise' && num(s.volL) > 0) verser(s.contenantId, [{ cle: `r:${i}`, code: (s.lotSpec || {}).code || 'ce vin', p: { '': 1 } }]);
   });
   cuves.forEach((L, cid) => { verser(cid, contParts(R, cid).filter((x) => x.vol > 0.5 && !videes.has(x.portionId)).map((x) => lot(x.lotId))); out.push({ quoi: 'cuve', cid, L: cuves.get(cid) }); });

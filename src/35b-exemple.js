@@ -607,6 +607,21 @@ function exempleEnrichir(base) {
     const former = (operateurs, type, date, x) => must(hsvFormationSave(db, { operateurs, type, date, organisme: 'Centre de formation (fictif)', ...x }, null, '', q(date)), `formation ${type}`);
     former([OPR.jm, OPR.hb], 'espaces', '2025-05-14', {}); former([OPR.jm, OPR.sl, OPR.yr], 'hygiene', '2024-03-12', {}); former([OPR.tg], 'certiphyto', '2022-02-08', { fin: '2027-02-08' }); former([OPR.yr], 'engins', '2023-09-20', { fin: '2028-09-20' }); }
 
+  // 0.222 : un vigneron en CAF individuelle (ses raisins pressés à part, ses moûts à son compte d'office, avec le marc) et un acheteur de flacons
+  // (sa fiche est reconnue dans l'expédition déjà saisie) ; deux petites cuves pour garder ses lots à part — tout est fictif
+  { must(contsCreerLot(db, { type: 'cuve', matiere: 'inox', annee: 2024, volMax: 1200, statut: 'actif', siteId: trouve(db.sites, (x) => x.id === 'site1', 'site d’Épernay').id, notes: 'Lots tenus à part pour les vignerons en CAF individuelle' }, ['Garde-vin G1', 'Garde-vin G2']), 'cuves tenues à part');
+    const BEL = must(apporteurSave(db, { nom: 'Vignoble Bellerive (fictif)', ident: '5100000088', commune: 'Avize', crusDefaut: [cru('Avize')], cruAuto: true, notes: 'Vinifié à part pour lui (exemple fictif)', cafi: { actif: true, depuis: '2026' }, compte: { client: true, relation: 'facon' } }), 'vigneron en CAF individuelle').id;
+    const pz = must(peseeSave(db, { date: '2026-09-16', heure: '16:20', brutKg: 2150, tareKg: 150, caisses: 100, cepageId: 'chard', etat: 'sain', balanceId: 'bascule', qualifId: 'conv', cruId: cru('Avize'), apporteurId: BEL, appellationId: APP.champ, tap: 10.2, ref: 'BP-2609-88', operateurs: [OPR.jm] }, null, { maintenant: '2026-09-16T16:30:00.000Z' }), 'pesée du vigneron en CAF individuelle').op.id;
+    const mb = must(marcSave(db, { date: '2026-09-16', tavp: 10.2, bourbesL: 40, heureDebut: '17:00', heureFin: '20:10', equipementId: 'pressoir', charges: [{ apportId: pz, kg: '2000' }], code: 'BEL26-01', designation: 'Chardonnay 2026 – Bellerive, tenu à part', operateurs: QS, reunion: { defaut: 'separer' },
+      frac: { cuvee: { volL: '1025', contenantId: ct('Garde-vin G1') }, taille1: { volL: '250', contenantId: ct('Garde-vin G2') } } }, null, { maintenant: '2026-09-16T20:15:00.000Z' }), 'marc du vigneron en CAF individuelle').op.id;
+    must(marcValider(db, mb, { maintenant: '2026-09-16T20:20:00.000Z' }), 'marc validé du vigneron en CAF individuelle');
+    // ses moûts ont fini leur fermentation : le changement de catégorie proposé par son compte est validé
+    ['BEL26-01-C', 'BEL26-01-T'].forEach((code) => etape('2026-10-06', code, 'fin_fa', { sousType: 'fin_fa' }));
+    pcPropositions(db, replay(db)).filter((x) => x.partenaireId === BEL).forEach((x) => { must(pcPropositionValider(db, replay(db), x.cle, '2026-10-06', '', T0), 'compte du vigneron en CAF individuelle'); });
+    (db.comptesMouvements || []).concat(db.comptesAttributions || []).filter((x) => x && x.partenaireId === BEL).forEach((x) => fige(x));
+    must(apporteurSave(db, { nom: 'Cave des Halles (client fictif)', apporteur: false, achats: ['flacons'], commune: 'Saumur', contact: '02 00 00 00 01', numInterne: 'AC-01', notes: 'Acheteur de flacons (exemple fictif)' }), 'acheteur de flacons');
+    destRefPoser(db, trouve(db.habillages, (x) => x.ref === 'BL-S-2611-014', 'carton BL-S-2611-014'), null); }
+
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
 }
