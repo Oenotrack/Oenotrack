@@ -75,7 +75,7 @@ const PERSO_QUESTIONS = [
   { id: 'cave', mode: 'avance', section: 'chai', type: 'oui_non', texte: 'Gardez-vous les flacons sur lattes dans votre cave ?', si: (r) => _persoMousse(r) && persoTirageIci(r), secondes: 8 },
   { id: 'degorgement', mode: 'avance', section: 'chai', type: 'oui_non', texte: 'Dégorgez-vous sur place ?', si: (r) => _persoMousse(r) && persoTirageIci(r), secondes: 8 },
   { id: 'equipements', mode: 'avance', section: 'chai', type: 'oui_non', texte: 'Suivre l’entretien et la maintenance des équipements ?', auto: PERSO_AUTO, secondes: 8 },
-  { id: 'plan', mode: 'avance', section: 'vins', type: 'oui_non', texte: 'Utiliser un plan de vinification (doses par cépage, revendication et fraction) ?', auto: PERSO_AUTO, secondes: 10 },
+  { id: 'plan', mode: 'avance', section: 'vins', type: 'oui_non', texte: 'Utiliser un plan de vinification (doses par cépage, revendication et fraction) ?', aide: 'Un tableau de repères à consulter : il ne crée jamais d’opération.', auto: PERSO_AUTO, secondes: 10 },
   { id: 'referentiel', mode: 'avance', section: 'revendications', type: 'oui_non', texte: 'Alerter quand un intrant ou une dose dépasse un cahier des charges ?', secondes: 10 },
   { id: 'operateurs', mode: 'avance', section: 'equipe', type: 'liste', texte: 'Personnes qui réalisent les opérations (une par ligne)', aide: 'Prénom et nom ; elles signent les opérations, fiches et contrôles.', secondes: 40 },
   { id: 'verrou', mode: 'avance', section: 'equipe', type: 'nombre', texte: 'Verrouillage automatique après (minutes d’inactivité)', si: (r) => r.acces === 'equipe', min: 0, max: 480, secondes: 8 },
@@ -86,7 +86,9 @@ const persoQuestion = (id) => PERSO_QUESTIONS.find((q) => q.id === id) || null;
 const persoOptions = (q, r) => (typeof q.options === 'function' ? q.options(r || {}) : q.options || []); // 0.57.0-alpha.1 : options selon les réponses (types de vins)
 // questions qui s'appliquent : celles du mode (l'avancé reprend le basique) dont la condition est remplie par les réponses
 function persoQuestions(mode, reponses, ctx) {
-  const r = reponses || {}; return PERSO_QUESTIONS.filter((q) => (mode === 'avance' || q.mode === 'basique') && (!q.si || q.si(r, ctx || {})));
+  // 0.220.0-alpha.1 : ctx.plus = questions en plus des premières (aide de l'IA) ; ctx.seulement = celles d'un sujet de « Aller plus loin »
+  const r = reponses || {}; const c = ctx || {}; const plus = Array.isArray(c.plus) ? c.plus : []; const seul = Array.isArray(c.seulement) ? c.seulement : null;
+  return PERSO_QUESTIONS.filter((q) => (mode === 'avance' || q.mode === 'basique' || plus.includes(q.id)) && (!seul || seul.includes(q.id)) && (!q.si || q.si(r, c)));
 }
 // durée estimée en minutes (arrondie, au moins 1)
 const persoDuree = (mode, reponses, ctx) => Math.max(1, Math.round(sum(persoQuestions(mode, reponses, ctx), (q) => q.secondes || 10) * 1.8 / 60)); // lecture comprise
@@ -96,7 +98,7 @@ const persoDuree = (mode, reponses, ctx) => Math.max(1, Math.round(sum(persoQues
 // 0.203.0-alpha.1 : module toujours affiché → oui, désactivé → non, sinon rien (automatique)
 const persoModuleRegle = (db, m) => (!moduleActif(db, m) ? false : structureForce(db, `module:${m}`, structureReglage(db)) === 'affiche' ? true : null);
 function persoDefauts(db, ctx) {
-  if (db && db.meta && db.meta.exemple) { const s = db.settings || {}; const neuve = emptyDb(); neuve.settings = { ...neuve.settings, ...(s.personnalisation ? { personnalisation: s.personnalisation } : {}), ...(s.securite ? { securite: s.securite } : {}) }; if (Array.isArray(db.utilisateurs)) neuve.utilisateurs = db.utilisateurs; return persoDefauts(neuve, ctx); }
+  if (db && db.meta && db.meta.exemple) { const s = db.settings || {}; const neuve = emptyDb(); neuve.settings = { ...neuve.settings, ...(s.personnalisation ? { personnalisation: s.personnalisation } : {}), ...(s.securite ? { securite: s.securite } : {}) }; if (Array.isArray(db.utilisateurs)) neuve.utilisateurs = db.utilisateurs; return persoDefauts(neuve, { ...(ctx || {}), neuve: true }); }
   const e = db.entreprise || {}; const pv0 = (db.settings && db.settings.profilViticole) || {}; const pv = profilViticole(db); const region = pv0.region || (champenois(db) ? 'champagne' : 'champagne');
   const regions = pv0.region ? pv.regions : [region];
   const types = Array.isArray(pv0.types) && pv0.types.length ? pv0.types : ((PROFIL_REGIONS.find((x) => x.id === region) || {}).types || ['effervescent', 'blanc']);
@@ -116,6 +118,13 @@ function persoDefauts(db, ctx) {
   ['adresse', 'evv', 'accise', 'codeRecoltant', 'civc'].forEach((k) => delete prev[k]);
   ['equipements', 'plan'].forEach((k) => { if (prev[k] === true) delete prev[k]; }); // 0.203.0-alpha.1 : « oui » laissé d'office par une version antérieure ; un module toujours affiché est déjà lu dans les réglages
   if (S0.defini) { delete prev.statut; delete prev.niveau; delete prev.suivis; } // 0.200.0-alpha.1 : le réglage en vigueur l'emporte sur les réponses d'avant
+  // 0.220.0-alpha.1 : sur la base de l'exploitation, un réglage changé depuis dans Paramètres l'emporte sur la réponse d'avant (jamais remis en arrière)
+  if (!(ctx && ctx.neuve)) {
+    if (e.nom) delete prev.nom; if (pv0.region) ['regions', 'appellations', 'types'].forEach((k) => delete prev[k]);
+    ['pressoir', 'hygiene', 'cave', 'degorgement', 'revendications', 'codeBio', 'acces', 'referentiel', 'verrou'].forEach((k) => delete prev[k]); if ((db.settings || {}).ongletDefaut) delete prev.onglet;
+    if (prev.tirage && persoTirageIci(prev) !== moduleActif(db, 'tirage')) delete prev.tirage;
+    if (prev.administratif) { const o = { ...prev.administratif }; Object.keys(base.administratif).forEach((k) => { if (base.administratif[k]) o[k] = base.administratif[k]; }); prev.administratif = o; }
+  }
   const out = { ...base, ...prev }; if (!(ctx && (ctx.premiere || ctx.exemple))) delete out.donnees; else if (!ctx.premiere) out.donnees = 'exemple'; /* 0.209.0-alpha.1 : relancé plus tard, la base n'est vidée que si on le choisit */
   out.types = (out.types || []).filter((t) => persoTypesPossibles(out).includes(t)); if (!out.types.length) out.types = persoTypesPossibles(out).slice(0, 1);
   return out;
@@ -151,7 +160,7 @@ function persoOperateurs(db, texte) {
 function persoPlan(db, mode, reponses, ctx) {
   const r = { ...(reponses || {}) }; const Q = persoQuestions(mode, r, ctx); const a = (id) => Q.some((q) => q.id === id); const ch = [];
   const pousser = (groupe, label, apres) => ch.push({ groupe, label, apres });
-  const mousse = _persoMousse(r); const modules = {};
+  const mousse = _persoMousse(r); const modules = {}; const seul = !!(ctx && Array.isArray(ctx.seulement)); // 0.220.0-alpha.1 : un sujet seul ne règle que ses questions
   const plan = { mode, entreprise: {}, profil: null, modules, revendications: null, drm: {}, declaration: {}, operateurs: [], campagne: null, referentiel: null, verrouMin: null, ongletDefaut: null, baseVide: a('donnees') && r.donnees === 'vide', changements: ch };
   if (a('nom') && String(r.nom || '').trim()) { plan.entreprise.nom = String(r.nom).trim().slice(0, 120); pousser('exploitation', 'Nom de l’exploitation', plan.entreprise.nom); }
   const adm = (a('administratif') && r.administratif && typeof r.administratif === 'object') ? r.administratif : {}; const admV = (k) => String(adm[k] == null ? '' : adm[k]).trim();
@@ -173,11 +182,13 @@ function persoPlan(db, mode, reponses, ctx) {
     // module demandé exprès (questions du mode avancé) : affiché même au niveau Essentiel
     if (a('equipements') && r.equipements === true) plan.structure.forces['module:equipements'] = 'affiche'; if (a('plan') && r.plan === true) plan.structure.forces['module:plan'] = 'affiche'; // 0.203.0-alpha.1 : seulement sur un « oui » choisi
   }
+  if (seul && structureReglage(db).defini) { const S = structureReglage(db); const F = {}; ['equipements', 'plan'].forEach((id) => { if (a(id) && r[id] === true) F[`module:${id}`] = 'affiche'; }); if (Object.keys(F).length) plan.structure = { types: S.types, niveau: S.niveau, forces: F, suivis: [] }; }
   // onglets : pressoir, tirage / cave / dégorgement, hygiène, équipements, plan
   const on = (id, v) => { modules[id] = !!v; };
   if (a('pressoir')) on('pressoir', r.pressoir !== false);
-  if (mousse) { const ici = persoTirageIci(r); on('tirage', ici); on('cave', ici && (a('cave') ? r.cave !== false : true)); on('degorgement', ici && (a('degorgement') ? r.degorgement !== false : true)); } else if (r.types) { on('tirage', false); on('cave', false); on('degorgement', false); }
-  if (Array.isArray(r.types) && r.types.length) on('mise', profilVeutMise(r.types)); // 0.50.0-alpha.2 : mise en bouteille des vins tranquilles et doux
+  if (seul) { if (a('cave')) on('cave', r.cave !== false); if (a('degorgement')) on('degorgement', r.degorgement !== false); }
+  else if (mousse) { const ici = persoTirageIci(r); on('tirage', ici); on('cave', ici && (a('cave') ? r.cave !== false : true)); on('degorgement', ici && (a('degorgement') ? r.degorgement !== false : true)); } else if (r.types) { on('tirage', false); on('cave', false); on('degorgement', false); }
+  if (!seul && Array.isArray(r.types) && r.types.length) on('mise', profilVeutMise(r.types)); // 0.50.0-alpha.2 : mise en bouteille des vins tranquilles et doux
   if (a('hygiene')) { on('hygiene', r.hygiene !== false); if (!a('equipements') || r.equipements == null) on('equipements', r.hygiene !== false); }
   if (a('equipements') && r.equipements != null) on('equipements', r.equipements !== false);
   if (a('plan') && r.plan != null) on('plan', r.plan !== false);

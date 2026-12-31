@@ -136,6 +136,17 @@
 /*ICONES-FIN*/
 .brand-lien{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px}.brand-lien:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .perso-choix{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;cursor:pointer;background:var(--card)}.perso-choix-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.perso-progres{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:.8rem}.perso-progres>div{height:100%;background:var(--accent);transition:width .25s}.perso-mode{cursor:pointer;border:1px solid var(--line)}.perso-mode:hover{border-color:var(--accent)}.visite{position:fixed;inset:0;z-index:2000;pointer-events:none}.visite-cible{position:fixed;border:2px solid var(--accent);border-radius:10px;box-shadow:0 0 0 9999px rgba(20,18,14,.55);transition:all .2s}.visite-voile{position:fixed;inset:0;background:rgba(20,18,14,.55)}.visite-bulle{position:fixed;z-index:2001;pointer-events:auto;padding:.8rem 1rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* 0.220.0-alpha.1 — « Configurer Œnotrack » : portes, sujets d'« Aller plus loin », séries de cuves */
+.cfg-porte{display:flex;align-items:flex-start;gap:14px;width:100%;color:var(--ink)}button.card.cfg-porte-1{border:2px solid var(--accent);background:var(--accentSoft)}
+.cfg-ic{flex:none;font-size:22px;line-height:1.2;width:30px;text-align:center}.cfg-mots{display:grid;gap:2px;min-width:0;flex:1}
+.cfg-sujets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;list-style:none;margin:0;padding:0}
+.cfg-sujet{display:flex;align-items:center;gap:10px;width:100%;height:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.cfg-sujet:hover{border-color:var(--accent)}.cfg-sujet:focus-visible,.cfg-porte:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cfg-resume{font-size:13px;color:var(--ink2);overflow-wrap:anywhere}.cfg-etat{flex:none}
+.cfg-reprise{border-color:var(--warn)}
+.cfg-serie-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;align-items:end}
+.cfg-change{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;background:var(--surface2)}
+@media (max-width:760px){.cfg-serie-g{grid-template-columns:1fr 1fr}}
 /* 0.65.0-alpha.1 — logo (LogoOenotrack de 42b-logo : logo complet M1 et monogramme A1) : couleurs par variables (--oe-logo-trait, --oe-logo-t,
    --oe-logo-bulles, générées par tools/chartes.py pour chaque charte et chaque mode) ; dans l'en-tête, celles du bandeau ; sur papier (rapports,
    impression), celles de la charte de base (ardoise et or champagne). Aucune règle de curseur ni d'effet au survol sur le logo ou ses bulles. */

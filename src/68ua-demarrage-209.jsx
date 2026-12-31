@@ -42,13 +42,15 @@ const AILLEURS_CHEMINS = [
   { id: 'fichier', icone: '💾', titre: 'J’ai un fichier de sauvegarde', demander: 'Il vous faut : le fichier de sauvegarde d’Œnotrack, et son mot de passe s’il est chiffré. Il remplace tout ce qui est sur cet appareil.', bouton: 'Choisir le fichier', c: '[data-fichier-complet]', guide: 'restaurer' },
   { id: 'equipe', icone: '👥', titre: 'Je rejoins une équipe', demander: 'Demandez à la personne qui gère Œnotrack : l’accès au dossier partagé, le mot de passe de l’équipe, votre identifiant et votre mot de passe provisoire.', bouton: 'Relier le dossier', c: '[data-sync-section]', guide: 'autre-appareil' },
 ];
-function PersoAilleurs({ onRetour, onClose }) {
+function PersoAilleurs({ onRetour, onClose, onCommencer }) {
   const { setTab, openAide } = useApp(); const aller = (x) => { onClose(); setTimeout(() => repereOuvrir({ tab: 'params', sub: 'sauvegarde', cible: x.c }, setTab), 60); };
   return (<div className="grid gap-3" data-perso-ailleurs="">
-    <p className="text-sm">Vos données ne sont pas chez l’éditeur : elles sont sur vos appareils, dans votre dossier ou dans un fichier. Inutile de répondre au questionnaire : la configuration vient avec elles.</p>
+    <p className="text-sm">Vos données ne sont pas chez l’éditeur : elles sont sur vos appareils, dans votre dossier ou dans un fichier. Votre configuration vient avec elles : pas de question à remplir.</p>
     {AILLEURS_CHEMINS.map((x) => (<div key={x.id} className="card p-4" data-ailleurs={x.id}><div className="font-semibold">{x.icone} {x.titre}</div><p className="mt-1 text-sm">{x.demander}</p>
       <div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" onClick={() => aller(x)} data-ailleurs-ouvrir={x.id}>{x.bouton}</Btn><Btn size="sm" kind="ghost" onClick={() => { onClose(); openAide({ guide: x.guide }); }}>Voir le guide</Btn></div></div>))}
-    <div><Btn size="sm" onClick={onRetour} data-ailleurs-retour="">← Retour au questionnaire</Btn></div>
+    <div className="card p-4" data-ailleurs="tableur"><div className="font-semibold">📋 Un tableur, un autre logiciel ou du papier</div><p className="mt-1 text-sm">Faites d’abord les premiers réglages. Ensuite, « Aller plus loin » reprend vos cuves et vos partenaires depuis un tableur, avec une revue avant d’enregistrer.</p>
+      <div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" onClick={onCommencer} data-ailleurs-ouvrir="tableur">Commencer</Btn></div></div>
+    <div><Btn size="sm" onClick={onRetour} data-ailleurs-retour="">← Retour</Btn></div>
   </div>);
 }
 

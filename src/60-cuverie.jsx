@@ -293,7 +293,7 @@ function CuverieVide({ onNouveau, onPlusieurs, onImporter, onBaremes, onQuestion
         {onPlusieurs ? <Btn onClick={onPlusieurs} title="Plusieurs contenants identiques (fûts, barriques, cuves d’une même série) : seul le nom change" data-cont-lot-ouvrir="">＋ Plusieurs contenants</Btn> : null}
         {onImporter ? <ImportNombreBtn sorte="contenants" onOuvrir={onImporter} /> : null}
         {onBaremes ? <Btn onClick={onBaremes} data-vide-baremes="">📏 Importer des barèmes de jaugeage</Btn> : null}
-        {onQuestionnaire ? <Btn kind="ghost" onClick={onQuestionnaire} data-vide-questionnaire="">🧭 Configuration guidée</Btn> : null}
+        {onQuestionnaire ? <Btn kind="ghost" onClick={onQuestionnaire} data-vide-questionnaire="">🧭 Configurer Œnotrack</Btn> : null}
       </div>
     </div>
   );
