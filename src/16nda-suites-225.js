@@ -39,11 +39,10 @@ function opSaveSousLot(db, spec, editId, opts, sousLot) {
 }
 
 /* ---------- 2. mention d'étiquetage d'après la catégorie du vin ---------- */
-const ETQ_CATEGORIES = 'Règlement (UE) n° 1308/2013, annexe VII, partie II';
 const ETQ_DESALC = 'Règlement (UE) 2021/2117, article 1er (étiquetage : article 119 du règlement (UE) n° 1308/2013)';
 // catégorie ou mention calculée (16lb) → termes et texte ; le vin mousseux ordinaire n'est pas rappelé
 const ETQ_MENTIONS = {
-  liqueur: ['vin de liqueur', `${ETQ_CATEGORIES}, point 3`], gazeifie: ['vin mousseux gazéifié', `${ETQ_CATEGORIES}, point 7`], petillant: ['vin pétillant', `${ETQ_CATEGORIES}, point 8`], gaz_petillant: ['vin pétillant gazéifié', `${ETQ_CATEGORIES}, point 9`],
+  liqueur: ['vin de liqueur', 'Règlement (UE) n° 1308/2013, annexe VII, partie II, point 3'], gazeifie: ['vin mousseux gazéifié', 'Règlement (UE) n° 1308/2013, annexe VII, partie II, point 7'], petillant: ['vin pétillant', 'Règlement (UE) n° 1308/2013, annexe VII, partie II, point 8'], gaz_petillant: ['vin pétillant gazéifié', 'Règlement (UE) n° 1308/2013, annexe VII, partie II, point 9'],
   desalc_total: ['désalcoolisé', ETQ_DESALC], desalc_part: ['partiellement désalcoolisé', ETQ_DESALC] };
 // source : { type: 'fini' | 'habillage', id } → { finiId, mentions: [{ id, terme, texte }], part, tav } ou null
 function etqMentions(db, R, source) {
