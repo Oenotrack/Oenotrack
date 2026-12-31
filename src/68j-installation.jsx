@@ -67,7 +67,7 @@ function InstallerBouton({ className }) {
 // icône flottante en bas à droite (au-dessous des fiches ouvertes), masquable sur cet appareil
 function InstallerIcone() {
   const I = useInstallation(); const [vu, setVu] = useState(installIconeVu); const [f, setF] = useState(false);
-  if (!installIconeAAfficher(installerEtat(I, vu))) return null;
+  if (!installIconeAAfficher(installerEtat(I, vu)) || (adrActive() && adrRole(adrIci()) === 'ancienne')) return null; // 0.221.0-beta.1 : on n'installe plus l'ancienne adresse
   const masquer = () => { installIconeMarquer('ferme'); setVu(true); setF(false); };
   return (
     <>
@@ -99,13 +99,13 @@ function InstallerGuide({ titre = true }) {
           : I.peut && sel === detecte ? <div className="flex flex-wrap items-center gap-3"><Btn kind="primary" onClick={installer} data-install-maintenant="">📲 Installer maintenant</Btn><span className="help">Votre navigateur le permet directement.</span></div> : null}
       {E ? <div className="card p-3" data-install-etapes={sel}>
         <p className="text-sm font-semibold">{(INSTALL_SYSTEMES.find((s) => s.id === sel) || {}).nom} · {INSTALL_NAVIGATEURS[E.navigateur]}</p>
-        {adresse ? <p className="mt-1 text-sm" data-install-adresse=""><span>Ouvrez cette adresse dans le navigateur, puis suivez les étapes :</span> <a className="linkish font-semibold" href={OENOTRACK_SITE} target="_blank" rel="noopener noreferrer" translate="no">{adresse}</a></p> : null}
+        {adresse ? <p className="mt-1 text-sm" data-install-adresse=""><span>Ouvrez cette adresse dans le navigateur, puis suivez les étapes :</span> <a className="linkish font-semibold" href={adrSite()} target="_blank" rel="noopener noreferrer" translate="no">{adresse}</a></p> : null}
         <ol className="ml-5 mt-1 list-decimal space-y-1 text-sm">{E.etapes.map((t) => <li key={t}>{t}</li>)}</ol>
         <p className="help mt-2">{E.resultat}</p>
         <p className="help">{`Navigateurs : ${E.navigateurs}.`}</p>
         {E.conseil ? <div className="mt-2"><Notice tone="warn" title="Autre navigateur conseillé">{E.conseil}</Notice></div> : null}
       </div> : null}
-      <p className="help" data-install-officiel=""><span>{`Installez Œnotrack seulement depuis ${vsAdresseOfficielle()} (ou l’adresse donnée par votre exploitation), jamais depuis un lien ou un fichier reçu. Il n’existe dans aucun magasin d’applications.`}</span></p>
+      <p className="help" data-install-officiel=""><span>{`Installez Œnotrack seulement depuis ${vsAdresseOfficielle(window.location.hostname)} (ou l’adresse donnée par votre exploitation), jamais depuis un lien ou un fichier reçu. Il n’existe dans aucun magasin d’applications.`}</span></p>
     </div>
   );
 }

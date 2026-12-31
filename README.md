@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://oenotrack.pages.dev">oenotrack.pages.dev</a> ·
+  <a href="https://oenotrack.fr">oenotrack.fr</a> ·
   <a href="CHANGELOG.md">Nouveautés</a> ·
   <a href="#mettre-œnotrack-en-ligne">Mettre en ligne</a> ·
   <a href="#développement">Développement</a> ·
@@ -22,13 +22,13 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.220.0--alpha.1-8C6E2F">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.221.0--beta.1-8C6E2F">
   <img alt="Licence" src="https://img.shields.io/badge/licence-tous%20droits%20r%C3%A9serv%C3%A9s-1E242B">
   <img alt="Langues" src="https://img.shields.io/badge/langues-FR%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20IT%20%C2%B7%20DE%20%C2%B7%20PT-5B636D">
 </p>
 
 > [!NOTE]
-> Œnotrack est en **version de test (alpha)** : gardez vos registres habituels en parallèle et faites des sauvegardes régulières.
+> Œnotrack est en **bêta ouverte** : complet et utilisable, mais encore à l’essai. Gardez vos registres habituels en parallèle et enregistrez souvent une copie de vos données. Contact : contact@oenotrack.fr.
 
 ---
 
@@ -334,11 +334,11 @@ Français, English, Español, Italiano, Deutsch, Português : la langue se chois
 - Quand les données ne sont que dans ce navigateur, un **rappel de sauvegarde** propose « ⬇ Sauvegarder maintenant » si aucune sauvegarde n’est récente.
 - Les clés des assistants IA restent sur votre appareil ; elles ne vont ni dans la base, ni dans les sauvegardes, ni sur le Drive. Chaque envoi à l’IA est noté dans un journal gardé sur l’appareil (jamais son contenu) ; l’administrateur peut réserver les usages qui envoient des données de l’exploitation à un modèle installé sur l’ordinateur.
 
-Détails : [politique de confidentialité](https://oenotrack.pages.dev/confidentialite.html).
+Détails : [politique de confidentialité](https://oenotrack.fr/confidentialite.html).
 
 ## Essayer
 
-Ouvrez **[oenotrack.pages.dev](https://oenotrack.pages.dev)** : au premier lancement, un jeu de données d’exemple — une maison fictive à deux vignobles, Champagne et Val de Loire, des vendanges aux flacons expédiés — permet de tout essayer. Œnotrack s’installe comme une application sur **Windows, macOS, iPhone et iPad, Android et Linux** — gratuitement, sans magasin d’applications — et fonctionne aussi sans connexion. La page de présentation reconnaît votre appareil et montre les gestes à faire.
+Ouvrez **[oenotrack.fr](https://oenotrack.fr)** : au premier lancement, un jeu de données d’exemple — une maison fictive à deux vignobles, Champagne et Val de Loire, des vendanges aux flacons expédiés — permet de tout essayer. Œnotrack s’installe comme une application sur **Windows, macOS, iPhone et iPad, Android et Linux** — gratuitement, sans magasin d’applications — et fonctionne aussi sans connexion. La page de présentation reconnaît votre appareil et montre les gestes à faire.
 
 ## Mettre Œnotrack en ligne
 
@@ -415,13 +415,21 @@ Les coordonnées du site se mettent dans `config.json`, rubrique `mentions` :
 - Hébergeurs connus : `ovh`, `o2switch`, `scaleway`, `netlify`, `github`, `cloudflare` ; sinon `nom`, `adresse`, `tel`.
 - Gardez les identifiants Drive déjà présents dans le même fichier. Après un changement de la rubrique `mentions`, refaites le paquet pour mettre à jour les pages fixes.
 
-### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.pages.dev)
+### 7. Connexion Google, Microsoft et Dropbox pour tous (site officiel : oenotrack.fr ; site de test : oenotrack.pages.dev)
 
 - Les identifiants du site officiel sont dans le `config.json` de la racine et repris par `tools/paquet-web.py` (`CONFIG_VIDE=1` : paquet sans identifiants, pour un autre hébergement). Ils désignent l’application, pas une personne : **communs à tous les utilisateurs**, qui se connectent chacun à leur propre compte et n’autorisent que l’accès à leurs fichiers. Ce ne sont pas des secrets (jamais de « client secret » ni d’« App secret »).
-- Ils ne fonctionnent qu’à l’adresse déclarée (`https://oenotrack.pages.dev`) : un autre hébergement déclare la sienne ou crée ses propres identifiants, à mettre dans son `config.json`.
-- **Connexion Google permanente (0.95)** : le site officiel a un petit relais (`functions/api/google-jeton.js`, Cloudflare Pages Functions) qui garde le **secret client** de Google — dans les variables chiffrées du projet Cloudflare (`GOOGLE_CLIENT_SECRET`), jamais dans le dépôt — et renouvelle l’accès sans fenêtre ni clic. Il ne garde rien et ne voit aucune donnée : les fichiers vont directement du navigateur au Drive. À déclarer chez Google : URI de redirection `https://oenotrack.pages.dev/` et `https://oenotrack.pages.dev/index.html`, application « En production ». Sans relais (autre hébergement, `CONFIG_VIDE=1`) ou sans secret, la connexion Google dure une heure et se renouvelle au premier clic.
+- Ils ne fonctionnent qu’aux adresses déclarées (`https://oenotrack.pages.dev`, et `https://oenotrack.fr` une fois ajoutée chez chaque service) : un autre hébergement déclare la sienne ou crée ses propres identifiants, à mettre dans son `config.json`.
+- **Connexion Google permanente (0.95)** : le site officiel a un petit relais (`functions/api/google-jeton.js`, Cloudflare Pages Functions) qui garde le **secret client** de Google — dans les variables chiffrées du projet Cloudflare (`GOOGLE_CLIENT_SECRET`), jamais dans le dépôt — et renouvelle l’accès sans fenêtre ni clic. Il ne garde rien et ne voit aucune donnée : les fichiers vont directement du navigateur au Drive. À déclarer chez Google : URI de redirection `https://oenotrack.pages.dev/` et `https://oenotrack.pages.dev/index.html` (les deux mêmes avec `https://oenotrack.fr`), application « En production ». Sans relais (autre hébergement, `CONFIG_VIDE=1`) ou sans secret, la connexion Google dure une heure et se renouvelle au premier clic.
 - Page d’accueil déclarée : `https://oenotrack.pages.dev/` ; politique de confidentialité : `https://oenotrack.pages.dev/confidentialite.html` ; conditions d’utilisation : `https://oenotrack.pages.dev/cgu.html`.
 - **Google** : l’accès au Drive est une autorisation « restreinte » ; au-delà des utilisateurs de test, la vérification de l’application est nécessaire (justification, vidéo de démonstration). **Dropbox** : 500 utilisateurs en mode développement, puis demande de production. **Microsoft** (Entra ID) : multi-annuaire et comptes personnels.
+
+### 8. Deux adresses : oenotrack.fr et oenotrack.pages.dev
+
+- `https://oenotrack.fr` est le **site officiel** (projet `oenotrack-valide`, branche `validee`) ; `https://oenotrack.pages.dev` et `https://test.oenotrack.fr` sont le **site de test** (projet `oenotrack`, branche `main`), qui reçoit chaque nouveauté d’abord : [docs/deux-sites/DEUX-SITES.md](docs/deux-sites/DEUX-SITES.md). **Un navigateur range les données par adresse** : une base saisie sur l’une n’apparaît pas sur l’autre.
+- `config.json` › `adresse.active` (`true` depuis la 0.221.0-beta.1) : l’ancienne adresse propose d’emmener les données dès que oenotrack.fr répond avec ce même réglage, les nouvelles étiquettes QR portent la nouvelle adresse et un visiteur sans données y est conduit. Remettre `false` arrête tout.
+- `passage.html` est la même page que `index.html`, servie sans l’en-tête `Cross-Origin-Opener-Policy` (`_headers`) : sans cela les deux adresses ne peuvent pas se parler. Ne bloquez pas `/passage`.
+- L’ancienne adresse reste en service : les étiquettes QR déjà collées y mènent.
+- Mise en service pas à pas : [docs/beta/PRET.md](docs/beta/PRET.md).
 
 ## Développement
 
@@ -463,6 +471,10 @@ Signalez un problème ou proposez une amélioration dans les [Issues](https://gi
 
 `X.Y.Z-étiquette.N` : **X** majeure (refonte profonde, rupture de compatibilité — jamais pour un changement graphique ou une nouvelle fonctionnalité), **Y** mineure (nouvelle fonctionnalité rétrocompatible, amélioration notable, refonte graphique), **Z** correctif (correction, performance, sécurité, retouche de texte). Étiquettes : `-alpha.N` (développement), `-beta.N` (test par les utilisateurs), `-rc.N` (candidate) ; aucune pour une version finale. Le détail de chaque version est dans [CHANGELOG.md](CHANGELOG.md) et dans l’application (*Nouveautés*).
 
+## Qui a fait Œnotrack
+
+Œnotrack a été imaginé par le créateur du projet, qui décide de ce que l’application doit faire. Son code a été écrit par une intelligence artificielle, Claude, de la société Anthropic, d’après ses demandes. Anthropic n’édite pas Œnotrack et n’en est pas responsable.
+
 ## Licence
 
 Œnotrack est protégé par le droit d’auteur : **tous droits réservés** ([LICENCE.txt](LICENCE.txt), qui fait foi ; traduction anglaise dans [LICENSE](LICENSE)).
@@ -482,4 +494,6 @@ It covers the **press house** (weighing register with the cru scale and weighing
 
 The screens are grouped into **areas** — Harvest, Winemaking, Analyses & tasting, Hygiene & equipment, Traceability & registers — with Tirage, Cellar, Disgorging, Bottling and Additives & stocks as entries of their own when they apply; a side menu on computers, Settings (⚙) and “How do I?” in the header; on phones and tablets held upright, a bar at the bottom of the screen (Tanks, ＋ Operation, My day, Search, Menu) and tables shown as cards.
 
-The interface is available in French, English, Spanish, Italian, German and Portuguese. Legal texts, register exports and the official forms stay in French, which is the authoritative language. A guided setup and a guided tour by chapter help you get started. Try it at **[oenotrack.pages.dev](https://oenotrack.pages.dev)**. Licence: all rights reserved — free to download and use for anyone (including commercial use), source code readable, but no reuse, modification or redistribution of the code without the author’s written consent; contributions are welcome under a contributor rights assignment agreement ([CLA.md](CLA.md)). Versions up to 0.81.0-alpha.1 were released under AGPL-3.0-or-later.
+Œnotrack was conceived by the project’s creator; its code was written by an artificial intelligence, Claude, from the company Anthropic, as requested. Anthropic does not publish Œnotrack and is not responsible for it.
+
+The interface is available in French, English, Spanish, Italian, German and Portuguese. Legal texts, register exports and the official forms stay in French, which is the authoritative language. A guided setup and a guided tour by chapter help you get started. Try it at **[oenotrack.fr](https://oenotrack.fr)**. Licence: all rights reserved — free to download and use for anyone (including commercial use), source code readable, but no reuse, modification or redistribution of the code without the author’s written consent; contributions are welcome under a contributor rights assignment agreement ([CLA.md](CLA.md)). Versions up to 0.81.0-alpha.1 were released under AGPL-3.0-or-later.

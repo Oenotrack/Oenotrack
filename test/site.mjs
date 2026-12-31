@@ -9,7 +9,7 @@ const memo = new Map(); // contenu → compressé (les mêmes fichiers reviennen
 // pannes : [{ re, quoi: 'page' (page d'accueil à la place du fichier) | '404' | 'coupe' | 'muet' | 'modifie' }] ; retardMs : attente avant chaque réponse
 export async function servirSite({ dossier, port }) {
   const S = { dossier, pannes: [], journal: [], retardMs: 0, relais: 503 }; const ouvertes = new Set();
-  const regles = () => { const f = path.join(S.dossier, '_headers'); const R = []; if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split('\n').forEach((l) => { if (/^\S/.test(l)) R.push([new RegExp(`^${l.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), {}]); else if (/^\s+\S/.test(l)) { const [, k, v] = /^\s+([^:]+):\s*(.*)$/.exec(l); R[R.length - 1][1][k] = v; } }); return R; };
+  const regles = () => { const f = path.join(S.dossier, '_headers'); const R = []; if (fs.existsSync(f)) fs.readFileSync(f, 'utf8').split('\n').forEach((l) => { if (/^\S/.test(l)) R.push([new RegExp(`^${l.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), {}]); else if (/^\s+! /.test(l)) R[R.length - 1][1][l.trim().slice(2)] = null; else if (/^\s+\S/.test(l)) { const [, k, v] = /^\s+([^:]+):\s*(.*)$/.exec(l); R[R.length - 1][1][k] = v; } }); return R; };
   const srv = http.createServer((q, r) => { setTimeout(() => {
     let p = q.url.split('?')[0]; const fr = path.join(S.dossier, '_redirects'); const regle = fs.existsSync(fr) ? FERMES.lire(fs.readFileSync(fr, 'utf8')).regle(p) : null;
     if (regle) { const absente = path.join(S.dossier, regle.vers.split('/')[1], '404.html'); const o = regle.code === 200 && fs.existsSync(absente) ? fs.readFileSync(absente) : null; S.journal.push({ p, code: o ? 404 : 200, octets: o ? o.length : 0 }); r.writeHead(o ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(o || fs.readFileSync(path.join(S.dossier, 'index.html'))); return; }
@@ -17,9 +17,9 @@ export async function servirSite({ dossier, port }) {
     const dit = (code, h, corps) => { S.journal.push({ p, code, octets: corps ? corps.length : 0 }); r.writeHead(code, h); r.end(corps); };
     if (panne && panne.quoi === '404') { dit(404, { 'Content-Type': 'text/html' }, Buffer.from('<h1>404</h1>')); return; }
     if (p.startsWith('/api/')) { dit(S.relais, { 'Content-Type': 'application/json' }, Buffer.from('{}')); return; } // relais de connexion : pas d'essai ici (405 : en service, refuse un GET)
-    let f = path.join(S.dossier, p); if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(S.dossier, 'index.html');
+    let f = path.join(S.dossier, p); if (!path.extname(p) && fs.existsSync(`${f}.html`)) f += '.html'; if (panne && panne.quoi === 'page') f = path.join(S.dossier, 'index.html'); if (!f.startsWith(S.dossier) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(S.dossier, 'index.html');
     let o = fs.readFileSync(f); if (panne && panne.quoi === 'coupe') o = o.subarray(0, Math.floor(o.length / 2)); if (panne && panne.quoi === 'modifie') o = Buffer.from(o.toString('utf8').replace(/"[^"]{3}/, '"xyz'));
-    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' }; regles().forEach(([re, H]) => { if (re.test(p)) Object.assign(h, H); });
+    const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=0, must-revalidate' }; regles().forEach(([re, H]) => { if (re.test(p)) Object.keys(H).forEach((k) => { if (H[k] === null) delete h[k]; else h[k] = H[k]; }); });
     const sha = crypto.createHash('sha1').update(o).digest('hex'); h.ETag = `"${sha}"`; if (q.headers['if-none-match'] === h.ETag) { dit(304, h); return; }
     if (COMPRESSE.test(f)) { if (!memo.has(sha)) memo.set(sha, zlib.gzipSync(o, { level: 6 })); o = memo.get(sha); h['Content-Encoding'] = 'gzip'; } dit(200, h, o);
   }, S.retardMs); });

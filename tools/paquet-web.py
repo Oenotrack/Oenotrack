@@ -27,7 +27,7 @@ ICONES = os.path.join(racine, 'branding', 'icones', 'web')
 ICONES_WEB = ['favicon.ico', 'favicon.svg', 'safari-pinned-tab.svg', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png']
 dossier = os.path.join(racine, 'dist', 'web', 'oenotrack-web'); os.makedirs(dossier, exist_ok=True)
 cfg = os.path.join(dossier, 'config.json')
-# identifiants publics du site officiel (config.json de la racine, déclarés chez Google, Microsoft et Dropbox pour https://oenotrack.pages.dev ;
+# identifiants publics du site officiel (config.json de la racine, déclarés chez Google, Microsoft et Dropbox pour https://oenotrack.fr et https://oenotrack.pages.dev ;
 # ce ne sont pas des secrets) repris dans le paquet ; CONFIG_VIDE=1 : paquet sans identifiants (autre hébergement, chacun les siens)
 cfg_racine = os.path.join(racine, 'config.json')
 if os.environ.get('CONFIG_VIDE') or not os.path.exists(cfg_racine):
@@ -118,7 +118,7 @@ CONNECT = ["'self'", 'https://api.anthropic.com', 'https://api.openai.com', 'htt
            'https://api.dropboxapi.com', 'https://content.dropboxapi.com', 'https://*.dropboxusercontent.com',
            # 0.58.0-alpha.2 (audit A17) : modèle d'IA installé sur l'ordinateur — seulement Ollama (11434) et LM Studio (1234), plus « localhost:* »
            'http://localhost:11434', 'http://localhost:1234', 'http://127.0.0.1:11434', 'http://127.0.0.1:1234', 'https://cadastre.s3.rbx.io.cloud.ovh.net', 'https://data.geopf.fr',
-           'https://opendata.agencebio.org']  # 0.215.0-alpha.1 : certification bio d'un opérateur (Agence Bio)
+           'https://opendata.agencebio.org', 'https://oenotrack.fr']  # 0.221.0-beta.1 : nouvelle adresse (répond-elle ? config.json seulement) ; 0.215.0-alpha.1 : certification bio d'un opérateur (Agence Bio)
 plus = [x for x in ((cfgj.get('securite') or {}).get('connexions') or []) if isinstance(x, str) and re.match(r'^https://[\w*.-]+(:\d+)?$', x)]
 def csp_de(page_txt):
     hs = sorted({"'sha256-" + base64.b64encode(hashlib.sha256(x.encode('utf8')).digest()).decode() + "'" for x in re.findall(r'<script>([\s\S]*?)</script>', page_txt)})
@@ -140,6 +140,8 @@ page = ('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<met
 page = page.replace('<!--__CSP__-->', f'<meta http-equiv="Content-Security-Policy" content="{csp_de(page)}">')
 if page.count(CSP_BALISE) != 1: raise SystemExit('politique de sécurité : une pour la page attendue — paquet refusé')
 open(os.path.join(dossier, 'index.html'), 'w', encoding='utf8', newline='').write(page)
+# 0.221.0-beta.1 : même page à l'adresse /passage, servie avec d'autres en-têtes (voir ENTETES) ; jamais rangée hors ligne par le service worker
+open(os.path.join(dossier, 'passage.html'), 'w', encoding='utf8', newline='').write(page)
 # 0.203.0-alpha.1 (audit L8-02) : limite de l'hébergeur par fichier (mêmes seuils que build.mjs, taille-page.json)
 taille = json.load(open(os.path.join(racine, 'tools', 'taille-page.json'), encoding='utf8')); Mio = 1048576
 pesees = [('index.html', len(page.encode('utf8')))] + [(x['fichier'], x['octets']) for x in plan['fichiers']]
@@ -161,7 +163,16 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            # l'écran de chargement contrôlent son empreinte et le redemandent s'il est mauvais
            "/app/*\n  Cache-Control: public, max-age=31536000, immutable\n"
            # 0.220.0-alpha.1 : images des guides, même règle (l'empreinte est dans le nom)
-           "/guides/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+           "/guides/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+           # 0.221.0-beta.1 : page qui reçoit les données de l'ancienne adresse (30g-demenagement.js) — avec l'en-tête du reste du site, le navigateur
+           # coupe le lien entre deux adresses différentes et les deux pages ne se voient pas (essayé). « ! » retire ce que « /* » a posé : la règle
+           # doit rester après elle. « /passage » et « /passage.html » (l'hébergeur renvoie l'une vers l'autre, et la règle vaut aussi pour ce renvoi)
+           "/passage*\n  ! Cross-Origin-Opener-Policy\n"
+           # réglages publics du site, lus aussi par l'ancienne adresse pour savoir si la nouvelle répond (18c-adresses.js)
+           "/config.json\n  Access-Control-Allow-Origin: *\n"
+           # site de test (docs/deux-sites) : une règle qui porte l'adresse entière ne vaut que pour elle
+           "https://test.oenotrack.fr/*\n  X-Robots-Tag: noindex, nofollow\n"
+           "https://oenotrack.pages.dev/*\n  X-Robots-Tag: noindex, nofollow\n")
 open(os.path.join(dossier, '_headers'), 'w', encoding='utf8').write(ENTETES)
 # 0.219.0-alpha.1 (audit L3a-16) : _redirects et absent/404.html — le site officiel publie la racine du dépôt, tout ce qui n'est pas du site y répond 404
 r = subprocess.run(['node', os.path.join(racine, 'tools', 'chemins-fermes.cjs'), '--ecrire', dossier], capture_output=True, text=True, timeout=60)
@@ -224,7 +235,7 @@ with zipfile.ZipFile(cs, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(os.path.join(base, f), f'{nom_src}/{r}')
 zp = os.path.join(racine, 'dist', 'web', 'oenotrack-web.zip')
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
-    for n in ['index.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'suivi.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
+    for n in ['index.html', 'passage.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'suivi.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
     for base, _d, fichiers in [y for x in (app, vendor, guides) for y in os.walk(x)]:
         for f in sorted(fichiers): q = os.path.join(base, f); z.write(q, 'oenotrack-web/' + os.path.relpath(q, dossier).replace(os.sep, '/'))
 print('paquet', version, os.path.getsize(zp) // 1024, 'Ko')

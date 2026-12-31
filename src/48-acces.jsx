@@ -130,7 +130,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
   return (
     <div className="login-wrap" data-connexion="">
       <form className="login-card card" onSubmit={mode === 'secours' ? secours : connexion} aria-label={mode === 'secours' ? 'Code de secours' : 'Connexion'}>
-        <div className="login-tete"><Brand size={34} onClick={onPresentation} apparition="connexion" /><LangueChoix compact /></div>
+        <div className="login-tete"><div className="logo-beta"><Brand size={34} onClick={onPresentation} apparition="connexion" /><BetaPastille /></div><LangueChoix compact /></div>
         {E.logo ? <div className="login-societe" data-login-logo=""><CompanyLogo maxH={72} maxW={260} /></div> : null}
         {mode === 'nouveauCode' ? <>
           <h1 className="login-titre">Mot de passe réinitialisé</h1>

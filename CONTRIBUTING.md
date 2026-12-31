@@ -6,7 +6,7 @@ Merci de votre intérêt ! Œnotrack est **gratuit** : tout le monde peut le té
 
 Ouvrez un ticket (« issue ») sur le dépôt : ce que vous faisiez, ce que vous attendiez, ce qui s’est passé, la version d’Œnotrack (Paramètres › Affichage & application) et, si possible, une capture d’écran **sans données réelles** de votre exploitation.
 
-Une faille de sécurité ne se signale pas dans un ticket public : écrivez à l’adresse donnée dans les mentions légales du site officiel.
+Une faille de sécurité ne se signale pas dans un ticket public : écrivez à contact@oenotrack.fr (adresse donnée aussi dans les mentions légales du site officiel).
 
 ## Proposer une modification
 

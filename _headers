@@ -9,3 +9,11 @@
   Cache-Control: public, max-age=31536000, immutable
 /guides/*
   Cache-Control: public, max-age=31536000, immutable
+/passage*
+  ! Cross-Origin-Opener-Policy
+/config.json
+  Access-Control-Allow-Origin: *
+https://test.oenotrack.fr/*
+  X-Robots-Tag: noindex, nofollow
+https://oenotrack.pages.dev/*
+  X-Robots-Tag: noindex, nofollow

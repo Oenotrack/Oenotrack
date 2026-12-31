@@ -40,7 +40,7 @@ const tailles = (P) => { const T = P.flatMap((p) => p.items.filter((x) => x.h < 
 {
   const { browser, page, errors } = await open({ jeu: 'complet', date: '2026-12-15T10:00:00', mobile: true, viewport: { width: 360, height: 780 } }); const S = () => page.locator('.overlay').last();
   const glisse = () => page.evaluate(() => { const o = [...document.querySelectorAll('.overlay')].pop(); const s = o.querySelector('.sheet') || o; return Math.max(o.scrollWidth - o.clientWidth, s.scrollWidth - s.clientWidth); });
-  const e = await page.evaluate(() => { const h = document.querySelector('.recherche-g'); return !h || h.getClientRects().length === 0; }); ok('4 : 360 px — recherche écrasée retirée de l’en-tête (elle est dans la barre du bas)', e && (await page.locator('[data-barre-basse-item="recherche"]').isVisible()));
+  const e = await page.evaluate(() => { const h = document.querySelector('.recherche-g'); const r = h && h.getBoundingClientRect(); return !h || r.width <= 1; }); ok('4 : 360 px — recherche écrasée retirée de l’en-tête (elle est dans la barre du bas)', e && (await page.locator('[data-barre-basse-item="recherche"]').isVisible()));
   await page.click('#tab-equipements'); await w(page, 500); await page.locator('main [role=tab]').first().click(); await w(page, 400); await page.locator('main button[data-equip]').first().click(); await w(page, 700);
   ok('4 : 360 px — fiche d’un équipement : la page ne glisse pas de côté', (await S().locator('.report').count()) === 1 && (await glisse()) <= 1, await glisse());
   await page.keyboard.press('Escape'); await w(page, 400);

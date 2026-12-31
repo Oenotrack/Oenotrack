@@ -33,7 +33,7 @@ GUIDES.push(
     ] },
   { id: 'vrai-site', theme: 'equipe', modules: [], titre: 'Reconnaître le vrai Œnotrack', resume: 'L’adresse à lire, les demandes qui ne viennent jamais d’Œnotrack, que faire en cas de doute.',
     mots: 'faux site adresse officielle hameçonnage phishing arnaque e-mail SMS appel imposture escroquerie mot de passe lien', etapes: [
-    { titre: 'Lire l’adresse', texte: 'L’adresse officielle est oenotrack.pages.dev, exactement, en haut du navigateur, ou celle que votre exploitation a choisie. Le plus sûr : installez l’application et ouvrez-la par son icône.', module: 'params', sub: 'base', cible: guideParam('base', '[data-install-officiel] || [data-installer]') },
+    { titre: 'Lire l’adresse', texte: 'L’adresse officielle est oenotrack.fr, exactement, en haut du navigateur, ou celle que votre exploitation a choisie. Le plus sûr : installez l’application et ouvrez-la par son icône.', module: 'params', sub: 'base', cible: guideParam('base', '[data-install-officiel] || [data-installer]') },
     { titre: 'Ne pas suivre un lien reçu', texte: 'Un e-mail ou un SMS annonce un compte bloqué ou une mise à jour urgente ? N’ouvrez pas le lien. Les mises à jour arrivent toutes seules.' },
     { titre: 'Ne jamais donner un mot de passe', texte: 'L’éditeur ne demande jamais un mot de passe, un code de secours ni la main sur votre ordinateur. Une voix s’imite : raccrochez, et rappelez au numéro habituel.' },
     { titre: 'Le mot de passe de l’équipe', texte: 'Il se saisit une fois par appareil, dans Paramètres › Sauvegarde & Drive ou à l’ouverture d’un fichier chiffré. Nulle part ailleurs.', module: 'params', sub: 'sauvegarde', cible: guideParam('sauvegarde', '[data-chiffrement]') },

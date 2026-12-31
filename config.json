@@ -16,12 +16,20 @@
     "appKey": "43h2q6x44ykd09t",
     "dossierApplication": true
   },
+  "adresse": {
+    "active": true
+  },
   "mentions": {
-    "site": "https://oenotrack.pages.dev",
+    "site": "https://oenotrack.fr",
+    "editeur": {
+      "statut": "particulier",
+      "nom": "Romain Gréfils",
+      "email": "contact@oenotrack.fr"
+    },
     "hebergeur": {
       "id": "cloudflare"
     },
-    "maj": "2026-12-27"
+    "maj": "2026-12-31"
   },
   "soutien": {
     "adresse": "https://fr.tipeee.com/oenotrack",

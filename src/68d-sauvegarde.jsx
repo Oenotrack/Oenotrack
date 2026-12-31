@@ -178,6 +178,7 @@ function SauvegardeView() {
   return (
     <div className="space-y-5">
       {/* 0.50.0-alpha.5 : état des données (avant dans Affichage & application) */}
+      <AdresseCarte />{/* 0.221.0-beta.1 */}
       <div className="card p-4" data-etat-donnees=""><h3 className="mb-2 font-semibold">État des données</h3>
         <dl className="kv"><dt>Enregistrement automatique</dt><dd>{storeOK ? <Chip tone="ok">actif (dans ce navigateur)</Chip> : <Chip tone="bad">indisponible</Chip>}</dd><dt>Taille de la base</dt><dd className="num">{kb} Ko (+ {fmtSize(tailleDocs)} de documents)</dd><dt>Version</dt><dd>Œnotrack {APP_VERSION} · base créée avec {versionAffichee(db.meta.creeAvec) || '—'}</dd>
           {stockage ? <><dt>Rangement sur cet appareil</dt><dd data-stockage-ou={stockage.ou}>{stockage.ou === 'indexeddb' ? 'base de données du navigateur (IndexedDB : base volumineuse)' : 'stockage local du navigateur'}</dd>
