@@ -55,7 +55,7 @@ function planFormeMouts(db, R, f) {
     for (const { p } of L) { const c = planVinifColonneDe(db, p, k, qualif); if (!c.col) continue; const cle = `${p.id}|${c.col.key}`; const y = M.get(cle) || { p, col: c.col, vol: 0 }; y.vol += vol; M.set(cle, y); return; }
   });
   return [...M].map(([cle, y]) => {
-    const x0 = { plan: y.p, col: y.col, colonne: planRepColonneTexte(y.col), etapes: planRepEtapes(db, y.p, y.col) }; const rec = planRepFormeLot(db, 'entree_mout', '', y.vol, R, x0); const e = rec ? null : x0.etapes.find((z) => z.def); const suite = e && (opPhasesDe(db, e.def.id) || []).includes('mout') ? planRepFormeLot(db, e.opId, '', y.vol, R, x0) : null;
+    const x0 = { plan: y.p, col: y.col, colonne: planRepColonneTexte(y.col), etapes: planRepEtapes(db, y.p, y.col) }; const rec = planRepFormeLot(db, 'entree_mout', '', y.vol, R, x0); const e = rec ? null : x0.etapes.find((z) => z.def); const suite = e && opPourPhase(db, e.def.id, 'mout') ? planRepFormeLot(db, e.opId, '', y.vol, R, x0) : null;
     const r = rec || suite; return r ? { ...r, cle, lotCode: `${y.col.g.label} · ${y.col.f.label}`, ensuite: !rec, lignes: [], aChoisir: [], retenus: [] } : null;
   }).filter(Boolean);
 }
