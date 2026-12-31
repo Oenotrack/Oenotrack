@@ -1,1 +1,0 @@
-OENOTRACK_DEMARRAGE.langue("it",8,"933b27b15a2f",["Superficie in produzione sconosciuta: eccedenza non calcolata. Indicate la superficie delle parcelle.","Correzioni: nell’eDR, un conferente senza parcella registrata non mostra più 0 kg (la sua eccedenza non viene calcolata, e lo si dice); negli elenchi, il mouse fermo sul menu non cambia più la scelta fatta da tastiera."],[]);

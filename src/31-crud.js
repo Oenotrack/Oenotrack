@@ -11,9 +11,10 @@ const typeEstBelon = (t) => !!t && (t.id === 'belon' || norm(String(t.label || '
 const typeFormeDe = (t) => { const f = (t && t.forme) || 'cuve'; return f === 'cuve' && typeEstBelon(t) && !t.formeChoisie ? 'belon' : f; };
 const formeOf = (db, c) => typeFormeDe((db.lists.typesContenant || []).find((x) => x.id === c.type));
 const matOf = (db, c) => (db.lists.matieres || []).find((x) => x.id === c.matiere) || { couleur: '#B9C4CC', finition: 'lisse' };
-function tileSize(db, c) { // dimension du dessin (sw × sh) et de la vignette complète (w × h, avec l'étiquette)
+// 0.223.0-beta.1 : cadres = compCadres(db) déjà lu par le plan (sinon chaque cuve relit tous les contenants)
+function tileSize(db, c, cadres) { // dimension du dessin (sw × sh) et de la vignette complète (w × h, avec l'étiquette)
   const vb = FORME_VB[formeOf(db, c)] || [80, 104]; let k = clamp(Math.pow((num(c.volMax) || 1000) / 3000, 0.3), 0.72, 1.5);
-  if (c && !c.compDe && typeof contEstCadre === 'function' && contEstCadre(db, c)) k = Math.max(k, 1.2 + 0.08 * Math.max(0, compDe(db, c.id).length - 2)); // 0.144.0-alpha.1 : un cadre est dessiné plus grand (compartiments à toucher)
+  if (c && !c.compDe && typeof contEstCadre === 'function' && (cadres ? cadres.has(c.id) : contEstCadre(db, c))) k = Math.max(k, 1.2 + 0.08 * Math.max(0, compDe(db, c.id).length - 2)); // 0.144.0-alpha.1 : un cadre est dessiné plus grand (compartiments à toucher)
   const sw = Math.round(vb[0] * k), sh = Math.round(vb[1] * k); return { sw, sh, w: Math.max(sw, 108), h: sh + 54 };
 }
 function freeSlot(rects, w, h) {
@@ -953,8 +954,8 @@ const ligneNumLot = (op, e, i) => (e && e.numLot) || ligneExtra(op, i, e).numLot
 const ligneAnalyses = (op, e, i) => (e && e.analyses && Object.keys(e.analyses).length ? e.analyses : ligneExtra(op, i, e).analyses || {});
 // compartiments reçus qui ont formé un lot de moût, avec leur volume dans ce lot
 function moutPartsLot(db, lotId) {
-  const L = (db.lots || []).find((l) => l.id === lotId); if (!L || !L.opId) return [];
-  const op = db.ops.find((o) => o.id === L.opId && o.type === 'entree_mout'); if (!op) return [];
+  const L = elementDe(db.lots, lotId); if (!L || !L.opId) return [];
+  const op = opDe(db, L.opId); if (!op || op.type !== 'entree_mout') return [];
   const ml = moutLots(op).find((x) => x.lotId === lotId || (!x.lotId && x.contenantId === L.contenantId)); if (!ml) return [];
   return ml.parts.map((p) => ({ op, e: p.e, i: p.i, vol: p.vol, numLot: ligneNumLot(op, p.e, p.i), analyses: ligneAnalyses(op, p.e, p.i) }));
 }
@@ -962,7 +963,7 @@ function moutPartsLot(db, lotId) {
 function moutAnalysesLot(db, lotId, vu) {
   vu = vu || {}; if (vu[lotId]) return []; vu[lotId] = true;
   const own = moutPartsLot(db, lotId); if (own.length) return own;
-  const L = (db.lots || []).find((l) => l.id === lotId); if (!L || !(L.sources || []).length) return [];
+  const L = elementDe(db.lots, lotId); if (!L || !(L.sources || []).length) return [];
   const out = [];
   L.sources.forEach((src) => { const sub = moutAnalysesLot(db, src.lotId, { ...vu }); const tot = sum(sub, (x) => x.vol); if (tot > 0) sub.forEach((x) => out.push({ ...x, vol: (x.vol * num(src.volL)) / tot })); });
   return out;
@@ -992,9 +993,10 @@ function previsionSave(db, s, id) {
   if (!OP_LABELS[s.type]) return fail('Type d’opération inconnu.');
   if (!db.previsions) db.previsions = [];
   const item = { type: s.type, date: s.date, f: clone(s.f || {}), resume: String(s.resume || '').slice(0, 600), notes: s.notes || '' };
-  let pid = id;
-  if (id) { const p = db.previsions.find((x) => x.id === id); if (!p) return fail('Prévision introuvable.'); Object.assign(p, item); }
+  let pid = id; let phAvant = []; // photos déjà jointes (0.223.0-alpha.1)
+  if (id) { const p = db.previsions.find((x) => x.id === id); if (!p) return fail('Prévision introuvable.'); phAvant = cpPhotosEtat(p.f); Object.assign(p, item); }
   else { pid = nid(db, 'pv'); db.previsions.push({ id: pid, statut: 'prevue', creeLe: todayISO(), opId: null, ...item }); }
+  cpPhotosJoindre(db, cpPhotosEtat(item.f), { type: 'prev', id: pid }, phAvant); // 0.223.0-alpha.1 : photos d'un champ ajouté (16qe)
   return okr({ id: pid });
 }
 function previsionStatut(db, id, statut, opId) {

@@ -1,1 +1,0 @@
-OENOTRACK_DEMARRAGE.langue("pt",8,"933b27b15a2f",["Superfície em produção desconhecida: excedente não calculado. Indique a área das parcelas.","Correções: na eDR, um fornecedor sem parcela registada já não mostra 0 kg (o seu excedente não é calculado, e isso é dito); nas listas, o rato parado sobre o menu já não altera a escolha feita com o teclado."],[]);

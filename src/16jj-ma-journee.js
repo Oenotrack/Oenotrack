@@ -80,14 +80,15 @@ function journeeTaches(db, jour, voir) {
 }
 // « Ma journée » → { jour, sections [{ id, label, icone, lignes, n }], n, tons { bad, warn, info }, tone }
 // voir(module) : module affiché et autorisé (absent = tous)
-function maJournee(db, R, opts) {
+function maJournee(db, R, opts) { return avecLectures(db, () => avecCuvesCloses(db, () => maJourneeLire(db, R, opts))); } // 0.223.0-beta.1 : analyses et cuves closes lues une fois (20c)
+function maJourneeLire(db, R, opts) {
   const o = opts || {}; const jour = o.aujourdhui || todayISO(); const voir = typeof o.voir === 'function' ? o.voir : () => true;
   const S = suiviSeuils(db); const chai = voir('cuverie') || voir('ops'); const marques = journeeMarques(db); const rappels = suiviRappels(db); // 0.128.0-alpha.1 : rubrique désactivée dans les seuils = jamais rappelée
-  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'suivis' ? voir('hygiene') && !hsvVide(db) /* 0.220.0-alpha.1 */ : s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' || s.id === 'analyses' ? voir('analyses') : s.id === 'plan' ? chai && voir('plan') : chai)).map((s) => {
+  const sections = JOURNEE_SECTIONS.filter((s) => rappels[s.id] !== false).filter((s) => (s.id === 'suivis' ? journeeSuivisVus(db, voir) /* 0.220.0-alpha.1 ; 0.223 : et le plan d'action (34n) */ : s.id === 'bio' ? ['intrants', 'hygiene', 'equipements', 'params'].some(voir) : s.id === 'retours' ? voir('cuverie') && mpTous(db).length > 0 : s.id === 'previsions' ? voir('previsions') : s.id === 'hygiene' || s.id === 'nsf' ? voir('hygiene') || voir('equipements') : s.id === 'stock' ? voir('hygiene') : s.id === 'echantillons' || s.id === 'resultats' || s.id === 'analyses' ? voir('analyses') : s.id === 'plan' ? chai && voir('plan') : chai)).map((s) => {
     let lignes = [];
     try {
       lignes = s.id === 'previsions' ? journeePrevisions(db, jour) : s.id === 'releves' ? journeeReleves(db, R, jour, S) : s.id === 'ouillages' ? journeeOuillages(db, R, jour, S) : s.id === 'plan' ? journeePlan(db, R, jour) : s.id === 'hygiene' ? journeeTaches(db, jour, voir)
-        : s.id === 'echantillons' ? journeeAEnvoyer(db, jour) : s.id === 'resultats' ? journeeResultats(db, jour, S) : s.id === 'analyses' ? journeeAnalyses(db, R, jour) : s.id === 'stock' ? journeeStock(db, jour) : s.id === 'bio' ? journeeBio(db, jour, voir) : s.id === 'suivis' ? journeeSuivis(db, jour) : s.id === 'retours' ? journeeRetours(db, jour) : journeeNsf(db, jour);
+        : s.id === 'echantillons' ? journeeAEnvoyer(db, jour) : s.id === 'resultats' ? journeeResultats(db, jour, S) : s.id === 'analyses' ? journeeAnalyses(db, R, jour) : s.id === 'stock' ? journeeStock(db, jour) : s.id === 'bio' ? journeeBio(db, jour, voir) : s.id === 'suivis' ? journeeSuivisTous(db, jour, voir) : s.id === 'retours' ? journeeRetours(db, jour) : journeeNsf(db, jour);
       // relevés et ouillages : leurs marques sont déjà lues avec l'intervalle du seuil
       if (s.id !== 'releves' && s.id !== 'ouillages') lignes = lignes.filter((l) => !journeeMarquee(marques, l, jour));
     } catch (e) { if (typeof console !== 'undefined') console.error(e); lignes = []; }

@@ -84,7 +84,7 @@ const btRangVersOp = (c) => (c && c.cond ? { deRang: c.cond, ...(c.cond === 'cai
 /* ---------- certificat bio des fournisseurs : alerte de conformité ---------- */
 // lot dont la revendication est bio (et au moins un document de fournisseur d'intrants enregistré) : un intrant (lot ou lots d'origine) dont le fournisseur n'avait pas de certificat bio valable le jour de l'ajout
 function confFournisseursBio(db, R, lotId) {
-  const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const l = (R.lots || {})[lotId] || fini; if (!l || typeof fdBioEtat !== 'function' || typeof qualifList !== 'function') return []; // 0.174.0-alpha.1 : lot fini aussi
+  const fini = elementDe(db.lotsFinis, lotId); const l = (R.lots || {})[lotId] || fini; if (!l || typeof fdBioEtat !== 'function' || typeof qualifList !== 'function') return []; // 0.174.0-alpha.1 : lot fini aussi
   const q = qualifList(db).find((x) => x && x.id === l.qualif); if (!q || !qualifEstBio(q)) return [];
   const suivi = fdDocs(db, 'intrants').length > 0; if (!suivi && !fdListeTous(db, 'intrants').some((x) => cbAlerte(x))) return []; /* 0.215.0-alpha.1 : ou une suspension connue */ // choix par défaut : actif dès le premier document d'un fournisseur d'intrants (sinon chaque intrant d'un lot bio serait en alerte)
   const src = fini ? fini.sourceLotId : lotId; const ids = new Set([src, ...(typeof ancestors === 'function' ? ancestors(db, src) : [])]); const m = {};

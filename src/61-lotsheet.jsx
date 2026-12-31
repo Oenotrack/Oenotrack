@@ -203,6 +203,7 @@ function LotSheet({ id, onClose }) {
     fermentation: <FermentationSection lotId={id} />,
     composition: <Sec title="Composition calculée" className="mb-5">
         <CompBlock comp={comp} />
+        <SechLotTexte id={id} />{/* 0.223 : raisins séchés avant le pressurage */}
         <div className="help mt-1">Calculée récursivement au prorata des volumes engagés dans chaque assemblage, jusqu’aux apports de vendange et entrées de moûts (cru, apporteur). Le classement d’un mélange est celui du cru de rang le plus bas.</div>
       </Sec>,
     portions: <Sec title="Cuves du lot (contenant + volume)" className="mb-5" right={sit.masque ? <SitesAussiAilleurs x={lot} /> : null}>
@@ -301,6 +302,7 @@ function FiniSheet({ id, onClose }) {
       <CodesLot kind="fini" x={f} />
       {apports.length ? <Sec title="Transvasages versés dans ce lot" className="mb-5"><div data-fini-apports={apports.length}><Tbl rows={apports} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Flacons ajoutés', r: (o) => <span translate="no">{transvasageFlaconsTexte(transvasageFormats(o))}</span> }, { h: 'Flacons vidés', cls: 'r', r: (o) => <span className="num">{fmt(o.nb)}</span> }, { h: 'Opérateur(s)', r: (o) => <OperateursChips ids={o.operateurs} /> }]} /></div></Sec> : null}
       <FiniReplisTexte id={f.id} />
+      <FiniPasteurTexte fini={f} />{/* 0.223 */}
       <FlaconsRangTexte s={{ type: 'fini', id: f.id }} />
       {lit('degorgement', 'mise', 'trace', 'registres') ? <HabillagesDuFini fini={f} /> : null}
       {lit('intrants', 'trace') ? <ConsoDuLot cible={{ type: 'fini', id: f.id }} /> : null}

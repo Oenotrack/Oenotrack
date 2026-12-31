@@ -141,7 +141,7 @@ const MARC_SOUS = ['num', 'heureDebut', 'heureFin', 'tavp', 'bourbesL', 'sousCha
 function resumeRegistre(o) {
   if (!o) return null;
   if (o.type === 'apport') { const r = {}; PESEE_CLES.forEach((k) => { if (o[k] !== undefined && o[k] !== '') r[k] = o[k]; }); const p = o.pesee || {}; PESEE_SOUS.forEach((k) => { if (p[k] !== undefined && p[k] !== '') r[k] = p[k]; }); return r; }
-  if (o.type === 'pressurage') { const m = o.marc || {}; const r = { date: o.date, equipementId: o.equipementId || '', charges: (o.charges || []).map((c) => ({ apportId: c.apportId, kg: num(c.kg) })), fractions: (o.fractions || []).map((f) => ({ fractionId: f.fractionId, volL: num(f.volL), contenantId: f.contenantId || '' })) }; MARC_SOUS.forEach((k) => { if (m[k] !== undefined && m[k] !== '') r[k] = m[k]; }); if (m.bourbesRecup) r.bourbesRecup = clone(m.bourbesRecup); /* 0.170.0-alpha.1 : cuve à lies ou envoi direct */ return r; }
+  if (o.type === 'pressurage') { const m = o.marc || {}; const r = { date: o.date, equipementId: o.equipementId || '', charges: (o.charges || []).map((c) => ({ apportId: c.apportId, kg: num(c.kg) })), fractions: (o.fractions || []).map((f) => ({ fractionId: f.fractionId, volL: num(f.volL), contenantId: f.contenantId || '' })) }; MARC_SOUS.forEach((k) => { if (m[k] !== undefined && m[k] !== '') r[k] = m[k]; }); if (m.bourbesRecup) r.bourbesRecup = clone(m.bourbesRecup); /* 0.170.0-alpha.1 : cuve à lies ou envoi direct */ if (sechDuMarc(o).length) r.sechages = clone(o.sechages); /* 0.223 */ return r; }
   return null;
 }
 const sha256Hex = (s) => Array.from(sha256(new TextEncoder().encode(String(s)))).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -360,8 +360,9 @@ function marcSpec(db, f, old) {
   const charges = (f.charges || []).filter((c) => c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: r2(num(c.kg)) }));
   if (!charges.length) return fail('Affectez au moins une pesée au marc (poids chargé).', { champ: 'charges' });
   if (new Set(charges.map((c) => c.apportId)).size !== charges.length) return fail('Une même pesée apparaît deux fois dans le marc.', { champ: 'charges' });
-  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date)) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`, { champ: 'charges' }); }
+  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date) && !sechPeseeAutreAnnee(db, f.sechages === undefined && old ? old : f, c.apportId) /* 0.223 : raisins séchés, pressés l'hiver */) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`, { champ: 'charges' }); }
   for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = opDe(db, c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`, { champ: 'charges' }); } }
+  const sech = sechMarcSpec(db, f, charges, old); if (sech.msg) return fail(sech.msg, { champ: sech.champ }); // 0.223 : raisins séchés, kilos pressés
   const code = String(f.code || '').trim(); if (!code) return fail('Indiquez le code du lot du marc (pressée).', { champ: 'code' });
   const fractions = Object.keys(f.frac || {}).map((fid) => ({ fid, x: f.frac[fid] || {} })).filter(({ x }) => num(x.volL) > 0).map(({ fid, x }) => { const fr = fracDef(db, fid) || { id: fid, suffix: fid }; return { fractionId: fid, volL: r2(num(x.volL)), contenantId: x.contenantId || '', code: String(x.code || '').trim() || (typeof marcFractionCode === 'function' ? marcFractionCode(db, f, fid, code, old) : `${code}-${fr.suffix}`) }; }); // 0.62.0-alpha.1 : règle « fraction »
   if (fractions.some((x) => !x.contenantId)) return fail('Choisissez la cuve de chaque fraction renseignée.', { champ: 'fractions' });
@@ -384,7 +385,7 @@ function marcSpec(db, f, old) {
   // 0.70.0-alpha.1 : réunion au versement choisie dans le carnet (f.reunion posé à l'ouverture du formulaire, cases f.reunionCuves)
   const reunion = (f.reunion !== undefined || f.reunionCuves) && typeof reunionDeForm === 'function' ? reunionDeForm(f, old) : null;
   return okr({ spec: { type: 'pressurage', date: f.date, notes: String(f.notes || ''), ...(q.qui.length ? { operateurs: q.qui } : {}), ...vin, equipementId: f.equipementId, charges,
-    parentSpec: { code, designation: String(f.designation || '').trim() || code, millesime: String(f.millesime || '').trim() || String(yearOf(f.date)), qualifId: f.qualifId || (qualifs.length ? minQualif(qualifs) : 'conv') }, fractions, marc, ...(reunion ? { reunion } : {}) } });
+    parentSpec: { code, designation: String(f.designation || '').trim() || code, millesime: String(f.millesime || '').trim() || sechMillesime(db, f, charges) || String(yearOf(f.date)), qualifId: f.qualifId || (qualifs.length ? minQualif(qualifs) : 'conv') }, fractions, marc, ...(reunion ? { reunion } : {}), ...(f.sechages !== undefined ? { sechages: sech.sechages } : {}) } });
 }
 function marcSave(db, f, id, ctx) {
   ctx = ctx || {}; const old = id ? db.ops.find((o) => o.id === id) : null; if (id && !old) return fail('Marc introuvable.');
@@ -396,6 +397,7 @@ function marcSave(db, f, id, ctx) {
     const ch = champsValeurs(perso, f.champs, formuleVarsStd('pressurage', f), old && old.champs); if (ch.length || (old && old.champs)) spec.champs = ch; }
   ['champs', 'jauges', 'sousType'].forEach((k) => { if (old && old[k] !== undefined && spec[k] === undefined) spec[k] = old[k]; });
   if (f.compte !== undefined || !old) { const c = pcOpSpecCompte(db, 'pressurage', f, spec, old); if (c !== undefined) spec.compte = c; } // 0.222 : compte de vins confiés d'un partenaire en CAF individuelle
+  if (Array.isArray(spec.sechages) && !spec.sechages.length && !(old && old.sechages)) delete spec.sechages; // 0.223 : liste vide gardée seulement pour en retirer un
   if (typeof codifMarcTracer === 'function') codifMarcTracer(db, f, spec, old); // 0.62.0-alpha.1 : codification des lots dans le carnet de pressoir (marc, fractions)
   return opSave(db, spec, id || null, { motif: ctx.motif, par: ctx.par, maintenant: ctx.maintenant || new Date().toISOString(), ...(ctx.forcer ? { forcer: true } : {}) }); // 0.58.0-alpha.2 : dépendances confirmées
 }
@@ -421,9 +423,9 @@ function marcControles(db, op, opts) {
     if (p.cuveeL > 0 && v.cuvee > p.cuveeL * k + 0.5) A('cuvee', `Cuvée ${fmtL(v.cuvee)} au-delà de l’usage (${fmtL(p.cuveeL * k)} pour ${fmt(kg)} kg, soit ${fmtL(p.cuveeL)} pour ${fmt(p.marcKg)} kg).`);
     if (p.tailleL > 0 && v.taille > p.tailleL * k + 0.5) A('taille', `Taille ${fmtL(v.taille)} au-delà de l’usage (${fmtL(p.tailleL * k)} pour ${fmt(kg)} kg, soit ${fmtL(p.tailleL)} pour ${fmt(p.marcKg)} kg).`);
   }
-  if (pr && pr.capaciteKg > 0 && kg > 0) {
-    if (kg > pr.capaciteKg * 1.02) A('surcharge', `Chargement de ${fmt(kg)} kg au-delà de la capacité agréée du pressoir (${fmt(pr.capaciteKg)} kg).`);
-    else if (p.chargementPlein && kg < pr.capaciteKg * 0.98 && !m.sousCharge) A('souscharge', `Sous-chargement (${fmt(kg)} kg pour ${fmt(pr.capaciteKg)} kg agréés) : exceptionnel, indiquez-en le motif.`);
+  if (pr && pr.capaciteKg > 0 && kg > 0) { const kgP = marcKgPresses(op); // 0.223 : raisins séchés comptés à leur poids au pressoir
+    if (kgP > pr.capaciteKg * 1.02) A('surcharge', `Chargement de ${fmt(kgP)} kg au-delà de la capacité agréée du pressoir (${fmt(pr.capaciteKg)} kg).`);
+    else if (p.chargementPlein && kgP < pr.capaciteKg * 0.98 && !m.sousCharge) A('souscharge', `Sous-chargement (${fmt(kgP)} kg pour ${fmt(pr.capaciteKg)} kg agréés) : exceptionnel, indiquez-en le motif.`);
   }
   if (p.cadenceMax > 0 && heureOK(m.heureDebut)) {
     const t = instantDe(op.date, m.heureDebut); const n = (db.ops || []).filter((o) => estMarc(o) && o.equipementId === op.equipementId && heureOK(o.marc.heureDebut)).map((o) => instantDe(o.date, o.marc.heureDebut)).filter((x) => x > t - 86400000 && x <= t).length + ((db.ops || []).some((o) => o.id === op.id) ? 0 : 1);
@@ -433,6 +435,7 @@ function marcControles(db, op, opts) {
   if (p.bourbesMax > 0 && hasNum(m.bourbesL) && v.total > 0) { const b = (num(m.bourbesL) / (v.total)) * 100; if (b < p.bourbesMin - 0.05 || b > p.bourbesMax + 0.05) A('bourbes', `Bourbes : ${fmt(b, 1)} % des moûts (attendu entre ${fmt(p.bourbesMin)} et ${fmt(p.bourbesMax)} %).`); }
   // 0.204.0-alpha.1 (audit L4-11) : volume impossible pour les kilos pressés (aucun plafond déjà signalé)
   if (kg > 0 && v.total / kg * 100 > VENDANGE_L_MAX && !out.some((c) => c.code === 'ratio')) A('vraisemblance', vendangeTropTexte(v.total / kg * 100));
+  sechMarcAlertes(db, op).forEach((a) => A(`sechage_${a.type}`, a.msg)); // 0.223
   if (p.saisieDiffereeMin > 0 && m.saisiLe && heureOK(m.heureDebut)) { const ecart = (new Date(m.saisiLe).getTime() - instantDe(op.date, m.heureDebut)) / 60000; if (ecart > p.saisieDiffereeMin) A('differe', `Marc saisi ${fmt(ecart / 60, 1)} h après le début du pressurage : le carnet se remplit au fur et à mesure.`); }
   return out;
 }

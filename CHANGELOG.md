@@ -2,6 +2,21 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.223.0-beta.1 — 31/12/2026
+
+- Vin de paille : mettez des pesées à sécher (Vendanges › Séchage), notez poids, sucres et tri, puis pressez. Les kilos pressés et la durée suivent le lot jusque dans la traçabilité.
+- À la mise en flacons, la durée d’élevage du cahier des charges de l’appellation est rappelée avec son texte (« encore n mois »). C’est un rappel, jamais un refus.
+- Méthode ancestrale : la pression attendue est calculée d’après les sucres restants à la mise.
+- Jaugeage : cochez « Ramener le volume à 20 °C » pour corriger un volume mesuré à une autre température ; les deux volumes sont gardés.
+- Nouvelle opération « Pasteurisation en flacons » (température, durée), pour des flacons en cave ou finis ; à afficher dans le catalogue des opérations.
+- Plan d’action : dans un contrôle ou un audit, chaque écart reçoit une action, un responsable, une échéance, une date de réalisation et sa preuve jointe ; les actions à mener sont rappelées dans « Ma journée », réunies dans Traçabilité › Contrôles, et imprimées avec l’audit.
+- Produit d’hygiène rappelé par son fournisseur : les cuves, le matériel, les lieux et les vins concernés sont retrouvés d’après les dates d’emploi, même quand le n° de lot n’a pas été noté (Traçabilité › Contrôles › Rappel d’un lot, ou la fiche du produit).
+- Fiches techniques et de sécurité : la lecture automatique au dépôt se coupe sur chaque appareil, avec un bouton « Lire » ; les allergènes et les revendications trouvés dans une fiche sont de nouveau proposés.
+- Formulaires : trois nouveaux types de champ — photo (jointe à l’opération), contenant et intrant (simples références, sans décompte de stock) ; dans les listes modifiées directement dans la page, un refus s’affiche aussi sous le champ.
+- Équipements utilisés : le matériel habituel de l’opération est proposé et se coche d’un geste ; rien n’est coché à votre place.
+- Centres de pressurage : reprise d’un tableur, avec la même revue que les partenaires. Question aux registres : filtre « Acheteur », quel que soit le nom écrit ce jour-là.
+- Grosses caves : enregistrer une opération, ouvrir la Cave et le journal d’hygiène et réunir deux appareils est nettement plus rapide. Les résultats sont strictement les mêmes.
+
 ## 0.222.0-beta.1 — 31/12/2026
 
 - CAF individuelle : la mention est écrite sur le ticket de pesée, le bon de pressoir et le relevé d’apports du vigneron concerné.

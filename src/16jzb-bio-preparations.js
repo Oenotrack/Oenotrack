@@ -52,7 +52,7 @@ function bioAlertesMulti(db, L) {
 // lignes d'intrants arrivées dans un lot (ou un lot fini) par une préparation versée → [{ a, prepId }]
 // liqueur d'expédition : portée par le lot de tirage (registre de conformité) ; un lot fini ne compte que celle de son dégorgement
 function bioLotPreparations(db, R, lotId, ids) {
-  const fini = (db.lotsFinis || []).find((x) => x && x.id === lotId); const opsF = fini ? new Set([fini.opId, ...(db.ops || []).filter((o) => o && o.versFiniId === lotId).map((o) => o.id)]) : null;
+  const fini = elementDe(db.lotsFinis, lotId); const opsF = fini ? new Set([fini.opId, ...(db.ops || []).filter((o) => o && o.versFiniId === lotId).map((o) => o.id)]) : null;
   const degs = fini ? new Set((db.ops || []).filter((o) => o && o.type === 'degorgement').map((o) => o.id)) : null; const vus = new Set(); const out = [];
   (R.prepUse || []).forEach((u) => { if (!u || !u.prepId || !u.lotId || !ids.has(u.lotId) || (degs && degs.has(u.opId) && !opsF.has(u.opId))) return;
     bioPrepIntrants(db, R, u.prepId, u.date).forEach((x) => { if (vus.has(x.a)) return; vus.add(x.a); out.push(x); }); });

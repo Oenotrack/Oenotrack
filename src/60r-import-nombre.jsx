@@ -6,6 +6,7 @@ const IMP_TEXTES = {
   partenaires: { titre: 'Importer des partenaires', sub: 'Adhérents, vendeurs et clients repris d’un tableur : une ligne par partenaire.', droit: 'params', motif: 'Avant l’import de partenaires' },
   parcelles: { titre: 'Importer des parcelles', sub: 'Parcelles reprises d’un tableur : une ligne par parcelle. Importez d’abord les partenaires : chaque parcelle est reliée à son exploitant par son n° ou son nom.', droit: 'params', motif: 'Avant l’import de parcelles' },
   contenants: { titre: 'Importer des contenants', sub: 'Cuves, fûts et foudres repris d’un tableur : une ligne par contenant.', droit: 'cuverie', motif: 'Avant l’import de contenants' },
+  centres: { titre: 'Importer des centres de pressurage', sub: 'Sociétés qui pressent les raisins de vos récoltants, reprises d’un tableur : une ligne par centre.', droit: 'params', motif: 'Avant l’import de centres de pressurage' }, // 0.223.0-alpha.1
 };
 const IMP_ETATS = { nouvelle: ['Nouvelle', 'ok'], complete: ['À compléter', 'info'], identique: ['Déjà à jour', undefined], refusee: ['Refusée', 'bad'] };
 const IMP_FILTRES = [['toutes', 'Toutes'], ['nouvelle', 'Nouvelles'], ['complete', 'À compléter'], ['identique', 'Déjà à jour'], ['refusee', 'Refusées'], ['alerte', 'À vérifier']];

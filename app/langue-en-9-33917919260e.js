@@ -1,1 +1,0 @@
-OENOTRACK_DEMARRAGE.langue("en",8,"933b27b15a2f",["Area in production unknown: excess not calculated. Enter the area of the plots.","Fixes: in the eDR, a supplier with no recorded plot no longer shows 0 kg (their excess is not calculated, and this is stated); in lists, a mouse resting on the menu no longer changes the choice made with the keyboard."],[]);

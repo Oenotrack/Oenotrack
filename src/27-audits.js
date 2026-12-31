@@ -110,7 +110,7 @@ function auditClore(db, id, clore) {
   if (clore) { a.statut = 'clos'; a.closLe = new Date().toISOString(); } else { a.statut = 'encours'; delete a.closLe; }
   return okr();
 }
-function auditSupprimer(db, id) { if (!(db.audits || []).some((x) => x && x.id === id)) return fail('Audit introuvable.'); db.audits = db.audits.filter((x) => !(x && x.id === id)); return okr(); }
+function auditSupprimer(db, id) { if (!(db.audits || []).some((x) => x && x.id === id)) return fail('Audit introuvable.'); const docs = paDocsRetirer(db, paListe(paAudit(db, id)).map((x) => x.id)); /* 0.223 : preuves du plan d'action */ db.audits = db.audits.filter((x) => !(x && x.id === id)); return okr({ docs }); }
 // bilan d'un audit : réponses par état
 function auditResume(db, a) {
   const m = auditModele(db, a.modeleId) || { points: [] }; const R0 = { conforme: 0, obs: 0, nc: 0, na: 0, attente: 0, total: m.points.length };

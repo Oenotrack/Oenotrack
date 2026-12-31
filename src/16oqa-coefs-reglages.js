@@ -12,6 +12,7 @@ const COEFS_REGLAGES = [
   { k: 'chaptalTAV', nom: 'TAV visé après enrichissement', unite: '% vol', min: 7, max: 15, origine: () => 10.5 },
   { k: 'sucresTapCoef', nom: 'Glucose-fructose pour 1 % vol', unite: 'g/L', min: 16, max: 18.5, origine: () => 16.83, alerte: true },
   { k: 'chaptalMax', nom: 'Enrichissement maximal', unite: '% vol', min: 0, max: 4, origine: (db) => { const m = profilEnrichMax(profilRegions(db)); return m > 0 ? m : 2; }, alerte: true },
+  { k: 'jaugeCoef20', nom: 'Dilatation du vin par degré', unite: '%', min: 0.005, max: 0.1, origine: () => JAUGE_COEF_DEFAUT }, // 0.223 : volume jaugé ramené à 20 °C
 ];
 const coefDef = (k) => COEFS_REGLAGES.find((x) => x.k === k) || null;
 const coefTexte = (v, unite) => `${String(Math.round(num(v) * 1e6) / 1e6).replace('.', ',')}${unite ? ` ${unite}` : ''}`;

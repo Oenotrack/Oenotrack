@@ -299,7 +299,7 @@ function HygProduitSheet({ id, onClose }) {
         </div>
       </div>
       <div className="mt-4"><NsfFicheBloc p={p} onModifier={() => setEdit(true)} module="hygiene" /></div>
-      <div data-hyg-lots-produit=""><HygStockBloc p={p} /></div>{/* 0.172.0-alpha.1 : stock, mouvements et lots */}
+      <div data-hyg-lots-produit=""><HygStockBloc p={p} /><RhBouton produitId={p.id} /></div>{/* 0.172.0-alpha.1 : stock, mouvements et lots */}
       <Sec title="Documents" className="mt-4"><DocsPanel cible={{ type: 'produitHygiene', id: p.id }} kind="produitHygiene" deposer={setDepot} aide="Chaque fichier déposé est lu (type, date de révision, informations pour la fiche) ; une version plus récente remplace la précédente, qui reste dans les versions archivées." /></Sec>
       {depot ? <FichesDepot fichiers={depot} cible={{ type: 'produitHygiene', id: p.id }} onClose={() => setDepot(null)} /> : null}
       {edit ? <HygProduitForm id={p.id} onClose={() => setEdit(false)} /> : null}

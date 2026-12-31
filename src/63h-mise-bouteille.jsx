@@ -99,6 +99,7 @@ function MiseForm({ id, preset, onClose, onSuivant, reprise }) {
     </div></CF>
     <PlanRepForme catId="mise_bouteille" f={f} R={Rd} old={old} />{/* 0.222 */}
     <CsDejaFait forme="mise" date={f.date} conts={f.sources.map((s) => (Rd.portions[s.portionId] || {}).contenantId)} sauf={id} />{/* 0.212.0-alpha.1 */}
+    <ElevageMiseNotice Rd={Rd} f={f} />{/* 0.223 */}
     <VoileMiseNotice Rd={Rd} f={f} />{/* 0.204.0-alpha.1 (audit L6c-13) */}
     <VinAttenduNotices Rd={Rd} type="tirage" f={f} />{/* 0.180.0-alpha.1 ; 0.196.0-alpha.1 : vin bloqué en réserve aussi */}
     <OrdreSaisieNotice Rd={Rd} type="tirage" catId="mise_bouteille" f={f} phase />{/* 0.204.0-alpha.1 (audit L6c-08, L4-18) : moût ou vin en fermentation, vin rouge sans fin de FML (jamais un refus) */}

@@ -51,10 +51,11 @@ GUIDES.push(
     { titre: 'Rendements par cépage', texte: 'Paramètres › Calculs œnologiques : litres par 100 kg de chaque cépage pour l’estimation (valeurs à vérifier).', module: 'params', sub: 'calculs', cible: guideParam('calculs', '[data-rendements-encuvage] || [data-params-calculs] > :first-child') },
     ] },
   { id: 'doux', theme: 'vendange', modules: ['pressoir'], si: (db) => profilVeutTries(db), titre: 'Tries et mutage des vins doux', resume: 'Pesées par trie, bilan par parcelle et mutage suivi jusqu’au lot.',
-    mots: 'trie liquoreux moelleux vendanges tardives botrytis passerillé mutage alcool vin doux naturel vin de liqueur', etapes: [
+    mots: 'trie liquoreux moelleux vendanges tardives botrytis passerillé passerillage séchage vin de paille claies mutage alcool vin doux naturel vin de liqueur', etapes: [
     { titre: 'Marquer les tries', texte: 'À la pesée, indiquez le n° de trie, la richesse en sucre et l’état des raisins (botrytis, passerillé, surmûri).', module: 'pressoir', sub: 'pesees', cible: '[data-nouvelle-pesee]' },
     { titre: 'Bilan des tries', texte: 'Vendanges › Tries : kilos, sucres et TAP par parcelle et par trie. Une alerte s’affiche sous la richesse minimale du cahier des charges.', module: 'pressoir', sub: 'tries', cible: '[data-tries]' },
     { titre: 'Muter', texte: '« ＋ Opération » › Mutage : choisissez l’alcool et son lot, puis la quantité ou le TAV visé ; l’autre se calcule. Le volume d’alcool s’ajoute à la cuve et le lot passe au stade « Vin muté ».', module: 'ops', sub: 'journal', cible: '[data-nouvelle-op] || [data-groupe]' },
+    { titre: 'Faire sécher les raisins', texte: 'Vendanges › Séchage › « ＋ Mettre à sécher » : pesées, lieu et claies. Notez les contrôles (poids, sucres, tri), puis « Presser » : le carnet de pressoir demande les kilos pressés.', module: 'pressoir', sub: 'sechages', cible: '[data-sechage-nouveau] || [data-sechages]', si: (db) => profilVeutSechage(db) }, // 0.223
     ] },
   { id: 'contrats-achat', theme: 'vendange', modules: ['pressoir'], si: (db) => caActif(db), droit: "contrats", titre: 'Suivre les contrats d’achat et les apports', resume: 'L’engagé de chaque campagne face au reçu, les livraisons hors contrat et, en coopérative, les associés.',
     mots: 'contrat achat raisins moûts vins vrac vendeur négoce engagé reçu engagement campagne avenant interprofession comité champagne enregistrement réserve propriété coopérative associé adhérent parts sociales relevé apports récapitulatif', etapes: [

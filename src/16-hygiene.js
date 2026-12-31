@@ -110,6 +110,11 @@ function hygCiblesDe(h) {
 }
 function hygActionsDe(h) { if (!h) return []; return uniq([h.actionId, ...(Array.isArray(h.actions) ? h.actions : [])].filter(Boolean)); }
 const hygVise = (h, type, id) => hygCiblesDe(h).some((c) => c.type === type && (Array.isArray(id) ? id.includes(c.id) : c.id === id));
+// 0.223.0-beta.1 : entrées du journal rangées par cible en une lecture → Map « type:id » → entrées, dans l'ordre du journal (mêmes entrées que
+// liste.filter((h) => hygVise(h, type, id))) ; pour un écran qui les demande cuve par cuve
+function hygParCible(liste) {
+  const M = new Map(); (liste || []).forEach((h) => hygCiblesDe(h).forEach((c) => { const k = `${c.type}:${c.id}`; const L = M.get(k); if (L) L.push(h); else M.set(k, [h]); })); return M;
+}
 function hygAPlat(liste) {
   const out = []; (liste || []).forEach((h) => { if (!h) return; const C = hygCiblesDe(h); const A = hygActionsDe(h);
     if (C.length <= 1 && A.length <= 1) { out.push(h); return; }

@@ -20,7 +20,7 @@ const moisDepuis = (d, ref) => {
 const ageTxt = (m) => (m == null ? '—' : m < 1 ? 'moins d’un mois' : m < 24 ? `${m} mois` : `${Math.floor(m / 12)} ans${m % 12 ? ` ${m % 12} mois` : ''}`);
 function useBouteilles() {
   const { db, R } = useApp(); const sit = useSites();
-  const opOf = (id) => db.ops.find((o) => o.id === id);
+  const opOf = (id) => opDe(db, id);
   // 0.211.0-alpha.1 : « masqué » → sans les lots, préparations et lots finis qui ne sont que sur un autre site
   const prepVue = (p) => { if (!sit.masque) return true; const o = opOf(p.opId); return !o || sit.vu('op', o); }; const filtrer = (L, k, x) => (sit.masque ? L.filter((y) => sit.vu(k, x(y))) : L);
   return {
@@ -28,7 +28,7 @@ function useBouteilles() {
     preps: Object.values(R.preps).filter(prepVue).sort(desc_), tirs: filtrer(Object.values(R.tir), 'lot', (t) => t.lotId).sort(desc_),
     tirOps: filtrer(db.ops.filter((o) => o.type === 'tirage' && !estMise(o)), 'op', (o) => o).sort(desc_), finis: filtrer([...(db.lotsFinis || [])].filter((f) => !f.mise), 'fini', (f) => f).sort(desc_), // 0.50.0-alpha.2 : mises en bouteille dans leur onglet
     // continuité de la traçabilité (0.39.0-alpha.1) : mixtion qui a créé un lot de tirage → vins de base (lots de la vinification)
-    tirageDe: (lotId) => db.ops.find((o) => o.type === 'tirage' && o.lotId === lotId) || null,
+    tirageDe: (lotId) => tirageDuLot(db, lotId),
   };
 }
 // lien discret vers un autre module (seulement s'il est actif)
@@ -44,7 +44,7 @@ function TblCartes(p) { return <TblPerso cartes titreCol={0} {...p} />; }
 
 // vins de base d'un lot de tirage (lots de la cuverie), avec leur volume dans la mixtion
 function VinsDeBase({ lotId }) {
-  const { tirageDe } = useBouteilles(); const o = tirageDe(lotId);
+  const { db } = useApp(); const o = tirageDuLot(db, lotId); // 0.223.0-beta.1 : sans refaire toutes les listes de la cave à chaque ligne
   if (!o) return <span className="text-xs text-ink2">—</span>;
   return <span className="flex flex-wrap gap-x-2" data-vins-base={lotId}>{(o.sources || []).map((x, i) => <span key={i}><LotLink id={x.lotId} /> <span className="num text-xs">{fmtL(x.volL)}</span></span>)}</span>;
 }
