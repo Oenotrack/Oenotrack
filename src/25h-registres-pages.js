@@ -5,7 +5,7 @@
    Rien n'est gardé dans la base. Les aspects déclaratifs et douaniers sont expérimentaux : toute date est « à vérifier ». */
 
 /* ---------- navigation : anciens identifiants redirigés ---------- */
-const TRACE_FILTRES = [{ id: 'tout', label: 'Tout', aide: 'Lot, cuve, carton, flacon, intrant, partenaire, n° de document, date' }, { id: 'intrant', label: 'Intrant', aide: 'Rappel de lot d’un intrant' }, { id: 'cru', label: 'Cru', aide: 'Cru (village)' }, { id: 'parcelle', label: 'Parcelle', aide: 'Parcelle' }, { id: 'apporteur', label: 'Partenaire', aide: 'Partenaire (apporteur, vendeur de vins)' }, { id: 'echelle', label: 'Échelle des crus', aide: 'Tous les lots d’un niveau de l’échelle des crus' }];
+const TRACE_FILTRES = [{ id: 'tout', label: 'Tout', aide: 'Lot, cuve, carton, flacon, intrant, partenaire, n° de document, date' }, { id: 'intrant', label: 'Intrant', aide: 'Rappel de lot d’un intrant' }, { id: 'cru', label: 'Cru', aide: 'Cru (village)' }, { id: 'parcelle', label: 'Parcelle', aide: 'Parcelle' }, { id: 'apporteur', label: 'Partenaire', aide: 'Partenaire (apporteur, vendeur de vins)' }, { id: 'echelle', label: 'Échelle des crus', aide: 'Tous les lots d’un niveau de l’échelle des crus' }, { id: 'acheteur', label: 'Acheteur', aide: 'Lots, volumes, flacons et cartons reçus par un acheteur' } /* 0.216.0-alpha.1 */];
 const TRACE_CONTROLES = ['dossiers', 'rappel', 'audit', 'conformite', 'documents'];
 // sous-onglet demandé (nouveau ou d'avant la 0.188) → { page, filtre?, question?, vue? } ; null : inconnu
 function traceNavDe(sub) {
@@ -107,7 +107,7 @@ function declEcheances(db, R, auj0) {
   }
   if (actif('declarationProduction')) {
     const A = uniq([...drCampagnes(db).filter((a) => num(a) === annee), ...dpDecls(db).map((d) => num(d.campagne))]).map(num).sort((a, b) => b - a);
-    A.forEach((a) => { const d = dpDeclCampagne(db, a); const achats = !!d || (db.ops || []).some((o) => o && (o.type === 'apport' || o.type === 'entree_mout') && caCampagneDe(o.date) === a && o.apporteurId && !drEstPropre(db, o.apporteurId)); if (!achats) return; const e = dpDateLimite(a); add({ id: `production:${a}`, doc: 'declarationProduction', label: 'Déclaration de production', ref: String(a), pour: 'Douane (VENDANGES)', echeance: e, etat: declEtatDate(d && d.statut, e, auj, !!d), le: d ? d.deposeLe || '' : '', ouvrir: { vue: 'production' } }); });
+    A.forEach((a) => { const d = dpDeclCampagne(db, a); const achats = !!d || (db.ops || []).some((o) => o && (o.type === 'apport' || o.type === 'entree_mout') && caCampagneDe(o.date) === a && o.apporteurId && !drEstPropre(db, o.apporteurId) && !cafiLivraison(db, o.apporteurId, o)); if (!achats) return; const e = dpDateLimite(a); add({ id: `production:${a}`, doc: 'declarationProduction', label: 'Déclaration de production', ref: String(a), pour: 'Douane (VENDANGES)', echeance: e, etat: declEtatDate(d && d.statut, e, auj, !!d), le: d ? d.deposeLe || '' : '', ouvrir: { vue: 'production' } }); });
   }
   if (actif('declarationsTirage')) {
     const D = declarationsTirage(db); const ouvrir = { tab: 'tirage', sub: 'declarations' }; const nomCh = (id) => { const c = (db.chantiersTirage || []).find((x) => x && x.id === id); return c ? c.numero || c.nom || '' : ''; };

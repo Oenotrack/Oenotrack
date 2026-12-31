@@ -154,7 +154,7 @@ function cbNoterCertificat(db, domaine, id, lu, o) {
 function cbEtat(f, date) {
   const v = cbVerif(f); const t = date || todayISO(); if (!v || !v.etat || !isoOK(v.le)) return { k: 'jamais', v, depuis: '', aReverifier: false, prochaine: '' };
   const k = v.source === 'traces' && isoOK(v.fin) && v.fin < t ? 'expire' : CB_ETATS[v.etat] ? v.etat : 'inconnu'; const prochaine = ajouterMois(v.le, CB_DELAI_MOIS);
-  return { k, v, depuis: k === 'suspendu' ? cbDate(v.suspensionLe) : k === 'arrete' ? cbDate(v.arretLe) : '', aReverifier: k !== 'introuvable' && !!prochaine && prochaine <= t, prochaine };
+  return { k, v, depuis: k === 'suspendu' ? cbDate(v.suspensionLe) : k === 'arrete' ? cbDate(v.arretLe) : '', aReverifier: !estArchive(f) /* 0.216.0-alpha.1 : plus de rappel pour une fiche archivée */ && k !== 'introuvable' && !!prochaine && prochaine <= t, prochaine };
 }
 // suspendu ou arrêté à cette date : depuis la date publiée, sinon depuis le jour de la vérification
 function cbAlerte(f, date) {
@@ -174,7 +174,7 @@ function cbRappels(db, date, domaines) {
 // fiches proposées à « Tout vérifier » : cochées d'office si déjà vérifiées, ou concernées par le bio (certificat rangé, livraison sous une revendication bio)
 function cbAVerifier(db, domaines, date) {
   const t = date || todayISO(); const livreurs = (domaines || []).includes('partenaires') ? new Set(vendeurBioReceptions(db).map((x) => x.pid)) : new Set();
-  return (domaines || []).flatMap((d) => cbFiches(db, d).filter((x) => cbSuivie(db, d, x.id) && cbTexte(x.f.nom, 80).length >= 2).map(({ id, f }) => { const e = cbEtat(f, t); const bio = fdDocs(db, d, id).some((x) => fdTypeCertificatBio(x.type)) || (d === 'partenaires' && livreurs.has(id));
+  return (domaines || []).flatMap((d) => cbFiches(db, d).filter((x) => !estArchive(x.f) && cbSuivie(db, d, x.id) && cbTexte(x.f.nom, 80).length >= 2).map(({ id, f }) => { const e = cbEtat(f, t); const bio = fdDocs(db, d, id).some((x) => fdTypeCertificatBio(x.type)) || (d === 'partenaires' && livreurs.has(id));
     return { domaine: d, id, nom: String(f.nom || ''), siret: cbSiret(f), etat: e.k, le: e.v && e.k !== 'jamais' ? e.v.le : '', coche: e.k === 'jamais' ? bio : e.k !== 'introuvable' || bio, rang: e.aReverifier ? 0 : e.k === 'jamais' && bio ? 1 : e.k !== 'jamais' ? 2 : 3 }; }))
     .sort((a, b) => a.rang - b.rang || a.nom.localeCompare(b.nom, 'fr'));
 }

@@ -239,18 +239,20 @@ function caCorrespond(c, r) {
 // rattachement de toutes les réceptions de la campagne
 function caRattachement(db, a) {
   const C = caContrats(db).filter((c) => caCampagneDans(c, a)); const par = {}; C.forEach((c) => { par[c.id] = []; });
-  const hors = []; const sansContrat = []; const laisses = []; const M = caRattachesIndex(db); // 0.185.0-alpha.1 : choix à la main
+  const hors = []; const sansContrat = []; const laisses = []; const cafi = []; const O = new Map((db.ops || []).map((o) => [o && o.id, o])); // 0.216.0-alpha.1 : CAF individuelle, jamais un achat sauf rattachement fait à la main
+  const M = caRattachesIndex(db); // 0.185.0-alpha.1 : choix à la main
   caReceptions(db, a).forEach((r) => {
     let best = null; let bs = -1;
     C.forEach((c) => { const s = caCorrespond(c, r); if (s != null && s > bs) { best = c; bs = s; } });
     const m = M[caLivraisonCle(r)]; const cm = m && !m.aucun ? C.find((c) => c.id === m.contratId) : null; const y = m ? { ...r, manuel: { le: m.le, par: m.par }, calculId: best ? best.id : '' } : r;
     if (m && m.aucun && C.some((c) => caRattachable(c, r))) { laisses.push(y); return; }
     if (cm && caRattachable(cm, r)) { par[cm.id].push({ ...y, ecarts: caCorrespond(cm, r) == null ? caHorsEcarts(db, [cm], r) : [] }); return; }
+    if (cafiLivraison(db, r.partenaireId, O.get(r.opId))) { cafi.push(r); return; }
     if (best) { par[best.id].push(r); return; }
     if (C.some((c) => c.partenaireId === r.partenaireId && ((c.objet || {}).produit) === r.produit)) hors.push({ ...r, ecarts: caHorsEcarts(db, C.filter((c) => c.partenaireId === r.partenaireId && c.objet.produit === r.produit), r) });
     else sansContrat.push(r);
   });
-  return { contrats: C, par, hors, sansContrat, laisses };
+  return { contrats: C, par, hors, sansContrat, laisses, cafi };
 }
 // écarts d'une livraison hors contrat : [{ k: cru | cepage | appellation | parcelle | revendication, v: noms }] (affichés par l'interface)
 function caHorsEcarts(db, C, r) {
@@ -278,7 +280,7 @@ function caSuivi(db, a, opts) {
     return { contrat: c, campagne: a, engage, unite: o.unite, suivi, recu, recuKg, recuHL, reste: suivi ? caRond(Math.max(0, engage - recu)) : null, depassement: suivi ? caRond(Math.max(0, recu - max)) : null,
       pct: suivi && engage > 0 ? recu / engage : null, min: caRond(min), max: caRond(max), tolerance: tol, etat, items, parCepage: parCle('cepageIds'), parCru: parCle('cruIds') };
   });
-  return { campagne: a, lignes, hors: R.hors, laisses: R.laisses, sansContrat: (opts && opts.sansContrat) ? R.sansContrat : undefined, alertes: caAlertes(db, lignes, R.hors) };
+  return { campagne: a, lignes, hors: R.hors, laisses: R.laisses, cafi: R.cafi, sansContrat: (opts && opts.sansContrat) ? R.sansContrat : undefined, alertes: caAlertes(db, lignes, R.hors) };
 }
 const CA_ETATS = { aucun: ['Rien reçu', ''], reste: ['Reste à livrer', 'info'], atteint: ['Engagement tenu', 'ok'], depasse: ['Au-delà de l’engagement', 'warn'], non_suivi: ['Non comparé (surface ou %)', ''] };
 function caAlertes(db, lignes, hors) {

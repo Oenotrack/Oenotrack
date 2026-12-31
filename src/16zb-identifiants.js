@@ -64,7 +64,7 @@ function partenaireNumSuivant(db, reserves) {
 function partenaireNumControle(db, v, id) {
   const s = String(v == null ? '' : v).trim(); if (!s) return okr({ v: '' });
   if (s.length > 40) return fail('N° interne : 40 caractères au plus.', { champ: 'numInterne' });
-  if (partenaireNumPris(db, s, id)) { const a = db.apporteurs.find((x) => x && x.id !== id && partenaireNumNorm(x.numInterne) === partenaireNumNorm(s)); return fail(`Le n° interne « ${s} » est déjà celui de ${a ? a.nom : 'un autre partenaire'}.`, { champ: 'numInterne' }); }
+  if (partenaireNumPris(db, s, id)) { const a = db.apporteurs.find((x) => x && x.id !== id && partenaireNumNorm(x.numInterne) === partenaireNumNorm(s)); return fail(`Le n° interne « ${s} » est déjà celui de ${a ? archNom(a) : 'un autre partenaire'}.`, { champ: 'numInterne' }); }
   return okr({ v: s });
 }
 // numérote les partenaires sans n° interne (ordre alphabétique) ; idempotente

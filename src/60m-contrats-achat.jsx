@@ -57,7 +57,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
   const o = f.objet; const setO = (k, v) => set('objet', { ...o, [k]: v }); const pr = f.prix; const setP = (k, v) => set('prix', { ...pr, [k]: v });
   const unites = CA_UNITES_PRODUIT[o.produit] || ['kg'];
   const save = () => { const r = act((d) => caSave(d, finSaisieContrat(f), id || null, uid), id ? 'Contrat modifié.' : 'Contrat enregistré.'); if (r && r.ok) onClose(); };
-  const parts = (db.apporteurs || []).filter((a) => a.apporteur !== false || a.vendeur || a.id === f.partenaireId);
+  const parts = sansArchives(db.apporteurs, f.partenaireId).filter((a) => a.apporteur !== false || a.vendeur || a.id === f.partenaireId);
   const cadres = caContrats(db).filter((c) => c.id !== id && c.type === 'cadre' && (!f.partenaireId || c.partenaireId === f.partenaireId));
   const ctl = useMemo(() => caControle(db, finSaisieContrat(f)), [db, f]); const alertes = ctl.contrat ? caContratAlertes(db, ctl.contrat) : [];
   const parcs = (db.parcelles || []).slice().sort((x, y) => ((x.apporteurId === f.partenaireId) === (y.apporteurId === f.partenaireId) ? 0 : x.apporteurId === f.partenaireId ? -1 : 1));
@@ -65,7 +65,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
   return (<FormSheet title={id ? `Modifier le contrat ${c0.numero}` : 'Nouveau contrat d’achat'} sub={CA_MENTION} onClose={onClose} onSave={save} wide>
     <div className="space-y-3" data-ca-form="">
       <div className="grid2">
-        <Field label="Vendeur" champ="partenaireId" help={(() => { const v = (db.apporteurs || []).find((a) => a.id === f.partenaireId); const s = partenaireStatutDe(v); return s ? <span data-ca-vendeur-statut={s.id}>{s.label}</span> : undefined; })()}><SI plain value={f.partenaireId} onChange={(v) => set('partenaireId', v)} options={[{ value: '', label: '—' }, ...parts.map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Vendeur" data-ca-partenaire="" /></Field>
+        <Field label="Vendeur" champ="partenaireId" help={(() => { const v = (db.apporteurs || []).find((a) => a.id === f.partenaireId); const s = partenaireStatutDe(v); return s ? <span data-ca-vendeur-statut={s.id}>{s.label}</span> : undefined; })()}><SI plain value={f.partenaireId} onChange={(v) => set('partenaireId', v)} options={[{ value: '', label: '—' }, ...archOptions(parts, f.partenaireId)]} aria-label="Vendeur" data-ca-partenaire="" /></Field>
         <Field label="Type de contrat" champ="type"><SI plain value={f.type} onChange={(v) => set('type', v)} options={CA_TYPES.map((t) => ({ value: t.id, label: finTypeLabel(t.id) }))} aria-label="Type de contrat" data-ca-type="" /></Field>
         <Field label="Statut" champ="statut"><SI plain value={f.statut} onChange={(v) => set('statut', v)} options={CA_STATUTS.map((t) => ({ value: t.id, label: t.label }))} aria-label="Statut du contrat" data-ca-statut-choix="" /></Field>
         <Field label="N° du contrat" champ="numero" help="Proposé par Œnotrack (CA-année-n°), modifiable."><TI value={f.numero} onChange={(v) => set('numero', v)} placeholder={caNumeroSuivant(db, num(f.campagneDebut) || caCampagneDe(todayISO()))} aria-label="N° du contrat" /></Field>
@@ -77,7 +77,7 @@ function CaContratForm({ id, preset, annee, onClose }) {
         <Field label="Signé le" champ="dateSignature"><DI value={f.dateSignature} onChange={(v) => set('dateSignature', v)} aria-label="Signé le" /></Field>
         {f.statut === 'resilie' ? <Field label="Résilié le" champ="resilieLe"><DI value={f.resilieLe} onChange={(v) => set('resilieLe', v)} aria-label="Résilié le" /></Field> : null}
         {f.type === 'application' ? <Field label="Contrat-cadre" champ="parentId"><SI plain value={f.parentId} onChange={(v) => set('parentId', v)} options={[{ value: '', label: '—' }, ...cadres.map((c) => ({ value: c.id, label: c.numero }))]} aria-label="Contrat-cadre" /></Field> : null}
-        <Field label="Courtier (facultatif)" champ="courtierId"><SI plain value={f.courtierId} onChange={(v) => set('courtierId', v)} options={[{ value: '', label: '—' }, ...(db.apporteurs || []).slice().sort((x, y) => (y.statutPro === 'courtier') - (x.statutPro === 'courtier')).map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Courtier" /></Field>
+        <Field label="Courtier (facultatif)" champ="courtierId"><SI plain value={f.courtierId} onChange={(v) => set('courtierId', v)} options={[{ value: '', label: '—' }, ...archOptions((db.apporteurs || []).slice().sort((x, y) => (y.statutPro === 'courtier') - (x.statutPro === 'courtier')), f.courtierId)]} aria-label="Courtier" /></Field>
         <Field label="Centre de pressurage désigné (facultatif)"><TI value={f.centrePressurage} onChange={(v) => set('centrePressurage', v)} aria-label="Centre de pressurage" /></Field>
         <Field label="Préavis, résiliation"><TI value={f.preavis} onChange={(v) => set('preavis', v)} aria-label="Préavis et clauses de résiliation" /></Field>
       </div>
@@ -289,6 +289,7 @@ function ContratsAchatView({ annee }) {
         <Tbl rows={autres} cols={[{ h: 'Contrat', r: (c) => <b translate="no">{c.numero}</b> }, { h: 'Vendeur', r: (c) => <span translate="no">{apporteurName(db, c.partenaireId)}</span> }, { h: 'Campagnes', r: (c) => `${c.campagneDebut}${c.campagneFin != null ? ` – ${c.campagneFin}` : ' –'}` }, { h: 'Statut', r: (c) => <CaStatutChip statut={c.statut} /> },
           { h: '', r: (c) => (lect ? null : <LigneActions titre={c.numero} onModifier={() => setForm({ id: c.id })} onSupprimer={() => suppr(`Supprimer le contrat ${c.numero} ?`, (d) => caDelete(d, c.id), 'Contrat supprimé.')} />) }]} /></details> : null}
     </Sec>
+    <CafiHorsAvis a={num(annee)} texte="Ce ne sont pas des ventes : elles ne sont comptées dans aucun contrat, sauf rattachement fait à la main." />{/* 0.216.0-alpha.1 */}
     {S.hors.length ? <Sec title={`Livraisons hors contrat (${S.hors.length})`} data-ca-hors={S.hors.length}>
       <Tbl rows={S.hors.map((r, i) => ({ ...r, id: `${r.opId}-${i}` }))} cols={[{ h: 'Date', r: (r) => fmtDate(r.date) }, { h: 'Vendeur', r: (r) => <span translate="no">{apporteurName(db, r.partenaireId)}</span> },
         { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{r.kind === 'pesee' ? `${fmt(r.kg, 0)} kg` : fmtL(r.volL)}</span> }, { h: 'Hors contrat', r: (r) => <CaHorsMotif r={r} /> }, { h: '', r: (r) => (lect ? null : <Btn size="sm" onClick={() => setRat(caLivraisonCle(r))} data-ca-rattacher-ouvrir={caLivraisonCle(r)}>Rattacher…</Btn>) }]} />

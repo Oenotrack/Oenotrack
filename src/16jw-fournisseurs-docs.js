@@ -112,6 +112,7 @@ function fdFournisseurSave(db, d, s, id, uid, maintenant) {
   const def = fdDomaineDef(d); if (!def || d === 'intrants') return fail('Liste de fournisseurs inconnue.');
   const nom = String((s && s.nom) || '').trim().replace(/\s+/g, ' ').slice(0, FD_NOM_MAX); if (!nom) return fail('Nom du fournisseur requis.', { champ: 'nom' });
   if (!Array.isArray(db[def[2]])) db[def[2]] = []; const L = db[def[2]];
+  const na = archiveNomPris(db, d, nom, id); if (na) return na; // 0.216.0-alpha.1 : le nom d'une fiche archivée
   if (L.some((x) => x && x.id !== id && fdCleNom(x.nom) === fdCleNom(nom))) return fail(`Le fournisseur « ${nom} » existe déjà.`, { champ: 'nom' });
   const le = maintenant || new Date().toISOString(); const champs = { nom, contact: String((s && s.contact) || '').trim().slice(0, FD_TXT_MAX), notes: String((s && s.notes) || '').trim().slice(0, 2000) };
   if (id) {
@@ -129,8 +130,8 @@ function fdFournisseurSave(db, d, s, id, uid, maintenant) {
 function fdFournisseurDelete(db, d, id) {
   const def = fdDomaineDef(d); if (!def || d === 'intrants') return fail('Liste de fournisseurs inconnue.');
   const f = fdFournisseur(db, d, id); if (!f) return fail('Fournisseur introuvable.');
-  const n = fdProduitsDu(db, d, id).length; if (n) return fail(`Fournisseur cité par ${n} produit(s) : changez d’abord leur fournisseur.`);
-  if ((db.fournisseursDocs || []).some((x) => x && x.domaine === d && x.fournisseurId === id)) return fail('Des documents sont rangés sur ce fournisseur : retirez-les d’abord.');
+  const n = fdProduitsDu(db, d, id).length; if (n) return archiveRefus(db, d, id, fail(`Fournisseur cité par ${n} produit(s) : changez d’abord leur fournisseur.`));
+  if ((db.fournisseursDocs || []).some((x) => x && x.domaine === d && x.fournisseurId === id)) return archiveRefus(db, d, id, fail('Des documents sont rangés sur ce fournisseur : retirez-les d’abord.'));
   if (typeof fdFabricantOublier === 'function') fdFabricantOublier(db, d, id); // 0.154.0-alpha.1
   if (typeof fdMarqueRetirerPartout === 'function') fdMarqueRetirerPartout(db, d, id); // 0.155.0-alpha.2 : retirée des marques revendues
   db[def[2]] = db[def[2]].filter((x) => !x || x.id !== id); return okr();
@@ -201,9 +202,10 @@ function fdDocDelete(db, id) {
   db.docs = (db.docs || []).filter((y) => !(y && y.cible && y.cible.type === 'fournisseurDoc' && y.cible.id === id)); return okr();
 }
 // documents à traiter : expirés ou qui expirent bientôt, sans document plus récent qui les remplace
+// fiche archivée (0.216.0-alpha.1) : plus de rappel, ses documents restent lisibles
 function fdATraiter(db, d, date) {
-  const t = date || todayISO();
-  return fdDocs(db, d).map((x) => ({ x, etat: fdEtat(x, t) })).filter((r) => (r.etat === 'expire' || r.etat === 'bientot') && fdFournisseur(db, r.x.domaine, r.x.fournisseurId) && !fdRemplace(db, r.x))
+  const t = date || todayISO(); const enService = (x) => { const f = fdFournisseur(db, x.domaine, x.fournisseurId); return !!f && !estArchive(f); };
+  return fdDocs(db, d).map((x) => ({ x, etat: fdEtat(x, t) })).filter((r) => (r.etat === 'expire' || r.etat === 'bientot') && enService(r.x) && !fdRemplace(db, r.x))
     .sort((a, b) => String(a.x.fin).localeCompare(String(b.x.fin)));
 }
 const fdBadge = (db, d, date) => fdATraiter(db, d, date).length;
@@ -217,6 +219,7 @@ function fdDocsProduit(db, d, pid, date) {
 // état résumé d'un fournisseur (liste) : le plus grave de ses documents en vigueur
 function fdResume(db, d, fid, date) {
   const t = date || todayISO(); const L = fdDocs(db, d, fid).filter((x) => !fdRemplace(db, x)).map((x) => fdEtat(x, t));
+  if (estArchive(fdFournisseur(db, d, fid))) return { n: L.length, etat: '', expire: 0, bientot: 0 }; // 0.216.0-alpha.1 : nombre seulement, aucun signal
   const pire = ['expire', 'bientot', 'avenir', 'valide', 'sansDate'].find((e) => L.includes(e)) || '';
   return { n: L.length, etat: pire, expire: L.filter((e) => e === 'expire').length, bientot: L.filter((e) => e === 'bientot').length };
 }
@@ -296,9 +299,11 @@ function fdLire(db, d, texte, o) {
   const L = fdListe(db, d).map((x) => ({ x, c: fdCleNom(x.nom) })).filter((y) => y.c.length >= 3).sort((a, b) => b.c.length - a.c.length);
   const four = L.find((y) => new RegExp(`(^|\\s)${y.c}(\\s|$)`).test(f) || new RegExp(`(^|\\s)${y.c}(\\s|$)`).test(fic));
   const r = { type: type || '', organisme: org, numero: fdLireNumero(brut, f), debut: dates.debut, fin: dates.fin, fournisseurId: four ? four.x.id : '' };
-  r.trouves = ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId'].filter((k) => r[k]);
+  fdLireArchive(db, d, r); r.trouves = ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId'].filter((k) => r[k]);
   return r;
 }
+// fournisseur reconnu mais archivé (0.216.0-alpha.1) : jamais choisi d'office, sa fiche est proposée à la remise
+function fdLireArchive(db, d, r) { const f = r.fournisseurId ? fdFournisseur(db, d, r.fournisseurId) : null; if (estArchive(f)) { r.archiveId = f.id; r.fournisseurId = ''; } return r; }
 
 // ---------- lecture par l'IA (facultative, niveau 1 : le document seul et les noms des fournisseurs) ----------
 const IA_FD_SCHEMA = { type: 'object', properties: {
@@ -306,7 +311,7 @@ const IA_FD_SCHEMA = { type: 'object', properties: {
   numero: { type: 'string', nullable: true, maxLength: 120 }, debut: { type: 'string', nullable: true, maxLength: 40 }, fin: { type: 'string', nullable: true, maxLength: 40 },
   produits: { type: 'array', nullable: true, maxItems: 60, items: { type: 'string', maxLength: 160 } } } };
 function iaPromptDocFournisseur(db, d, { texte, fichier, images }) {
-  const four = fdListe(db, d).map((x) => x.nom).slice(0, 200);
+  const four = sansArchives(fdListe(db, d)).map((x) => x.nom).slice(0, 200);
   const types = FD_TYPES_ORIGINE.map(([id, l]) => `${id} = ${l}`).join('\n');
   const system = 'Tu lis un certificat ou une attestation d’un fournisseur de produits œnologiques, d’hygiène ou de maintenance. Réponds en JSON : fournisseur (nom de la société certifiée ou qui atteste, choisi dans la liste si possible), type (code de la liste des types), organisme (organisme certificateur), numero (n° du certificat), debut et fin (dates de validité, jour/mois/année), produits (noms des produits cités quand le document ne couvre que certains produits, sinon null). Une valeur absente du document vaut null : n’invente rien.';
   const txt = [`Types :\n${types}`, `Fournisseurs connus :\n${four.join('\n') || '—'}`, typeof iaDonnee === 'function' ? iaDonnee(String(texte || '').slice(0, 20000), 'document', fichier || 'document') : String(texte || '')].join('\n\n');
@@ -319,12 +324,12 @@ function iaLireDocFournisseur(db, d, v) {
   out.debut = dt(v.debut); out.fin = dt(v.fin);
   if (v.fournisseur) { const c = fdCleNom(v.fournisseur); const f = fdListe(db, d).find((x) => fdCleNom(x.nom) === c) || fdListe(db, d).find((x) => c.includes(fdCleNom(x.nom)) && fdCleNom(x.nom).length >= 3); if (f) out.fournisseurId = f.id; else out.fournisseurNom = String(v.fournisseur).slice(0, FD_NOM_MAX); }
   if (Array.isArray(v.produits) && v.produits.length) { const P = fdProduits(db, d); const ids = v.produits.map((n) => P.find((p) => fdCleNom(p.nom) === fdCleNom(n))).filter(Boolean).map((p) => p.id); if (ids.length) { out.portee = 'produits'; out.produitIds = uniq(ids); } }
-  out.trouves = ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId'].filter((k) => out[k]); return out;
+  fdLireArchive(db, d, out); out.trouves = ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId'].filter((k) => out[k]); return out;
 }
 // lecture du script complétée par celle de l'IA (un champ vide du script est pris de l'IA ; le reste d'après le script)
 function fdReunirLectures(s, ia) {
   const r = { ...(s || {}) }; if (!ia) return r;
-  ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId', 'fournisseurNom'].forEach((k) => { if (!r[k] && ia[k]) r[k] = ia[k]; });
+  ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId', 'fournisseurNom', 'archiveId'].forEach((k) => { if (!r[k] && ia[k]) r[k] = ia[k]; }); if (r.fournisseurId) delete r.archiveId;
   if (ia.portee && !r.portee) { r.portee = ia.portee; r.produitIds = ia.produitIds; }
   r.trouves = ['type', 'organisme', 'numero', 'debut', 'fin', 'fournisseurId'].filter((k) => r[k]); return r;
 }

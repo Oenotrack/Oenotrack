@@ -94,13 +94,13 @@ function fdMarqueDirect(db, d, id, direct, uid, maintenant) {
   if (direct) f.direct = true; else delete f.direct; f.maj = maintenant || new Date().toISOString(); if (uid) f.majPar = uid; return okr();
 }
 // listes de choix des fournisseurs (produits, arrivages) : sans les fiches de marque seules, sauf la valeur actuelle
-const fdChoixFournisseurs = (db, d, garder) => fdListeTous(db, d).filter((x) => !fdMarqueSeule(x) || x.id === garder);
+const fdChoixFournisseurs = (db, d, garder) => fdListeTous(db, d).filter((x) => (!fdMarqueSeule(x) && !estArchive(x)) || x.id === garder); // 0.216.0-alpha.1 : ni les fiches archivées
 // marques proposées : fabricants des produits achetés chez ce fournisseur, pas encore dans sa liste
 function fdMarquesProposees(db, d, fid) {
   const f = fdFournisseurDe(db, d, fid); if (!f) return []; const deja = new Set([fdCleNom(f.nom), ...fdMarques(f).map((m) => fdCleNom(m.nom))]);
   const P = d === 'intrants' ? (db.produits || []).filter((p) => p && p.fournisseurId === fid) : fdProduitsDu(db, d, fid);
   const out = []; P.forEach((p) => { const n = String((p && p.fabricant) || '').trim(); const c = fdCleNom(n); if (c && !deja.has(c)) { deja.add(c); out.push(n); } });
-  return out.sort((a, b) => a.localeCompare(b, 'fr'));
+  return archiveNomsLibres(db, d, out).sort((a, b) => a.localeCompare(b, 'fr'));
 }
 // revendeurs d'un fournisseur : ceux dont une marque le désigne
 const fdRevendeurs = (db, d, fid) => fdListeTous(db, d).filter((r) => r.id !== fid && fdMarques(r).some((m) => { const b = fdMarqueFournisseur(db, d, m, r.id); return b && b.id === fid; }));
@@ -256,11 +256,11 @@ function fdFabricantRenommer(db, d, fid, nom) { (db[FD_PRODUITS_COLL[d]] || []).
 function fdFabricantOublier(db, d, fid) { (db[FD_PRODUITS_COLL[d]] || []).forEach((p) => { if (p && p.fabricantId === fid) delete p.fabricantId; }); }
 const fdProduitsDuFabricant = (db, d, fid) => (db[FD_PRODUITS_COLL[d]] || []).filter((p) => p && fdFabricantFiche(db, d, p) && fdFabricantFiche(db, d, p).id === fid);
 // noms proposés pour le fabricant : fiches de marque et fournisseurs de la liste
-const fdFabricantsOptions = (db, d) => fdListeTous(db, d).map((x) => ({ value: x.nom, label: x.nom, sub: x.marque ? 'marque' : 'fournisseur' })).sort((a, b) => String(a.value).localeCompare(String(b.value), 'fr'));
+const fdFabricantsOptions = (db, d) => sansArchives(fdListeTous(db, d)).map((x) => ({ value: x.nom, label: x.nom, sub: x.marque ? 'marque' : 'fournisseur' })).sort((a, b) => String(a.value).localeCompare(String(b.value), 'fr'));
 // liste des fournisseurs : les fiches de marque (non achetées en direct) ne sont pas des lignes ; elles sont rangées sous chaque revendeur
 // (ligne d'identifiant « revendeur>marque ») ; une fiche de marque sans revendeur reste une ligne ; replies = revendeurs repliés
-function fdListeArbre(db, d, { q, replies } = {}) {
-  const L = fdListeTous(db, d).slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+function fdListeArbre(db, d, { q, replies, archives } = {}) { // archives (0.216.0-alpha.1) : fiches archivées montrées, à la suite
+  const L0 = fdListeTous(db, d); const L = (archives ? L0 : sansArchives(L0)).slice().sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
   const sousRevendeur = new Set(); const enfants = {};
   L.forEach((r) => { if (fdMarqueSeule(r)) return; fdMarques(r).forEach((m) => { const b = fdMarqueFournisseur(db, d, m, r.id); if (!b || b.id === r.id) return; if (fdMarqueSeule(b)) sousRevendeur.add(b.id); (enfants[r.id] = enfants[r.id] || []).push({ ...b, id: `${r.id}>${b.id}`, fiche: b.id, revendeur: r.id, nomMarque: m.nom }); }); });
   const R = new Set(replies || []); const out = [];

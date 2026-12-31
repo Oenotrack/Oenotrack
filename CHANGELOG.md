@@ -2,6 +2,15 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.216.0-alpha.1 — 31/12/2026
+
+- Acheteurs : un partenaire peut être noté acheteur de moûts, de vins clairs ou de flacons. Il est proposé d’abord comme destinataire. Traçabilité › Chercher › « Acheteur » montre ce que chacun a reçu, sans prix ; la fiche d’un lot donne les acheteurs à prévenir.
+- CAF individuelle (Champagne) : un partenaire peut livrer ses raisins en CAFI. La colonne de l’eDR est proposée d’après ses livraisons, à vérifier ; une valeur tapée à la main l’emporte. Ses livraisons ne sont plus comptées comme des achats.
+- Archiver un partenaire ou un fournisseur : par « ⋯ » ou depuis sa fiche. La fenêtre dit ce qui est encore en cours, sans rien arrêter. La fiche n’est plus proposée et ses rappels de certificat s’arrêtent ; son historique, les registres et le rappel d’un lot ne changent pas. « Voir les archivés » permet de la remettre.
+- Réception de moûts à plusieurs apporteurs : la fiche imprimée est rangée par apporteur, avec son n° de MVV, ses moûts et son total. Un exemplaire à lui remettre et à faire signer s’ajoute au choix, sans rien des autres.
+- Réception de moûts : « ＋ Paramètre » ajoute un paramètre d’analyse de votre liste, ou un nouveau, à tous les moûts de la réception.
+- Documents joints à une opération « à réaliser » : ceux de chaque apporteur se retrouvent dans son onglet à la reprise (ils étaient gardés, mais ne s’affichaient plus). Un document ajouté pendant la reprise n’est plus perdu si l’opération est remise à plus tard.
+
 ## 0.215.0-alpha.1 — 27/12/2026
 
 - Certification bio : sur la fiche d’un fournisseur, d’un partenaire ou de votre exploitation, « Vérifier la certification bio » interroge l’annuaire public de l’Agence Bio. L’état, l’organisme et la date de la vérification sont gardés.

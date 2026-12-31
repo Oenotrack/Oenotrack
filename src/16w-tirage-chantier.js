@@ -13,7 +13,7 @@ const TIRAGE_LIGNE = [['depalettiseur', 'Dépalettiseur'], ['tireuse', 'Tireuse'
 const POMPE_CONTROLES = [{ id: 'eprouvette', label: 'Éprouvette (volume injecté)' }, { id: 'pesee', label: 'Pesée de cols' }, { id: 'densite', label: 'Densité du vin mixtionné' }, { id: 'debit', label: 'Débit de la ligne' }];
 const FOURNISSEUR_ROLES = [{ id: 'prestataire_tirage', label: 'Prestataire de tirage' }, { id: 'prestataire_mise', label: 'Prestataire de mise en flacons' }]; // 0.50.0-alpha.2
 const fournisseurRoles = (f) => (Array.isArray(f && f.roles) ? f.roles : []);
-const prestatairesTirage = (db) => (db.fournisseurs || []).filter((f) => fournisseurRoles(f).includes('prestataire_tirage'));
+const prestatairesTirage = (db, garder) => sansArchives(db.fournisseurs, garder).filter((f) => fournisseurRoles(f).includes('prestataire_tirage'));
 
 /* ---------- formats d'un tirage ---------- */
 // formats d'une opération de tirage (les anciennes n'ont que nbBouteilles × volBouteilleL)

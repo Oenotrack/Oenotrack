@@ -91,15 +91,15 @@ function TraceImport({ type, f, setF }) {
   };
   const retirer = (rec) => setF((x) => ({ ...x, amont: (x.amont || []).filter((a) => a !== rec) }));
   // expéditeur inconnu chez le receveur : partenaire créé d'un clic (nom et adresse du fichier), choisi dans le formulaire
-  const cree = (id) => {
+  const cree = (id, nom) => { // nom (0.216.0-alpha.1) : partenaire archivé, remis dans les listes
     setF((x) => (type === 'entree_mout' ? { ...x, apporteurId: x.apporteurId || id, entrees: (Array.isArray(x.entrees) ? x.entrees : []).map((e) => ((e.apporteurs || []).length ? e : { ...e, apporteurs: [{ id, pct: '' }] })) } : { ...x, apporteurId: id }));
-    setInfo((i) => (i ? { ...i, partenaire: null, manquants: i.manquants.filter((m) => !m.startsWith(`partenaire « ${creer.nom} »`)) } : i));
+    setInfo((i) => (i ? { ...i, partenaire: null, manquants: i.manquants.filter((m) => !m.startsWith(`partenaire « ${nom || creer.nom} »`)) } : i));
   };
   return (
     <div className="space-y-2" data-trace-import="">
       {A.map((rec, k) => <div key={k}><TraceAmontVue rec={rec} /><div className="mt-1 flex flex-wrap items-center gap-2"><span className="help">Gardé avec l’entrée : affiché dans le journal (📥) et sur la fiche des lots.</span><button type="button" className="linkish text-sm" onClick={() => retirer(rec)}>Retirer ce fichier</button></div></div>)}
       {info && (info.manquants.length || info.notes.length || info.recente) ? <Notice tone="warn" title="À compléter">{[...(info.manquants.length ? [`Non trouvé chez vous : ${info.manquants.join(', ')}.`] : []), ...info.notes, ...(info.recente ? ['Fichier créé par une version plus récente d’Œnotrack : les données inconnues ne sont pas reprises.'] : [])].map((t, k) => <div key={k}>{t}</div>)}
-        {info.partenaire ? <div className="mt-2"><Btn size="sm" onClick={() => setCreer(info.partenaire)} data-trace-creer-partenaire="">{`＋ Créer le partenaire « ${info.partenaire.nom} »`}</Btn></div> : null}</Notice> : null}
+        {info.partenaire && info.partenaire.archiveId ? <ArchiveNomAvis domaine="partenaires" archiveId={info.partenaire.archiveId} onRemis={(id) => cree(id, info.partenaire.nom)} /> : info.partenaire ? <div className="mt-2"><Btn size="sm" onClick={() => setCreer(info.partenaire)} data-trace-creer-partenaire="">{`＋ Créer le partenaire « ${info.partenaire.nom} »`}</Btn></div> : null}</Notice> : null}
       {creer ? <ApporteurForm preset={{ nom: creer.nom, vendeur: type !== 'entree_mout', notes: creer.adresse || '' }} onClose={() => setCreer(null)} onSaved={cree} /> : null}
       <ZoneDepot onFiles={lire} accept=".json,application/json" multiple={false} garde="tracabilite" icon="📥" label={A.length ? 'Ajouter un autre fichier de traçabilité' : 'Fichier de traçabilité de l’expéditeur (facultatif)'} sub="fichier .json exporté par l’expéditeur avec Œnotrack : formulaire prérempli, traçabilité d’avant la réception gardée" inputLabel="Fichier de traçabilité de l’expéditeur" />
     </div>

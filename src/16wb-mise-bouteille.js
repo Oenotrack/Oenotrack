@@ -30,7 +30,7 @@ const MISE_ANALYSES_AVANT = ['so2l', 'so2t', 'tav', 'av', 'at', 'ph', 'sucres', 
 const MISE_LIGNE = [['rinceuse', 'Rinceuse / souffleuse'], ['tireuse', 'Tireuse (soutireuse)'], ['boucheuse', 'Boucheuse / visseuse'], ['capsuleuse', 'Capsuleuse (surbouchage)'], ['etiqueteuse', 'Étiqueteuse'],
   ['filtre', 'Filtre en ligne'], ['inerteur', 'Inertage (gaz)'], ['mireuse', 'Mireuse / contrôle optique'], ['marquage', 'Marquage du lot (jet d’encre, laser)'], ['encaisseuse', 'Encaisseuse / palettiseur']];
 const MISE_REALISATIONS = [{ id: 'interne', label: 'Interne (matériel de la maison)' }, { id: 'prestataire', label: 'Prestataire (camion d’embouteillage, embouteilleur à façon)' }];
-const prestatairesMise = (db) => (db.fournisseurs || []).filter((f) => fournisseurRoles(f).includes('prestataire_mise'));
+const prestatairesMise = (db, garder) => sansArchives(db.fournisseurs, garder).filter((f) => fournisseurRoles(f).includes('prestataire_mise'));
 
 /* ---------- chantiers de mise ---------- */
 const chantiersMise = (db) => (Array.isArray(db && db.chantiersMise) ? db.chantiersMise.filter((c) => c && c.id) : []);

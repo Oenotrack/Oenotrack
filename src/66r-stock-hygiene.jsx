@@ -18,7 +18,7 @@ function HygReceptionSheet({ produitId, onClose }) {
     <FormSheet wide title="Réception de produits d’hygiène" sub="Une livraison : un bon, un ou plusieurs produits." onClose={onClose} onSave={save} extraFooter={<FicheBrouillonBtn coll="mouvementsHygiene" kind="mouvHyg" save={(d) => hygReceptionSave(d, f, uid)} partiel={{ ...f, ...(f.lignes[0] || {}), type: 'entree' }} />}>
       <div className="space-y-4" data-hyg-reception="">
         <G n={3}><Field label="Date de réception" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} aria-label="Date de réception" /></Field>
-          <Field label="Fournisseur"><ComboLibre value={f.fournisseur} onChange={(v) => set('fournisseur', v)} options={uniq([...fdChoixFournisseurs(db, 'hygiene').map((x) => x.nom), ...hygListe(db).map((x) => x.fournisseur)].filter(Boolean))} placeholder="Choisir ou saisir…" aria-label="Fournisseur de la livraison" /></Field>
+          <Field label="Fournisseur"><ComboLibre value={f.fournisseur} onChange={(v) => set('fournisseur', v)} options={archiveNomsLibres(db, 'hygiene', [...fdChoixFournisseurs(db, 'hygiene').map((x) => x.nom), ...hygListe(db).map((x) => x.fournisseur)])} placeholder="Choisir ou saisir…" aria-label="Fournisseur de la livraison" /><ArchiveNomAvis domaine="hygiene" nom={f.fournisseur} /></Field>
           <Field label="N° de bon de livraison"><TI value={f.bon} onChange={(v) => set('bon', v)} maxLength={60} aria-label="N° de bon de livraison" /></Field></G>
         <div className="space-y-2">{f.lignes.map((l, i) => { const p = hygDef(db, l.produitId); return (
           <div key={i} className="rounded-md border border-line p-3" data-hyg-reception-ligne={i}>

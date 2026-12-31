@@ -1,0 +1,4 @@
+/* Traductions 0.215.0-alpha.1 : note de version du menu latéral (89-coque). */
+TRAD_TABLE.push(...[
+  ["Menu latéral : sur un écran d’ordinateur moyen, il se replie après « ＋ Opération » et ne cache plus la première colonne des opérations.", "Side menu: on a medium-sized computer screen, it folds after “＋ Operation” and no longer hides the first column of operations.", "Menú lateral: en una pantalla de ordenador mediana, se pliega después de «＋ Operación» y ya no tapa la primera columna de operaciones.", "Menu laterale: su uno schermo di computer medio, si chiude dopo «＋ Operazione» e non copre più la prima colonna delle operazioni.", "Seitenmenü: Auf einem mittelgroßen Computerbildschirm klappt es nach „＋ Vorgang“ ein und verdeckt die erste Spalte der Vorgänge nicht mehr.", "Menu lateral: num ecrã de computador médio, recolhe depois de «＋ Operação» e já não tapa a primeira coluna das operações."],
+]);

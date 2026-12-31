@@ -72,7 +72,7 @@ function PcCompteCase({ type, f, upd, old, lecture }) {
   if (type === 'sortie' || type === 'carton') {
     const v = (f.compte && f.compte.actif && f.compte.partenaireId) || '';
     return (<Field label="Rendu à un client (compte de propriété)" champ="compte" help={type === 'carton' ? 'Les flacons sortent du compte de ce client (« Restitué »).' : 'Le volume sort du compte de ce client (« Restitué »).'}>
-      <span className="block" data-pc-op-client={type}><SI plain value={v} disabled={!!lecture} onChange={(x) => upd({ compte: x ? { actif: true, partenaireId: x } : old && old.compte ? { actif: false } : null })} options={[{ value: '', label: 'Aucun' }, ...clients.map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Client à qui le vin est rendu" /></span>
+      <span className="block" data-pc-op-client={type}><SI plain value={v} disabled={!!lecture} onChange={(x) => upd({ compte: x ? { actif: true, partenaireId: x } : old && old.compte ? { actif: false } : null })} options={[{ value: '', label: 'Aucun' }, ...archOptions(clients, v)]} aria-label="Client à qui le vin est rendu" /></span>
     </Field>);
   }
   const ids = type === 'reprise' ? [f.apporteurId] : type === 'casse' ? [f.sortieDestinataireId] : [...moutOnglets(f).map((p) => p.apporteurId), ...(f.entrees || []).flatMap((e) => ((e && e.apporteurs) || []).map((a) => a && a.id))];
@@ -94,8 +94,8 @@ function PcTransfertForm({ tid, preset, onClose }) {
     <div data-pc-transfert-form="">
       <div className="grid2">
         <Field label="Date" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} aria-label="Date du transfert" /></Field>
-        <Field label="Client qui cède" champ="de"><SI plain value={f.de} onChange={(v) => set('de', v)} options={[{ value: '', label: '—' }, ...clients.map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Client qui cède" data-pc-transfert-de="" /></Field>
-        <Field label="Client qui reçoit" champ="vers"><SI plain value={f.vers} onChange={(v) => set('vers', v)} options={[{ value: '', label: '—' }, ...clients.map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Client qui reçoit" data-pc-transfert-vers="" /></Field>
+        <Field label="Client qui cède" champ="de"><SI plain value={f.de} onChange={(v) => set('de', v)} options={[{ value: '', label: '—' }, ...archOptions(clients, f.de)]} aria-label="Client qui cède" data-pc-transfert-de="" /></Field>
+        <Field label="Client qui reçoit" champ="vers"><SI plain value={f.vers} onChange={(v) => set('vers', v)} options={[{ value: '', label: '—' }, ...archOptions(clients, f.vers)]} aria-label="Client qui reçoit" data-pc-transfert-vers="" /></Field>
       </div>
       <PcCatChamps value={f.cat} onChange={(v) => set('cat', v)} prefixe="cat" titre="Catégorie de vin" />
       <div className="grid2">
@@ -131,7 +131,7 @@ function PcMouvForm({ id, preset, onClose }) {
       {protege ? <Notice tone="info"><span data-pc-mouv-protege="">{protege}</span></Notice> : null}
       <div className="grid2">
         <Field label="Date" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} aria-label="Date du mouvement" /></Field>
-        <Field label="Client" champ="partenaireId"><SI plain value={f.partenaireId} onChange={(v) => set('partenaireId', v)} options={[{ value: '', label: '—' }, ...clients.map((a) => ({ value: a.id, label: a.nom }))]} aria-label="Client" data-pc-mouv-client="" /></Field>
+        <Field label="Client" champ="partenaireId"><SI plain value={f.partenaireId} onChange={(v) => set('partenaireId', v)} options={[{ value: '', label: '—' }, ...archOptions(clients, f.partenaireId)]} aria-label="Client" data-pc-mouv-client="" /></Field>
         <Field label="Mouvement" champ="type"><SI plain value={f.type} onChange={(v) => set('type', v)} options={PC_TYPES.map((t) => ({ value: t.id, label: t.label }))} aria-label="Type de mouvement" data-pc-mouv-type="" /></Field>
         {f.type === 'cession' ? <Field label="Sens" champ="sens"><SI plain value={f.sens} onChange={(v) => set('sens', v)} options={[{ value: '', label: '—' }, ...PC_SENS.map((x) => ({ value: x.id, label: x.label }))]} aria-label="Sens de la cession" /></Field> : null}
       </div>

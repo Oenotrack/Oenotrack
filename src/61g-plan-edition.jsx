@@ -5,8 +5,9 @@
    - à la création d'un lot (pressurage, marc validé, entrée de moûts) : les étapes de sa colonne, dans l'ordre du tableau, deviennent des
      opérations « à réaliser » sans date (« Étape 1 / 8 »…). */
 
-const planCritereItems = (db, cle) => {
-  if (cle === 'apporteurs') return (db.apporteurs || []).filter((a) => a && a.id).map((a) => ({ id: a.id, label: a.nom || a.id }));
+// garder (0.216.0-alpha.1) : choix d'une condition, sans les partenaires archivés sauf ceux déjà cochés ; absent : tous (texte des conditions)
+const planCritereItems = (db, cle, garder) => {
+  if (cle === 'apporteurs') return (garder ? sansArchives(db.apporteurs, garder) : (db.apporteurs || []).filter(Boolean)).filter((a) => a.id).map((a) => ({ id: a.id, label: archNom(a) || a.id }));
   if (cle === 'crus') return (db.crus || []).filter((c) => c && c.id).map((c) => ({ id: c.id, label: c.nom || c.id }));
   if (cle === 'echelles') return echList(db).map((e) => ({ id: e.id, label: e.label }));
   if (cle === 'revendications') return qualifList(db).map((q) => ({ id: q.id, label: qLabel(q.id) }));
@@ -97,7 +98,7 @@ function PlanConditionsForm({ plan, onClose }) {
   const save = () => { const r = act((d) => planVinifConditionsSet(d, plan.id, c, uid), 'Conditions du plan enregistrées.'); if (r && r.ok) onClose(); };
   return (<FormSheet wide title={<span>Conditions d’application — <span translate="no">{plan.nom}</span></span>} sub="Sans condition : plan général (tous les lots). Avec des conditions : variante, retenue pour les lots qui les remplissent toutes ; la plus précise l’emporte." onClose={onClose} onSave={save}>
     <div className="grid gap-3" data-planv-conditions="">
-      {PLANV_CRITERES.map(([k, lib]) => <Group key={k} label={lib}><ChoixMultiple items={planCritereItems(db, k)} value={c[k] || []} onChange={(v) => setC((x) => ({ ...x, [k]: v }))} label={lib} recherche={k === 'crus' || k === 'apporteurs'} /></Group>)}
+      {PLANV_CRITERES.map(([k, lib]) => <Group key={k} label={lib}><ChoixMultiple items={planCritereItems(db, k, c[k] || [])} value={c[k] || []} onChange={(v) => setC((x) => ({ ...x, [k]: v }))} label={lib} recherche={k === 'crus' || k === 'apporteurs'} /></Group>)}
     </div>
   </FormSheet>);
 }

@@ -489,7 +489,7 @@ function fpProduitCreer(db, domaine, s0, vals, o = {}) {
   const ex = (liste || []).find((p) => p && norm(p.nom).trim() === norm(nom).trim()); if (ex) return okr({ id: ex.id, type, existant: true });
   const V = vals || {}; const spec = { ...fpVersSpec(db, type, V), nom }; let r;
   if (type === 'produit') {
-    const fab = spec.fabricant || (s0 && s0.fabricant) || ''; const fo = fab ? (db.fournisseurs || []).find((f) => norm(f.nom).trim() && (norm(fab).includes(norm(f.nom).trim()) || norm(f.nom).includes(norm(fab).trim()))) : null;
+    const fab = spec.fabricant || (s0 && s0.fabricant) || ''; const fo = fab ? sansArchives(db.fournisseurs).find((f) => norm(f.nom).trim() && (norm(fab).includes(norm(f.nom).trim()) || norm(f.nom).includes(norm(fab).trim()))) : null;
     r = produitSave(db, { categorie: (s0 && s0.categorie) || spec.categorie || 'oeno', fournisseurId: fo ? fo.id : '', actif: true, ...spec, nom });
     if (r.ok) { if (V.doseMax) fpDoseMaxAppliquer(db, r.id, V.doseMax, o.source, (o.ia || []).includes('doseMax')); if (V.bio) fpAppliquer(db, { type, id: r.id }, { bio: V.bio }, o); }
   } else if (type === 'produitHygiene') r = hygProduitSave(db, spec);

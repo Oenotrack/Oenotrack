@@ -94,7 +94,8 @@ function dpPartsPesees(db) {
 // ----- lignes calculées : une par produit et par fournisseur ou apporteur -----
 function dpCalcul(db, R, a, type, exclus) {
   const recs = drReceptions(db, R, a); const sup = drSuperficies(db, recs); const parts = dpPartsPesees(db); const ex = exclus || new Set(); const par = {}; let liesL = 0; const nExclus = new Set();
-  recs.filter((r) => !r.propre && r.pid).forEach((r) => { const k = dpCleLigne(r.cle, r.pid); if (ex.has(k)) { nExclus.add(k); return; } (par[k] = par[k] || []).push(r); });
+  // 0.216.0-alpha.1 : une livraison en CAF individuelle n'est pas un achat (à vérifier) ; elle est dite à part (cafiResume)
+  recs.filter((r) => !r.propre && r.pid && !r.cafi).forEach((r) => { const k = dpCleLigne(r.cle, r.pid); if (ex.has(k)) { nExclus.add(k); return; } (par[k] = par[k] || []).push(r); });
   const lignes = Object.keys(par).map((k) => {
     const L = par[k]; const { cle, partenaireId } = dpCleDecoupe(k); const { appellationId, couleur } = drCleDecoupe(cle); const p = dpPartenaire(db, partenaireId) || {}; const s = sup(L);
     const rais = L.filter((r) => r.kind === 'pesee'); const mts = L.filter((r) => r.kind === 'mout');
@@ -296,7 +297,7 @@ function dpFeuilles(db, R, d) {
 // ----- achats de vendanges d'un récoltant (dans sa déclaration de récolte) -----
 function drAchatsCalc(db, R, a) {
   const recs = drReceptions(db, R, a); const par = {};
-  recs.filter((r) => !r.propre && r.pid).forEach((r) => { const k = dpCleLigne(r.cle, r.pid); (par[k] = par[k] || []).push(r); });
+  recs.filter((r) => !r.propre && r.pid && !r.cafi).forEach((r) => { const k = dpCleLigne(r.cle, r.pid); (par[k] = par[k] || []).push(r); });
   return Object.keys(par).map((k) => { const L = par[k]; const { cle, partenaireId } = dpCleDecoupe(k); const { appellationId, couleur } = drCleDecoupe(cle); const p = dpPartenaire(db, partenaireId) || {};
     return { k, cle, partenaireId, appellationId, couleur, libelle: drLibelle(db, appellationId, couleur), code: drCode(db, appellationId, couleur), nom: p.nom || '', ident: p.ident || '',
       kg: sum(L.filter((r) => r.kind === 'pesee'), (r) => r.kg), moutL: Math.round(sum(L.filter((r) => r.kind === 'mout'), (r) => r.moutL)) }; })

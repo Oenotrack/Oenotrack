@@ -192,14 +192,16 @@ function apporteurUsage(db, id) {
     + (db.parcelles || []).filter((p) => p.apporteurId === id).length
     + (db.comptesMouvements || []).filter((m) => m && m.partenaireId === id).length + (db.comptesAttributions || []).filter((a) => a && a.partenaireId === id).length // 0.134.0-alpha.1
     + (db.contratsAchat || []).filter((c) => c && (c.partenaireId === id || c.courtierId === id)).length // 0.135.0-alpha.1 : contrats d'achat
-    + db.ops.filter((o) => estVenteRaisins(o) && o.venteRaisins.acheteurId === id).length; // 0.200.0-alpha.1 : acheteur de raisins
+    + db.ops.filter((o) => estVenteRaisins(o) && o.venteRaisins.acheteurId === id).length // 0.200.0-alpha.1 : acheteur de raisins
+    + acheteurUsage(db, id); // 0.216.0-alpha.1 : destinataire d'une sortie, d'une expédition ou d'un titre
 }
 const apporteurDe = (db, id) => (id ? (db.apporteurs || []).find((a) => a.id === id) || null : null);
-const apporteurRoles = (a) => [a && a.apporteur !== false ? 'apporteur' : null, ...partenaireVentesRoles(a) /* 0.206.0-alpha.1 : en vrac, en flacons (31e) */, a && a.compte && a.compte.client ? 'client (vins confiés)' : null, a && a.associe && a.associe.numero ? 'associé coopérateur' : null].filter(Boolean); // 0.134.0-alpha.1 ; 0.135.0-alpha.1 : associé
+const apporteurRoles = (a) => [a && a.apporteur !== false ? 'apporteur' : null, ...partenaireVentesRoles(a) /* 0.206.0-alpha.1 : en vrac, en flacons (31e) */, a && a.compte && a.compte.client ? 'client (vins confiés)' : null, a && a.associe && a.associe.numero ? 'associé coopérateur' : null, cafiDe(a) ? CAFI_ROLE : null, ...partenaireAchatsRoles(a) /* 0.216.0-alpha.1 */].filter(Boolean); // 0.134.0-alpha.1 ; 0.135.0-alpha.1 : associé
 // cru proposé quand on choisit un partenaire (s'il a des crus par défaut et que la proposition est activée)
 const apporteurCruAuto = (db, id) => { const a = apporteurDe(db, id); return a && a.cruAuto && Array.isArray(a.crusDefaut) && a.crusDefaut.length ? a.crusDefaut[0] : ''; };
 function apporteurSave(db, s, id) {
   const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du partenaire est obligatoire.', { champ: 'nom' });
+  const na = archiveNomPris(db, 'partenaires', nom, id); if (na) return na; // 0.216.0-alpha.1 : le nom d'une fiche archivée
   if (nameTaken(db.apporteurs, nom, id)) return fail(`Le partenaire « ${nom} » existe déjà.`, { champ: 'nom' });
   // 0.134.0-alpha.1 : client qui confie des vins (comptes de propriété) ; compte absent = gardé
   let compte; if (s.compte !== undefined && s.compte !== null) { const rc = pcCompteNorm(s.compte); if (rc.msg) return fail(rc.msg, { champ: rc.champ }); compte = rc.compte; }
@@ -208,16 +210,18 @@ function apporteurSave(db, s, id) {
   let associe; if (s.associe !== undefined) { const ra = caAssocieNorm(db, s.associe, id); if (ra.msg) return fail(ra.msg, { champ: ra.champ }); associe = ra.associe; }
   // 0.206.0-alpha.1 : ce qu'il vend (vrac, flacons et leur état, 31e) ; absent = gardé
   const ve = s.ventes !== undefined ? partenaireVentesNorm(s.ventes) : { vendeur: !!s.vendeur };
-  if (s.apporteur === false && !ve.vendeur && !client) return fail('Choisissez au moins un rôle : apporteur (raisins, moûts) ou vendeur de vins.', { champ: 'roles' });
+  // 0.216.0-alpha.1 : acheteur (moûts, vins clairs, flacons), CAF individuelle, noms écrits (31g, 31h) ; absents = gardés
+  const pl = partenairePlusNorm(db, s, id ? db.apporteurs.find((x) => x.id === id) : null, nom); if (pl.msg) return fail(pl.msg, { champ: pl.champ });
+  if (s.apporteur === false && !ve.vendeur && !client && !pl.role) return fail('Choisissez au moins un rôle : apporteur (raisins, moûts), vendeur de vins ou acheteur.', { champ: 'roles' });
   const crus = uniq((Array.isArray(s.crusDefaut) ? s.crusDefaut : []).filter((c) => c && db.crus.some((x) => x.id === c)));
   let numI; if (s.numInterne !== undefined) { const rn = partenaireNumControle(db, s.numInterne, id); if (!rn.ok) return rn; numI = rn.v; } // 0.59.0-alpha.1 : n° interne (unique), gardé quand il n'est pas envoyé
   // 0.185.0-alpha.1 : statut, SIRET, n° de TVA (absents = gardés)
   const rs = partenaireStatutNorm(s, id ? db.apporteurs.find((x) => x.id === id) : null); if (rs.msg) return fail(rs.msg, { champ: rs.champ });
-  const item = { ...rs.patch, nom, commune: s.commune || '', ...(s.ident !== undefined ? { ident: String(s.ident || '').trim().slice(0, 120) } : {}), ...(numI !== undefined ? { numInterne: numI } : {}), contact: s.contact || '', notes: s.notes || '', apporteur: s.apporteur !== false, vendeur: ve.vendeur, ...(ve.ventes ? { ventes: ve.ventes } : {}), crusDefaut: crus, cruAuto: !!s.cruAuto && crus.length > 0, ...(compte ? { compte } : {}), ...(associe ? { associe } : {}) };
-  let rid = id; if (id) { const ex = db.apporteurs.find((x) => x.id === id); Object.assign(ex, item); if (associe === null) delete ex.associe; if (ve.ventes === null) delete ex.ventes; } else { rid = nid(db, 'apt'); db.apporteurs.push({ id: rid, ...item }); }
+  const item = { ...rs.patch, nom, commune: s.commune || '', ...(s.ident !== undefined ? { ident: String(s.ident || '').trim().slice(0, 120) } : {}), ...(numI !== undefined ? { numInterne: numI } : {}), contact: s.contact || '', notes: s.notes || '', apporteur: s.apporteur !== false, vendeur: ve.vendeur, ...(ve.ventes ? { ventes: ve.ventes } : {}), crusDefaut: crus, cruAuto: !!s.cruAuto && crus.length > 0, ...(compte ? { compte } : {}), ...(associe ? { associe } : {}), ...pl.patch };
+  let rid = id; if (id) { const ex = db.apporteurs.find((x) => x.id === id); Object.assign(ex, item); if (associe === null) delete ex.associe; if (ve.ventes === null) delete ex.ventes; pl.retirer.forEach((k) => { delete ex[k]; }); } else { rid = nid(db, 'apt'); db.apporteurs.push({ id: rid, ...item }); }
   db.apporteurs.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); return okr({ id: rid });
 }
-function apporteurDelete(db, id) { const n = apporteurUsage(db, id); if (n) return fail(`Ce partenaire est utilisé par ${n} opération(s) ou parcelle(s) : il ne peut pas être supprimé.`); if (fdDocs(db, 'partenaires', id).length) return fail('Des certificats sont rangés sur ce partenaire : retirez-les d’abord.'); db.apporteurs = db.apporteurs.filter((a) => a.id !== id); return okr(); }
+function apporteurDelete(db, id) { const n = apporteurUsage(db, id); if (n) return archiveRefus(db, 'partenaires', id, fail(`Ce partenaire est utilisé par ${n} opération(s) ou parcelle(s) : il ne peut pas être supprimé.`)); if (fdDocs(db, 'partenaires', id).length) return archiveRefus(db, 'partenaires', id, fail('Des certificats sont rangés sur ce partenaire : retirez-les d’abord.')); db.apporteurs = db.apporteurs.filter((a) => a.id !== id); return okr(); }
 
 /* ---------- opérateurs : personnes qui réalisent les opérations (salariés, saisonniers, prestataires, conseillers…) ----------
    db.operateurs [{ id, prenom, nom, initiales, fonction, contact, notes, actif, creeLe }] ; une opération garde la liste des
@@ -523,6 +527,7 @@ function contDeleteSeul(db, id) {
 
 function fournisseurSave(db, s, id) {
   let nom = String(s.nom || '').trim(); if (!id) nom = nomFournisseurCasse(nom); if (!nom) return fail('Nom du fournisseur requis.', { champ: 'nom' }); // 0.76.0-alpha.1 : nom tout en capitales mis en forme à la création ; 0.86.0-alpha.3 : nom vide de nouveau refusé
+  const na = archiveNomPris(db, 'intrants', nom, id); if (na) return na; // 0.216.0-alpha.1
   if (nameTaken(db.fournisseurs, nom, id)) return fail('Ce fournisseur existe déjà.', { champ: 'nom' });
   const roles = Array.isArray(s.roles) ? uniq(s.roles.filter((r) => typeof r === 'string' && r)) : undefined; // rôles (0.42.0-alpha.2 : prestataire de tirage)
   if (id && typeof fdFabricantRenommer === 'function') fdFabricantRenommer(db, 'intrants', id, nom); // 0.154.0-alpha.1 : fabricant des produits reliés
@@ -532,9 +537,9 @@ function fournisseurSave(db, s, id) {
   return okr();
 }
 function fournisseurDelete(db, id) {
-  if ((db.ops || []).some((o) => o && o.prestation && o.prestation.fournisseurId === id)) return fail('Ce fournisseur est le prestataire d’un tirage enregistré : gardez-le.'); // 0.200.0-alpha.1
-  if (db.produits.some((p) => p.fournisseurId === id) || db.arrivages.some((a) => a.fournisseurId === id)) return fail('Fournisseur utilisé par des produits ou des arrivages.');
-  if ((db.fournisseursDocs || []).some((x) => x && x.domaine === 'intrants' && x.fournisseurId === id)) return fail('Des documents sont rangés sur ce fournisseur : retirez-les d’abord.'); // 0.147.0-alpha.1
+  if ((db.ops || []).some((o) => o && o.prestation && o.prestation.fournisseurId === id)) return archiveRefus(db, 'intrants', id, fail('Ce fournisseur est le prestataire d’un tirage enregistré : gardez-le.')); // 0.200.0-alpha.1
+  if (db.produits.some((p) => p.fournisseurId === id) || db.arrivages.some((a) => a.fournisseurId === id)) return archiveRefus(db, 'intrants', id, fail('Fournisseur utilisé par des produits ou des arrivages.'));
+  if ((db.fournisseursDocs || []).some((x) => x && x.domaine === 'intrants' && x.fournisseurId === id)) return archiveRefus(db, 'intrants', id, fail('Des documents sont rangés sur ce fournisseur : retirez-les d’abord.')); // 0.147.0-alpha.1
   if (typeof fdFabricantOublier === 'function') fdFabricantOublier(db, 'intrants', id); // 0.154.0-alpha.1 : lien retiré, nom gardé
   if (typeof fdMarqueRetirerPartout === 'function') fdMarqueRetirerPartout(db, 'intrants', id); // 0.155.0-alpha.2 : retirée des marques revendues (sinon recréée à l'ouverture)
   db.fournisseurs = db.fournisseurs.filter((f) => f.id !== id); return okr();
@@ -857,11 +862,11 @@ function paramSave(db, s, id) {
   const nom = String(s.nom || '').trim(); if (!nom) return fail('Nom du paramètre requis.', { champ: 'nom' });
   if (nameTaken(db.analysesParams, nom, id)) return fail('Ce paramètre existe déjà.', { champ: 'nom' });
   const item = { nom, unite: s.unite || '', dec: clamp(parseInt(s.dec, 10) || 0, 0, 6) };
-  if (id) Object.assign(db.analysesParams.find((p) => p.id === id), item); else db.analysesParams.push({ id: nid(db, 'pa'), ...item });
-  return okr();
+  const pid = id || nid(db, 'pa'); if (id) Object.assign(db.analysesParams.find((p) => p.id === id), item); else db.analysesParams.push({ id: pid, ...item });
+  return okr({ id: pid });
 }
 function paramDelete(db, id) {
-  if (db.analyses.some((a) => a.valeurs && a.valeurs[id] != null)) return fail('Des analyses utilisent ce paramètre.');
+  if (db.analyses.some((a) => a.valeurs && a.valeurs[id] != null) || (db.ops || []).some((o) => o && o.type === 'entree_mout' && (o.entrees || []).some((e) => e && e.analyses && e.analyses[id] != null))) return fail('Des analyses utilisent ce paramètre.'); // 0.216.0-alpha.1 : analyses des moûts reçus comprises
   db.analysesParams = db.analysesParams.filter((p) => p.id !== id); db.analysesModeles.forEach((m) => { m.paramIds = m.paramIds.filter((x) => x !== id); }); return okr();
 }
 function modeleSave(db, s, id) {

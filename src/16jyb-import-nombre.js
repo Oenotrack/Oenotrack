@@ -167,7 +167,9 @@ function impAdresse(t) {
 }
 // rôles écrits en clair ; '' = rien de reconnu
 function impRoles(t) {
-  const x = ` ${impSimple(t).replace(/[^a-z]+/g, ' ')} `; if (!x.trim()) return null; const o = {};
+  // 0.216.0-alpha.1 : « acheteur de moûts, de vins clairs, de flacons » et « CAF individuelle » lus à part (avant : lus comme vendeur ou apporteur)
+  const o = {}; const s0 = impSimple(t).replace(/\b(?:acheteu(?:r|se)s?|buyers?)\b(?:(?!\b(?:apporteur|livreur|vendeur|client|associe|cooperateur|caf|cafi)s?\b)[^;/+|\n])*/g, (y) => { const A = partenaireAchats({ achats: [/\b(vins?|vrac|wines?)\b/.test(y) ? 'vins' : '', /\b(mouts?|jus|musts?)\b/.test(y) ? 'mouts' : '', /\b(flacons?|bouteilles?|bottles?)\b/.test(y) ? 'flacons' : ''] }); if (A.length) o.achats = partenaireAchats({ achats: [...(o.achats || []), ...A] }); return ' '; }).replace(/\bcafi\b|\bcaf[\s-]+individuelles?\b/g, () => { o.cafi = true; o.apporteur = true; return ' '; });
+  const x = ` ${s0.replace(/[^a-z]+/g, ' ')} `; if (!x.trim() && !Object.keys(o).length) return null;
   if (/ (associes?|adherents?|cooperateurs?|societaires?|members?) /.test(x)) { o.associe = true; o.apporteur = true; }
   if (/ (apporteurs?|livreurs?|raisins?|mouts?|vendanges?|growers?) /.test(x)) o.apporteur = true;
   if (/ (clients?|customers?) /.test(x)) o.client = true;
@@ -248,9 +250,10 @@ function impPartenaires(C, D, lire) {
     if (!ex) { nomF = o.cands.find((c) => !pris.has(impNomPris(c))); if (!nomF) return { ...r, etat: 'refusee', raison: `Le partenaire « ${o.nom} » existe déjà : ajoutez un n° pour les distinguer.` }; pris.add(impNomPris(nomF)); if (nomF !== o.nom) r.infos.push(`Nom déjà pris : fiche créée sous « ${nomF} ».`); }
     const P = r.champs; const g = (k) => lire(o.d, k); const e = ex || {};
     if (!ex || !o.cands.some((c) => impCle(c) === impCle(ex.nom))) { if (ex && parNom.has(cl)) r.alertes.push(`« ${o.nom} » est déjà le nom d’un autre partenaire.`); else impPoser(P, 'nom', e.nom, nomF, { nom: nomF }); }
+    if (estArchive(ex)) { P.push({ k: 'archive', avant: 'archivé', apres: 'remis dans les listes', type: 'change', patch: { remettre: true } }); r.infos.push('Fiche archivée : cochez « Fiche archivée » pour la remettre dans les listes.'); } // 0.216.0-alpha.1 (31i)
     const R0 = impRoles(g('roles')); if (g('roles') && !R0) r.alertes.push(`Rôle non reconnu : « ${g('roles')} ».`); const R = { ...(R0 || (ex ? {} : IMP_ROLES_DEFAUT[(K.defauts || {}).roles] || IMP_ROLES_DEFAUT.apporteur)) }; if (o.ass) R.apporteur = R.apporteur || !ex;
-    if (ex) { const q = { apporteur: ex.apporteur !== false, vendeur: partenaireVrac(ex), flacons: partenaireFlacons(ex), client: pcClient(ex) }; const M = ['apporteur', 'vendeur', 'flacons', 'client'].filter((x) => R[x] && !q[x]); if (M.length) P.push({ k: 'roles', avant: apporteurRoles(ex).join(', '), apres: [...apporteurRoles(ex), ...M.map((x) => IMP_ROLES_NOMS[x])].join(', '), type: 'suite', patch: { ...(R.apporteur ? { apporteur: true } : {}), ...(R.vendeur || R.flacons ? { vendeur: true } : {}), ...(M.includes('flacons') || (M.includes('vendeur') && q.flacons) ? { ventes: [...partenaireVentes(ex), ...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(M.includes('client') ? { compte: { ...pcCompteDe(ex), client: true } } : {}) } }); }
-    else impPoser(P, 'roles', '', ['apporteur', 'vendeur', 'flacons', 'client'].filter((x) => R[x]).map((x) => IMP_ROLES_NOMS[x]).join(', '), { apporteur: !!R.apporteur, vendeur: !!(R.vendeur || R.flacons), ...(R.flacons ? { ventes: [...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(R.client ? { compte: { client: true } } : {}) });
+    if (ex) { const q = { apporteur: ex.apporteur !== false, vendeur: partenaireVrac(ex), flacons: partenaireFlacons(ex), client: pcClient(ex), cafi: !!cafiDe(ex) }; const mA = (R.achats || []).filter((x) => !partenaireAchats(ex).includes(x)); const M = [...['apporteur', 'vendeur', 'flacons', 'client', 'cafi'].filter((x) => R[x] && !q[x]), ...mA.map((x) => `achat:${x}`)]; if (M.length) P.push({ k: 'roles', avant: apporteurRoles(ex).join(', '), apres: [...apporteurRoles(ex), ...M.map((x) => IMP_ROLES_NOMS[x])].join(', '), type: 'suite', patch: { ...(R.apporteur ? { apporteur: true } : {}), ...(R.vendeur || R.flacons ? { vendeur: true } : {}), ...(M.includes('flacons') || (M.includes('vendeur') && q.flacons) ? { ventes: [...partenaireVentes(ex), ...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(M.includes('client') ? { compte: { ...pcCompteDe(ex), client: true } } : {}), ...(M.includes('cafi') ? { cafi: { actif: true } } : {}), ...(mA.length ? { achats: [...partenaireAchats(ex), ...mA] } : {}) } }); }
+    else impPoser(P, 'roles', '', [...['apporteur', 'vendeur', 'flacons', 'client', 'cafi'].filter((x) => R[x]), ...(R.achats || []).map((x) => `achat:${x}`)].map((x) => IMP_ROLES_NOMS[x]).join(', '), { apporteur: !!R.apporteur, vendeur: !!(R.vendeur || R.flacons), ...(R.flacons ? { ventes: [...(R.vendeur ? ['vrac'] : []), 'flacons'] } : {}), ...(R.client ? { compte: { client: true } } : {}), ...(R.cafi ? { cafi: { actif: true } } : {}), ...(R.achats ? { achats: R.achats } : {}) });
     if (o.num) { const a = parInt.get(impNum(o.num)); if (a && a !== ex) r.alertes.push(`N° interne « ${o.num} » déjà donné à « ${a.nom} » : non repris.`); else if (String(o.num).length > 40) r.alertes.push(`N° interne trop long : non repris.`); else impPoser(P, 'numInterne', e.numInterne, o.num, { numInterne: o.num }, impNum(e.numInterne) === impNum(o.num)); }
     const as = caAssocieDe(ex); const ad = impDate(g('adhesion')); if (g('adhesion') && !ad) r.alertes.push(`Date d’adhésion illisible : « ${g('adhesion')} ».`);
     if (R.associe && !o.ass && !as) r.alertes.push('Associé sans n° : fiche associé non créée.');
@@ -271,7 +274,7 @@ function impPartenaires(C, D, lire) {
     return impFin(r, ex, o.par);
   });
 }
-const IMP_ROLES_NOMS = { apporteur: 'apporteur', vendeur: 'vendeur de vins', flacons: 'vendeur de flacons', client: 'client (vins confiés)' };
+const IMP_ROLES_NOMS = { apporteur: 'apporteur', vendeur: 'vendeur de vins', flacons: 'vendeur de flacons', client: 'client (vins confiés)', cafi: 'CAF individuelle (CAFI)', 'achat:vins': 'acheteur de vins clairs', 'achat:mouts': 'acheteur de moûts', 'achat:flacons': 'acheteur de flacons' };
 function impFin(r, ex, par) { if (ex) { r.exId = ex.id; r.exNom = ex.nom; r.par = par; r.etat = r.champs.length ? 'complete' : 'identique'; } else r.etat = 'nouvelle'; return r; }
 
 /* ---------- parcelles ---------- */
@@ -289,6 +292,7 @@ function impParcelles(C, D, lire) {
     const { d, cru, prop } = o; const g = (k) => lire(d, k); const r = { i: d.i, n: d.n, nom: o.nom, champs: [], alertes: [], infos: [] };
     if (!o.nom) return { ...r, etat: 'refusee', raison: 'Nom de la parcelle vide.' };
     if (!cru.id) return { ...r, etat: 'refusee', raison: cru.vide ? `Commune inconnue : « ${cru.texte} ». Choisissez de la créer ou de la remplacer.` : 'Commune absente.' };
+    if (estArchive(apporteurDe(db, prop.id))) r.infos.push(`Son partenaire « ${apporteurDe(db, prop.id).nom} » est archivé.`); // 0.216.0-alpha.1
     const multi = nb.get(o.groupe) > 1; const cadT = o.refs.length ? o.cad : ''; const pN = o.propNom;
     const deja = vus.get(`${o.groupe}|${o.refs.join('+')}`) || (multi && !o.refs.length ? vus.get(o.groupe) : 0); if (deja) return { ...r, etat: 'refusee', raison: `En double avec la ligne ${deja}.` };
     vus.set(`${o.groupe}|${o.refs.join('+')}`, d.n); if (!vus.has(o.groupe)) vus.set(o.groupe, d.n);
@@ -385,7 +389,7 @@ const IMP_ORDRE_CREER = ['site', 'type', 'matiere', 'cepage', 'appellation', 'cr
 function impEcrire(db, sorte, l, S, uid) {
   const p = Object.assign({}, ...S.map((x) => x.patch)); if (!p) return okr();
   if (sorte === 'partenaires') {
-    const ex = l.exId ? db.apporteurs.find((a) => a.id === l.exId) : null; const { adr, associeAdhesion, ...q } = p; if (associeAdhesion && ex && ex.associe) q.associe = { ...(q.associe || ex.associe), adhesion: associeAdhesion };
+    const ex = l.exId ? db.apporteurs.find((a) => a.id === l.exId) : null; const { adr, associeAdhesion, remettre, ...q } = p; if (remettre && estArchive(ex)) { const m = archiveRemettre(db, 'partenaires', ex.id, {}); if (!m.ok) return m; } if (associeAdhesion && ex && ex.associe) q.associe = { ...(q.associe || ex.associe), adhesion: associeAdhesion };
     const b = ex ? { nom: ex.nom, commune: ex.commune, contact: ex.contact, notes: ex.notes, apporteur: ex.apporteur, vendeur: ex.vendeur, crusDefaut: ex.crusDefaut, cruAuto: ex.cruAuto } : { cruAuto: true }; const r = apporteurSave(db, { ...b, ...q }, ex ? ex.id : undefined); if (!r.ok || !adr) return r;
     const a = db.apporteurs.find((x) => x.id === r.id); a.titre = { ...(a.titre || {}), ...adr }; return r;
   }

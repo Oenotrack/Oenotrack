@@ -55,7 +55,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
     {T === 'carton' ? <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>
       <CF k="parCarton" label="Flacons par carton"><NI entier value={f.parCarton} onChange={(v) => upd({ parCarton: v })} aria-label="Flacons par carton" /></CF>
       <CF k="nbCartons" label="Cartons" help={num(f.parCarton) > 0 && num(f.nb) > 0 ? `Calculé : ${Math.ceil(num(f.nb) / num(f.parCarton))}` : undefined}><NI entier value={f.nbCartons} onChange={(v) => upd({ nbCartons: v })} aria-label="Nombre de cartons" /></CF>
-      {expedie ? null : <><CF k="destinataire" label="Destinataire" help="Avec un destinataire, les cartons sont expédiés à cette date. Laissez vide pour les garder en stock."><TI value={f.destinataire} onChange={(v) => upd({ destinataire: v })} aria-label="Destinataire" /></CF>
+      {expedie ? null : <><CF k="destinataire" label="Destinataire" help="Avec un destinataire, les cartons sont expédiés à cette date. Laissez vide pour les garder en stock."><ComboLibre value={f.destinataire || ''} onChange={(v) => upd({ destinataire: v })} options={acheteurDestinataires(db, 'flacons', habDestinataires(db)) /* 0.216.0-alpha.1 */} aria-label="Destinataire" /></CF>
       <CF k="ref" label="Référence (commande, DAE…)"><TI value={f.ref} onChange={(v) => upd({ ref: v })} aria-label="Référence" /></CF></>}
     </div> : null}
     {expedie ? <HabExpeditionsListe id={old.id} /> : null}{old ? <HabRecusListe id={old.id} /> : null}

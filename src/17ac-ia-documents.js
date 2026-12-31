@@ -130,8 +130,8 @@ function iaReceptionLire(db, v, codes, opts) {
     const E = catalogueEntrees(db); const r = iadRapprocher(lu.produit, E.map((e) => ({ id: e.id, noms: [e.nom, `${e.marque} ${e.nom}`] })), { seuil: 0.8 });
     if (r) { const e = E.find((x) => x.id === r.id); catalogue = { id: e.id, nom: e.nom, marque: e.marque, fournisseur: e.fournisseur, unite: e.unite, sur: r.sur }; }
   }
-  if (produit) { patch.produitId = produit.id; const p = P.find((x) => x.id === produit.id); if (p && p.fournisseurId) patch.fournisseurId = p.fournisseurId; }
-  else if (lu.fabricant || lu.produit) { const fo = iadRapprocher(lu.fabricant || (catalogue && catalogue.fournisseur) || '', (db.fournisseurs || []).map((f) => ({ id: f.id, noms: [f.nom] }))); if (fo) patch.fournisseurId = fo.id; }
+  if (produit) { patch.produitId = produit.id; const p = P.find((x) => x.id === produit.id); if (p && p.fournisseurId && !estArchive(archiveFiche(db, 'intrants', p.fournisseurId))) patch.fournisseurId = p.fournisseurId; }
+  else if (lu.fabricant || lu.produit) { const fo = iadRapprocher(lu.fabricant || (catalogue && catalogue.fournisseur) || '', sansArchives(db.fournisseurs).map((f) => ({ id: f.id, noms: [f.nom] }))); if (fo) patch.fournisseurId = fo.id; else { const fa = archiveDeNom(db, 'intrants', lu.fabricant || (catalogue && catalogue.fournisseur) || ''); if (fa) alertes.push(`Le fournisseur « ${fa.nom} » est archivé : remettez sa fiche pour le choisir.`); } }
   const lot = iadTexte(v.numLot, 60).replace(/^(?:n°|no\.|no(?=\s*[:#°])|no(?=\s+\S)|num(?:[ée]ro)?\.?(?=\s|:|°|$)|lot(?=\s|:|n°|#|$)|batch(?=\s|:|#|$)|l\.)\s*[:#°]*\s*(?:n°\s*)?/i, '').trim(); // 0.67.0-alpha.2 : « NOV26-114 » n'est plus coupé en « V26-114 »
   if (lot && /[A-Za-z0-9]/.test(lot) && lot.length <= 40) patch.numLot = lot; else if (lot) alertes.push('N° de lot lu incohérent : écarté.');
   if (v.ddm) {
@@ -184,9 +184,11 @@ function iadCrusUtiles(db) {
 }
 const iadCrusListe = (db) => (db.crus || []).filter((c) => c && c.id).map((c) => ({ id: c.id, noms: [c.nom, ...String(c.alias || '').split(/[|,;]/)] }));
 const iadCepagesListe = (db) => ((db.lists && db.lists.cepages) || []).filter((c) => c && c.id).map((c) => ({ id: c.id, noms: [c.label, c.court, c.code] }));
-const iadApporteursListe = (db) => (db.apporteurs || []).filter((a) => a && a.id && a.actif !== false).map((a) => ({ id: a.id, noms: [a.nom, a.raison, a.code] }));
+const iadApporteursListe = (db) => sansArchives(db.apporteurs).filter((a) => a && a.id && a.actif !== false).map((a) => ({ id: a.id, noms: [a.nom, a.raison, a.code] }));
+// partenaire lu mais archivé (0.216.0-alpha.1) : dit, jamais choisi
+const iadApporteurArchive = (db, nom, patch, alertes) => { const a = patch.apporteurId ? null : archiveDeNom(db, 'partenaires', nom); if (a) alertes.push(`Le partenaire « ${a.nom} » est archivé : remettez sa fiche pour le choisir.`); };
 function iaPeseePrompt(db, mode) {
-  const A = iadListeCodee('A', (db.apporteurs || []).filter((a) => a && a.id && a.actif !== false), (a) => a.nom, 200);
+  const A = iadListeCodee('A', sansArchives(db.apporteurs).filter((a) => a && a.id && a.actif !== false), (a) => a.nom, 200);
   const C = iadListeCodee('C', iadCrusUtiles(db), (c) => c.nom, 120);
   const Pa = iadListeCodee('L', (db.parcelles || []).filter((p) => p && p.id && p.actif !== false), (p) => p.nom, 200);
   const Ce = iadListeCodee('V', ((db.lists && db.lists.cepages) || []).filter((c) => c && c.id), (c) => c.label, 40);
@@ -210,12 +212,12 @@ function iaPeseeLire(db, v, codes) {
   const d = v.date ? iadDate(v.date) : null; if (d && !d.mois) patch.date = d.iso; else if (v.date) alertes.push(`Date « ${iadTexte(v.date, 20)} » illisible : écartée.`);
   const h = iadHeure(v.heure); if (h) patch.heure = h;
   const choix = (cle, code, lu, codesL, liste, champ) => { const c = iadChoix(code, lu, codesL, liste); if (c.id) patch[champ] = c.id; else if (c.lu) nonReconnus[cle] = c.lu; return c; };
-  choix('apporteur', v.apporteurCode, v.apporteur, K.A, iadApporteursListe(db), 'apporteurId');
+  choix('apporteur', v.apporteurCode, v.apporteur, K.A, iadApporteursListe(db), 'apporteurId'); iadApporteurArchive(db, v.apporteur, patch, alertes);
   const pc = choix('parcelle', v.parcelleCode, v.parcelle, K.L, (db.parcelles || []).filter((p) => p && p.id).map((p) => ({ id: p.id, noms: [p.nom] })), 'parcelleId');
   choix('cru', v.cruCode, v.cru, K.C, iadCrusListe(db), 'cruId');
   choix('cepage', v.cepageCode, v.cepage, K.V, iadCepagesListe(db), 'cepageId');
   if (pc.id) { const p = (db.parcelles || []).find((x) => x.id === pc.id) || {}; // parcelle : son cru, son cépage et son partenaire, s'ils ne sont pas lus
-    if (p.cruId && !patch.cruId) patch.cruId = p.cruId; if (p.cepageId && !patch.cepageId) { patch.cepageId = p.cepageId; if (parcelleComplantee(p)) patch.complantation = parcelleCepages(p); } if (p.apporteurId && !patch.apporteurId) patch.apporteurId = p.apporteurId;
+    if (p.cruId && !patch.cruId) patch.cruId = p.cruId; if (p.cepageId && !patch.cepageId) { patch.cepageId = p.cepageId; if (parcelleComplantee(p)) patch.complantation = parcelleCepages(p); } if (p.apporteurId && !patch.apporteurId && !estArchive(apporteurDe(db, p.apporteurId))) patch.apporteurId = p.apporteurId;
     if (p.cruId && patch.cruId && p.cruId !== patch.cruId) { alertes.push('La parcelle lue n’est pas dans le cru lu : vérifiez.'); incertains.push('parcelle'); } }
   const brut = iadNombre(v.poidsBrutKg); const tare = iadNombre(v.tareKg); const net = iadNombre(v.poidsNetKg);
   const poidsOk = (x) => x != null && x > 0 && x < 100000;
@@ -245,7 +247,7 @@ function iaMoutLire(db, v, codes) {
   const d = v.date ? iadDate(v.date) : null; if (d && !d.mois) entete.date = d.iso; else if (v.date) alertes.push(`Date « ${iadTexte(v.date, 20)} » illisible : écartée.`);
   const im = iadTexte(v.immatriculation, 20).toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (im.replace(/-/g, '').length >= 5) entete.immat = im;
   const numero = iadTexte(v.numero, 40); if (numero) entete.ref = numero;
-  const ap = iadChoix(v.apporteurCode, v.apporteur, K.A, iadApporteursListe(db)); if (ap.id) entete.apporteurId = ap.id; else if (ap.lu) nonReconnus.apporteur = ap.lu;
+  const ap = iadChoix(v.apporteurCode, v.apporteur, K.A, iadApporteursListe(db)); if (ap.id) entete.apporteurId = ap.id; else if (ap.lu) nonReconnus.apporteur = ap.lu; iadApporteurArchive(db, v.apporteur, entete, alertes);
   const mil = (x) => (Number.isInteger(x) && x >= 1990 && x <= 2099 ? String(x) : '');
   if (mil(v.millesime)) entete.millesime = mil(v.millesime);
   const mouts = []; let ecartes = 0;

@@ -258,7 +258,7 @@ function ficheRecaler(db, cible) {
 function ficheProduitCreer(db, s) {
   const nom = String((s && s.nom) || '').trim().slice(0, 90); if (!nom) return fail('Nom du produit à créer manquant.');
   const ex = (db.produits || []).find((p) => norm(p.nom).trim() === norm(nom).trim()); if (ex) return okr({ id: ex.id, existant: true });
-  const fo = s.fabricant ? (db.fournisseurs || []).find((f) => norm(f.nom).trim() && (norm(s.fabricant).includes(norm(f.nom).trim()) || norm(f.nom).includes(norm(s.fabricant).trim()))) : null;
+  const fo = s.fabricant ? sansArchives(db.fournisseurs).find((f) => norm(f.nom).trim() && (norm(s.fabricant).includes(norm(f.nom).trim()) || norm(f.nom).includes(norm(s.fabricant).trim()))) : null;
   const r = produitSave(db, { nom, categorie: s.categorie || 'oeno', unite: s.unite || 'kg', fournisseurId: fo ? fo.id : '', actif: true, notes: s.notes || '' }); if (!r.ok) return r;
   return okr({ id: db.produits[db.produits.length - 1].id });
 }

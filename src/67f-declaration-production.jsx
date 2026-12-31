@@ -25,6 +25,7 @@ function ProductionVue() {
       <p className="help max-w-2xl">{DP_MENTION}</p>
     </div>
     {champagne ? <Notice tone="info" title="Champagne"><span data-dp-champagne="">{DP_MENTION_CHAMPAGNE}</span></Notice> : null}
+    <CafiHorsAvis a={num(a)} texte="Ce ne sont pas des achats : elles ne figurent pas dans cette déclaration." />{/* 0.216.0-alpha.1 */}
     {calc.exclus ? <p className="help" data-dp-exclus={calc.exclus}>{`${calc.exclus} achat(s) gardé(s) dans votre déclaration de récolte (achats de vendanges d’un récoltant) : ils ne figurent pas ici.`}</p> : null}
     <DeclDoublesBloc coll="declarationsProduction" d={d} lect={lect} />
     <Sec title={`Déclaration de production ${a}`} data-dp-declaration={d ? d.statut : 'aucune'}
@@ -52,7 +53,7 @@ function ProductionVue() {
     {ajout ? <FormSheet title="Ajouter une ligne" sub="Achat ou apport absent de vos pesées et de vos entrées de moûts." onClose={() => setAjout(null)} onSave={() => { const r = act((x) => dpDeclAjouter(x, d.id, ajout, uid), 'Ligne ajoutée.'); if (r && r.ok) setAjout(null); }}>
       <G><Field label="Appellation" champ="appellationId"><SI plain value={ajout.appellationId} onChange={(v) => setAjout({ ...ajout, appellationId: v })} options={[{ value: '', label: 'Sans appellation' }, ...(db.lists.appellations || []).filter((x) => x && !x.masque).map((x) => ({ value: x.id, label: x.label }))]} aria-label="Appellation du produit" /></Field>
         <Field label="Couleur" champ="couleur"><SI plain value={ajout.couleur} onChange={(v) => setAjout({ ...ajout, couleur: v })} options={['blanc', 'rose', 'rouge'].map((x) => ({ value: x, label: couleurLabel(db, x) }))} aria-label="Couleur du produit" /></Field></G>
-      <Field label={d && d.type === 'cooperative' ? 'Apporteur' : 'Fournisseur'} champ="partenaireId"><SI plain value={ajout.partenaireId} onChange={(v) => setAjout({ ...ajout, partenaireId: v })} options={[{ value: '', label: '—' }, ...(db.apporteurs || []).filter(Boolean).map((p) => ({ value: p.id, label: p.nom }))]} aria-label="Partenaire de la ligne" data-dp-ajout-partenaire="" /></Field>
+      <Field label={d && d.type === 'cooperative' ? 'Apporteur' : 'Fournisseur'} champ="partenaireId"><SI plain value={ajout.partenaireId} onChange={(v) => setAjout({ ...ajout, partenaireId: v })} options={[{ value: '', label: '—' }, ...archOptions(db.apporteurs, ajout.partenaireId)]} aria-label="Partenaire de la ligne" data-dp-ajout-partenaire="" /></Field>
     </FormSheet> : null}
     {dep ? <FormSheet title="Déclaration déposée" sub="La déclaration est figée telle qu’elle a été déposée ; une rectification passe par une réouverture motivée." onClose={() => setDep(null)} onSave={() => { const r = act((x) => dpDeclDeposer(x, R, d.id, dep, uid), 'Déclaration marquée déposée.'); if (r && r.ok) setDep(null); }}>
       <G><Field label="Déposée le" champ="deposeLe"><DI value={dep.deposeLe} onChange={(v) => setDep({ ...dep, deposeLe: v })} aria-label="Déposée le" /></Field>

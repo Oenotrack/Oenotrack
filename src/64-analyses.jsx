@@ -31,10 +31,10 @@ function AnalyseForm({ id, preset, onClose, onFait }) {
   );
 }
 
-function ParamForm({ id, onClose }) {
+function ParamForm({ id, onClose, onCree }) {
   const { db, act } = useApp(); const p = id ? db.analysesParams.find((x) => x.id === id) : null;
   const [f, set] = useDraft({ nom: p ? p.nom : '', unite: p ? p.unite : '', dec: p ? String(p.dec) : '1' });
-  const save = () => { const r = act((d) => paramSave(d, f, id), id ? 'Paramètre modifié.' : 'Paramètre créé.'); if (r.ok) onClose(); };
+  const save = () => { const r = act((d) => paramSave(d, f, id), id ? 'Paramètre modifié.' : 'Paramètre créé.'); if (r.ok) { onClose(); if (!id && onCree && r.id) onCree(r.id); } };
   return (<FormSheet droit="technique" title={id ? 'Modifier le paramètre' : 'Nouveau paramètre d’analyse'} onClose={onClose} onSave={save}>
     <Field label="Nom" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Acide malique" autoFocus /></Field>
     <G><Field label="Unité" help="Acidités : 1 g/L H₂SO₄ = 1,531 g/L d’acide tartrique (France : H₂SO₄ ; OIV et UE : acide tartrique ou méq/L)."><TI value={f.unite} onChange={(v) => set('unite', v)} placeholder="g/L, mg/L, % vol., …" /></Field><Field label="Décimales affichées"><NI value={f.dec} onChange={(v) => set('dec', v)} /></Field></G></FormSheet>);

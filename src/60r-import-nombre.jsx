@@ -10,7 +10,7 @@ const IMP_TEXTES = {
 const IMP_ETATS = { nouvelle: ['Nouvelle', 'ok'], complete: ['À compléter', 'info'], identique: ['Déjà à jour', undefined], refusee: ['Refusée', 'bad'] };
 const IMP_FILTRES = [['toutes', 'Toutes'], ['nouvelle', 'Nouvelles'], ['complete', 'À compléter'], ['identique', 'Déjà à jour'], ['refusee', 'Refusées'], ['alerte', 'À vérifier']];
 const IMP_GENRES = { cru: ['Commune (cru)', 'Ne pas reprendre ces lignes'], cepage: ['Cépage', 'Laisser vide'], appellation: ['Appellation', 'Laisser vide'], partenaire: ['Exploitant', 'Laisser vide'], site: ['Site', 'Garder le site proposé'], zone: ['Zone', 'Laisser vide'], type: ['Type', 'Garder la valeur proposée'], matiere: ['Matière', 'Garder la valeur proposée'] };
-const IMP_K_TRADUITS = new Set(['roles', 'faireValoir', 'statutPro']); // valeurs d'interface ; les autres sont des données
+const IMP_K_TRADUITS = new Set(['roles', 'faireValoir', 'statutPro', 'archive']); // valeurs d'interface ; les autres sont des données
 const IMP_PAGE = 50;
 const impLettre = (i) => { let s = ''; let n = i + 1; while (n > 0) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; n = Math.floor((n - 1) / 26); } return s; };
 function ImportNombreBtn({ sorte, kind, size, onOuvrir }) {
@@ -39,7 +39,7 @@ function ImportNombreSheet({ sorte, onClose }) {
   const cocher = useCallback((i, x) => setCoches((c) => ({ ...c, [i]: { ...(c[i] || {}), ...x(c[i] || {}) } })), []);
   const tout = (on, avecRempl) => setCoches((c) => { const n = { ...c }; vues.forEach((l) => { if (!impActive(l)) return; const v = { ...(n[l.i] || {}), on }; if (on && avecRempl) v.k = Object.fromEntries(l.champs.map((x) => [x.k, true])); n[l.i] = v; }); return n; });
   const choisir = (L, v) => setCorr((c) => ({ ...c, choix: { ...c.choix, ...Object.fromEntries(L.map((x) => [x.cle, v])) } }));
-  const optionsDe = (x) => { const L = { cru: () => db.crus.map((c) => [c.id, c.nom]), cepage: () => db.lists.cepages.map((c) => [c.id, c.label]), appellation: () => (db.lists.appellations || []).map((c) => [c.id, c.label]), partenaire: () => db.apporteurs.map((c) => [c.id, c.nom]), site: () => db.sites.map((c) => [c.id, c.nom]), zone: () => ((db.sites.find((s) => s.id === x.portee) || {}).zones || []).map((c) => [c.id, c.label]), type: () => db.lists.typesContenant.map((c) => [c.id, c.label]), matiere: () => db.lists.matieres.map((c) => [c.id, c.label]) }[x.genre]();
+  const optionsDe = (x) => { const L = { cru: () => db.crus.map((c) => [c.id, c.nom]), cepage: () => db.lists.cepages.map((c) => [c.id, c.label]), appellation: () => (db.lists.appellations || []).map((c) => [c.id, c.label]), partenaire: () => sansArchives(db.apporteurs).map((c) => [c.id, c.nom]), site: () => db.sites.map((c) => [c.id, c.nom]), zone: () => ((db.sites.find((s) => s.id === x.portee) || {}).zones || []).map((c) => [c.id, c.label]), type: () => db.lists.typesContenant.map((c) => [c.id, c.label]), matiere: () => db.lists.matieres.map((c) => [c.id, c.label]) }[x.genre]();
     return [{ value: 'vide', label: IMP_GENRES[x.genre][1] }, ...(peutCreer(x) ? [{ value: 'creer', label: 'Créer' }] : []), ...L.map(([id, l]) => ({ value: `id:${id}`, label: l, donnee: true }))]; };
   const peutCreer = (x) => !lectP || x.genre === 'site' || x.genre === 'zone';
   const enregistrer = async () => { if (!B || !B.total || busy) return; setBusy(B.total > 800 ? 'Enregistrement… Un grand nombre de fiches peut demander une minute.' : 'Enregistrement…');
@@ -109,7 +109,7 @@ function ImportColonnes({ sorte, src, corr, lignes, poser, maj, colonne, pret })
 const impDepartGarder = (c, n) => ({ ...n, defauts: c.defauts, choix: c.choix });
 /* ---------- une ligne de la revue ---------- */
 const ImportLigne = React.memo(({ l, c, sorte, cocher }) => {
-  const [t, tone] = IMP_ETATS[l.etat]; const actif = impActive(l); const S = impChampsChoisis(l, { [l.i]: c }); const on = S.length > 0; const lab = (k) => (k === 'contact' ? 'Contact' : ((x) => (x ? x.court || x.label : k))(impChampDef(sorte, k)));
+  const [t, tone] = IMP_ETATS[l.etat]; const actif = impActive(l); const S = impChampsChoisis(l, { [l.i]: c }); const on = S.length > 0; const lab = (k) => (k === 'contact' ? 'Contact' : k === 'archive' ? 'Fiche archivée' : ((x) => (x ? x.court || x.label : k))(impChampDef(sorte, k)));
   const val = (k, v) => (IMP_K_TRADUITS.has(k) ? <span>{String(v).split(', ').map((x, i) => <span key={x}>{i ? <span>, </span> : null}<span>{x}</span></span>)}</span> : <span translate="no" style={{ whiteSpace: 'pre-wrap' }}>{v}</span>);
   const bascule = (v) => cocher(l.i, (x) => (v && l.etat === 'complete' && !impChampsChoisis(l, { [l.i]: { ...x, on: true } }).length ? { on: true, k: Object.fromEntries(l.champs.map((y) => [y.k, true])) } : { on: v }));
   return (<div className="border-t border-line py-2" data-imp-ligne={l.n} data-imp-etat={l.etat} data-imp-cochee={on ? 'oui' : 'non'}>

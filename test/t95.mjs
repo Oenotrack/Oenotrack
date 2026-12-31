@@ -132,7 +132,7 @@ const choisi = async (page, id) => ongletChoisi(page, id); // 0.76.0-alpha.1
   await page.click('#tab-equipements'); await page.waitForTimeout(400); await page.locator('main [role=tablist]').first().locator('[role=tab]', { hasText: /^Maintenance/ }).click(); await page.waitForTimeout(500);
   ok('U33 : Maintenance au téléphone — première colonne figée', (await fige('[data-equipements]')) === 'sticky', await fige('[data-equipements]'));
   await page.click('#tab-trace'); await page.waitForTimeout(400);
-  ok('… Traçabilité au téléphone : pastilles visibles, pas de débordement', (await page.locator('[data-trace-filtre]').count()) === 6 && (await deborde()) <= 0, await deborde());
+  ok('… Traçabilité au téléphone : pastilles visibles, pas de débordement', (await page.locator('[data-trace-filtre]').count()) === 7 && (await deborde()) <= 0, await deborde());
   ok('aucune erreur dans la page (téléphone)', errors.length === 0, errors);
   await browser.close();
 }
@@ -156,7 +156,7 @@ const choisi = async (page, id) => ongletChoisi(page, id); // 0.76.0-alpha.1
   await page.click('#tab-analyses'); await page.waitForTimeout(400); t = await txt(page.locator('main'));
   ok('… Analyses : « + New analysis », sous-onglet « ⚙ Settings » (0.48 : réglages des modules)', /＋ New analysis/.test(t) && /⚙ Settings/.test(t), t.slice(0, 400));
   await page.click('#tab-trace'); await page.waitForTimeout(400); t = await txt(page.locator('main'));
-  ok('… Traçabilité : filtres « All · Input · Cru · Plot · Partner · Cru scale »', /(🔎 )?Search/.test(t) && (await page.locator('[data-trace-filtre]').allInnerTexts()).join('·') === 'All·Input·Cru·Plot·Partner·Cru scale', t.slice(0, 300));
+  ok('… Traçabilité : filtres « All · Input · Cru · Plot · Partner · Cru scale · Buyer »', /(🔎 )?Search/.test(t) && (await page.locator('[data-trace-filtre]').allInnerTexts()).join('·') === 'All·Input·Cru·Plot·Partner·Cru scale·Buyer', t.slice(0, 300));
   ok('aucune erreur (anglais)', errors.length === 0, errors);
   await browser.close();
 }
