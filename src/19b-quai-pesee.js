@@ -120,13 +120,6 @@ function profils200Migrer(db) {
 function profils200Trace(db, ajoutes) { db.settings = { ...(db.settings || {}), profils200: { version: '0.200.0-alpha.1', ajoutes: ajoutes || [] } }; }
 
 /* ---------- guide et étape de la visite ---------- */
-GUIDES.splice(Math.max(0, GUIDES.findIndex((g) => g.id === 'pesee-marc') + 1), 0, { id: 'pesees-suite', theme: 'vendange', modules: ['pressoir'], titre: 'Peser à la suite', resume: 'Enchaîner les pesées au quai, retrouver un apporteur par son n°, imprimer les tickets en une fois.', mots: 'quai pesée suite rapide série adhérent associé numéro ticket bon lot imprimer site centre livraison',
-  etapes: [
-    { titre: 'Enchaîner les pesées', texte: '« ＋ Nouvelle pesée », puis « ✓ Peser et suivante » : la pesée est enregistrée et le formulaire reste ouvert, avec la date, la balance, la tare et le site. La touche Entrée passe au champ suivant ; Ctrl + Entrée enregistre et passe à la suivante.', module: 'pressoir', sub: 'pesees', cible: '[data-nouvelle-pesee]' },
-    { titre: 'Trouver l’apporteur et sa parcelle', texte: 'Dans « Apporteur », tapez le nom, le n° interne, le n° d’associé, la commune ou le n° EVV. Seules les parcelles de l’apporteur sont proposées ; « Voir toutes les parcelles » montre les autres.', module: 'pressoir', sub: 'pesees', cible: '[data-nouvelle-pesee]' },
-    { titre: 'Régler les pesées à la suite', texte: 'En bas du formulaire, « Pesées à la suite » : ce qui est gardé pour la pesée suivante (l’apporteur, la même livraison) et l’ouverture du ticket après chaque pesée. Ces choix restent sur cet appareil.', module: 'pressoir', sub: 'pesees', cible: '[data-nouvelle-pesee]' },
-    { titre: 'Imprimer les tickets en lot', texte: '« 🖨 Plusieurs tickets… » : cochez les pesées, ou prenez celles du jour, celles d’un apporteur ou celles pas encore imprimées ; un seul aperçu, un ticket par page.', module: 'pressoir', sub: 'pesees', cible: '[data-tickets-choisir] || [data-nouvelle-pesee]' },
-    { titre: 'Plusieurs sites', texte: 'Avec plusieurs sites, chaque pesée porte le sien : il est proposé d’après le « Site habituel » de la personne (sa fiche d’opérateur ou son compte) et son adresse s’imprime sur le ticket. La liste et le bilan se filtrent par site.', module: 'pressoir', sub: 'pesees', cible: '[data-pesees-filtres] || [data-nouvelle-pesee]' },
-  ] });
+
 (() => { const c = VISITE_CHAPITRES.find((x) => x.id === 'pressoir'); if (!c) return; const i = c.etapes.findIndex((e) => e.cible === '[data-nouvelle-pesee]');
   c.etapes.splice(i + 1, 0, { cible: '[data-nouvelle-pesee]', titre: 'Peser à la suite', texte: 'Au quai, « ✓ Peser et suivante » enchaîne les pesées sans rouvrir le formulaire ; l’apporteur se trouve par son nom ou son n°, et les tickets de plusieurs pesées s’impriment en une fois.', sub: 'pesees' }); })();

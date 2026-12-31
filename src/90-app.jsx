@@ -123,9 +123,10 @@ function App() {
   const [nav, setNav] = useState(() => { const d0 = first.current.db; const s0 = securiteActive(d0) ? sessionLire() : null; const u0 = s0 && utilisateurDe(d0, s0.uid) ? s0.uid : '';
     const L0 = modulesVisibles(d0).filter((m) => moduleAutorise(d0, u0, m) && structureVisible(d0, u0, `module:${m}`)); const n = ongletOuvertureNav(d0, L0.length ? L0 : modulesVisibles(d0), 'demarrage', dernierePageLire(u0), u0); return { tab: n.tab, sub: n.sub }; });
   const nouvelleOpRef = useRef(() => {}); const etroit = useEtroit(); // 0.76.0-alpha.1 : jusqu'à 1024 px, opérateur et Drive passent derrière « ⋯ »
+  useTableauxSuite(); // 0.219.0-alpha.1 (audit S11)
   const lateral = !useEtroit(900); const latLarge = !useEtroit(MENU_LAT_LARGE - 1); const [latPref, setLatPref] = useState(menuLatPrefLire); const latReplie = !menuLatDeplie(latPref, latLarge); // 0.84.0-alpha.1 : menu latéral au bureau (au-delà de 900 px), déplié dès 1 440 px ou selon le réglage de cet appareil
   const [menuBas, setMenuBas] = useState(false); // 0.76.0-alpha.1 : menu de la barre basse
-  const [aFaireOuv, setAFaireOuv] = useState(false); const tel = useTel(); // 0.93.0-alpha.1 (audit E-M9) : « À faire » de la barre basse ; téléphone : une barre de moins
+  const [aFaireOuv, setAFaireOuv] = useState(false); // 0.93.0-alpha.1 (audit E-M9) : « À faire » de la barre basse
   const [hdrPlus, setHdrPlus] = useState(false); // en-tête compact au téléphone : statuts, thème et visite derrière « ⋯ » (0.48.0-alpha.1)
   const groupeMemo = useRef({}); // dernier sous-onglet ouvert de chaque onglet regroupé (Vinification)
   const [toastMsg, setToastMsg] = useState(null);
@@ -185,7 +186,7 @@ function App() {
     return d.montrer ? 'premier' : null;
   });
   const entrer = () => { const premiere = accueil === 'premier' && first.current.neuf && !((dbRef.current || {}).settings || {}).personnalisation; try { window.localStorage.setItem(ACCUEIL_KEY, 'vu'); } catch (e) { /* ignoré */ } setAccueil(null); try { window.scrollTo(0, 0); } catch (e) { /* ignoré */ } if (premiere) setQuestionnaire({ premiere: true }); };
-  useAdrConduire(baseVierge(db), accueil); // 0.220.0-beta.1 : visiteur sans rien ici, conduit à la nouvelle adresse
+  useAdrConduire(baseVierge(db), accueil); // 0.221.0-beta.1 : visiteur sans rien ici, conduit à la nouvelle adresse
   const revoirAccueil = () => { setAccueil('revoir'); try { window.scrollTo(0, 0); } catch (e) { /* ignoré */ } };
   // 0.152.0-alpha.1 : adresse retouchée aussi après le recul de l'historique (la page légale fermée retire son étape)
   const sansLienLegal = () => { if (legalOngletDeHash(window.location.hash)) retourAdresse(window.location.pathname + window.location.search); };
@@ -210,7 +211,7 @@ function App() {
   const act = useCallback((fn, okMsg, opts) => {
     // 0.89.0-alpha.1 (audit E-C1) : un nombre ambigu ou mal écrit encore à l'écran → rien n'est enregistré (refus montré sous le champ)
     if (!(opts && (opts.systeme || opts.annuler)) && nombresRefusMontrer()) { const rn = fail(NOMBRE_REFUS_ENREGISTRER); toast(rn.msg, 'bad'); try { ficheErreur(rn); } catch (e) { /* ignoré */ } return rn; }
-    if (DM_ETAT.lecture && !(opts && opts.systeme)) { const rl = fail(DM_LECTURE_MSG); toast(rl.msg, 'bad'); return rl; } // 0.220.0-beta.1 : ancienne copie en consultation
+    if (DM_ETAT.lecture && !(opts && opts.systeme)) { const rl = fail(DM_LECTURE_MSG); toast(rl.msg, 'bad'); return rl; } // 0.221.0-beta.1 : ancienne copie en consultation
     const avant = dbRef.current; const d = clone(avant); let r;
     try { r = fn(d); } catch (e) { console.error(e); r = fail('Erreur interne : ' + e.message); }
     if (r && r.ok === false) { if (!(r.archive && archiveProposer(r, () => actRef.current(fn, okMsg, opts)))) /* 0.216.0-alpha.1 : suppression refusée → archiver ; fournisseur archivé → remettre (43f) */ toast(r.msg, 'bad'); try { ficheErreur(r); } catch (e) { /* ignoré */ } return r; } // 0.48.0-alpha.1 : erreur aussi dans la fiche ouverte (sous le champ)
@@ -225,6 +226,7 @@ function App() {
     }
     // 0.191.0-alpha.1 : corrections gardées (ancienne et nouvelle valeur), écritures d'un mois validé (34e) ; motif manquant : rien n'est enregistré
     if (typeof ecrNoter === 'function') { const e = ecrNoter(avant, d, { par: securiteActive(avant) ? sessionRef.current : '', op: moiLire() }); if (!e.ok) { toast(e.msg, 'bad'); try { syncConfig(avant); ficheErreur(e); } catch (x) { /* ignoré */ } ecrMotifDemander(() => actRef.current(fn, okMsg, opts)); return e; } }
+    if (!(opts && opts.systeme)) fichesDater(avant, d); // 0.219.0-alpha.1 (contrôle L2-05) : chaque fiche changée porte sa propre date (32g)
     d.meta.modifLe = new Date().toISOString(); // départage les conflits de synchronisation (la modification la plus récente gagne)
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
     dbRef.current = d; setDb(d);
@@ -425,6 +427,7 @@ function App() {
     uid, secu, niveau: (m) => niveauModule(db, uid, m), droit: (k) => peut(db, uid, k), connecter, deconnecter, verrouiller,
     rouvrirSaisie: (C, props) => { setMenu(null); setSaisieDlg({ C, props, k: Date.now() }); },
     openOp: (type, preset, editId, opts) => { setMenu(null); setOpDlg({ type, preset, editId, ...(opts || {}) }); },
+    fermerOp: () => setOpDlg(null), // 0.219.0-alpha.1 : formulaire ouvert par la visite, refermé à l'étape suivante
     openDocs: (cible, kind, title) => { setMenu(null); setDocsDlg({ cible, kind, title, k: Date.now() }); }, openTrace: (x) => { setMenu(null); setTraceDlg(x ? { ...x, n: Date.now() } : null); }, openLegal: (o) => { setMenu(null); setLegal(o || 'mentions'); }, openFiche: (sources) => { setMenu(null); setFicheDlg({ sources, k: Date.now() }); },
     openAnalyse: (preset) => { setMenu(null); setMisc({ kind: 'analyse', preset }); }, openDeg: (preset) => { setMenu(null); setMisc({ kind: 'deg', preset, k: Date.now() }); }, openEch: (preset) => { setMenu(null); setMisc({ kind: 'ech', preset }); }, openEchFiche: (id) => { setMenu(null); setMisc({ kind: 'echfiche', id }); }, openEnvoiDist: (preset) => { setMenu(null); setMisc({ kind: 'dist', preset, k: Date.now() }); }, openBon: (cle) => { setMenu(null); setMisc({ kind: 'bon', cle, k: Date.now() }); }, // 0.108.0-alpha.1 : prélever des échantillons codés
     // 0.97.0-alpha.1 : dégustation d'un lot, d'une cuve, ou séance à rouvrir ({ id })
@@ -534,6 +537,7 @@ function App() {
       <Ctx.Provider value={ctx}>
         <EcranConnexion key={connexionAutre ? 'connexion-autre' : 'connexion'} autre={connexionAutre} onConnecte={connecter} onPresentation={revoirAccueil} />
         <LegalLiens className="legal-liens-connexion" onOuvrir={setLegal} />
+        <p className="sig-liens pb-4 text-ink2 no-print"><SignalerBouton brut /></p>
         {legal ? <LegalSheet onglet={legal} onClose={fermerLegal} /> : null}
         <SyncSheet />
         {cfm ? <ConfirmDialog cfm={cfm} onClose={(v) => { const r = cfm.res; setCfm(null); r(v); }} /> : null}
@@ -570,10 +574,10 @@ function App() {
       <a className="saut-contenu" href="#contenu" onClick={(e) => { e.preventDefault(); const m = document.getElementById('contenu'); if (m) m.focus(); }}>Aller au contenu</a>
       <header className="topbar">
         <div className="wrap hdr-ligne flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
-          <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire /><BetaPastille />{/* 0.220.0-beta.1 */}
+          <Brand size={34} onClick={revoirAccueil} compact principal apparition="lancement" aleatoire /><BetaPastille />{/* 0.221.0-beta.1 */}
           {themeLogoVoulu(db) && (db.entreprise || {}).logo ? <span className="hdr-logo" data-hdr-logo=""><CompanyLogo maxH={30} maxW={110} /></span> : null}
           <div className="hdr-camp ml-auto flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2"><span className="lbl mb-0">Campagne</span>
+            <label className="flex items-center gap-2" title="Campagne affichée : sur cet appareil seulement."><span className="lbl mb-0">Campagne</span>
               <ListeSelect className="inp" style={{ width: 'auto', minWidth: 130 }} value={camp.id} onChange={(e) => act((d) => { d.settings.campagneActive = e.target.value; return okr(); })} aria-label="Campagne">{db.campagnes.map((c) => <option key={c.id} value={c.id}>{c.nom}{c.figee ? ' 🔒' : ''}</option>)}</ListeSelect></label>
             <CampagneMenu camp={camp} peutFiger={!secu || peut(db, uid, 'campagnes')} onFiger={toggleFreeze} onGerer={() => setTab('params', 'campagnes')} />
             <RechercheGlobale />
@@ -595,6 +599,7 @@ function App() {
             {secu && !peut(db, uid, 'sauvegarde') ? null : (() => { const der = derniereSauvegarde(db); const late = joursDepuis(der) > (num(db.settings.rappelSauvegardeJours) || 7); return <button type="button" className={cx('chip', late ? 'chip-warn' : 'chip-ok')} style={{ cursor: 'pointer' }} onClick={() => setTab('params', 'sauvegarde')} title="Sauvegarde complète, Drive, sauvegarde en ligne">💾 {der ? `Sauvegardé ${ilYa(der)}` : 'Aucune sauvegarde'}{late ? ' · à faire' : ''}</button>; })()}
             {storeOK ? <StockageLocalChip /> : <Chip tone="bad" title="Le navigateur refuse le stockage local.">⚠ Stockage local indisponible</Chip>}
             <button type="button" className="btn btn-sm" onClick={() => { setHdrPlus(false); setVisite(true); }} title="Visite guidée de l’écran" data-visite-bouton="">❓ Visite guidée</button>
+            <SignalerBouton brut className="btn btn-sm" />{/* 0.220.0-alpha.1 */}
             <PleinEcranBouton onFait={() => setHdrPlus(false)} />
             <button type="button" className="btn btn-sm" onClick={() => setApparence(true)} title="Choisir le thème et le mode clair ou sombre">🎨 Thème : {themeNom(themeAct.theme)} · {theme === 'auto' ? 'auto' : theme === 'light' ? 'clair' : 'sombre'}</button>
           </span>
@@ -602,13 +607,13 @@ function App() {
         {!storeOK && loadDbIllisible() ? <div className="wrap pb-3"><Notice tone="bad" title="Base de cet appareil illisible : rien n’est enregistré par-dessus">La base enregistrée sur cet appareil n’a pas pu être lue. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Restaurez une sauvegarde (Paramètres › Sauvegarde & Drive).</Notice></div> : null}
         {!storeOK && !loadDbIllisible() ? (() => { const m = stockageMessage(coffreBaseInfo().erreur); return <div className="wrap pb-3" data-stockage-echec={coffreBaseInfo().erreur || 'refus'}><Notice tone="bad" title={m.titre}>{m.texte}</Notice></div>; })() : null}
         {storeOK && stockage.alerte ? <div className="wrap pb-3 no-print" data-stockage-alerte=""><Notice tone="warn" title={`Espace de stockage du navigateur utilisé à ${fmt(stockage.pct, 0)} %`}>Au-delà, les modifications ne pourraient plus être enregistrées sur cet appareil. Exportez la base complète et libérez de la place (documents joints archivés, autres sites, disque). <button type="button" className="linkish" onClick={() => setTab('params', 'sauvegarde')}>Sauvegarde & Drive</button></Notice></div> : null}
-        <AdresseBandeau cache={!!questionnaire || verrouille} />{/* 0.220.0-beta.1 : nouvelle adresse (68zd) */}
+        <AdresseBandeau cache={!!questionnaire || verrouille} />{/* 0.221.0-beta.1 : nouvelle adresse (68zd) */}
         <CloudClairBandeau />{/* 0.92.0-alpha.1 (audit S-M4) : dossier de synchronisation en clair */}
         <CloudBandeau />{/* 0.74.0-alpha.2 : connexion au Drive à renouveler, visible sur tous les écrans */}
         <CloudAttenteBandeau />{/* 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil — choix attendu avant toute réunion */}
         <CloudOuverture verrouille={verrouille} accueil={!!accueil} />
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}
-        <StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
+        <SigAttente nav={nav} /><StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
         <RappelSauvegarde /><PlanAnciennesBandeau voir={!questionnaire && !verrouille && visibles.includes('previsions')} />{/* 0.217.0-alpha.1 : une seule fois pour l'équipe */}
         <ConfigAFinir cache={!!questionnaire} /><AccueilPersonne cache={!!questionnaire || !!(uSession && uSession.doitChanger) || verrouille} />{/* 0.209.0-alpha.1 (audit L6b-01, L6a-17) */}
         {repares.length ? <div className="wrap pb-3" data-base-reparee={repares.map((x) => `${x.coll}:${x.n}`).join()}><Notice tone="warn" title="Des données abîmées ont été réparées à l’ouverture"><p>Ces éléments étaient vides ou illisibles : ils ont été écartés, le reste de la base est intact.</p><p>{repares.map((x, i) => <Fragment key={x.coll}>{i ? ' · ' : null}<span className="num">{x.n}</span>{' '}<span>{baseReparationNom(x)}</span></Fragment>)}</p><p>Vérifiez vos dernières saisies ; s’il manque quelque chose, reprenez un point de restauration ou une sauvegarde (Paramètres › Sauvegarde & Drive). <button type="button" className="linkish" onClick={() => setRepares([])} data-base-reparee-masquer="">Masquer</button></p></Notice></div> : null}{/* 0.203.0-alpha.1 (audit L2-10) */}
@@ -623,7 +628,7 @@ function App() {
       {lateral && !(secu && uid && !visibles.length) ? <MenuLateral entrees={menuLateralEntrees(visibles)} tab={nav.tab} pastille={pastilleModule} pastilleTexte={(id) => badgeTexte(id, pastilleModule(id))} onEspace={ouvrirOnglet} onTab={(m) => setTab(m)} nouvelleOp={nouvelleOp} peutOp={visibles.includes('ops') && opPermise} onPesee={peseeSeule ? nouvellePesee : null} journee={journeeBadge} journeeOuverte={aFaireOuv} onJournee={() => setAFaireOuv(!aFaireOuv)} figee={camp.figee} replie={latReplie} onReplier={(v) => { const p = v ? 'replie' : 'deplie'; const auto = menuLatDeplie('auto', latLarge) === !v; setLatPref(auto ? 'auto' : p); menuLatPrefGarder(auto ? 'auto' : p); }} /> : null}
       <div className="coque-page">
       {/* 0.76.0-alpha.1 : sous-onglets de l'espace au-dessus du contenu (hors de <main> : la barre propre au module reste la première du contenu) */}
-      {!lateral && !(secu && uid && !visibles.length) ? <>{tel ? <div className="wrap no-print lieu-tel"><button type="button" className="lieu-tel-btn" onClick={() => setMenuBas(true)} aria-haspopup="dialog" title="Tous les espaces et modules" data-lieu-tel="">{groupe && sousOnglets.length > 1 ? moduleNom(groupe) : moduleNom(nav.tab)} ▾</button></div> : null}{groupe && sousOnglets.length > 1 ? <div className={cx('wrap no-print', tel ? 'pt-2' : 'pt-5')} data-sous-onglets-espace=""><BandeDefilante dep={nav.tab}><div className="sous-onglets subtabs" role="tablist" aria-label={moduleNom(groupe)} data-onglet-groupe={groupe} data-bande="">{sousOnglets.map((m) => <button key={m} type="button" role="tab" id={`tab-${m}`} aria-selected={nav.tab === m} className="subtab" onClick={() => setTab(m)}>{moduleNom(m)}<PastilleOnglet b={badge[m]} texte={badgeTexte(m, badge[m])} /></button>)}</div></BandeDefilante></div> : null}</> : null}
+      {!lateral && !(secu && uid && !visibles.length) ? <>{!lateral ? <div className="wrap no-print lieu-tel"><button type="button" className="lieu-tel-btn" onClick={() => setMenuBas(true)} aria-haspopup="dialog" title="Tous les espaces et modules" data-lieu-tel="">{groupe && sousOnglets.length > 1 ? moduleNom(groupe) : moduleNom(nav.tab)} ▾</button></div> : null}{groupe && sousOnglets.length > 1 ? <div className="wrap no-print pt-2" data-sous-onglets-espace=""><BandeDefilante dep={nav.tab}><div className="sous-onglets subtabs" role="tablist" aria-label={moduleNom(groupe)} data-onglet-groupe={groupe} data-bande="">{sousOnglets.map((m) => <button key={m} type="button" role="tab" id={`tab-${m}`} aria-selected={nav.tab === m} className="subtab" onClick={() => setTab(m)}>{moduleNom(m)}<PastilleOnglet b={badge[m]} texte={badgeTexte(m, badge[m])} /></button>)}</div></BandeDefilante></div> : null}</> : null}
       <main className={cx('wrap', !lateral && groupe && sousOnglets.length > 1 ? 'pt-4 pb-5' : 'py-5')} id="contenu" tabIndex={-1} aria-labelledby="titre-module" data-onglet={ongletDe(nav.tab)}>
         <h1 className="sr-only" id="titre-module" data-titre-module="">{groupe ? `${moduleNom(groupe)} — ${moduleNom(nav.tab)}` : moduleNom(nav.tab)}</h1>
         {camp.figee ? <div className="mb-4"><Notice tone="warn" title={`Campagne ${camp.nom} figée`}>Les opérations du {fmtDate(camp.debut)} au {fmtDate(camp.fin)} sont verrouillées. Rouvrez la campagne pour les modifier.</Notice></div> : null}
@@ -632,7 +637,7 @@ function App() {
           {Cmp ? <ModuleDroits mod={nav.tab}><ModuleBoundary key={nav.tab} id={nav.tab} nom={moduleNom(nav.tab)}><ErreurAffichageTest ou={nav.tab} /><Cmp key={nav.tab} /></ModuleBoundary></ModuleDroits> : <Placeholder name={nav.tab} />}</>}
       </main>
       </div></div>
-      <footer className="appfoot"><div className="wrap"><span>Œnotrack — traçabilité de cuverie &amp; de chai{(db.entreprise || {}).nom ? ` · ${db.entreprise.nom}` : ''}</span><span>Données enregistrées dans ce navigateur</span><span className="appfoot-n">Campagne {camp.nom}</span><InstallerBouton /><LangueChoix compact /><button type="button" className="appfoot-presentation" onClick={revoirAccueil}>Présentation</button><LegalLiens onOuvrir={setLegal} /><button type="button" className="appfoot-v" onClick={() => setVersionOpen(true)} title="Nouveautés et compatibilité des données">Œnotrack {APP_VERSION}</button></div></footer>
+      <footer className="appfoot"><div className="wrap"><span>Œnotrack — traçabilité de cuverie &amp; de chai{(db.entreprise || {}).nom ? ` · ${db.entreprise.nom}` : ''}</span><span>Données enregistrées dans ce navigateur</span><span className="appfoot-n">Campagne {camp.nom}</span><InstallerBouton /><LangueChoix compact /><button type="button" className="appfoot-presentation" onClick={revoirAccueil}>Présentation</button><SignalerBouton brut className="sig-lien" /><ProblemesBouton brut className="sig-lien" /><SoutienLien className="sig-lien" /><LegalLiens onOuvrir={setLegal} /><button type="button" className="appfoot-v" onClick={() => setVersionOpen(true)} title="Nouveautés et compatibilité des données">Œnotrack {APP_VERSION}</button></div></footer>
       <BarreBasse visibles={visibles} opPermise={opPermise} onPesee={peseeSeule ? () => { setMenuBas(false); setAFaireOuv(false); nouvellePesee(); } : null} tab={nav.tab} badge={badge} figee={camp.figee} menuOuvert={menuBas} aFaire={journeeBadge} aFaireOuvert={aFaireOuv} onAFaire={() => { setMenuBas(false); setAFaireOuv(!aFaireOuv); }} onTab={(m) => { setMenuBas(false); setAFaireOuv(false); setTab(m); }} onOperation={() => { setMenuBas(false); setAFaireOuv(false); nouvelleOp(); }} onMenu={() => { setAFaireOuv(false); setMenuBas(!menuBas); }} />
       {aFaireOuv ? <MaJourneeSheet journee={journee} autres={aFaire} texte={(m) => badgeTexte(m, badge[m])} visibles={visibles} onTab={(m) => { setAFaireOuv(false); setTab(m); }} onClose={() => setAFaireOuv(false)} /> : null}
       {menuBas ? <MenuModulesSheet onglets={onglets} visibles={visibles} tab={nav.tab} badge={badge} onTab={(m) => { setMenuBas(false); setTab(m); }} onAide={() => { setMenuBas(false); setAide(true); }} onVisite={() => { setMenuBas(false); setVisite(true); }} onClose={() => setMenuBas(false)} /> : null}
@@ -666,9 +671,9 @@ function App() {
       {apparence ? <ApparenceSheet onClose={() => setApparence(false)} /> : null}
       {docsDlg ? <DocsSheet key={docsDlg.k} cible={docsDlg.cible} kind={docsDlg.kind} title={docsDlg.title} onClose={() => setDocsDlg(null)} /> : null}
       {ficheDlg ? <FicheDialog key={ficheDlg.k} sources={ficheDlg.sources} onClose={() => setFicheDlg(null)} /> : null}
-      {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} reprendre={!!questionnaire.reprendre} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
+      {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} reprendre={!!questionnaire.reprendre} sujet={questionnaire.sujet} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
       {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} retour={visite.guide && visite.guide.reponse ? 'Revenir à la réponse' : undefined} demarrer={!!visite.demarrer} onFin={visite.guide ? () => { setVisite(false); setAide(visite.guide.reponse ? true : { guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
-      {aide ? <AssistantAide guide0={aide.guide} onClose={() => setAide(false)} /> : null}
+      {aide ? <AssistantAide key={aide.guide || 'aide'} guide0={aide.guide} onClose={() => setAide(false)} /> : null}<GuideLienHote />
       {groupeDlg && groupeDlg.gid ? <GroupeSheet key={groupeDlg.k} gid={groupeDlg.gid} onClose={() => setGroupeDlg(null)} /> : null}
       {groupeDlg && groupeDlg.form ? (() => { // 0.99.0-alpha.1 : une saisie groupée se corrige et se valide dans le formulaire de l'opération (autres contenants) ; le changement de stade garde son tableau par lot
         const fm = groupeDlg.form; const x0 = fm.gid ? opsDuGroupe(db, fm.gid)[0] : fm.prevGid ? prevsDuGroupe(db, fm.prevGid).filter((p) => p.statut === 'prevue')[0] : null;
@@ -746,7 +751,7 @@ class Boundary extends React.Component {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={() => window.location.reload()} data-erreur-recharger="">↻ Recharger la page</button>
             {copie ? <button type="button" className="btn" disabled={occupe} onClick={() => this.copier()} data-erreur-copie="">⬇ Enregistrer une copie de la base</button> : null}
-            <ErreurCopier e={e} />
+            <ErreurCopier e={e} /><SignalerBouton erreur={sigErreurEcran(e)} />
             {!confirmer ? <button type="button" className="btn" disabled={occupe} onClick={() => this.setState({ confirmer: true, msg: '' })} data-erreur-effacer="">Effacer les données locales…</button> : null}
           </div>
           {!copie && db ? <p className="mt-2 text-xs" data-erreur-copie-connexion="">Identifiants activés : connectez-vous après le rechargement pour enregistrer une sauvegarde (Paramètres › Sauvegarde & Drive).</p> : null}
@@ -782,7 +787,7 @@ class ModuleBoundary extends React.Component {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={() => this.setState({ e: null })} data-erreur-reessayer="">↻ Réessayer</button>
             <button type="button" className="btn" onClick={() => window.location.reload()} data-erreur-recharger="">Recharger la page</button>
-            <ErreurCopier e={e} />
+            <ErreurCopier e={e} /><SignalerBouton erreur={sigErreurEcran(e)} />
           </div>
         </Notice>
       </div>

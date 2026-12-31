@@ -1,0 +1,6 @@
+{
+  "vers": "/absent/page",
+  "fichiers": ["/.gitignore", "/CHANGELOG.md", "/CLA.md", "/CLAUDE.md", "/CONTRIBUTING.md", "/README.md", "/build.mjs", "/package-lock.json", "/package.json"],
+  "dossiers": ["/.github", "/branding", "/docs", "/functions", "/src", "/test", "/tools"],
+  "ouverts": ["LICENCE.txt", "LICENSE"]
+}

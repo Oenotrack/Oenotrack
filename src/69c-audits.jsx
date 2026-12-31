@@ -95,7 +95,7 @@ function AuditPiece({ piece, a, m, regs, imprime }) {
       {!imprime && rows.length > 300 ? <p className="help mt-1">{`300 premières lignes affichées sur ${rows.length} : le dossier imprimé les contient toutes.`}</p> : null}
     </div>);
   }
-  if (piece === 'identite') { const e = db.entreprise || {}; const certifs = (db.docs || []).filter((d) => d && /certif|attest|habilit/i.test(`${d.cat || ''} ${d.nom || ''} ${d.titre || ''}`)); return (<div>
+  if (piece === 'identite') { const e = db.entreprise || {}; const certifs = (db.docs || []).filter((d) => d && !docPersonnel(d) /* 0.220.0-alpha.1 */ && /certif|attest|habilit/i.test(`${d.cat || ''} ${d.nom || ''} ${d.titre || ''}`)); return (<div>
     <table className="tbl"><tbody>{[['Société', e.nom], ['Adresse', e.adresse], ['Identifiants officiels', entrepriseIdentTexte(db)], ['Sites', (db.sites || []).map((s) => s.nom).join(', ')]].filter((x) => x[1]).map(([k, v]) => <tr key={k}><th style={{ width: '30%' }}>{k}</th><td>{v}</td></tr>)}</tbody></table>
     <div className="lbl mt-3 mb-1">{`Certificats et attestations joints (${certifs.length})`}</div>
     <RTable head={['Document', 'Catégorie', 'Date']} rows={certifs.map((d) => [docNom(d), d.cat ? docCatLabel((d.cible || {}).type, d.cat) : '', fmtDate(d.date || '')])} empty="Aucun certificat joint : ajoutez-les aux fiches (📎)." />
@@ -242,7 +242,7 @@ function AuditsView() {
           { h: 'Date', r: (a) => <span className="num">{fmtDate(a.date)}</span> }, { h: 'Type', r: (a) => <b>{a.nom}</b> },
           { h: 'Période', cls: 'hm', r: (a) => `${fmtDate(a.debut)} → ${fmtDate(a.fin)}` }, { h: 'Auditeur', cls: 'hm', r: (a) => [a.auditeur, a.organisme].filter(Boolean).join(' · ') || '—' },
           { h: 'Résultats', r: (a) => <span className="flex flex-wrap items-center gap-1">{a.statut === 'clos' ? <Chip>clos</Chip> : <Chip tone="info">en cours</Chip>}<AuditResumeChips a={a} /></span> },
-          { h: '', r: (a) => <span className="flex flex-wrap gap-1"><Btn size="sm" kind="primary" onClick={() => setOuvert(a.id)} data-audit-ouvrir={a.id}>Ouvrir le mode audit</Btn><Btn size="sm" kind="ghost" onClick={() => suppr(a)}>Supprimer</Btn></span> }]} />
+          { h: '', r: (a) => <span className="flex flex-wrap gap-1"><Btn size="sm" kind="primary" onClick={() => setOuvert(a.id)} data-audit-ouvrir={a.id}>Ouvrir le mode audit</Btn><LigneActions titre={a.nom || fmtDate(a.date)} supprLibre onSupprimer={() => suppr(a)} /></span> }]} />
       </Sec>
       {edM ? <AuditModeleForm id={edM.id} onClose={() => setEdM(null)} /> : null}
       {nouv ? <AuditForm modeleId={nouv} onClose={() => setNouv(null)} onCree={(id) => { setNouv(null); setOuvert(id); }} /> : null}

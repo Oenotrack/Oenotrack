@@ -102,7 +102,7 @@ async function httpErreur(r, extra) {
   if (r.status === 507 || (r.status >= 400 && r.status < 500 && /storageQuotaExceeded|storage quota has been exceeded|teamDriveFileLimitExceeded|quotaLimitReached|insufficientStorage|insufficient_space/i.test(t))) return { plein: true, message: 'L’espace de stockage du service est plein.' };
   if (r.status === 429 || r.status >= 500) return { reseau: true, message: `Service momentanément indisponible (${r.status})` };
   if (r.status === 403 && /quota|rate/i.test(t)) return { reseau: true, message: 'Trop de demandes : nouvel essai dans un instant' };
-  return { autre: true, message: `${extra || 'Erreur'} (${r.status}) ${t.slice(0, 160)}` };
+  return { autre: true, ...(r.status === 403 ? { interdit: true } : {}), message: `${extra || 'Erreur'} (${r.status}) ${t.slice(0, 160)}` };
 }
 // retour d'une connexion Microsoft / Dropbox (?code=…&state=…) : échange du code contre les jetons
 async function cloudRetourConnexion() {
@@ -130,7 +130,11 @@ function cloudPkceNettoyer(maintenant) {
 // 0.92.0-alpha.1 (audit S-M3) : droits demandés aux services — « reduite » par défaut pour une nouvelle connexion (Google : seulement les
 // fichiers et dossiers créés par Œnotrack ; OneDrive : seulement vos fichiers), « etendue » sur choix (dossier partagé entre plusieurs
 // comptes). Un jeton d'avant 0.92 (sans portée notée) garde l'accès étendu : rien ne casse, « Réduire l'accès » est proposé.
-const CLOUD_PORTEES = ['reduite', 'etendue'];
+// 0.219.0-alpha.1 (choix de l'exploitation, 31/12/2026 : « limiter les nouveaux ») : OneDrive, compte personnel — une nouvelle connexion
+// n'ouvre que le dossier de l'application (« application » : Files.ReadWrite.AppFolder, dossier Applications › Œnotrack). Un appareil déjà
+// relié garde son autorisation et son dossier. Compte professionnel ou scolaire : les pages de Microsoft se contredisent (lues le
+// 31/12/2026 : le guide du dossier d'application l'annonce, les tables d'autorisations de lecture et de partage ne le citent pas) → « reduite ».
+const CLOUD_PORTEES = ['reduite', 'etendue', 'application'];
 function cloudPortee(f) {
   const j = jetonsLire(f) || null; if (j && CLOUD_PORTEES.includes(j.portee)) return j.portee;
   return j && (j.acces || j.refresh || j.email) ? 'etendue' : 'reduite';
@@ -140,6 +144,7 @@ const cloudPorteeNoter = (f, portee) => { if (!CLOUD_PORTEES.includes(portee)) r
 function cloudPorteeTexte(f, portee) {
   const p = portee || cloudPortee(f);
   if (f === 'google') return p === 'reduite' ? 'Accès réduit : Œnotrack ne voit dans votre Google Drive que les dossiers et fichiers qu’il a créés lui-même.' : 'Accès étendu : Œnotrack peut lire et modifier tous les fichiers de votre Google Drive (nécessaire pour un dossier partagé entre plusieurs comptes Google).';
+  if (f === 'onedrive' && p === 'application') return 'Accès limité : Œnotrack ne voit dans votre OneDrive que son propre dossier (Applications › Œnotrack).';
   if (f === 'onedrive') return p === 'reduite' ? 'Accès réduit : Œnotrack n’accède qu’à vos propres fichiers OneDrive.' : 'Accès étendu : Œnotrack accède à vos fichiers OneDrive et à tous ceux qui sont partagés avec vous (nécessaire pour le dossier d’un collègue avec un compte professionnel).';
   if (f === 'dropbox') return cloudDropboxDossierApp() ? 'Accès réduit : Œnotrack ne voit dans votre Dropbox que son propre dossier (Applications › Œnotrack).' : 'Accès complet : l’application Dropbox de ce site peut lire et modifier tous les fichiers de votre Dropbox.';
   return '';
@@ -361,7 +366,8 @@ const MS = {
   id: 'onedrive', nom: 'OneDrive', partages: true, conditionnel: true, // 0.203.0-alpha.1 : écriture refusée par le service si le fichier a changé (If-Match)
   auto: 'https://login.microsoftonline.com/common/oauth2/v2.0', portees: true,
   // 0.92.0-alpha.1 (audit S-M3) : « Files.ReadWrite » par défaut (vos fichiers), « Files.ReadWrite.All » sur choix (fichiers partagés avec vous)
-  SCOPES: { reduite: 'offline_access User.Read Files.ReadWrite', etendue: 'offline_access User.Read Files.ReadWrite.All' },
+  // 0.219.0-alpha.1 : « Files.ReadWrite.AppFolder » pour une nouvelle connexion d'un compte personnel (dossier de l'application seulement)
+  SCOPES: { application: 'offline_access User.Read Files.ReadWrite.AppFolder', reduite: 'offline_access User.Read Files.ReadWrite', etendue: 'offline_access User.Read Files.ReadWrite.All' },
   get scope() { return this.SCOPES[cloudPortee('onedrive')]; },
   pret: () => !!cloudConfig().microsoft.clientId, precharger() {},
   connecter(o) {
@@ -378,6 +384,15 @@ const MS = {
   },
   async api(chemin, opts) { const r = await cloudFetch(chemin.startsWith('http') ? chemin : `https://graph.microsoft.com/v1.0${chemin}`, opts, await this.jeton()); if (!r.ok) throw await httpErreur(r, 'OneDrive'); return r; },
   async compte() { const j = await (await this.api('/me?$select=displayName,mail,userPrincipalName')).json(); return { nom: j.displayName || '', email: j.mail || j.userPrincipalName || '' }; },
+  // racine montrée au choix du dossier : le dossier de l'application, sinon « Mes fichiers »
+  racine: () => (cloudPortee('onedrive') === 'application' ? '/me/drive/special/approot' : '/me/drive/root'),
+  // 'personal' | 'business' | 'documentLibrary' | '' (inconnu)
+  async typeCompte() { try { const j = await (await this.api(this.racine())).json(); return ((j && j.parentReference) || {}).driveType || ''; } catch (e) { return ''; } },
+  // nouvelle connexion limitée : le service donne-t-il ce dossier, et est-ce un compte personnel ? → 'ok' | 'pro' | 'refus' | 'inconnu' (réseau)
+  async verifierApplication() {
+    try { const j = await (await this.api('/me/drive/special/approot')).json(); const t = ((j && j.parentReference) || {}).driveType || ''; return t && t !== 'personal' ? 'pro' : 'ok'; }
+    catch (e) { return e && (e.reseau || e.auth) ? 'inconnu' : 'refus'; }
+  },
   item: (d) => (d.driveId ? `/drives/${d.driveId}/items/${d.id}` : `/me/drive/items/${d.id}`),
   enc: (s) => String(s).split('/').map(encodeURIComponent).join('/'),
   async dossiers(parent) {
@@ -385,7 +400,7 @@ const MS = {
       let j; try { j = await (await this.api('/me/drive/sharedWithMe')).json(); } catch (e) { if (e && (e.auth || e.reseau)) throw e; throw { autre: true, message: 'Liste des partages indisponible. Astuce : dans OneDrive, « Ajouter un raccourci à Mes fichiers » sur le dossier partagé, puis choisissez-le dans « Mes fichiers ».' }; }
       return (j.value || []).filter((x) => (x.remoteItem && x.remoteItem.folder) || x.folder).map((x) => { const r = x.remoteItem || x; return { id: r.id, nom: r.name || x.name, driveId: (r.parentReference || {}).driveId }; });
     }
-    const out = []; let url = parent && parent.id ? `${this.item(parent)}/children?$top=200` : '/me/drive/root/children?$top=200';
+    const out = []; let url = parent && parent.id ? `${this.item(parent)}/children?$top=200` : `${this.racine()}/children?$top=200`;
     while (url && out.length < 2000) {
       const j = await (await this.api(url)).json();
       (j.value || []).forEach((x) => { if (x.folder) out.push({ id: x.id, nom: x.name, driveId: (x.parentReference || {}).driveId }); else if (x.remoteItem && x.remoteItem.folder) out.push({ id: x.remoteItem.id, nom: x.name, driveId: (x.remoteItem.parentReference || {}).driveId }); });
@@ -393,7 +408,7 @@ const MS = {
     }
     return out.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   },
-  async creerDossier(parent, nom) { const j = await (await this.api(parent && parent.id ? `${this.item(parent)}/children` : '/me/drive/root/children', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nom, folder: {}, '@microsoft.graph.conflictBehavior': 'rename' }) })).json(); return { id: j.id, nom: j.name, driveId: (j.parentReference || {}).driveId }; },
+  async creerDossier(parent, nom) { const j = await (await this.api(parent && parent.id ? `${this.item(parent)}/children` : `${this.racine()}/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nom, folder: {}, '@microsoft.graph.conflictBehavior': 'rename' }) })).json(); return { id: j.id, nom: j.name, driveId: (j.parentReference || {}).driveId }; },
   async meta(d, chemin) { try { return await (await this.api(`${this.item(d)}:/${this.enc(chemin)}?$select=id,name,eTag,size`)).json(); } catch (e) { if (e && e.introuvable) return null; throw e; } },
   async telecharger(d, id) { const j = await (await this.api(`${this.item({ ...d, id })}?$select=id,@microsoft.graph.downloadUrl`)).json(); const u = j['@microsoft.graph.downloadUrl']; if (!u) throw { autre: true, message: 'Téléchargement refusé par OneDrive.' }; const r = await cloudFetch(u, {}); if (!r.ok) throw await httpErreur(r, 'OneDrive'); return r; },
   async envoyer(d, chemin, contenu, mime, ifMatch, creation) {

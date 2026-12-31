@@ -1,7 +1,8 @@
-/* ============ LES DEUX ADRESSES D'ŒNOTRACK (0.220.0-beta.1) ============
-   Le site officiel répond à deux adresses servies par le même projet : https://oenotrack.fr (la nouvelle) et https://oenotrack.pages.dev
-   (l'ancienne, gardée en service : étiquettes QR collées, favoris, applications déjà installées). Un navigateur range les données par
-   adresse : une base saisie sur l'une n'apparaît PAS sur l'autre. D'où trois règles :
+/* ============ LES DEUX ADRESSES D'ŒNOTRACK (0.221.0-beta.1) ============
+   Le site officiel est https://oenotrack.fr (branche « validee »). https://oenotrack.pages.dev, l'adresse d'avant, reste en service : étiquettes QR
+   collées, favoris, applications déjà installées ; elle suit la branche « main » et sert désormais de site de test, comme
+   https://test.oenotrack.fr (docs/deux-sites). Un navigateur range les données par adresse : une base saisie sur l'une n'apparaît PAS sur
+   l'autre. D'où trois règles :
    - rien ne change tant que l'interrupteur « adresse.active » de config.json est éteint (nom de domaine pas encore relié : aucune panne) ;
    - allumé, l'ancienne adresse propose d'emmener les données (30g-demenagement.js), les nouvelles étiquettes portent la nouvelle adresse, et
      un visiteur sans aucune donnée est conduit à la nouvelle, seulement après avoir vérifié qu'elle répond ;
@@ -15,7 +16,8 @@ const ADR_TEST = 'https://test.oenotrack.fr';
 const adrIci = () => { try { return window.location.origin || ''; } catch (e) { return ''; } };
 const adrRole = (origine) => (origine === ADR_NOUVELLE ? 'nouvelle' : ADR_ANCIENNES.includes(origine) ? 'ancienne' : '');
 // essais d'interface : window.__adrTest (seulement avec __oenotrackTests)
-const adrEssai = (origine) => { if (origine !== undefined) return origine === ADR_TEST; try { if (window.__oenotrackTests && window.__adrTest === true) return true; } catch (e) { /* hors page */ } return adrIci() === ADR_TEST; };
+// l'ancienne adresse compte comme site de test dès l'interrupteur allumé
+const adrEssai = (origine, active) => { const dit = (o) => o === ADR_TEST || (o === ADR_ANCIENNES[0] && (active === undefined ? adrActive() : active) === true); if (origine !== undefined) return dit(origine); try { if (window.__oenotrackTests && window.__adrTest === true) return true; } catch (e) { /* hors page */ } return dit(adrIci()); };
 const ADR_ESSAI_TEXTES = [
   'Ce site reçoit chaque nouveauté avant le site officiel : il sert à essayer, pas à tenir vos registres.',
   'Les données saisies ici restent ici. Essayez avec le jeu d’exemple, ou avec une copie de votre sauvegarde.',

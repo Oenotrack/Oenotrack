@@ -134,14 +134,14 @@ function parcelleUsage(db, id) { return db.ops.filter((o) => (o.type === 'apport
 function parcelleSave(db, s, id) {
   if (!Array.isArray(db.parcelles)) db.parcelles = [];
   const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom de la parcelle est obligatoire.', { champ: 'nom' });
-  if (!s.cruId || !db.crus.some((c) => c.id === s.cruId)) return fail('Choisissez le cru (village) de la parcelle.');
-  if (db.parcelles.some((p) => p.id !== id && p.cruId === s.cruId && norm(p.nom).trim() === norm(nom).trim())) return fail(`La parcelle « ${nom} » existe déjà dans ce cru.`);
+  if (!s.cruId || !db.crus.some((c) => c.id === s.cruId)) return fail('Choisissez le cru (village) de la parcelle.', { champ: 'cruId' });
+  if (db.parcelles.some((p) => p.id !== id && p.cruId === s.cruId && norm(p.nom).trim() === norm(nom).trim())) return fail(`La parcelle « ${nom} » existe déjà dans ce cru.`, { champ: 'nom' });
   const item = { nom, cruId: s.cruId, lieuDit: String(s.lieuDit || '').trim(), cadastre: String(s.cadastre || '').trim(), surface: hasNum(s.surface) ? num(s.surface) : null, cepageId: s.cepageId || '', annee: String(s.annee || '').trim(), apporteurId: s.apporteurId || '', notes: String(s.notes || '').trim(), masque: !!s.masque };
   // 0.47.0-alpha.1 : appellation de la parcelle et son niveau dans la hiérarchie de l'appellation (absents du formulaire : gardés)
   if ('appellationId' in s) {
     const appId = s.appellationId && ((db.lists && db.lists.appellations) || []).some((a) => a && a.id === s.appellationId) ? s.appellationId : '';
-    if (s.appellationId && !appId) return fail('Appellation introuvable dans la liste.');
-    const niv = appId && s.niveau ? s.niveau : ''; if (niv && typeof appellationNiveaux === 'function' && !appellationNiveaux(db, appId).some((i) => i.id === niv)) return fail('Niveau inconnu dans la hiérarchie de cette appellation.');
+    if (s.appellationId && !appId) return fail('Appellation introuvable dans la liste.', { champ: 'appellationId' });
+    const niv = appId && s.niveau ? s.niveau : ''; if (niv && typeof appellationNiveaux === 'function' && !appellationNiveaux(db, appId).some((i) => i.id === niv)) return fail('Niveau inconnu dans la hiérarchie de cette appellation.', { champ: 'niveau' });
     item.appellationId = appId; item.niveau = niv;
   }
   // 0.71.0-alpha.1 : complantation — `cepages` (au moins deux cépages, le principal en premier) ; `cepageId` = le principal (versions
@@ -167,7 +167,7 @@ function cruSave(db, s, id) {
   let nid_ = null;
   const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du cru (village) est obligatoire.', { champ: 'nom' });
   if (nameTaken(db.crus, nom, id)) return fail(`Le cru « ${nom} » existe déjà dans la liste.`, { champ: 'nom' });
-  if (!eDef(s.echelle)) return fail(`Choisissez le classement (${ECH.nom.toLowerCase()}) : ${ECHELLES.map((e) => e.un).join(', ')}.`);
+  if (!eDef(s.echelle)) return fail(`Choisissez le classement (${ECH.nom.toLowerCase()}) : ${ECHELLES.map((e) => e.un).join(', ')}.`, { champ: 'echelle' });
   const item = { nom, echelle: s.echelle, dep: String(s.dep || '').trim(), alias: String(s.alias || '').trim(), masque: !!s.masque };
   if (id) { const c = db.crus.find((x) => x.id === id); if (!c) return fail('Cru introuvable.'); Object.assign(c, item); }
   else { nid_ = nid(db, 'cru'); db.crus.push({ id: nid_, ...item, custom: true }); }
@@ -243,7 +243,8 @@ function operateurUsage(db, id) {
   const has = (a) => Array.isArray(a) && a.includes(id);
   const ops = db.ops.filter((o) => has(o.operateurs)).length; const hygiene = (db.hygiene || []).filter((h) => has(h.operateurs)).length;
   const previsions = (db.previsions || []).filter((p) => has((p.f || {}).operateurs)).length; const alertes = (db.alertes || []).filter((a) => has(a.decidePar)).length;
-  return { ops, hygiene, previsions, alertes, total: ops + hygiene + previsions + alertes };
+  const formations = (db.formations || []).filter((x) => x && x.operateurId === id).length; // 0.220.0-alpha.1
+  return { ops, hygiene, previsions, alertes, ...(formations ? { formations } : {}), total: ops + hygiene + previsions + alertes + formations };
 }
 function operateurSave(db, s, id) {
   if (!Array.isArray(db.operateurs)) db.operateurs = [];

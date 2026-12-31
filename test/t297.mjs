@@ -1,7 +1,7 @@
 // 0.202.0-alpha.1 (lot B) : Paramètres › Structure & affichage — « Afficher ou cacher, module par module » : une carte par module, un
 // interrupteur par ligne, raison affichée quand une ligne est cachée, « ↺ », recherche, filtre, lecture seule, clavier, anglais au téléphone.
 // Même réglage que la 0.200 (settings.structure.forces). Données fictives.
-import { open } from './ui.mjs'; import fs from 'fs';
+import { open, cacherOk } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 900) : ''); };
 const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' '); const p0 = (page) => (ms) => page.waitForTimeout(ms);
@@ -21,8 +21,8 @@ const aller = async (page) => { await page.click('#tab-params'); await page.wait
   ok('1. plus aucune ligne à trois boutons', (await page.locator('[data-structure-force]').count()) === 0 && !/Toujours masqué|Automatique/.test(await txt(S)));
   await page.locator('[data-structure-tout-deplier]').click(); await P(500);
   const cles = await page.locator('[data-structure-element]').evaluateAll((L) => L.map((e) => e.getAttribute('data-structure-element')));
-  ok(`1. « Tout déplier » : les ${total} éléments sont là, chacun une seule fois`, total === 114 && attendu.etats === 114 && attendu.arbre === 114 && cles.length === 114 && new Set(cles).size === 114, [total, attendu, cles.length]);
-  ok('1. un interrupteur par élément (role=switch)', (await S.locator('[role=switch]').count()) === 114 && (await S.locator('[role=switch][aria-checked="true"]').count()) === 114);
+  ok(`1. « Tout déplier » : les ${total} éléments sont là, chacun une seule fois`, total === 118 && attendu.etats === 118 && attendu.arbre === 118 && cles.length === 118 && new Set(cles).size === 118, [total, attendu, cles.length]);
+  ok('1. un interrupteur par élément (role=switch)', (await S.locator('[role=switch]').count()) === 118 && (await S.locator('[role=switch][aria-checked="true"]').count()) === 118);
   const sg = async (id) => page.locator(`[data-structure-carte="${id}"] [data-structure-sous-groupe]`).evaluateAll((L) => L.map((g) => `${g.getAttribute('data-structure-sous-groupe')}:${g.querySelectorAll('.st-ligne').length}`).join());
   ok('1. dépliée : « Pages », « Opérations », « Registres » seulement s’il y en a', (await sg('pressoir')) === 'pages:4,registres:3' && (await sg('cave')) === 'pages:3,operations:9' && (await sg('ops')) === 'pages:6,operations:11,registres:5' && (await sg('params')) === 'params:7' && (await sg('options')) === 'options:2' && /Pages/.test(await txt(page.locator('[data-structure-carte="pressoir"] .st-groupe-t').first())), [await sg('pressoir'), await sg('cave'), await sg('ops')]);
   ok('1. « Plan de vinification » n’a rien à déplier', await page.locator('[data-structure-deplier="plan"]').isDisabled());
@@ -39,7 +39,7 @@ const aller = async (page) => { await page.click('#tab-params'); await page.wait
   await page.locator('[data-structure-auto="module:degustation"]').click(); await P(700); d = await db();
   ok('2. « ↺ » du module : il revient, le réglage est retiré', (await sw('module:degustation').getAttribute('aria-checked')) === 'true' && (await modules(page)).includes('degustation') && !('module:degustation' in d.settings.structure.forces) && !d.settings.modulesOff.includes('degustation') && (await sw('sub:degustation:calculateur').isEnabled()) && !(await page.locator('[data-structure-auto]').count()));
   // 3. niveau Essentiel : raisons ; interrupteur d'une page
-  await page.locator('[data-structure-niveau="essentiel"]').click(); await P(900); await S.scrollIntoViewIfNeeded();
+  await page.locator('[data-structure-niveau="essentiel"]').click(); await P(900); await cacherOk(page); await S.scrollIntoViewIfNeeded();
   ok('3. Essentiel : un module caché dit pourquoi, sur sa carte repliée', /caché par le niveau Essentiel/.test(await txt(page.locator('[data-structure-resume="plan"]'))) && (await sw('module:plan').getAttribute('aria-checked')) === 'false' && /\d+ caché\(s\) sur 7/.test(await txt(page.locator('[data-structure-resume="pressoir"]'))), [await txt(page.locator('[data-structure-resume="plan"]')), await txt(page.locator('[data-structure-resume="pressoir"]'))]);
   await deplier('pressoir'); await deplier('ops'); await deplier('cuverie');
   const pr = el('sub:pressoir:reglages');
@@ -56,7 +56,7 @@ const aller = async (page) => { await page.click('#tab-params'); await page.wait
   ok('3. registre gardé pour Complet : « affiché dès qu’il contient des lignes », interrupteur allumé', (await sw('registre:lots').getAttribute('aria-checked')) === 'true' && /affiché dès qu’il contient des lignes/.test(await txt(rl)), await txt(rl));
   await sw('registre:lots').click(); await P(500); const f1 = (await forces())['registre:lots']; await sw('registre:lots').click(); await P(500);
   ok('3. … caché : « toujours masqué » ; réaffiché : réglage retiré', f1 === 'masque' && !('registre:lots' in (await forces())), [f1, await forces()]);
-  await sw('sub:cuverie:fermentations').click(); await P(500); ok('3. cacher une page affichée : « caché par vous », réglage « toujours masqué »', (await forces())['sub:cuverie:fermentations'] === 'masque' && /caché par vous/.test(await txt(el('sub:cuverie:fermentations'))) && /1 caché\(s\) sur|[2-9] caché\(s\) sur/.test(await txt(page.locator('[data-structure-resume="cuverie"]'))));
+  await sw('sub:cuverie:fermentations').click(); await P(500); await cacherOk(page); ok('3. cacher une page affichée : « caché par vous », réglage « toujours masqué »', (await forces())['sub:cuverie:fermentations'] === 'masque' && /caché par vous/.test(await txt(el('sub:cuverie:fermentations'))) && /1 caché\(s\) sur|[2-9] caché\(s\) sur/.test(await txt(page.locator('[data-structure-resume="cuverie"]'))));
   await page.screenshot({ path: `${SC}/shots/t297-essentiel.png`, fullPage: true });
   // 4. recherche et filtre
   await page.locator('[data-structure-tout-deplier]').click(); await P(200); if ((await page.locator('[data-structure-tout-deplier]').getAttribute('data-structure-tout-deplier')) === 'replier') { await page.locator('[data-structure-tout-deplier]').click(); await P(200); }
@@ -94,7 +94,7 @@ const aller = async (page) => { await page.click('#tab-params'); await page.wait
   await page.reload(); await P(1800); const c = page.locator('[data-connexion]'); await c.locator('input[aria-label="Identifiant"]').fill('lec'); await c.locator('input[type=password]').fill(MDP); await c.locator('button[type=submit]').click(); await P(1500);
   await aller(page); const S = page.locator('[data-structure-elements]'); await page.locator('[data-structure-tout-deplier]').click(); await P(500);
   const n = await S.locator('[role=switch]').count(); const nd = await S.locator('[role=switch]:disabled').count();
-  ok('7. lecture seule : tous les interrupteurs sont montrés et inactifs', n === 114 && nd === 114, [n, nd]);
+  ok('7. lecture seule : tous les interrupteurs sont montrés et inactifs', n === 118 && nd === 118, [n, nd]);
   ok('7. … la ligne réglée à la main le dit, sans « ↺ » ni « Tout remettre en automatique »', /réglé à la main/.test(await txt(page.locator('[data-structure-element="sub:pressoir:reglages"]'))) && !(await page.locator('[data-structure-auto]').count()) && !(await page.locator('[data-structure-tout-auto]').count()));
   await page.locator('[data-structure-interrupteur="sub:pressoir:journal"]').click({ force: true }).catch(() => {}); await P(400); const d = await page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
   ok('7. … un clic ne change rien', Object.keys(d.settings.structure.forces).join() === 'sub:pressoir:reglages');

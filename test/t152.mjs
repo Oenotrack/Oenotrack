@@ -2,7 +2,7 @@
 // des modules d'un espace ; espace « Bouteilles » retiré (Tirages, Cave, Dégorgement, Mise en bouteille : entrées seules) ; point coloré
 // sur un espace, nombre sur un module et une page, avec son sens au survol ; « ⚙ Réglages » à droite de la barre des pages ; menu replié
 // retenu sur l'appareil ; listes des réglages : élément d'origine non utilisé supprimable (confirmation) et « Rétablir » ; pictogrammes
-// officiels SGH / CLP et ISO 7010 ; tablette (barre des espaces), téléphone (menu de la barre du bas), impression, anglais.
+// officiels SGH / CLP et ISO 7010 ; tablette (comme le téléphone depuis 0.219), téléphone (menu de la barre du bas), impression, anglais.
 // Données fictives (jeu d'exemple).
 import { open } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
@@ -114,15 +114,17 @@ const rect = (l) => l.first().evaluate((e) => { const r = e.getBoundingClientRec
   ok('… aucune erreur', errors.length === 0, errors.slice(0, 3));
   await browser.close();
 }
-// ---- tablette en portrait : barre des espaces (sans « Bouteilles »), point sur un espace
+// ---- tablette en portrait : comme le téléphone depuis 0.219.0-alpha.1 (choix de l'exploitation) — lieu en cours, barre du bas, menu
 {
   const { browser, page, errors } = await open({ viewport: { width: 820, height: 1100 } });
-  await page.waitForSelector("#tab-entretien [data-pastille-point]", { timeout: 8000 }).catch(() => {}); // la pastille est calculée après le premier affichage
-  const tabs = await page.locator('nav.navbar [role=tab]').evaluateAll((L) => L.map((b) => b.id.slice(4)));
-  ok('tablette : pas de menu latéral ; barre des espaces avec Tirages, Cave, Dégorgement, Mise en bouteille et sans « Bouteilles »', (await page.locator('[data-menu-lateral]').count()) === 0 && tabs.includes('tirage') && tabs.includes('mise') && !tabs.includes('bouteilles'), tabs);
-  ok('… point coloré sur « Hygiène & matériel » (pas de nombre)', (await page.locator('#tab-entretien [data-pastille-point]').count()) === 1 && !(await page.locator('#tab-entretien [data-pastille]').count()));
-  await page.click('#tab-hygiene'); await page.waitForTimeout(400);
+  await page.waitForTimeout(1200); // les pastilles sont calculées après le premier affichage
+  ok('tablette : ni menu latéral, ni barre des espaces ; espace en cours en haut, barre du bas', (await page.locator('[data-menu-lateral]').count()) === 0 && !(await page.locator('nav.navbar').isVisible()) && (await page.locator('[data-lieu-tel]').isVisible()) && /^Vinification/.test(await page.locator('[data-lieu-tel]').innerText()) && (await page.locator('[data-barre-basse]').isVisible()));
+  await page.locator('[data-lieu-tel]').click(); await page.waitForTimeout(300); const mods = await page.locator('[data-menu-module]').evaluateAll((L) => L.map((b) => b.getAttribute('data-menu-module')));
+  ok('… le menu donne tous les modules, Paramètres compris ; plus d’espace « Bouteilles »', ['cuverie', 'ops', 'pressoir', 'analyses', 'tirage', 'cave', 'degorgement', 'mise', 'intrants', 'hygiene', 'trace', 'registres', 'params'].every((m) => mods.includes(m)) && !(await page.locator('[data-menu-espace="bouteilles"]').count()), mods);
+  await page.locator('[data-menu-module="hygiene"]').click(); await page.waitForTimeout(500);
+  ok('… au plus deux barres d’onglets au-dessus du contenu', (await page.locator('[role=tablist]').evaluateAll((L) => L.filter((x) => x.getClientRects().length).length)) <= 2 && /^Hygiène/.test(await page.locator('[data-lieu-tel]').innerText()));
   ok('… modules de l’espace en barre, avec leur nombre ; « ⚙ Réglages » à droite des pages', (await page.locator('[data-onglet-groupe="entretien"] #tab-hygiene [data-pastille]').count()) === 1 && (await page.locator('[data-subnav-reglages]').isVisible()));
+  await page.setViewportSize({ width: 901, height: 1100 }); await page.waitForTimeout(300); ok('… à partir de 901 px, rien ne change : menu latéral, pas de barre du bas', (await page.locator('[data-menu-lateral]').count()) === 1 && !(await page.locator('[data-lieu-tel]').count()) && !(await page.locator('[data-barre-basse]').isVisible())); await page.setViewportSize({ width: 820, height: 1100 }); await page.waitForTimeout(300);
   ok('… aucune page plus large que l’écran ; aucune erreur', (await largeur(page)) <= 820 && errors.length === 0, errors.slice(0, 3));
   await browser.close();
 }

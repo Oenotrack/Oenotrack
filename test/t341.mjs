@@ -1,4 +1,4 @@
-// 0.220.0-beta.1 — deux adresses officielles, passage des données de l'une à l'autre, bêta ouverte (français, anglais, téléphone)
+// 0.221.0-beta.1 — deux adresses officielles, passage des données de l'une à l'autre, bêta ouverte (français, anglais, téléphone)
 // Lancer d'abord : node build.mjs, puis python3 tools/paquet-web.py
 import fs from 'fs'; import path from 'path'; import { navigateur, contexte, pret, semer, NOUVELLE, ANCIENNE } from './deux-adresses.mjs';
 const CAP = process.env.OENOTRACK_CAPTURES || ''; let ko = 0; let n = 0; const ok = (nom, v, x) => { n += 1; if (v) console.log('✓', nom); else { ko += 1; console.log('✗', nom, x !== undefined ? JSON.stringify(x) : ''); } };

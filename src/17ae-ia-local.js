@@ -23,7 +23,7 @@ const IA_LOCAL_OS = [['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux'
 // pourraient alors parler au modèle) — fichier ouvert depuis l'ordinateur (origine « null ») : le site officiel, que le guide invite à utiliser
 const iaLocalFichierSeul = (o) => { const s = String(o || '').trim(); return !s || s === 'null' || /^file:/i.test(s); };
 function iaLocalOrigine(o) { const s = String(o || '').trim(); return iaLocalFichierSeul(s) ? adrSite('') : s.replace(/\/+$/, ''); }
-// 0.220.0-beta.1 : les deux adresses d'Œnotrack autorisées ensemble une fois la nouvelle ouverte (rien à refaire après avoir emmené ses données)
+// 0.221.0-beta.1 : les deux adresses d'Œnotrack autorisées ensemble une fois la nouvelle ouverte (rien à refaire après avoir emmené ses données)
 const iaLocalOrigines = (o) => { const x = iaLocalOrigine(o); return x === ADR_NOUVELLE || (adrActive() && adrRole(x)) ? [ADR_NOUVELLE, OENOTRACK_SITE].join(',') : x; };
 // commande qui autorise Œnotrack à appeler Ollama (variable OLLAMA_ORIGINS), selon le système
 // 0.68.0-alpha.2 (audit des prompts, lot 3, P1-7) : et allonge le contexte (OLLAMA_CONTEXT_LENGTH) : Ollama ne garde par défaut que 4 096

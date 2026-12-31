@@ -167,10 +167,11 @@ function qualifCodeAgrementSet(db, id, s, uid) {
 }
 // migration (une fois) : le nom d'exemple « FR-BIO-01 » (code d'Ecocert) devient « BIO », sans code d'agrément ; un autre nom n'est pas touché
 function bioMigrerLibelle(db) {
+  // 0.219.0-alpha.1 (contrôle L2-10) : trace sans date, deux ouvertures de la même base donnent le même résultat
   if (!db.settings) db.settings = {}; if (db.settings.bioLibelle) return false;
   const q = Array.isArray(db.lists && db.lists.qualifs) ? db.lists.qualifs.find((x) => x && x.id === 'bio') : null; let fait = false;
   if (q && String(q.label || '').trim().toUpperCase() === 'FR-BIO-01' && !q.codeAgrement) { q.label = 'BIO'; fait = true; }
-  db.settings.bioLibelle = { de: fait ? 'FR-BIO-01' : '', le: new Date().toISOString(), version: typeof APP_VERSION === 'string' ? APP_VERSION : '' }; return fait;
+  db.settings.bioLibelle = { de: fait ? 'FR-BIO-01' : '', version: typeof APP_VERSION === 'string' ? APP_VERSION : '' }; return fait;
 }
 function syncQualifs(db) {
   const L = qualifList(db).map((x, i) => ({ id: String(x.id), code: qualifAffiche(x), nom: String(x.label || x.code || x.id), court: String(x.court || x.label || x.id).slice(0, 8), rang: i + 1, masque: x.id !== 'conv' && !!x.masque, ...(qualifEstBio(x) ? { bio: true } : {}), ...(x.codeAgrement ? { codeAgrement: x.codeAgrement, organisme: x.organisme || '' } : {}) }));

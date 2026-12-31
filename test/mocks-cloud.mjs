@@ -68,6 +68,14 @@ export function services() {
     if ((req.headers().authorization || '') !== 'Bearer ms-tok') return json(route, 401, { error: { code: 'InvalidAuthenticationToken' } });
     const url = new URL(u); const p = decodeURIComponent(url.pathname).replace('/v1.0', ''); log(`MS ${req.method()} ${p}`);
     if (p === '/me') return json(route, 200, { displayName: 'Vigneron Test', mail: 'vigneron@outlook.fr' });
+    // 0.219.0-alpha.1 : dossier de l'application (Files.ReadWrite.AppFolder) ; S.msType = 'business' : compte professionnel ; S.msAppRefus : refusé
+    if (p.startsWith('/me/drive/special/approot')) {
+      if (S.msAppRefus) return json(route, 403, { error: { code: 'accessDenied' } }); if (!M.items.approot) M.items.approot = { id: 'approot', name: 'Oenotrack', eTag: '"eapp.1"', v: 1, folder: true, parent: 'apps' };
+      if (p === '/me/drive/special/approot') return json(route, 200, { ...mVue(M.items.approot), parentReference: { driveId: 'drv1', driveType: S.msType || 'personal' } });
+      if (p === '/me/drive/special/approot/children' && req.method() === 'GET') return json(route, 200, { value: mEnfants('approot').map(mVue) });
+      if (p === '/me/drive/special/approot/children' && req.method() === 'POST') { const b = JSON.parse(req.postData()); return json(route, 201, mVue(mNouv({ name: b.name, folder: true, parent: 'approot' }))); }
+    }
+    if (/AppFolder/.test((S.msAuth || {}).scope || '') && /^\/me\/drive\/root/.test(p)) return json(route, 403, { error: { code: 'accessDenied' } }); // accès limité : « Mes fichiers » fermé
     if (p === '/me/drive/root/children' && req.method() === 'GET') return json(route, 200, { value: mEnfants('root').map(mVue) });
     if (p === '/me/drive/sharedWithMe') return json(route, 200, { value: [] });
     if (p === '/me/drive/root/children' && req.method() === 'POST') { const b = JSON.parse(req.postData()); return json(route, 201, mVue(mNouv({ name: b.name, folder: true, parent: 'root' }))); }

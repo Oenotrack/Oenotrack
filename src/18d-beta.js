@@ -1,4 +1,4 @@
-/* ============ ÉTAPE DE LA VERSION : BÊTA OUVERTE (0.220.0-beta.1) ============
+/* ============ ÉTAPE DE LA VERSION : BÊTA OUVERTE (0.221.0-beta.1) ============
    L'étiquette du numéro de version (X.Y.Z-étiquette.N, 10-core.js) dit l'étape : alpha, beta, rc, ou rien (version finale). Tout ce que
    l'application affiche de la bêta en dépend : la pastille près du logo et les textes disparaissent d'eux-mêmes à la version finale. */
 const VERSION_ETAPES = ['alpha', 'beta', 'rc'];

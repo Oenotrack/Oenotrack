@@ -1,5 +1,5 @@
 // Les deux adresses officielles servies depuis le paquet (dist/web/oenotrack-web) dans un vrai navigateur, avec leurs vrais noms et les en-têtes de
-// _headers (0.220.0-beta.1) — pour t341. Aucun appel au réseau : tout est rendu par Playwright.
+// _headers (0.221.0-beta.1) — pour t341. Aucun appel au réseau : tout est rendu par Playwright.
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const require = createRequire(import.meta.url); const NM = process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'; const { chromium } = require(`${NM}/playwright`);
 const WEB = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'dist', 'web', 'oenotrack-web');

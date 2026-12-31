@@ -14,11 +14,11 @@
    0.199.0-alpha.1 (audit S-07) : suite d'écritures reçue qui remplacerait un mois validé ici → cle 'ecrituresChaine', avec ou sans identifiants.
    0.203.0-alpha.1 (audit L1-02, L3a-08, L3b-03) : settings.qr (adresse écrite dans les QR codes des étiquettes), avec ou sans identifiants.
    Sans identifiants activés sur l'appareil : seulement les clés de SYNC_SENSIBLES_SANS_IDENTIFIANTS. */
-const SYNC_SENSIBLES = ['utilisateurs', 'profils', 'settings.securite', 'settings.chiffrement', 'settings.ia', 'settings.experimental', 'settings.qr', 'auditArchives']; // 0.203.0-alpha.1 (audit L1-02, L3a-08, L3b-03) : adresse des étiquettes QR ; 0.86.0-alpha.1 : registre des archives du journal des accès
+const SYNC_SENSIBLES = ['utilisateurs', 'profils', 'settings.securite', 'settings.chiffrement', 'settings.ia', 'settings.experimental', 'settings.qr', 'settings.dossierReseau', 'auditArchives']; // 0.219.0-alpha.1 (contrôle L3b-04) : chemin et consigne du dossier réseau, montrés à toute l'équipe ; 0.203.0-alpha.1 (audit L1-02, L3a-08, L3b-03) : adresse des étiquettes QR ; 0.86.0-alpha.1 : registre des archives du journal des accès
 const SYNC_SENSIBLES_NOMS = { utilisateurs: 'comptes des utilisateurs', profils: 'profils de droits', 'settings.securite': 'réglages de sécurité', 'settings.chiffrement': 'chiffrement de l’équipe',
-  'settings.ia': 'assistant IA commun', 'settings.experimental': 'documents expérimentaux', 'settings.qr': 'adresse des étiquettes QR', audit: 'journal des accès', ecrituresChaine: 'mois d’écritures validés' /* 0.199.0-alpha.1 */, conformite: 'seuils de conformité et coefficients' /* 0.205.0-alpha.1 (audit L3b-04) */, auditArchives: 'archives du journal des accès' };
+  'settings.ia': 'assistant IA commun', 'settings.experimental': 'documents expérimentaux', 'settings.qr': 'adresse des étiquettes QR', 'settings.dossierReseau': 'dossier réseau de l’entreprise', audit: 'journal des accès', ecrituresChaine: 'mois d’écritures validés' /* 0.199.0-alpha.1 */, conformite: 'seuils de conformité et coefficients' /* 0.205.0-alpha.1 (audit L3b-04) */, auditArchives: 'archives du journal des accès' };
 // deux valeurs d'un réglage sensible sont-elles les mêmes ? (adresse des étiquettes : absente = réglage d'origine)
-const syncSensibleMeme = (cle, a, b) => canon(a) === canon(b) || (cle === 'settings.qr' && canon(qrReglages({ settings: { qr: a } })) === canon(qrReglages({ settings: { qr: b } })));
+const syncSensibleMeme = (cle, a, b) => canon(a) === canon(b) || (cle === 'settings.dossierReseau' && ['chemin', 'consigne'].every((k) => String((a || {})[k] || '') === String((b || {})[k] || ''))) || (cle === 'settings.qr' && canon(qrReglages({ settings: { qr: a } })) === canon(qrReglages({ settings: { qr: b } })));
 const syncSensibleNom = (cle) => SYNC_SENSIBLES_NOMS[cle] || cle;
 function syncSensibleLire(db, cle) { const [a, b] = String(cle).split('.'); const x = db ? db[a] : undefined; return b ? (x && typeof x === 'object' && !Array.isArray(x) ? x[b] : undefined) : x; }
 function syncSensibleEcrire(db, cle, v) {
@@ -93,7 +93,7 @@ const syncQuarantaineDe = (db) => (db && db.meta && Array.isArray(db.meta.syncQu
 // actif : un compte administrateur venu d'ailleurs prendrait la main) et un changement du chiffrement de l'équipe sont mis en attente —
 // acceptés ou refusés par la personne de cet appareil (Sauvegarde & Drive) ; le reste est fusionné comme avant
 // 0.203.0-alpha.1 : adresse des étiquettes QR aussi ; 0.205.0-alpha.1 (audit L3b-07) : assistant IA commun et documents expérimentaux aussi
-const SYNC_SENSIBLES_SANS_IDENTIFIANTS = ['settings.securite', 'settings.chiffrement', 'settings.qr', 'settings.ia', 'settings.experimental'];
+const SYNC_SENSIBLES_SANS_IDENTIFIANTS = ['settings.securite', 'settings.chiffrement', 'settings.qr', 'settings.ia', 'settings.experimental', 'settings.dossierReseau'];
 function syncQuarantaine(B, L, nd, R, o) {
   const out = { n: 0, cles: [] }; if (!L || !nd) return out;
   const div = typeof ecrDivergence === 'function' ? ecrDivergence(L, nd) : null; // 0.199.0-alpha.1 (audit S-07) : un mois validé ici serait remplacé
@@ -204,6 +204,7 @@ function syncQuarantaineResume(q) {
   if (q.cle === 'settings.chiffrement') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation du chiffrement de l’équipe' : !a && r ? 'activation du chiffrement de l’équipe' : 'mot de passe de l’équipe changé']; }
   if (q.cle === 'settings.securite') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation des identifiants' : 'réglages de sécurité modifiés']; }
   if (q.cle === 'settings.qr') return [`adresse d’avant : ${qrAdresseTexte(q.avant)}`, `adresse reçue : ${qrAdresseTexte(q.recu)}`]; // 0.203.0-alpha.1
+  if (q.cle === 'settings.dossierReseau') { const a = q.avant || {}; const r = q.recu || {}; const v = (x) => String(x || '').slice(0, 300) || '—'; const out = [v(a.chemin) !== v(r.chemin) ? `chemin : ${v(a.chemin)} → ${v(r.chemin)}` : '', v(a.consigne) !== v(r.consigne) ? `consigne reçue : ${v(r.consigne)}` : ''].filter(Boolean); return out.length ? out : ['réglage modifié']; } // 0.219.0-alpha.1
   // 0.205.0-alpha.1 (audit L3b-07) : ce qui change est dit
   if (q.cle === 'settings.ia') { const a = q.avant || {}; const r = q.recu || {}; const nom = (x) => ((typeof IA_FOURNISSEURS !== 'undefined' && IA_FOURNISSEURS.find((y) => y.id === x.fournisseur)) || {}).nom || x.fournisseur || '—'; const out = [a.fournisseur !== r.fournisseur ? `service : ${nom(a)} → ${nom(r)}` : '', (a.url || '') !== (r.url || '') ? `adresse du service : ${r.url || '—'}` : '', a.cle !== r.cle ? (r.cle ? 'clé commune changée' : 'clé commune retirée') : ''].filter(Boolean); return out.length ? out : ['réglage modifié']; }
   if (q.cle === 'settings.experimental') { const a = q.avant || {}; const r = q.recu || {}; const L = DOCS_EXPERIMENTAUX.filter((x) => !!a[x.id] !== !!r[x.id]); return L.length ? L.map((x) => `${r[x.id] ? 'activé' : 'désactivé'} : ${x.label.split(' (')[0]}`) : ['réglage modifié']; }

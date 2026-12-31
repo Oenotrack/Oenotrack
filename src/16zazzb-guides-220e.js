@@ -1,4 +1,4 @@
-/* ============ GUIDE « NOUVELLE ADRESSE » (0.220.0-beta.1) ============ proposé sur l'ancienne adresse, une fois l'interrupteur allumé (18c-adresses.js) */
+/* ============ GUIDE « NOUVELLE ADRESSE » (0.221.0-beta.1) ============ proposé sur l'ancienne adresse, une fois l'interrupteur allumé (18c-adresses.js) */
 GUIDES.push({ id: 'nouvelle-adresse', theme: 'donnees', modules: ['params'], si: () => adrActive() && adrRole(adrIci()) === 'ancienne', titre: 'Passer à la nouvelle adresse', resume: 'Emmener ses données à oenotrack.fr, puis retrouver son Drive, son empreinte et son icône.', mots: 'nouvelle adresse oenotrack.fr pages.dev déménager emmener données perdues vide transférer site',
   etapes: [
     { titre: 'Pourquoi emmener ses données', texte: 'Un navigateur range les données par adresse : ce que vous avez saisi ici n’apparaît pas tout seul à oenotrack.fr. Rien n’est perdu : il suffit de l’emmener une fois, sur chaque appareil.' },

@@ -25,13 +25,13 @@ function moduleContenu(db, R, id) {
 }
 
 function ModulesView() {
-  const { db, R, act, confirm, setTab } = useApp();
+  const { db, R, act, confirm, setTab } = useApp(); const actCacher = useActCacher();
   const ids = modulesConnus(db); const [drag, setDrag] = useState(null); const listRef = useRef(null); // drag : { id, over }
   const nOff = ids.filter((id) => !moduleActif(db, id)).length; const perso = Array.isArray(db.settings.modulesOrdre);
   const deplacer = (id, delta) => act((d) => moduleDeplacer(d, id, delta));
   const basculer = async (id, on) => {
     if (!on) { const c = moduleContenu(db, R, id); if (c.attente && !(await confirm({ title: `Désactiver « ${moduleNom(id)} » ?`, body: `${c.attente} Rien n’est supprimé : vous pourrez réactiver le module ici à tout moment.`, ok: 'Désactiver' }))) return; }
-    act((d) => moduleActiver(d, id, on), on ? `Module « ${moduleNom(id)} » activé.` : `Module « ${moduleNom(id)} » désactivé : son onglet est masqué, ses données sont conservées.`);
+    (on || moduleContenu(db, R, id).attente ? act : actCacher)((d) => moduleActiver(d, id, on), on ? `Module « ${moduleNom(id)} » activé.` : `Module « ${moduleNom(id)} » désactivé : son onglet est masqué, ses données sont conservées.`);
   };
   // glisser-déposer à la souris ou au doigt, par la poignée ⋮⋮
   const indexSous = (y) => { const rows = [...listRef.current.querySelectorAll('[data-module]')]; for (let i = 0; i < rows.length; i += 1) { const r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) return i; } return rows.length - 1; };

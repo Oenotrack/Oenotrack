@@ -328,7 +328,7 @@ function UtilisateursListe() {
         { h: 'État', r: (u) => <span className="flex flex-wrap gap-1">{u.actif === false ? <Chip>désactivé</Chip> : <Chip tone="ok">actif</Chip>}{u.doitChanger && u.actif !== false ? <Chip tone="warn">mot de passe provisoire</Chip> : null}</span> },
         { h: '', r: (u) => <span className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setForm({ id: u.id })} aria-label={`Modifier ${u.identifiant}`}>Modifier</Btn><Btn size="sm" onClick={() => setReset(u.id)} aria-label={`Réinitialiser le mot de passe de ${u.identifiant}`} title="Réinitialiser le mot de passe">🔑</Btn>
           {u.id !== uid ? <Btn size="sm" onClick={() => basculer(u)} aria-label={`${u.actif === false ? 'Réactiver' : 'Désactiver'} ${u.identifiant}`}>{u.actif === false ? 'Réactiver' : 'Désactiver'}</Btn> : null}
-          {u.id !== uid ? <Btn size="sm" kind="danger" onClick={() => suppr(u)} aria-label={`Supprimer ${u.identifiant}`}>✕</Btn> : null}</span> }]} />
+          {u.id !== uid ? <LigneActions titre={u.identifiant} supprLibre onSupprimer={() => suppr(u)} /> : null}</span> }]} />
       {form ? <UtilisateurForm id={form.id} onClose={() => setForm(null)} /> : null}
       {reset ? <MdpResetSheet id={reset} onClose={() => setReset(null)} /> : null}
     </Sec>
@@ -346,13 +346,13 @@ function UtilisateurForm({ id, onClose }) {
   };
   return (
     <FormSheet title={u ? `Modifier ${u.identifiant}` : 'Nouvel utilisateur'} sub="Identifiant de connexion, profil de droits et opérateur correspondant." onClose={onClose} onSave={save} disabled={busy}>
-      <G><Field label="Identifiant" help="Sans espace : prénom, prénom.nom, initiales…"><input className="inp" value={f.identifiant} onChange={(e) => set('identifiant', e.target.value)} autoCapitalize="off" spellCheck={false} aria-label="Identifiant" autoFocus={!u} /></Field>
+      <G><Field label="Identifiant" champ="identifiant" help="Sans espace : prénom, prénom.nom, initiales…"><input className="inp" value={f.identifiant} onChange={(e) => set('identifiant', e.target.value)} autoCapitalize="off" spellCheck={false} aria-label="Identifiant" autoFocus={!u} /></Field>
         <Field label="Nom affiché"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Thomas Girard" /></Field></G>
-      <G><Field label="Profil de droits" help={p ? profilDescAffiche(p) : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
+      <G><Field label="Profil de droits" champ="profilId" help={p ? profilDescAffiche(p) : ''}><ListeSelect className="inp" value={f.profilId} onChange={(e) => set('profilId', e.target.value)} aria-label="Profil de droits">{(db.profils || []).map((x) => <option key={x.id} value={x.id}>{profilNomAffiche(x)}</option>)}</ListeSelect></Field>
         <Field label="Opérateur correspondant" help="Proposé d’office comme opérateur des opérations qu’il saisit."><ListeSelect className="inp" value={f.operateurId} onChange={(e) => { const v = e.target.value; set('operateurId', v); if (v && !f.nom) set('nom', operateurNom(db, v)); }} aria-label="Opérateur correspondant"><option value="">—</option>{operateursTries(db, false).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}</option>)}</ListeSelect></Field></G>
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
       <SitesPersonneChamps value={f.sites} onChange={(v) => set('sites', v)} profilId={f.profilId} />{/* 0.201.0-alpha.1 : droits limités à un site */}
-      {!u ? <Group label="Mot de passe provisoire" help="À transmettre à la personne : elle choisira son propre mot de passe à la première connexion.">
+      {!u ? <Group label="Mot de passe provisoire" champ="mdp" help="À transmettre à la personne : elle choisira son propre mot de passe à la première connexion.">
         <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={f.mdp} onChange={(e) => set('mdp', e.target.value)} aria-label="Mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => set('mdp', mdpProvisoire())}>↻ Autre</Btn></div>
         <div className="mt-2"><Check checked={f.doitChanger} onChange={(v) => set('doitChanger', v)} label="À changer à la première connexion" /></div></Group> : null}
     </FormSheet>
@@ -385,7 +385,7 @@ function ProfilsListe() {
             <div className="text-sm text-ink2">{profilDescAffiche(p)}</div>
             <div className="text-xs text-ink2">{profilResume(p)}</div><DroitsFinsLigne p={p} />
             <div className="mt-auto flex flex-wrap gap-1"><Btn size="sm" onClick={() => setForm({ id: p.id })}>{p.fixe ? 'Voir' : 'Modifier'}</Btn><Btn size="sm" onClick={() => setForm({ id: null, base: p.id })}>Dupliquer</Btn>
-              {!p.fixe ? <Btn size="sm" kind="danger" onClick={async () => { if (await confirm({ title: `Supprimer le profil « ${profilNomAffiche(p)} » ?`, ok: 'Supprimer', danger: true })) act((d) => profilDelete(d, p.id), 'Profil supprimé.'); }} aria-label={`Supprimer le profil ${profilNomAffiche(p)}`}>✕</Btn> : null}</div>
+              {!p.fixe ? <LigneActions titre={profilNomAffiche(p)} supprLibre onSupprimer={async () => { if (await confirm({ title: `Supprimer le profil « ${profilNomAffiche(p)} » ?`, ok: 'Supprimer', danger: true })) act((d) => profilDelete(d, p.id), 'Profil supprimé.'); }} /> : null}</div>
           </div>))}
       </div>
       {form ? <ProfilForm id={form.id} base={form.base} onClose={() => setForm(null)} /> : null}
@@ -400,7 +400,7 @@ function ProfilForm({ id, base, onClose }) {
   const tous = (v) => setF((x) => ({ ...x, modules: Object.fromEntries(MODULES_DEFAUT.map((m) => [m, v])) }));
   return (
     <FormSheet wide title={fixe ? `Profil ${profilNomAffiche(p0)}` : id ? `Modifier le profil ${profilNomAffiche(p0)}` : 'Nouveau profil de droits'} sub={fixe ? 'Profil verrouillé : tous les droits, dont la gestion des utilisateurs.' : 'Accès à chaque module (aucun, lecture, saisie) et droits particuliers.'} onClose={onClose} onSave={save} saveLabel={fixe ? 'Fermer' : 'Enregistrer'}>
-      <G><Field label="Nom du profil"><TI value={f.nom} onChange={(v) => setF((x) => ({ ...x, nom: v }))} disabled={fixe} /></Field><Field label="Description"><TI value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} disabled={fixe} /></Field></G>
+      <G><Field label="Nom du profil" champ="nom"><TI value={f.nom} onChange={(v) => setF((x) => ({ ...x, nom: v }))} disabled={fixe} /></Field><Field label="Description"><TI value={f.description} onChange={(v) => setF((x) => ({ ...x, description: v }))} disabled={fixe} /></Field></G>
       <Group label="Accès aux modules">
         {!fixe ? <div className="mb-2 flex flex-wrap gap-1 text-xs"><span className="self-center text-ink2">Tout mettre en :</span>{DROITS_NIVEAUX.map(([v, l]) => <Btn key={v} size="sm" onClick={() => tous(v)}>{l}</Btn>)}</div> : null}
         <div className="droits-grille" role="table" aria-label="Accès aux modules">

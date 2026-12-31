@@ -1,4 +1,4 @@
-/* ============ EMMENER SES DONNÉES À LA NOUVELLE ADRESSE : écrans (0.220.0-beta.1) ============
+/* ============ EMMENER SES DONNÉES À LA NOUVELLE ADRESSE : écrans (0.221.0-beta.1) ============
    Règles et messages : 30g-demenagement.js ; adresses : 18c-adresses.js. Trois endroits :
    - AdresseBandeau (en-tête) : « Œnotrack a une nouvelle adresse » sur l'ancienne ; sur la nouvelle encore vide, où sont restées les données ;
    - DemenagementSheet : emmener directement, par le dossier relié, ou par un fichier ; puis l'ancienne copie est marquée ;

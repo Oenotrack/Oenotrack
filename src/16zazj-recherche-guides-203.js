@@ -1,4 +1,4 @@
-/* ============ RECHERCHE DES GUIDES EN MOTS SIMPLES ; QUATRE GUIDES (0.203.0-alpha.1, audit n° 5, L6b-06) ============
+/* ============ RECHERCHE DES GUIDES EN MOTS SIMPLES (0.203.0-alpha.1, audit n° 5, L6b-06) ============
    « j'ai cassé des bouteilles », « ajouter un salarié », « mot de passe oublié » ne trouvaient rien : il fallait les mots exacts du guide.
    La recherche lit maintenant :
    - sans les petits mots (« j'ai », « des », « faire », « comment »…) ;
@@ -58,40 +58,3 @@ function guidesRecherche(L, q, t, rangMax) {
 }
 
 /* ---------- quatre guides demandés tous les jours ---------- */
-{
-  const sauv = '[data-params-item="sauvegarde"] || [data-params-rubrique="sauvegarde"] .params-retour';
-  const util = '[data-utilisateurs] || [data-activation] || [data-params-item="utilisateurs"] || [data-params-rubrique="utilisateurs"] .params-retour';
-  GUIDES.push(
-    { id: 'restaurer', theme: 'donnees', modules: [], titre: 'Restaurer une sauvegarde', resume: 'Remettre la base comme elle était : depuis un fichier de sauvegarde ou un point de restauration de l’appareil.', mots: 'restaurer restauration récupérer retrouver données perdues sauvegarde fichier importer revenir en arrière ancienne version point',
-      etapes: [
-        { titre: 'Choisir d’où repartir', texte: 'Une erreur récente : un point de restauration de cet appareil suffit. Un appareil perdu, cassé ou vidé : il faut un fichier de sauvegarde, ou le dossier partagé de l’équipe.' },
-        { titre: 'Depuis un fichier', texte: 'Paramètres › Sauvegarde & Drive › « ⬆ Importer une sauvegarde », puis choisissez le fichier. Un résumé s’affiche avant de confirmer. Si le fichier est chiffré, son mot de passe est demandé.', module: 'params', sub: 'sauvegarde', cible: `[data-fichier-complet] || ${sauv}` },
-        { titre: 'Ce qui est remplacé', texte: 'La base du fichier remplace celle de l’appareil : les saisies faites depuis cette sauvegarde n’y sont plus. L’état d’avant est gardé dans un point de restauration, pour revenir si vous vous êtes trompé de fichier.' },
-        { titre: 'Depuis un point de restauration', texte: 'Paramètres › Sécurité des importations › « Points de restauration » : choisissez la date, puis « Restaurer ». Ces points sont sur cet appareil seulement.', module: 'params', sub: 'garde', cible: '[data-points-restauration] || [data-garde] || [data-params-rubrique="garde"] .params-retour' },
-        { titre: 'Après la restauration', texte: 'La synchronisation est arrêtée ou en pause : vérifiez d’abord vos lots et vos volumes, puis reliez de nouveau le dossier de l’équipe. Prévenez les autres personnes avant.', module: 'params', sub: 'sauvegarde', cible: `[data-sync-section] || ${sauv}` },
-      ] },
-    { id: 'autre-appareil', theme: 'donnees', modules: [], titre: 'Reprendre mes données sur un autre appareil', resume: 'Nouveau téléphone, nouvel ordinateur, second poste : retrouver la même base.', mots: 'nouveau téléphone nouvel ordinateur tablette changer remplacer appareil autre second poste transférer retrouver mes données continuer portable',
-      etapes: [
-        { titre: 'Avant de quitter l’ancien appareil', texte: 'Vos données sont sur l’appareil, pas chez l’éditeur. Sur l’ancien : synchronisez, ou enregistrez une sauvegarde. Un appareil effacé trop tôt ne se rattrape pas.', module: 'params', sub: 'sauvegarde', cible: `[data-fichier-complet] || ${sauv}` },
-        { titre: 'Ouvrir Œnotrack sur le nouvel appareil', texte: 'Ouvrez la même adresse dans le navigateur, puis installez l’application si vous le souhaitez. Elle montre un jeu d’exemple : c’est normal, vos données ne sont pas encore là.' },
-        { titre: 'Avec un dossier partagé', texte: 'Paramètres › Sauvegarde & Drive : connectez le même service et choisissez le même dossier. Les données du dossier remplacent le jeu d’exemple, et les deux appareils restent ensuite à jour.', module: 'params', sub: 'sauvegarde', cible: `[data-sync-section] || ${sauv}` },
-        { titre: 'Avec un fichier', texte: 'Envoyez-vous le fichier de sauvegarde, puis « ⬆ Importer une sauvegarde » sur le nouvel appareil. C’est une copie : les saisies faites ensuite sur l’un n’arrivent pas sur l’autre.', module: 'params', sub: 'sauvegarde', cible: `[data-fichier-complet] || ${sauv}` },
-        { titre: 'Se connecter', texte: 'Les comptes et les mots de passe suivent la base. L’empreinte ou le visage s’enregistre de nouveau sur chaque appareil.', module: 'params', sub: 'utilisateurs', cible: util },
-      ] },
-    { id: 'equipe-personne', theme: 'equipe', modules: [], titre: 'Ajouter une personne à l’équipe', resume: 'Salarié, saisonnier, stagiaire : son compte, ses droits, et son départ.', mots: 'ajouter personne salarié saisonnier stagiaire employé opérateur compte utilisateur profil quai droits départ quitter désactiver équipe',
-      etapes: [
-        { titre: 'Seulement son nom', texte: 'Sans identifiants, une liste d’opérateurs suffit : Paramètres › Société & opérateurs. Son nom se choisit alors dans chaque saisie.', module: 'params', sub: 'entreprise', cible: '[data-params-item="entreprise"] || [data-params-rubrique="entreprise"] .params-retour' },
-        { titre: 'Créer son compte', texte: 'Paramètres › Utilisateurs & droits › « ＋ Nouvel utilisateur » : identifiant, nom et profil. Un mot de passe provisoire s’affiche : donnez-le à la personne, elle le changera à sa première connexion.', module: 'params', sub: 'utilisateurs', cible: util },
-        { titre: 'Choisir ce qu’elle peut faire', texte: 'Le profil règle ses droits module par module. Des profils prêts existent, dont « Quai / pesées » pour les pesées. Un profil se modifie ou se crée au même endroit. Ce que son profil lit seulement s’ouvre en consultation, sans bouton de saisie, et sa page d’ouverture suit son travail.', module: 'params', sub: 'utilisateurs', cible: util },
-        { titre: 'Quand elle quitte l’équipe', texte: 'Désactivez son compte au lieu de le supprimer : elle ne peut plus se connecter, et son nom reste lisible sur ses anciennes saisies.', module: 'params', sub: 'utilisateurs', cible: util },
-      ] },
-    { id: 'mot-de-passe-oublie', theme: 'equipe', modules: [], titre: 'Mot de passe oublié', resume: 'Un administrateur en donne un nouveau ; le code de secours sert si plus aucun administrateur ne peut entrer.', mots: 'mot de passe oublié perdu connexion impossible bloqué code de secours réinitialiser administrateur entrer',
-      etapes: [
-        { titre: 'Demander à un administrateur', texte: 'Paramètres › Utilisateurs & droits : sur la ligne de la personne, il réinitialise le mot de passe et lui transmet le provisoire.', module: 'params', sub: 'utilisateurs', cible: util },
-        { titre: 'Entrer autrement', texte: 'Sur un appareil où l’empreinte, le visage ou le code PIN est enregistré, la connexion se fait sans mot de passe.' },
-        { titre: 'L’administrateur a oublié le sien', texte: 'Sur l’écran de connexion, « Mot de passe oublié ? » demande le code de secours, montré une seule fois quand les identifiants ont été activés. Un nouveau code est alors créé : notez-le.' },
-        { titre: 'Refaire le code de secours', texte: 'Tant qu’un administrateur peut entrer : Paramètres › Utilisateurs & droits › « Créer un nouveau code de secours… ». Gardez-le hors de l’appareil.', module: 'params', sub: 'utilisateurs', cible: util },
-        { titre: 'Mot de passe d’un fichier ou de l’équipe', texte: 'Le mot de passe qui protège les sauvegardes et le dossier partagé n’est gardé nulle part : personne ne peut le retrouver à votre place.' },
-      ] },
-  );
-}

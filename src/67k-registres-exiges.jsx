@@ -57,7 +57,7 @@ function RegistreCompte({ reg, periode }) {
   const V = K.filter((c) => det || ((!site || c.siteId === site) && (!nature || c.compte.nature === nature))); const P = periode || {};
   if (!K.length) return <Empty>Aucune ligne pour cette période.</Empty>;
   return (<div data-registre-compte={reg.id}>
-    {det ? null : <div className="mb-3 flex flex-wrap items-end gap-3">{sites.length > 1 ? <Field label="Site" className="min-w-44"><span data-compte-site=""><SI value={site} onChange={setSite} options={[{ value: '', label: 'Tous les sites' }, ...sites.map((s) => ({ value: s, label: rxSiteNom(db, s), donnee: true }))]} aria-label="Site" /></span></Field> : null}
+    {det ? null : <div className="mb-3 flex flex-wrap items-end gap-3">{sites.length > 1 && !reg.siteId ? <Field label="Site" className="min-w-44"><span data-compte-site=""><SI value={site} onChange={setSite} options={[{ value: '', label: 'Tous les sites' }, ...sites.map((s) => ({ value: s, label: rxSiteNom(db, s), donnee: true }))]} aria-label="Site" /></span></Field> : null}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Nature du produit">{[{ id: '', label: 'Tout' }, ...natures].map((n) => <button key={n.id} type="button" className={cx('btn btn-sm', nature === n.id && 'btn-primary')} aria-pressed={nature === n.id} onClick={() => setNature(n.id)} data-compte-nature={n.id || 'tout'}>{n.label}</button>)}</div></div>}
     <div className="space-y-3">{V.map((c) => (det ? <RegDetention key={c.produit.id} c={c} ouvrir={ouvrir} P={P} /> : <RegCompteCarte key={c.cle} c={c} ouvrir={ouvrir} P={P} />))}</div>
   </div>);

@@ -67,7 +67,7 @@ function InstallerBouton({ className }) {
 // icône flottante en bas à droite (au-dessous des fiches ouvertes), masquable sur cet appareil
 function InstallerIcone() {
   const I = useInstallation(); const [vu, setVu] = useState(installIconeVu); const [f, setF] = useState(false);
-  if (!installIconeAAfficher(installerEtat(I, vu)) || (adrActive() && adrRole(adrIci()) === 'ancienne')) return null; // 0.220.0-beta.1 : on n'installe plus l'ancienne adresse
+  if (!installIconeAAfficher(installerEtat(I, vu)) || (adrActive() && adrRole(adrIci()) === 'ancienne')) return null; // 0.221.0-beta.1 : on n'installe plus l'ancienne adresse
   const masquer = () => { installIconeMarquer('ferme'); setVu(true); setF(false); };
   return (
     <>

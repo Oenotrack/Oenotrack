@@ -19,7 +19,7 @@ const Traducteur = (() => {
   const estIcone = (x) => !!(x && x.nodeType === 1 && x.classList && x.classList.contains('oei'));
   const lie = (x) => !!x && (x.nodeType === 3 || estIcone(x)); // nœud texte ou icône : même phrase
   const voisins = (n) => { let a = n; while (lie(a.previousSibling)) a = a.previousSibling; const L = []; for (let x = a; lie(x); x = x.nextSibling) L.push(x); return L; };
-  const frDe = (x) => { const o = orig.get(x); const v = x.nodeValue; return o && o.tr === v ? o.fr : v; }; // texte français du nœud
+  const frDe = (x) => { const o = orig.get(x); const v = x.nodeValue; return o && o.tr === v ? o.fr : insecOter(v); }; // texte français du nœud (0.219.0-alpha.1 : sans les espaces insécables d'affichage)
   function texte1(n, fr) {
     const v = n.nodeValue; const o = orig.get(n);
     // 0.89.0-alpha.1 (audit E-C1) : un nombre seul (« 12,50 ») prend aussi le séparateur décimal de la langue

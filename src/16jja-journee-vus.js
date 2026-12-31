@@ -16,7 +16,7 @@ const journeeMarques = (db) => new Map((Array.isArray(db && db.journeeEcartes) ?
 function journeeSig(l) {
   if (!l) return ''; if (l.sorte === 'prevision' || l.sorte === 'groupe' || l.sorte === 'retour') return l.date || '';
   if (l.sorte === 'stock') return [l.negatif ? 'negatif' : '', l.bas ? 'bas' : '', ...(l.perimes || []).map((x) => `p:${x}`), ...(l.bientot || []).map((x) => `b:${x}`)].filter(Boolean).join('|');
-  if (l.sorte === 'nsf' || l.sorte === 'bio') return `${l.etat}|${l.prochaine || ''}`; if (l.sorte === 'plan') return `${l.planId}|${l.ligneId}`; return ''; // plan de vinification (0.217) : jusqu'à l'étape suivante
+  if (l.sorte === 'nsf' || l.sorte === 'bio') return `${l.etat}|${l.prochaine || ''}`; if (l.sorte === 'suivi') return `${l.etat}|${l.date}`; if (l.sorte === 'plan') return `${l.planId}|${l.ligneId}`; return ''; // plan de vinification (0.217) : jusqu'à l'étape suivante
 }
 // M : journeeMarques(db) ; intervalle : jours d'un relevé ou d'un ouillage (marques d'avant la 0.178 comprises)
 function journeeMarquee(M, l, jour, intervalle) {
@@ -66,6 +66,7 @@ function journeeObjet(db, R, l) {
   if (l.sorte === 'prevision' || l.sorte === 'groupe') { const p = (db.previsions || []).find((x) => x && x.id === (l.prevId || (l.prevIds || [])[0])); return p ? `${opNom(p)}${l.sorte === 'groupe' ? ` (${l.prevIds.length})` : p.resume ? ` — ${p.resume}` : ''}`.slice(0, 300) : ''; }
   if (l.sorte === 'retour') { const x = mpDe(db, l.pretId); return x ? [mpNom(db, x), mpTiers(db, x)].filter(Boolean).join(' · ') : ''; } // 0.199.0-alpha.1
   if (l.sorte === 'bio') return l.nom || ''; // 0.215.0-alpha.1
+  if (l.sorte === 'suivi') return [hsvPhrase(l).titre, hsvObjet(db, l)].filter(Boolean).join(' · '); // 0.220.0-alpha.1 : sans le nom d'une personne
   if (l.sorte === 'plan') return [lots([l.lotId]), l.etape].filter(Boolean).join(' · '); // 0.217.0-alpha.1
   if (l.sorte === 'releve' || l.sorte === 'ouillage') return [contName(db, l.contId), lots(l.lotId ? [l.lotId] : l.lotIds)].filter(Boolean).join(' · ');
   if (l.sorte === 'echantillon' || l.sorte === 'resultat') { const e = echDe(db, l.echId); return e ? `${e.code} · ${echCibleTexte(db, RR, e)}` : ''; }
@@ -81,7 +82,7 @@ function journeeProchaines(db, L, jour) {
   (L || []).forEach((l) => {
     if (l.sorte === 'releve') M.set(l.cle, addDays(jour, S.releveJours)); else if (l.sorte === 'ouillage') M.set(l.cle, addDays(jour, S.ouillageJours));
     else if (l.sorte === 'echantillon' || l.sorte === 'resultat') M.set(l.cle, addDays(jour, S.resultatsJours));
-    else if (l.sorte === 'retour' || l.sorte === 'bio') M.set(l.cle, addDays(jour, JOURNEE_VU_SANS_DATE_JOURS));
+    else if (l.sorte === 'retour' || l.sorte === 'bio' || l.sorte === 'suivi') M.set(l.cle, addDays(jour, JOURNEE_VU_SANS_DATE_JOURS));
     else if (l.sorte === 'tache') { const x = l.tache; if (x.origine === 'nettoyage') { M.set(l.cle, ''); if (x.cible && (x.typo === 'calendaire' || x.regleId)) net.push(l); } else M.set(l.cle, journeeProchaineMaint(db, x, jour)); }
     else M.set(l.cle, '');
   });
@@ -126,7 +127,7 @@ function journeeVoir(db, cles, o) {
 // → [{ cle, genre: 'vu' | 'ecarte', sorte, objet, par, le, quand, motif, jusqua, source: 'marque' | 'acquit' | 'prevision', actif }] du plus récent au plus ancien
 function journeeEcartsListe(db, aujourdhui) {
   const jour = aujourdhui || todayISO(); const S = suiviSeuils(db); const lim = addDays(jour, -JOURNEE_ECARTS_JOURS); const R = getR(db); const out = [];
-  const genre = { fr: 'releve', ou: 'ouillage', ec: 'echantillon', er: 'resultat', hs: 'stock', ns: 'nsf', rt: 'retour', cb: 'bio', pl: 'plan', t: 'tache', p: 'prevision', pg: 'groupe' };
+  const genre = { fr: 'releve', ou: 'ouillage', ec: 'echantillon', er: 'resultat', hs: 'stock', ns: 'nsf', rt: 'retour', cb: 'bio', sv: 'suivi', pl: 'plan', t: 'tache', p: 'prevision', pg: 'groupe' };
   journeeMarques(db).forEach((m) => {
     const k = m.id.split(':')[0]; const sorte = m.sorte || genre[k] || ''; const it = k === 'fr' ? S.releveJours : k === 'ou' ? S.ouillageJours : 0;
     const actif = isoOK(m.jusqua) ? jour < m.jusqua : it ? joursEntre(m.le, jour) < it : m.le >= addDays(jour, -365); if (!actif) return;
@@ -152,7 +153,7 @@ function journeeRemettre(db, cles) {
 // modules dont le droit d'écriture permet de marquer une ligne (un seul suffit)
 function journeeCleModules(cle) {
   const k = String(cle || ''); if (k.startsWith('t:eq:')) return ['equipements']; if (k.startsWith('t:pm:') || k.startsWith('ns:')) return ['hygiene', 'equipements']; if (k.startsWith('t:') || k.startsWith('hs:')) return ['hygiene'];
-  if (k.startsWith('p:') || k.startsWith('pg:')) return ['previsions']; if (k.startsWith('ec:') || k.startsWith('er:')) return ['analyses']; if (k.startsWith('rt:')) return ['cuverie']; if (k.startsWith('cb:')) return cbJourneeModules(k.split(':')[1]); return ['ops'];
+  if (k.startsWith('p:') || k.startsWith('pg:')) return ['previsions']; if (k.startsWith('ec:') || k.startsWith('er:')) return ['analyses']; if (k.startsWith('rt:')) return ['cuverie']; if (k.startsWith('cb:')) return cbJourneeModules(k.split(':')[1]); if (k.startsWith('sv:')) return [k.startsWith('sv:formation:') ? 'formations' : 'hygiene']; return ['ops'];
 }
 
 /* ---------- lieux : filtre de « Ma journée » et de « À faire » ---------- */
@@ -173,7 +174,7 @@ function tacheLieux(db, x) {
 }
 function journeeLieux(db, R, l) {
   const cont = (ids) => uniq(ids.filter(Boolean).flatMap((id) => journeeLieuxCible(db, 'contenant', id)));
-  if (l.sorte === 'tache') return tacheLieux(db, l.tache); if (l.contId) return cont([l.contId]);
+  if (l.sorte === 'suivi') return l.siteId ? [`site:${l.siteId}`] : []; if (l.sorte === 'tache') return tacheLieux(db, l.tache); if (l.contId) return cont([l.contId]);
   if (l.sorte === 'echantillon' || l.sorte === 'resultat') { const e = echDe(db, l.echId); return e && e.contenantId ? cont([e.contenantId]) : []; }
   if (l.sorte === 'prevision' || l.sorte === 'groupe') return cont((l.prevIds || [l.prevId]).flatMap((id) => { const p = (db.previsions || []).find((x) => x && x.id === id); const f = (p && p.f) || {}; const RR = R || getR(db); const de = (pid) => ((RR.portions || {})[pid] || (RR.pinfo || {})[pid] || {}).contenantId;
     return [f.contenantId, f.destId, de(f.portionId), ...(Array.isArray(f.sources) ? f.sources.map((s) => s && de(s.portionId)) : []), ...(Array.isArray(f.contenantsSel) ? f.contenantsSel : [])]; }));

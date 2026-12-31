@@ -66,7 +66,7 @@ function PrevisionsView() {
           {p.statut === 'prevue' ? <><Btn droit="previsions" size="sm" onClick={() => ouvrir(p)}>Modifier</Btn><Btn droit="previsions" size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'annulee'), 'Opération annulée (elle reste dans « Annulées »).')}>Annuler</Btn></> : null}
           {p.statut === 'annulee' ? <Btn droit="previsions" size="sm" onClick={() => act((d) => previsionStatut(d, p.id, 'prevue'), 'Opération remise « à réaliser ».')}>Rétablir</Btn> : null}
           {p.statut === 'realisee' && p.opId && !db.ops.some((o) => o.id === p.opId) ? <Chip>opération supprimée</Chip> : null}
-          {D.suppr ? <Btn droit="previsions" size="sm" kind="danger" onClick={() => del(p)} aria-label="Supprimer l’opération à réaliser">✕</Btn> : null}
+          <LigneActions titre={opNom(p)} droit="previsions" onSupprimer={() => del(p)} />
         </div>)(x.p)) }]} />
       {jour ? <FicheJourDialog onClose={() => setJour(false)} /> : null}
       {relire ? <FicheRelueDialog ficheId={relire.ficheId} selection={relire.sel} onClose={() => setRelire(null)} /> : null}

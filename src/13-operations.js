@@ -206,7 +206,23 @@ function opModuleSaisie(db, x) {
 // opérations du catalogue saisies dans un module (Cave : remuage et étapes personnalisées du groupe « Tirage & bouteilles »)
 const opsDuModule = (db, mod) => opList(db).filter((x) => !x.masque && !x.interne && OP_LABELS0[x.base] !== undefined && opModuleSaisie(db, x) === mod);
 // opérations proposées à la saisie (hors types internes et masqués), groupées
-const opGroupes = (db, filtre, tous) => [...OP_GROUPES, ...uniq(opList(db).map((x) => x.groupe).filter((g) => g && !OP_GROUPES.includes(g)))].map((g) => ({ title: g, items: opList(db).filter((x) => (x.groupe || OP_GROUPE_VINIFICATION) === g && OP_LABELS0[x.base] !== undefined && (tous || (!x.masque && !x.interne)) && (!filtre || filtre(x))).map((x) => x.id) })).filter((g) => g.items.length);
+// 0.219.0-alpha.1 (audit OP19) : un groupe ajouté par l'exploitation se place où elle veut. settings.opsGroupes = [{ nom, apres }] : apres = groupe
+// juste avant lui ('' = en tête) ; sans réglage, ou si ce groupe n'existe plus, il reste en fin de liste. Les groupes d'origine gardent leur ordre.
+const opGroupesAjoutes = (db) => uniq(opList(db).map((x) => x.groupe).filter((g) => g && !OP_GROUPES.includes(g)));
+function opGroupesTitres(db) {
+  const P = Array.isArray((db.settings || {}).opsGroupes) ? db.settings.opsGroupes.filter((x) => x && x.nom) : []; const A = opGroupesAjoutes(db); const L = [...OP_GROUPES];
+  P.filter((x) => A.includes(x.nom)).forEach((x) => { if (L.includes(x.nom)) return; const i = x.apres ? L.indexOf(x.apres) : -1; L.splice(x.apres && i < 0 ? L.length : i + 1, 0, x.nom); });
+  return [...L, ...A.filter((g) => !L.includes(g))];
+}
+// sens : -1 plus haut, 1 plus bas
+function opGroupeDeplacer(db, nom, sens) {
+  const L = opGroupesTitres(db); const i = L.indexOf(nom); if (i < 0) return fail('Groupe d’opérations introuvable.');
+  if (OP_GROUPES.includes(nom)) return fail('Seul un groupe que vous avez ajouté se déplace.');
+  const j = i + (sens < 0 ? -1 : 1); if (j < 0 || j >= L.length) return okr({ rien: true });
+  [L[i], L[j]] = [L[j], L[i]]; db.settings = db.settings || {};
+  db.settings.opsGroupes = L.map((g, k) => ({ nom: g, apres: k ? L[k - 1] : '' })).filter((x) => !OP_GROUPES.includes(x.nom)); return okr();
+}
+const opGroupes = (db, filtre, tous) => opGroupesTitres(db).map((g) => ({ title: g, items: opList(db).filter((x) => (x.groupe || OP_GROUPE_VINIFICATION) === g && OP_LABELS0[x.base] !== undefined && (tous || (!x.masque && !x.interne)) && (!filtre || filtre(x))).map((x) => x.id) })).filter((g) => g.items.length);
 // libellés et tons : le catalogue complète OP_LABELS / OP_TONE (utilisés partout) — appelé par syncConfig
 function syncOps(db) {
   Object.keys(OP_LABELS).forEach((k) => { if (!(k in OP_LABELS0)) delete OP_LABELS[k]; });

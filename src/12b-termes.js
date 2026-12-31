@@ -118,7 +118,7 @@ function termesMigrer047(out) {
     const v = dp ? Math.round(10000 / dp) / 10000 : COEF_SUCRE_DEFAUT; note('settings.coefSucre', s.coefSucre, v); s.coefSucre = v;
   }
   if (tp && num(tp.volSucreLkg) === SUCRE_VOL_DOUANE_LKG) { tp.volSucreLkg = SUCRE_VOL_PHYSIQUE_LKG; note('settings.tirageProfil.volSucreLkg', SUCRE_VOL_DOUANE_LKG, SUCRE_VOL_PHYSIQUE_LKG); }
-  s.termes047 = { version: APP_VERSION, le: new Date().toISOString(), changements: ch };
+  s.termes047 = { version: APP_VERSION, changements: ch };
   return out;
 }
 

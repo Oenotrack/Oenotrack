@@ -1,8 +1,8 @@
 /* ============ CONFIGURATION GUIDÉE — PARCOURS DE QUESTIONS-RÉPONSES AVEC L'IA (0.62.0-alpha.1) ============
-   Troisième façon de configurer (à côté de Basique et Avancé) : l'IA pose des lots de 3 à 5 questions adaptées aux réponses
+   Aide facultative de « Configurer Œnotrack » (0.220.0-alpha.1 : plus une porte à part) : l'IA pose des lots de 3 à 5 questions adaptées aux réponses
    (réponses à cliquer, « Autre » en texte libre), jauge de progression, « J'ai fini » à tout moment ; puis récapitulatif à cocher —
-   réponses du questionnaire (reprises en mode avancé, à relire écran par écran), opérations à afficher ou masquer, sous-fractions de
-   pressurage (0.66.0-alpha.2 : plus de chaîne type de codification). Rien n'est appliqué avant « ✓ Appliquer et commencer » du questionnaire. Moteur : 17af. */
+   réponses du questionnaire (reprises dans les premiers réglages, à relire une par une), opérations à afficher ou masquer, sous-fractions de
+   pressurage (0.66.0-alpha.2 : plus de chaîne type de codification). Rien n'est appliqué avant « ✓ Valider ces réglages ». Moteur : 17af. */
 
 function ParcoursQuestion({ q, s, set }) {
   const v = s ? s.v : undefined; const autre = (s && s.autre) || '';
@@ -50,7 +50,7 @@ function ParcoursIa({ onRetour, onTermine }) {
       reponses: Object.fromEntries(Object.entries(p.reponses).filter(([k]) => coche[`r:${k}`])),
       extras: { operations: p.operations.filter((o) => coche[`o:${o.id}`]).map((o) => ({ id: o.id, label: o.label, afficher: o.afficher })), fractions: p.fractions.filter((f) => coche[`f:${f.label}`]).map((f) => ({ label: f.label, role: f.role })) } });
     return (<div className="grid gap-3" data-parcours="" data-parcours-fin="">
-      <Notice tone="info" title="Propositions du parcours">Cochez ce que vous retenez. Les réponses du questionnaire se relisent ensuite écran par écran (mode avancé) ; rien n’est appliqué avant « Appliquer et commencer ».</Notice>
+      <Notice tone="info" title="Propositions du parcours">Cochez ce que vous retenez. Vos réponses se relisent ensuite une par une ; rien n’est réglé avant votre accord.</Notice>
       {Object.keys(p.reponses).length ? <Group label="Réponses au questionnaire"><ul className="grid gap-1 text-sm" data-parcours-reponses="">{Object.entries(p.reponses).map(([k, v]) => ligne(`r:${k}`, <><span>{(persoQuestion(k) || {}).texte || k}</span>{' → '}<b translate="no">{parcoursValeurTexte(k, v)}</b></>))}</ul></Group> : null}
       {p.operations.length ? <Group label="Opérations du catalogue"><ul className="grid gap-1 text-sm" data-parcours-operations="">{p.operations.map((o) => ligne(`o:${o.id}`, <><b>{o.afficher ? 'Afficher' : 'Masquer'}</b>{' : '}<span translate="no">{o.label}</span>{o.raison ? <div className="text-xs text-ink2">{o.raison}</div> : null}</>))}</ul></Group> : null}
       {p.fractions.length ? <Group label="Sous-fractions de pressurage à ajouter"><ul className="grid gap-1 text-sm" data-parcours-fractions="">{p.fractions.map((f) => ligne(`f:${f.label}`, <><b translate="no">{f.label}</b>{` (${(FRAC_ROLES.find((r) => r[0] === f.role) || [f.role, f.role])[1]})`}{f.raison ? <div className="text-xs text-ink2">{f.raison}</div> : null}</>))}</ul></Group> : null}
@@ -60,7 +60,7 @@ function ParcoursIa({ onRetour, onTermine }) {
       <div className="flex flex-wrap gap-2"><Btn onClick={onRetour}>← Retour</Btn><Btn kind="primary" onClick={terminer} disabled={!nb} data-parcours-continuer="">{`Continuer avec ${nb} proposition(s) →`}</Btn></div>
     </div>); }
   if (!courant) return (<div className="grid gap-3" data-parcours="">
-    <p>Un assistant virtuel vous pose quelques séries de questions sur vos vins, vos pratiques de cave et votre organisation, puis propose des réglages à cocher : plus loin que le questionnaire avancé (opérations du catalogue, sous-fractions de pressurage).</p>
+    <p>Un assistant virtuel vous pose quelques séries de questions sur vos vins, vos pratiques de cave et votre organisation, puis propose des réglages à cocher, opérations à afficher et fractions de pressurage comprises.</p>
     <p className="help">{`Au plus ${IA_PARCOURS_TOURS_MAX} séries de ${IA_PARCOURS_QUESTIONS_MAX} questions ; « J’ai fini » à tout moment. Vos réponses et les réglages actuels de l’application partent vers votre service d’IA (jamais les partenaires, les personnes ni les comptes) : ce qui part vous est montré avant le premier envoi.`}</p>
     <div className="flex flex-wrap items-center gap-2"><Btn onClick={onRetour}>← Retour</Btn><IaBouton usage="configurationParcours" explique size="md" kind="primary" busy={busy} onClick={() => demander([], false)}>Commencer le parcours</IaBouton></div>
   </div>);

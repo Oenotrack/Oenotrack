@@ -1,6 +1,6 @@
 // 0.198.0-alpha.1 : audit d'ergonomie n° 2 (lot c) — recherche des pages, réglages et guides, saisie fermée puis reprise, plan de nettoyage en
 // deux temps, rappel en un seul bloc, Entrée dans Chercher, cibles tactiles, noms des cases, clavier, 320 px. Données fictives.
-import { open, pick } from './ui.mjs'; import fs from 'fs';
+import { open, pick, ouvrirGuide } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 900) : ''); };
 const txt = async (l) => (await l.innerText().catch(() => '')).replace(/\s+/g, ' '); const w = (p, n) => p.waitForTimeout(n || 300);
@@ -19,8 +19,8 @@ r = await chercher('AS25-01'); ok('1. les données d’abord', r[0][0] === 'lot'
 // guides classés
 await page.locator('[data-aide-bouton]').click(); await w(page); const G = async (q) => { await page.locator('[data-guides-recherche]').fill(q); await w(page); return page.locator('[data-guides-resultats] [data-guide-ouvrir-guide]').evaluateAll((L) => L.map((x) => x.getAttribute('data-guide-ouvrir-guide'))); };
 r = await G('commencer'); ok('2. « commencer » : « Bien commencer » en premier', r[0] === 'bien-commencer', r); r = await G('supprimer une opération'); ok('2. « supprimer une opération » : le guide au titre en premier', r[0] === 'corriger-operation', r); r = await G('langue'); ok('2. « langue » donne un guide', r.length > 0, r);
-await page.locator('[data-guides-recherche]').fill(''); await w(page); ok('2. sans recherche : rangés par thème', (await page.locator('[data-guides-theme]').count()) === 10);
-for (const id of ['bien-commencer', 'corriger-operation', 'ouiller']) { if (!(await page.locator('[data-comment-faire]').count())) { await page.locator('[data-aide-bouton]').click(); await w(page); } if (await page.locator('[data-guide-retour]').count()) await page.locator('[data-guide-retour]').click(); await page.locator(`[data-guide-ouvrir-guide="${id}"]`).click(); await w(page); const n = await page.evaluate((i) => guideParcours(guidesListe(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).find((g) => g.id === i)).length, id);
+await page.locator('[data-guides-recherche]').fill(''); await w(page); ok('2. sans recherche : rangés par thème', (await page.locator('[data-guides-tuile]').count()) === 10);
+for (const id of ['bien-commencer', 'corriger-operation', 'ouiller']) { await ouvrirGuide(page, id); await w(page); const n = await page.evaluate((i) => guideParcours(guidesListe(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).find((g) => g.id === i)).length, id);
   await page.locator('[data-guide-montrer-tout]').click(); let vus = 0; for (let i = 0; i < n + 1; i += 1) { await page.waitForFunction((v) => document.querySelector('[data-guide]') || Number((document.querySelector('[data-visite-cote]') || { getAttribute: () => 0 }).getAttribute('data-visite-etape')) > v || document.querySelector('.visite-halo, [data-visite-halo]'), vus, { timeout: 6000 }).catch(() => null); await w(page, 900); if (await page.locator('[data-guide]').count()) break; vus += 1; await page.locator('[data-visite-suivant]').click(); } ok(`2. « Me montrer » : guide ${id}, ${n} étapes montrées`, vus === n, { vus, n }); }
 await page.keyboard.press('Escape'); await w(page);
 // saisie fermée puis reprise

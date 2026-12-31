@@ -97,7 +97,8 @@ function syncDateElementMs(x, now, ecart) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return 0;
   return [x.modifieLe, typeof x.maj === 'string' ? x.maj : x.maj && typeof x.maj === 'object' ? x.maj.le : '', x.le, x.modifLe].map((v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v) ? (Date.parse(v) || 0) + (Date.parse(v) && v.length > 10 ? ecart || 0 : 0) : 0)).filter((t) => t && t <= now + SYNC_FUTUR_MS).sort((a, b) => b - a)[0] || 0;
 }
-function syncGagnantDe(ctx, l, r) {
+function syncGagnantDe(ctx, l, r, b) {
+  if (syncFicheNonDatee(ctx, b, r)) return ctx.gagnant; // 0.219.0-alpha.1 (contrôle L2-05) : version antérieure, fiche changée sans changer de date (32g)
   if (ctx.ecartL || ctx.ecartR) { const a = syncDateElementMs(l, ctx.now, ctx.ecartL); const b = syncDateElementMs(r, ctx.now, ctx.ecartR); return a && b && a !== b ? (b > a ? 'drive' : 'appareil') : ctx.gagnant; }
   const tl = syncDateElement(l, ctx.now); const tr = syncDateElement(r, ctx.now);
   if (tl && tr && tl !== tr) return tr > tl ? 'drive' : 'appareil'; return ctx.gagnant;
@@ -213,7 +214,7 @@ function syncCollection(cle, B, L, R, ctx) {
     // 0.69.0-alpha.1 : fusion champ par champ pour toutes les collections (avant : fiches du catalogue, comptes, matériel) — un champ
     // modifié sur un seul appareil n'est plus jamais perdu ; un champ modifié des deux côtés : version la plus récente, l'autre au journal
     if (syncEstObj(l) && syncEstObj(r) && (!aBase || !mb.has(id) || syncEstObj(b)) && (!SYNC_ENTIERS.includes(cle) || (aBase && mb.has(id) && syncOpsFusionnables(b, l, r)))) {
-      const enBase = aBase && mb.has(id); const g0 = syncGagnantDe(ctx, l, r);
+      const enBase = aBase && mb.has(id); const g0 = syncGagnantDe(ctx, l, r, enBase ? b : undefined);
       const m = syncChampsDetail(enBase ? b : undefined, l, r, { aBase: enBase, gagnant: SYNC_ENTIERS.includes(cle) ? undefined : g0 });
       if (!m.conflits.length || !SYNC_ENTIERS.includes(cle)) {
         const v = SYNC_RECALER[cle] ? SYNC_RECALER[cle](enBase ? b : undefined, l, r, m.v) : m.v; val.set(id, v);
@@ -221,7 +222,7 @@ function syncCollection(cle, B, L, R, ctx) {
         st.recus[cle] = (st.recus[cle] || 0) + 1; st.envoyes[cle] = (st.envoyes[cle] || 0) + 1; return;
       }
     }
-    const g = syncGagnantDe(ctx, l, r); const v = g === 'drive' ? r : l; val.set(id, v); ctx.conflit(cle, id, v, g === 'drive' ? l : r, g, 'modification');
+    const g = syncGagnantDe(ctx, l, r, aBase ? b : undefined); const v = g === 'drive' ? r : l; val.set(id, v); ctx.conflit(cle, id, v, g === 'drive' ? l : r, g, 'modification');
     if (g === 'drive') st.recus[cle] = (st.recus[cle] || 0) + 1; else st.envoyes[cle] = (st.envoyes[cle] || 0) + 1;
   });
   tous.forEach((id) => { if (val.has(id)) return; if (mr.has(id)) st.supprEnvoyees += 1; if (ml.has(id)) st.supprRecues += 1; }); // suppressions transmises
@@ -246,7 +247,7 @@ const estCollection = (cle, ...arrs) => {
 const SYNC_SOUS_203 = ['settings.drm', 'settings.rendementsEncuvage', 'settings.pressoir', 'settings.pressoir.valeurs', 'settings.pressoir.rebechesPct', 'settings.pressoir.valeursProfils', 'settings.pressoir.dates', 'settings.tirageProfil', 'settings.declarationTirage', 'settings.contratsAchat', 'settings.recolte', 'settings.qr', 'settings.lotsCuveAuto', 'settings.fermentation', 'settings.partenairesNum', 'settings.caisses', 'planNettoyageImpression.entete', 'planNettoyageImpression.sections'];
 // profil de pressurage changé d'un côté : ses valeurs vont avec lui, le bloc reste entier (version la plus récente, l'autre au journal)
 const SYNC_SOUS_SI = { 'settings.pressoir': (l, r) => !l || !r || (l.profil || '') === (r.profil || '') };
-const SYNC_SOUS_OBJETS = [...SYNC_SOUS_203, 'settings.qrFiche', 'settings.qrFiche.sans' /* 0.209.0-alpha.1 */, 'settings.structure', 'settings.structure.forces' /* 0.200.0-alpha.1 */, 'settings.coefsModifs' /* 0.209.0-alpha.1 */, 'settings.ensuitePlus', 'apparence.qualifColors', 'apparence.cepageColors', 'apparence.echelleColors', 'settings.profilViticole', 'settings.profilViticole.forces', 'settings.carto', 'settings.carto.communes',
+const SYNC_SOUS_OBJETS = [...SYNC_SOUS_203, 'settings.configSujets' /* 0.220.0-alpha.1 */, 'settings.qrFiche', 'settings.qrFiche.sans' /* 0.209.0-alpha.1 */, 'settings.structure', 'settings.structure.forces' /* 0.200.0-alpha.1 */, 'settings.coefsModifs' /* 0.209.0-alpha.1 */, 'settings.ensuitePlus', 'apparence.qualifColors', 'apparence.cepageColors', 'apparence.echelleColors', 'settings.profilViticole', 'settings.profilViticole.forces', 'settings.carto', 'settings.carto.communes',
   'settings.exercice' /* 0.192.0-alpha.1 */, 'settings.experimental', 'settings.nsf' /* 0.163.0-alpha.1 */, 'settings.referentiel', 'settings.referentiel.exceptions', 'settings.referentiel.veille', 'settings.suiviSeuils' /* 0.107.0-alpha.1 */, 'settings.titres' /* 0.130.0-alpha.1 */, 'settings.travailFacon' /* 0.193.0-alpha.1 */, 'settings.travailFacon.postes', 'settings.suiviSeuils.rappels' /* 0.128.0-alpha.1 */, 'settings.analysesStades' /* 0.217.0-alpha.1 */, 'settings.labos', 'settings.labos.correspondances' /* 0.108.0-alpha.1 */, 'settings.liqueurs', 'settings.liqueurs.dosages' /* 0.111.0-alpha.1 */, 'settings.degustation', 'settings.degustation.seuilsEcart' /* 0.121.0-alpha.1 */, 'settings.degustation.aromesPlus' /* 0.180.0-alpha.1 */, 'settings.degustation.fichesEtapes' /* 0.123.0-alpha.1 */, 'settings.docsRechiffrement', 'settings.docsRechiffrement.faits' /* 0.124.0-alpha.1 */, 'settings.docsARemettre' /* 0.211.0-alpha.1 */, 'settings.partenairesComptes', 'settings.partenairesComptes.ecartes' /* 0.177.0-alpha.1 */, 'settings.hygieneLieux', 'settings.hygieneLieux.places' /* 0.162.0-alpha.1 */, 'settings.couleursProduits', ...['nature', 'natureMaint', 'lieux', 'mention', 'rev', 'contact', 'classe'].map((k) => `settings.couleursProduits.${k}`) /* 0.168.0-alpha.1 */];
 // horodatages et auteurs d'un sous-objet : la plus récente des dates, sans conflit au journal
 const SYNC_SILENCIEUX = ['le', 'maj', 'modifLe', 'par'];
@@ -497,7 +498,7 @@ function syncFusion(B, L, R, opts) {
   const gagnant = opts.gagnant || (!B && !opts.fourche ? 'drive' : tr > tl ? 'drive' : 'appareil');
   // 0.156.0-alpha.1 : heure de chaque version (horodatage propre à l'élément, sinon date de modification de sa base)
   const leBase = (cote) => ((cote === 'drive' ? R : L).meta || {}).modifLe || '';
-  const incertaine = !!B && !!opts.incertaine; const ctx = { st, gagnant, now, incertaine, retenus: 0, croise: B ? syncCroisePreparer(opts.croisees, L, R) : null, marquesR: incertaine ? syncMarquesNorm((R.meta || {}).supprimes) : {}, ecartL: num(opts.ecartL), ecartR: num(opts.ecartR), conflit: (cle, id, garde, autre, cote, nature, champs) => conflits.push({ cle, id, libelle: syncLibelle(cle, garde || autre), garde: cote, nature, autre: autre === undefined ? null : autre, ...(champs && champs.length ? { champs: champs.slice(0, 20) } : {}),
+  const incertaine = !!B && !!opts.incertaine; const ctx = { st, gagnant, now, incertaine, retenus: 0, croise: B ? syncCroisePreparer(opts.croisees, L, R) : null, marquesR: incertaine ? syncMarquesNorm((R.meta || {}).supprimes) : {}, ecartL: num(opts.ecartL), ecartR: num(opts.ecartR), sansDatesR: syncVersionSansDates(opts.versionR), conflit: (cle, id, garde, autre, cote, nature, champs) => conflits.push({ cle, id, libelle: syncLibelle(cle, garde || autre), garde: cote, nature, autre: autre === undefined ? null : autre, ...(champs && champs.length ? { champs: champs.slice(0, 20) } : {}),
     leGarde: syncDateElement(garde) || leBase(cote), leAutre: syncDateElement(autre) || leBase(cote === 'drive' ? 'appareil' : 'drive') }) };
   // 0.203.0-alpha.1 : éléments remis exprès d'un côté, que l'autre ne le savait pas encore remis
   { const isoN = new Date(now).toISOString(); const avantL = [B, opts.baseLocale, ...((opts.croisees || {}).ici || []), ...((opts.croisees || {}).bases || [])].filter(Boolean); ctx.remisL = syncRemisDe(L, avantL, isoN); ctx.remisR = syncRemisDe(R, B ? [B] : [], isoN, true);

@@ -65,6 +65,6 @@ function nomsCasseMigrer(db) {
     if (Array.isArray(c.lignes)) { let chg = false; const L = c.lignes.map((l) => { if (!l || typeof l.nom !== 'string') return l; const a = nomCasse(l.nom); if (a === l.nom) return l; chg = true; ch.push({ coll: 'catalogues', id: `${c.id || ''}:${l.id || ''}`, de: l.nom, a }); return { ...l, nom: a }; }); if (chg) n = { ...n, lignes: L }; }
     return n;
   });
-  db.settings.nomsCasse076 = { version: APP_VERSION, le: new Date().toISOString(), changements: ch };
+  db.settings.nomsCasse076 = { version: APP_VERSION, changements: ch };
   return ch;
 }

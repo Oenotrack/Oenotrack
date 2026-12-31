@@ -1,4 +1,4 @@
-/* ============ BÊTA OUVERTE : PASTILLE PRÈS DU LOGO (0.220.0-beta.1, demande de l'exploitation) ============
+/* ============ BÊTA OUVERTE : PASTILLE PRÈS DU LOGO (0.221.0-beta.1, demande de l'exploitation) ============
    Moteur : 18d-beta.js. Un bouton à part, à côté du logo (le logo n'est pas modifié, garde sa zone libre et sa seule action : la présentation).
    Affichée seulement si l'étiquette de la version est « beta ». Couleurs : celles du texte de l'endroit (bandeau, carte, page) — lisible dans tous
    les thèmes sans couleur propre. Jamais dans un rapport, une impression ni une icône. Explication sans contexte de l'application : elle sert

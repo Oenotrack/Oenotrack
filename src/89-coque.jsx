@@ -48,6 +48,8 @@ function CampagneMenu({ camp, peutFiger, onFiger, onGerer }) {
       <button type="button" className={cx('chip', camp.figee ? 'chip-bad' : 'chip-ok')} aria-haspopup="menu" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} title="État de la campagne" aria-label={camp.figee ? 'Campagne figée' : 'Campagne ouverte'} data-camp-etat=""><span className="camp-ic" aria-hidden="true">{camp.figee ? '🔒' : '🔓'}</span><span className="camp-txt">{camp.figee ? 'Figée' : 'Ouverte'}</span> ▾</button>
       {ouvert ? (
         <div className="camp-pop" role="menu" aria-label="Campagne">
+          {/* 0.219.0-alpha.1 (audit L6b-18) : à qui s'applique ce choix */}
+          <div className="camp-portee" role="none" data-camp-portee=""><span>Campagne affichée : sur cet appareil seulement.</span>{peutFiger ? <span>Figer ou rouvrir : pour toute l’équipe.</span> : null}</div>
           {peutFiger ? <button type="button" role="menuitem" onClick={() => choisir(onFiger)} data-camp-figer="">{camp.figee ? 'Rouvrir la campagne…' : 'Figer la campagne…'}</button> : null}
           <button type="button" role="menuitem" onClick={() => choisir(onGerer)}>Gérer les campagnes ↗</button>
         </div>) : null}
@@ -228,6 +230,8 @@ function MenuModulesSheet({ onglets, visibles, tab, badge, onTab, onAide, onVisi
           {visibles.includes('params') ? <button type="button" className={cx('menu-module', tab === 'params' && 'actif')} onClick={() => onTab('params')} data-menu-module="params"><span aria-hidden="true">⚙</span><span className="min-w-0 flex-1 text-left">Paramètres</span></button> : null}
           <button type="button" className="menu-module" onClick={onAide} data-menu-aide=""><span aria-hidden="true">💬</span><span className="min-w-0 flex-1 text-left">Comment faire ?</span></button>
           <button type="button" className="menu-module" onClick={onVisite} data-menu-visite=""><span aria-hidden="true">❓</span><span className="min-w-0 flex-1 text-left">Visite guidée</span></button>
+          <SignalerBouton brut className="menu-module" data-menu-signaler=""><span aria-hidden="true">📝</span><span className="min-w-0 flex-1 text-left">Signaler un problème</span></SignalerBouton>
+          <ProblemesBouton brut className="menu-module"><span aria-hidden="true">🔧</span><span className="min-w-0 flex-1 text-left">Problèmes connus</span></ProblemesBouton>
         </div></div>
       </div>
     </Sheet>

@@ -114,7 +114,7 @@ const PLEIN_ABSENT = () => { delete Element.prototype.requestFullscreen; delete 
   await page.click('#tab-params'); await page.waitForTimeout(300); await page.locator('[data-params-item="base"]').click(); await page.waitForTimeout(300);
   await page.locator('[data-config-relancer]').click(); await page.waitForTimeout(500);
   const ordre = await page.evaluate(() => { const m = document.querySelector('[data-perso-modes]'); const a = document.querySelector('[data-aide="perso-ia"]'); return m && a ? !!(m.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) : null; });
-  ok('E3 questionnaire : choix Basique / Avancé d’abord, préremplissage par l’IA replié en dessous', ordre === true && (await page.locator('[data-aide="perso-ia"]').getAttribute('open')) === null && await page.locator('[data-perso-mode="basique"]').isVisible() && !(await page.locator('[data-perso-ia-cle]').isVisible()));
+  ok('E3 questionnaire : « Commencer » d’abord (0.220.0-alpha.1 : un seul parcours), préremplissage par l’IA replié en dessous', ordre === true && (await page.locator('[data-aide="perso-ia"]').getAttribute('open')) === null && await page.locator('[data-perso-mode="basique"]').isVisible() && !(await page.locator('[data-perso-ia-cle]').isVisible()));
   await page.locator('[data-aide="perso-ia"] summary').click(); await page.waitForTimeout(200);
   ok('… déplié : service et clé, et lien vers le modèle installé sur l’ordinateur', await page.locator('[data-perso-ia-cle]').isVisible() && await page.locator('[data-perso-ia-local]').isVisible());
   await page.locator('[data-perso-ia-local]').click(); await page.waitForTimeout(400);
