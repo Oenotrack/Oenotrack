@@ -6,6 +6,7 @@
 // La construction redonne les mêmes octets (outils à versions figées, logo au repos dans tools/pages-statiques.mjs).
 // Usage : node tools/verifier-publication.cjs [racine] [dossier construit]   — code de sortie 1 s'il y a une différence.
 const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
+const FERMES = require('./chemins-fermes.cjs');
 const IGNORES = new Set(['README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip']); // copies de documents du dépôt, archive des sources (jamais à la racine)
 const A_LA_RACINE = new Set(['build.mjs', 'package.json', 'package-lock.json']); // outils du dépôt, pas des pages du site
 const SERVIS = /\.(html?|m?js|css|wasm|svg|json|webmanifest)$/i;
@@ -25,8 +26,10 @@ function comparer(racine, construit) {
   });
   const connus = new Set(F);
   // app/ (0.208.0-alpha.1) : un fichier d'une version précédente resté là est signalé aussi (à retirer)
-  [...lister(racine, 'vendor'), ...lister(racine, 'app')].forEach((r) => { if (!connus.has(r)) pb.push(`${r} : servi par le site, mais construit par aucune source`); });
+  [...lister(racine, 'vendor'), ...lister(racine, 'app'), ...lister(racine, 'absent')].forEach((r) => { if (!connus.has(r)) pb.push(`${r} : servi par le site, mais construit par aucune source`); });
   fs.readdirSync(racine, { withFileTypes: true }).filter((x) => x.isFile() && SERVIS.test(x.name) && !connus.has(x.name) && !A_LA_RACINE.has(x.name)).forEach((x) => pb.push(`${x.name} : servi par le site, mais construit par aucune source`));
+  // 0.219.0-alpha.1 (audit L3a-16) : tout ce qui est à la racine sans être du site est fermé par _redirects, et rien du site ne l'est
+  if (F.includes('_redirects')) pb.push(...FERMES.controler({ racine, site: F, texte: fs.readFileSync(path.join(construit, '_redirects'), 'utf8') }));
   return { n: F.length, problemes: pb };
 }
 if (require.main === module) {
@@ -34,7 +37,7 @@ if (require.main === module) {
   const r = comparer(racine, construit);
   if (!r.problemes.length) { console.log(`Publication : les ${r.n} fichiers du site sont ceux que les sources construisent (index.html : ${empreinte(fs.readFileSync(path.join(racine, 'index.html'))).slice(0, 16)}…).`); process.exit(0); }
   console.error(`Publication : ${r.problemes.length} différence(s) entre le site (racine du dépôt) et les sources.\n${r.problemes.slice(0, 30).map((x) => `  ✗ ${x}`).join('\n')}`);
-  console.error('Livraison oubliée ? Refaire node build.mjs et python3 tools/paquet-web.py, puis vider app/ et vendor/ à la racine et y recopier le contenu de dist/web/oenotrack-web/. Sinon : le fichier de la racine a été changé à la main, ne publiez pas.');
+  console.error('Livraison oubliée ? Refaire node build.mjs et python3 tools/paquet-web.py, puis vider app/, vendor/ et absent/ à la racine et y recopier le contenu de dist/web/oenotrack-web/. Sinon : le fichier de la racine a été changé à la main, ne publiez pas.');
   process.exit(1);
 }
 module.exports = { comparer };

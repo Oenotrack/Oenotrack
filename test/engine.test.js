@@ -13101,7 +13101,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
       t('192. interface : favoris et recherche du choix des opérations suivent la fusion ; la vérification des documents déjà joints charge le module de désarmement et remplace la copie de l’appareil',
         /choix\.favoris\.map\(opFusionVers\)/.test(s62) && /opFusionDoublons\(id\)/.test(lireR('src/13k-operations-recherche.js')) && /opsRechercher\(db, q, tous/.test(s62) && /gardeAnalyser\(new Uint8Array\(await blob\.arrayBuffer\(\)\), d\.nom, 'document', GARDE_OUTILS\)/.test(s44) && /docPut\(d\.id, new Blob\(\[v\.octets\]/.test(s44) && /gardeARevoir\(d\.garde\)/.test(s44) && !/\{ inflate: gardeInflate \}\)/.test(s44)); }
     // ---------- PDF : désarmé, puis revérifié
-    { const zlib = require('zlib'); const PDFLib = require('/opt/npm-tools/node_modules/pdf-lib'); const inflate = async (o, brut0) => new Uint8Array(brut0 ? zlib.inflateRawSync(Buffer.from(o)) : zlib.inflateSync(Buffer.from(o)));
+    { const zlib = require('zlib'); const PDFLib = require(path.join(process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules', 'pdf-lib')); const inflate = async (o, brut0) => new Uint8Array(brut0 ? zlib.inflateRawSync(Buffer.from(o)) : zlib.inflateSync(Buffer.from(o)));
       const doc = await PDFLib.PDFDocument.create(); const page = doc.addPage([300, 300]); page.drawText('Fiche technique fictive', { x: 20, y: 200, size: 12 });
       page.node.set(PDFLib.PDFName.of('AA'), doc.context.obj({ O: doc.context.obj({ S: 'Named', N: 'NextPage' }) }));
       doc.context.register(doc.context.stream('% note du producteur : les actions /AA de la page sont decrites ici\nBT ET'));
@@ -17980,7 +17980,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
   }
   // ---- 30. protection des importations, bulletins d'analyses, fichiers de traçabilité des expéditions (0.27.0-alpha.1)
   {
-    const zlib = require('zlib'); const PDFLib = require('/opt/npm-tools/node_modules/pdf-lib'); const JSZip = require('/opt/npm-tools/node_modules/jszip');
+    const zlib = require('zlib'); const PDFLib = require(path.join(process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules', 'pdf-lib')); const JSZip = require(path.join(process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules', 'jszip'));
     const inflate = async (b, brut, max) => { const o = brut ? zlib.inflateRawSync(Buffer.from(b)) : zlib.inflateSync(Buffer.from(b)); if (o.length > (max || 1e9)) throw new Error('trop gros'); return new Uint8Array(o); };
     const U = (x) => new Uint8Array(Buffer.from(x, 'latin1')); const nb = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
     const G = (b, nom, usage, o) => L.gardeAnalyser(b, nom, usage || 'document', { inflate, ...(o || {}) });
@@ -19349,7 +19349,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
     const BT = L.BIB_TABLE; const bnoms = Object.keys(BT);
     t('bibliothèques : React, SheetJS, pdf-lib, PDF.js, Tesseract à version figée, empreinte SHA-384 (SHA-256 aussi pour les modules)', ['react', 'reactDom', 'xlsx', 'pdflib', 'pdfjs', 'pdfjsWorker', 'tesseract', 'tesseractWorker'].every((k) => BT[k] && /@\d+\.\d+\.\d+$/.test(BT[k].npm) && /^sha384-[A-Za-z0-9+/]{64}$/.test(BT[k].sri)) && bnoms.filter((k) => BT[k].module).every((k) => /^sha256-/.test(BT[k].sha256)));
     t('bibliothèques : fichier seul → jsDelivr /npm/ (octets du paquet npm), aucun autre CDN', L.bibUrl('xlsx') === 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js' && L.bibPdfjsBase() === 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/' && bnoms.every((k) => L.bibUrl(k).startsWith('https://cdn.jsdelivr.net/npm/')));
-    const NMb = '/opt/npm-tools/node_modules/'; const fpdf = NMb + 'pdfjs-dist/build/pdf.min.mjs';
+    const NMb = `${process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'}/`; const fpdf = NMb + 'pdfjs-dist/build/pdf.min.mjs';
     if (fs.existsSync(fpdf)) t('bibliothèques : empreinte SHA-256 calculée comme la page (module PDF.js du paquet npm)', (await L.bibEmpreinte256(fs.readFileSync(fpdf))) === BT.pdfjs.sha256);
 
     // version, traductions, base 0.38 et compatibilité avec la 0.37.0-alpha.1 gelée
@@ -22531,7 +22531,7 @@ t('79. … une pesée de trie corrigée par la 0.53.0-alpha.2 garde son n° de t
       L.veilleTextesSet(d, { [id]: { trouve: true, url: 'https://eur-lex.europa.eu/texte', date: '2026-11-01' } }, 'u1');
       t('86a. A5 : veille des textes — lien « javascript: » jamais enregistré, lien https gardé ; lienNorm refuse aussi', v1 === '' && d.settings.referentiel.veille[id].url === 'https://eur-lex.europa.eu/texte' && L.lienNorm('javascript:alert(1)') === '' && L.lienNorm('https://exemple.fr') === 'https://exemple.fr/'); }
     // A7 : bibliothèques chargées en fichier seul toutes vérifiées
-    { const BT = L.BIB_TABLE; const NM = '/opt/npm-tools/node_modules/'; const noms = ['tesseractWorker', 'tesseractCore', 'tesseractCoreSimd', 'tesseractLangue', 'pdfjsWasmOpenjpeg', 'pdfjsWasmJbig2'];
+    { const BT = L.BIB_TABLE; const NM = `${process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'}/`; const noms = ['tesseractWorker', 'tesseractCore', 'tesseractCoreSimd', 'tesseractLangue', 'pdfjsWasmOpenjpeg', 'pdfjsWasmJbig2'];
       const ok = []; for (const n of noms) { const f = NM + BT[n].npm.replace(/@[^@/]+$/, '') + '/' + BT[n].fichier; ok.push(fs.existsSync(f) && (await L.bibEmpreinte256(fs.readFileSync(f))) === BT[n].sha256); }
       t('86a. A7 : worker, moteur (avec et sans SIMD) et langue de Tesseract, décodeurs wasm de pdf.js — empreintes SHA-256 des paquets npm, chargés depuis jsDelivr /npm/', ok.every(Boolean) && noms.every((n) => L.bibUrl(n).startsWith('https://cdn.jsdelivr.net/npm/')), ok); }
     // A8 : jamais « * » dans le guide du modèle local

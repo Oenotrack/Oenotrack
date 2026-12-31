@@ -353,6 +353,7 @@ Le paquet `oenotrack-web` (fabriqué par `tools/paquet-web.py`) contient Œnotra
 | `confidentialite.html`, `mentions-legales.html`, `cgu.html`, `licence.html` | les informations légales en pages fixes, lisibles sans JavaScript (écrans de connexion, moteurs de recherche) |
 | `manifest.webmanifest`, `sw.js`, icônes | pour installer Œnotrack comme une application |
 | `code-source.zip`, `LICENCE.txt` | le code source de cette version et sa licence |
+| `_headers`, `_redirects`, `absent/404.html` | pour Cloudflare Pages et Netlify : en-têtes de sécurité, et réponse 404 pour ce qui n’est pas du site |
 | `vendor/` | les bibliothèques (React, SheetJS, pdf-lib, PDF.js, Tesseract) et les polices, embarquées et vérifiées : le site ne contacte aucun CDN (depuis 0.38.0-alpha.1) ; leurs licences dans `vendor/LICENCES/` |
 
 **Mise à jour** : remplacez `index.html`, `sw.js`, les pages `.html` et le dossier `vendor/` (ajoutez les fichiers nouveaux) et gardez votre `config.json`.
@@ -410,6 +411,7 @@ Les coordonnées du site se mettent dans `config.json`, rubrique `mentions` :
 ```
 
 - `statut` : `particulier`, `pro` ou `association` ; un professionnel ajoute `adresse`, `tel` et `immatriculation`.
+- `maj` (facultatif, `AAAA-MM-JJ`) : date du dernier changement de cette rubrique, affichée au bas des textes ; pour le site officiel, `node tools/textes-legaux.cjs --dater` l’écrit.
 - Hébergeurs connus : `ovh`, `o2switch`, `scaleway`, `netlify`, `github`, `cloudflare` ; sinon `nom`, `adresse`, `tel`.
 - Gardez les identifiants Drive déjà présents dans le même fichier. Après un changement de la rubrique `mentions`, refaites le paquet pour mettre à jour les pages fixes.
 
@@ -443,6 +445,7 @@ node tools/textes-a-traduire.cjs [fichiers]   # textes de l’interface pas enco
 | `src/head.html` | styles et en-tête de la page |
 | `test/` | tests du moteur et de l’interface ; `test/moteurs-geles/` : moteurs des versions précédentes, gelés (un fichier par contenu différent), pour vérifier que chaque version ouvre et synchronise les bases des autres — `test/anciennes/` en est reconstruit à la demande (`node tools/moteurs-geles.cjs restaurer`) |
 | `tools/` | paquet du site, pages fixes, icônes, données de test, textes à traduire |
+| `docs/` | rapports d’audit et études ; `docs/reprise/` : reprendre le projet ; `docs/revenir-en-arriere/` : remettre la version d’avant |
 
 La construction et les tests cherchent leurs outils dans `/opt/npm-tools/node_modules` : `node tools/lier-outils.cjs` y pose un lien vers ceux que `npm ci` a installés dans le dépôt (aux versions de `package.json`). Sur GitHub, les contrôles du moteur et la construction se lancent seuls à chaque demande de fusion (`.github/workflows/tests.yml`) ; les captures et fichiers produits par les tests vont dans `$OENOTRACK_TESTS` (par défaut `/tmp/oenotrack-tests`).
 
