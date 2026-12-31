@@ -110,7 +110,7 @@ async function cloudReunir(h, e, res, x) {
   // 0.69.0-alpha.1 : base vide ou amputée d'un côté → fusion sans base commune (aucune suppression transmise)
   const protege = base ? syncBaseProtegee(base, L, R) : null; if (protege) res.protege = protege;
   const mL = cloudModifService(L, e, h); const mR = (sync && sync.modifService) || ((R.meta || {}).modifLe) || '';
-  const fu = syncFusion(protege ? null : base, L, R, { maintenant: cloudServiceMaintenant(h), baseLocale: protege ? null : baseLocale, incertaine: !!com.incertaine && !protege, fourche: !!com.fourche, croisees: base ? { ici: horsHistoire, bases: com.bases || [base] } : null, modifL: mL, modifR: mR, ecartL: cloudEcartDe(h), ecartR: num(sync && sync.ecart) });
+  const fu = syncFusion(protege ? null : base, L, R, { maintenant: cloudServiceMaintenant(h), baseLocale: protege ? null : baseLocale, incertaine: !!com.incertaine && !protege, fourche: !!com.fourche, croisees: base ? { ici: horsHistoire, bases: com.bases || [base] } : null, modifL: mL, modifR: mR, ecartL: cloudEcartDe(h), ecartR: num(sync && sync.ecart), versionR: x.version || (sync && sync.version) || '' });
   res.recu = fu.identique && res.recu ? res.recu : fu; if (!base) res.premier = true;
   if (!fu.identique) {
     const nd = normalizeDb(clone(fu.db)); const de = (sync && sync.appareilNom) || ''; let debord = [];
@@ -132,13 +132,13 @@ async function cloudAutresReunir(h, e, res, L) {
   for (const x of L) {
     if (h.interrompu && h.interrompu()) break;
     let lu = null; try { lu = await h.lire(x.texte); } catch (er) { continue; }
-    const { db: R, sync } = lu; const idR = (sync && sync.id) || `r${hash36(String(x.texte))}`;
+    const { db: R, sync, version } = lu; const idR = (sync && sync.id) || `r${hash36(String(x.texte))}`;
     if (idR === e.syncId || (e.lignee || []).includes(idR)) { if (x.ref) faits.push(x); continue; }
     const Lc = h.lireLocale(); if ((Lc.meta && Lc.meta.exemple) || (R.meta && R.meta.exemple)) continue;
     const chaine = cloudChaine(idR, sync); const com = await cloudBaseCommune(h, e, sync, chaine, true);
     if (syncRemplacementInfo({ L: Lc, R, base: com.base, syncId: e.syncId || idR })) continue;
     if (h.interrompu && h.interrompu()) break;
-    if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine }))) break; await h.snapEcrire(idR, R, cloudSnapsGardes(e, idR)); cloudChaineNoter(e, idR, chaine);
+    if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version }))) break; await h.snapEcrire(idR, R, cloudSnapsGardes(e, idR)); cloudChaineNoter(e, idR, chaine);
     e.lignee = cloudUniques([idR, ...(e.lignee || []), ...chaine]); res.recuperes = (res.recuperes || 0) + 1; if (x.ref) faits.push(x);
   }
   return faits;
