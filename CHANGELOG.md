@@ -2,6 +2,13 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.221.0-beta.1 — 31/12/2026
+
+- Œnotrack a son site officiel : oenotrack.fr. L’ancienne adresse, oenotrack.pages.dev, continue de marcher, comme les étiquettes QR déjà collées ; elle sert désormais à essayer les nouveautés.
+- « Emmener mes données » fait passer votre cave de l’ancienne adresse à la nouvelle dans votre navigateur, avec votre accord des deux côtés, puis recompte tout. Rien n’est effacé : l’ancienne copie reste, en consultation seulement.
+- Œnotrack est en bêta ouverte : une pastille près du logo le dit et explique ce que cela change.
+- Téléphone : « Recherche », en bas de l’écran, ouvre le champ sur toute la largeur.
+
 ## 0.220.0-alpha.1 — 31/12/2026
 
 - « Signaler un problème » : écrivez à l’éditeur depuis Œnotrack, sans ouvrir de messagerie, en bas de page, dans le menu, dans « Comment faire ? » et sur les écrans d’erreur. Ce qui part est montré avant l’envoi, jamais une donnée de votre cave. Sans connexion, le message est gardé et vous est proposé plus tard.
