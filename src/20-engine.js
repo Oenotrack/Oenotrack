@@ -146,6 +146,9 @@ function rejouer(db, upTo, opts) {
     if (x.ecart > 0) { const c = (R.concP[q.id] = R.concP[q.id] || {}); c['@enr'] = (c['@enr'] || 0) + x.ecart * (x.avantL + x.liqL) / x.avantL; lotConcMaj(tg.lotId); }
     const e = op.enrichissement; if (x.declare && e && num(e.volL) > 0 && Math.abs(num(e.volL) - x.avantL) > ENR_ECART_VOL_L) warn(op, `Volume de la cuve à cette date (${fmtL(x.avantL)}) différent de celui noté à la saisie (${fmtL(e.volL)}) : ouvrez l’opération puis validez-la pour recalculer ses valeurs.`);
   };
+  // 0.223.0-beta.1 : règle d'un produit pour une revendication (et les labels visés), et ce qui ne dépend que du produit : lus une fois par rejeu
+  const REGLES = new Map(); const regleDe = (pr, qualif, vises) => { let M = REGLES.get(pr); if (!M) { M = new Map(); REGLES.set(pr, M); } const k = `${qualif}|${vises ? JSON.stringify(vises) : ''}`; if (!M.has(k)) M.set(k, regleEffective(db, pr, qualif, vises)); return M.get(k); };
+  const PRODUITS = new Map(); const du = (pr, k, f) => { let o = PRODUITS.get(pr); if (!o) { o = {}; PRODUITS.set(pr, o); } if (!(k in o)) o[k] = f(pr); return o[k]; };
   const applyLignes = (op, lignes, tg) => {
     enrichir(op, tg);
     L0(lignes).forEach((l) => {
@@ -161,7 +164,7 @@ function rejouer(db, upTo, opts) {
       }
       const dose = tg.vol && tg.kind !== 'prep' ? doseHL(q, pr.unite, tg.vol) : null; // la dose légale se juge sur le vin final, pas sur la préparation
       const lotV = tg.lotId && R.lots[tg.lotId] ? R.lots[tg.lotId].labelsVises : null; // labels visés par le lot (0.40.0-alpha.1)
-      const rule = tg.qualif && pr.categorie !== 'sec' ? regleEffective(db, pr, tg.qualif, lotV) : null; // règle du produit + règles de substance du cahier des charges
+      const rule = tg.qualif && pr.categorie !== 'sec' ? regleDe(pr, tg.qualif, lotV) : null; // règle du produit + règles de substance du cahier des charges
       const unauth = !!(tg.qualif && pr.categorie !== 'sec' && !(rule && rule.autorise));
       if (unauth && tg.kind === 'prep') warn(op, `${pr.nom} n’est pas autorisé pour une préparation ${qLabel(tg.qualif)}.`);
       if (unauth && tg.kind === 'deg' && !(rule && rule.refInterdit)) warn(op, `${pr.nom} n’est pas autorisé pour ${qLabel(tg.qualif)} (lot fini).`); // 0.88.0-alpha.1
@@ -172,27 +175,27 @@ function rejouer(db, upTo, opts) {
       if (tg.lotId && pp) { // 0.88.0-alpha.1 (audit M-M4) : dose et SO₂ rapportés à la cuve traitée, pas à tout le lot
         const V = pp.vol; volLotA = V || null; const s0 = so2Max(tg.lotId); const c = (R.concP[pp.id] = R.concP[pp.id] || {}); const k = (R.concDir[tg.lotId] = R.concDir[tg.lotId] || {});
         const dl = V > 0 ? doseHL(q, pr.unite, V) : null; if (dl != null && dl > 0) { c[pr.id] = (c[pr.id] || 0) + dl; k[pr.id] = (k[pr.id] || 0) + dl; cumul = c[pr.id]; }
-        const t = so2Teneur(pr); if (t != null && V > 0 && q > 0) { so2 = q * t * 1000 / V; c['@so2'] = (c['@so2'] || 0) + so2 / 10; k['@so2'] = (k['@so2'] || 0) + so2 / 10; }
+        const t = du(pr, 'so2', so2Teneur); if (t != null && V > 0 && q > 0) { so2 = q * t * 1000 / V; c['@so2'] = (c['@so2'] || 0) + so2 / 10; k['@so2'] = (k['@so2'] || 0) + so2 / 10; }
         lotConcMaj(tg.lotId); so2Delta(op, tg.lotId, s0);
       } else if (tg.kind === 'deg' && tg.finiId && tg.vol > 0) { // 0.88.0-alpha.1 (audit M-M3) : intrant ajouté au dégorgement → lot fini (bouteilles dégorgées)
         volLotA = tg.vol; const dl = doseHL(q, pr.unite, tg.vol); if (dl != null) { concAjout(tg.finiId, pr.id, dl, true); cumul = (R.conc[tg.finiId] || {})[pr.id]; }
-        const t = so2Teneur(pr); if (t != null && q > 0) { so2 = q * t * 1000 / tg.vol; concAjout(tg.finiId, '@so2', so2 / 10, true); so2Ev(op, tg.finiId, so2); }
+        const t = du(pr, 'so2', so2Teneur); if (t != null && q > 0) { so2 = q * t * 1000 / tg.vol; concAjout(tg.finiId, '@so2', so2 / 10, true); so2Ev(op, tg.finiId, so2); }
       } else if (tg.lotId && (tg.kind === 'portion' || tg.kind === 'tirage')) {
         const V = tg.kind === 'portion' ? volLot(tg.lotId) : (R.tirVol[tg.lotId] || tg.vol || 0); volLotA = V || null;
         const dl = V > 0 ? doseHL(q, pr.unite, V) : null; if (dl != null) { concAjout(tg.lotId, pr.id, dl, true); cumul = (R.conc[tg.lotId] || {})[pr.id]; }
-        const t = so2Teneur(pr); if (t != null && V > 0 && q > 0) { so2 = q * t * 1000 / V; concAjout(tg.lotId, '@so2', so2 / 10, true); so2Ev(op, tg.lotId, so2); }
+        const t = du(pr, 'so2', so2Teneur); if (t != null && V > 0 && q > 0) { so2 = q * t * 1000 / V; concAjout(tg.lotId, '@so2', so2 / 10, true); so2Ev(op, tg.lotId, so2); }
       } else if (tg.kind === 'prep' && tg.prepId && tg.vol > 0) {
         const c = (R.concPrep[tg.prepId] = R.concPrep[tg.prepId] || {}); const dl = doseHL(q, pr.unite, tg.vol); if (dl != null) c[pr.id] = (c[pr.id] || 0) + dl;
-        const t = so2Teneur(pr); if (t != null && q > 0) c['@so2'] = (c['@so2'] || 0) + q * t * 100 / tg.vol;
+        const t = du(pr, 'so2', so2Teneur); if (t != null && q > 0) c['@so2'] = (c['@so2'] || 0) + q * t * 100 / tg.vol;
       }
       const maxD = rule && rule.autorise && rule.doseMax != null && rule.doseMax !== '' ? num(rule.doseMax) : null;
-      const overC = !over && maxD != null && cumul != null && cumul > maxD + 1e-9 && !produitSulfitant(pr) && !confAuxiliaire(pr); // 0.142.0-alpha.1 : auxiliaire éliminé → dose de chaque traitement // sulfitants : contrôlés par le SO₂ total estimé
+      const overC = !over && maxD != null && cumul != null && cumul > maxD + 1e-9 && !du(pr, 'sulf', produitSulfitant) && !du(pr, 'aux', confAuxiliaire); // 0.142.0-alpha.1 : auxiliaire éliminé → dose de chaque traitement // sulfitants : contrôlés par le SO₂ total estimé
       if (overC) warn(op, `${pr.nom} : dose cumulée ${fmt(cumul, 1)} ${doseUnit(pr.unite)} dans le lot ${(R.lots[tg.lotId] || {}).code || ''}, supérieure à la dose maximale (${fmt(maxD, 1)}) pour ${qLabel(tg.qualif)}.`);
       if (over || overC) depasse(op, { type: over ? 'dose' : 'cumul', produitId: pr.id, lotId: tg.lotId || null, valeur: over ? dose : cumul, max: maxD, unite: doseUnit(pr.unite), qualif: tg.qualif, aVerifier: !!(rule && rule.aVerifier), label: (rule && rule.refDosePar) || null });
       // référentiel réglementaire (0.40.0-alpha.1) : intrant refusé par un label de la revendication ou visé par le lot, teneur maximale dans le vin franchie
       if (rule && rule.refInterdit && tg.kind !== 'prep') { warn(op, `${pr.nom} : non autorisé (${refLabelNom(rule.refInterditPar)}) pour le lot ${(R.lots[tg.lotId] || {}).code || ''}.`); depasse(op, { type: 'interdit', produitId: pr.id, lotId: tg.lotId || null, qualif: tg.qualif, label: rule.refInterditPar, compose: rule.refInterditCompose || null, aVerifier: !!rule.aVerifier }); }
       if (tg.lotId && cumul != null && (tg.kind === 'portion' || tg.kind === 'tirage') && refActif(db)) {
-        const esp = uniq(refComposesDe(pr).map((c) => (refCompose(c.id) || {}).espece).filter(Boolean));
+        const esp = du(pr, 'esp', (p) => uniq(refComposesDe(p).map((c) => (refCompose(c.id) || {}).espece).filter(Boolean)));
         if (esp.length) refTeneursLot(db, R, tg.lotId).filter((t) => t.depasse && esp.includes(t.espece)).forEach((t) => { warn(op, `${t.libelle} : ${fmt(t.mgL, 1)} mg/L dans le lot ${(R.lots[tg.lotId] || {}).code || ''}, au-delà de la teneur maximale (${fmt(t.max, t.max < 1 ? 2 : 0)} mg/L, ${refLabelNom(t.maxPar)}).`); depasse(op, { type: 'teneur', produitId: pr.id, lotId: tg.lotId, espece: t.espece, valeur: t.mgL, max: t.max, unite: 'mg/L', qualif: tg.qualif, label: t.maxPar, aVerifier: t.aVerifier }); });
       }
       R.apps.push({ opId: op.id, date: op.date, opType: op.type, opSousType: op.sousType || '', produitId: pr.id, arrivageId: l.arrivageId || null, numLot: a ? a.numLot : '', qty: q, unite: pr.unite, ...(dose != null ? { dose } : {}), kind: tg.kind, portionId: tg.portionId || null, lotId: tg.lotId || null, ...(tg.finiId ? { finiId: tg.finiId } : {}), contenantId: tg.contenantId || null, prepId: tg.prepId || null, vol: tg.vol || null, dose, qualif: tg.qualif || null, unauth, over, volLot: volLotA, cumul, so2 });
