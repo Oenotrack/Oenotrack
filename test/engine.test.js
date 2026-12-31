@@ -7111,7 +7111,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
        fois, aperçu d'un transfert en un seul rejeu, copie de la base plus rapide, pastilles et longues pages calculées après l'affichage ;
        mêmes résultats qu'avec le moteur 0.205.0-alpha.1, comparés au caractère près (L8-03, L8-08, L2-15, L8-04) */
     const J = (x) => JSON.parse(JSON.stringify(x)); const M = '2026-12-26T10:00:00.000Z'; const src = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8');
-    const sansTiers = (d) => { (d.ops || []).forEach((o) => { delete o.pressages; }); return d; }; // 0.218.0-alpha.1 : pressurages chez un tiers du jeu d'exemple (produits et SO₂ comptés), inconnus de la 0.205
+    const sansTiers = (d) => { (d.ops || []).forEach((o) => { delete o.pressages; if (o.sousType === 'pasteurisation_flacons') delete o.finiId; }); return d; }; // 0.223.0-beta.1 : pasteurisation d'un lot fini, rattachée au lot d'origine ; 0.218.0-alpha.1 : pressurages chez un tiers du jeu d'exemple (produits et SO₂ comptés), inconnus de la 0.205
     const T5 = (x) => L.LANGUES_TRAD.every((lg) => L.traduire(x, lg) !== x);
     const lire = (dir) => fs.readdirSync(dir).filter((f) => /^[123].*\.js$/.test(f)).sort().map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '');
     const noms = ['normalizeDb', 'syncConfig', 'replay', 'getR', 'planTaches', 'hygEvenements', 'previewOp', 'opSave', 'opDelete', 'qualifUsage', 'listUsage', 'hygListeUsage', 'syncFusion', 'drmCalcul'];
