@@ -2,6 +2,25 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.224.0-beta.1 — 31/12/2026
+
+- Raisins mis à sécher : « Ma journée » rappelle le contrôle, tous les 7 jours au départ. Le nombre de jours et la rubrique se règlent avec les autres seuils ; le guide et la visite vont jusqu’au pressurage.
+- Durée d’élevage du cahier des charges : rappelée aussi à l’expédition en vrac et à la mise en carton. La fiche du lot dit à partir de quand il peut être mis en flacons. Rappel seulement, jamais un refus.
+- Volume ramené à 20 °C : proposé aussi à l’inventaire de cave et à la réception de vin ou de moûts mesurés en cuve. Case décochée au départ, mesure gardée.
+- Pasteurisation en flacons : plusieurs lots finis, et des lots encore en cave, en une seule saisie.
+- Encuvage : la vendange d’un partenaire en CAF individuelle peut être mise à son compte, au volume estimé de la cuve. Le report au vin de goutte et de presse est proposé ensuite.
+- Plan de vinification : le produit choisi pour un nom que votre cave ne connaît pas peut être retenu, à votre demande. La liste des noms retenus est sur la page du plan ; chacun se retire d’un geste.
+- « Prévu au plan » se lit aussi dans la cuve de mixtion et la réception de moûts. Le plan reste un repère : rien n’est rempli à votre place.
+- Habillage et mise en carton : joignez le bon de livraison, une étiquette ou une photo à la saisie. Les champs « photo » de vos formulaires y sont aussi possibles.
+- Matériel habituel : avec plusieurs sites, seul celui du site de la cuve choisie est proposé.
+- La fiche d’une cuve et celle d’un produit montrent les saisies qui les citent dans vos champs « contenant » et « intrant ».
+- Bulletin d’eau et attestation de formation : une photo ou un scan est lu sur votre appareil, sans IA. Les mesures ne sont jamais cochées d’avance.
+- Dossier de contrôle : le plan des postes contre les nuisibles, avec le dernier constat de chacun. Le jeu d’exemple montre des postes et un plan d’action.
+- « Comment faire ? » et visite guidée : plan d’action, rappel d’un produit d’hygiène, champs photo, matériel habituel, import des centres de pressurage.
+- Envois plus légers, première étape : Œnotrack sait lire une base compressée. Il continue d’enregistrer comme avant ; une prochaine version enverra des fichiers beaucoup plus légers, quand tous vos appareils seront à jour.
+- Sauvegarde & Drive montre les appareils qui utilisent votre dossier et ceux qui sont à mettre à jour.
+- Un fichier ou un dossier écrit par une version plus récente d’Œnotrack affiche « Mettez cet appareil à jour » : il n’est jamais ouvert à moitié, ni remplacé.
+
 ## 0.223.0-beta.1 — 31/12/2026
 
 - Vin de paille : mettez des pesées à sécher (Vendanges › Séchage), notez poids, sucres et tri, puis pressez. Les kilos pressés et la durée suivent le lot jusque dans la traçabilité.

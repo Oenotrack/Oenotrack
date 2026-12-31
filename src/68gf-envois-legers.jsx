@@ -1,4 +1,4 @@
-/* ============ APPAREILS PRÊTS POUR LES ENVOIS ALLÉGÉS (0.224.0-alpha.1) ============
+/* ============ APPAREILS PRÊTS POUR LES ENVOIS ALLÉGÉS (0.224.0-beta.1) ============
    Règles : 33l-envois-legers.js (comprAppareils, comprBascule). Simple information dans Sauvegarde & Drive : cette version écrit toujours l'ancienne
    forme. Les appareils d'une version très ancienne ont en plus leur avertissement (68ge). */
 const COMPR_ETATS = { pret: ['prêt', 'ok'], attendre: ['à mettre à jour', 'warn'], absent: ['absent depuis plus de 30 jours', ''] };

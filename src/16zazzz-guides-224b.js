@@ -1,4 +1,4 @@
-/* ============ GUIDES ET VISITE : NOUVEAUTÉS DES 0.222 ET 0.223 (0.224.0-alpha.1) ============
+/* ============ GUIDES ET VISITE : NOUVEAUTÉS DES 0.222 ET 0.223 (0.224.0-beta.1) ============
    Étapes ajoutées à la fin des guides existants : les images des autres étapes, rangées par rang (GUIDES_IMAGES), ne bougent pas. Le guide des
    nuisibles garde ses cinq étapes, au texte complété. Chargé après les guides : aucun guide nouveau, aucun lien changé. */
 {

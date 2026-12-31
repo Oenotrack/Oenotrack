@@ -23,7 +23,7 @@ function syncQuand(iso) {
 const SYNC_PANNE_MS = 60 * 60000;
 function syncPanneInfo(o) {
   const x = o && o.echec; if (!x || !x.motif || !o.lie || o.suspendu) return null;
-  // 0.224.0-alpha.1 (33l) : fichier du dossier écrit par une version plus récente — dit tout de suite, même sans saisie à envoyer
+  // 0.224.0-beta.1 (33l) : fichier du dossier écrit par une version plus récente — dit tout de suite, même sans saisie à envoyer
   if (x.motif === 'recent') return { titre: 'Mettez cet appareil à jour', nom: String(o.nom || 'Drive'), local: !!o.local, envoi: !!o.aEnvoyer, recu: true, panne: 'recent', texte: 'Le dossier partagé vient d’une version plus récente d’Œnotrack : cet appareil ne peut plus le lire. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion : il se met à jour. Rien n’a été modifié dans le dossier.',
     aJour: o.derniereSync && syncQuand(o.derniereSync) ? `Dernière synchronisation réussie le ${syncQuand(o.derniereSync)}` : 'Cet appareil n’a encore jamais été synchronisé.', bouton: 'Réessayer', ouverture: '' };
   if (!o.aEnvoyer) return null; const plein = x.motif === 'plein'; const t = Date.parse(x.depuis || ''); const age = (Number(o.maintenant) || Date.now()) - t;

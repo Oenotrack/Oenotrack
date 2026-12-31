@@ -12,7 +12,7 @@ async function sauvTexteSortie(db, texte, interactif) {
 // texte reçu : déchiffré s'il est chiffré (clé de l'appareil, sinon mot de passe demandé si interactif)
 // 0.58.0-alpha.2 (audit A1) : dbExige (base de l'appareil) — fichier de synchronisation en clair refusé quand le chiffrement de l'équipe y est actif
 const CHIFFRE_CLAIR_REFUS = 'Fichier en clair refusé : le chiffrement de l’équipe est actif.';
-// 0.224.0-alpha.1 (33l) : trop récent, coupé ou abîmé → dit, avant toute autre question (ni mot de passe demandé, ni remplacement proposé) ; base
+// 0.224.0-beta.1 (33l) : trop récent, coupé ou abîmé → dit, avant toute autre question (ni mot de passe demandé, ni remplacement proposé) ; base
 // compressée, en clair ou chiffrée : rendue décompressée et contrôlée
 async function sauvTexteEntree(texte, interactif, dbExige) {
   if (texteTeteTropRecent(texte)) throw comprErreur('recent');

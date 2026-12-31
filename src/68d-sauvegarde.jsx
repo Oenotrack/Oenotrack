@@ -50,7 +50,7 @@ async function buildSauvegardeBlob(db0) {
 }
 // fichier choisi pour être importé → { texte, fichiers, abimes } ; fichiers null : sauvegarde d'une version antérieure, tout est dans le texte
 async function sauvegardeFichierLire(file) {
-  let b = await baseBlobOuvrir(file); const e = await chiffreBlobEntete(b); // 0.224.0-alpha.1 (33l) : base compressée, fichier trop récent
+  let b = await baseBlobOuvrir(file); const e = await chiffreBlobEntete(b); // 0.224.0-beta.1 (33l) : base compressée, fichier trop récent
   if (e) {
     let k = await chiffrementCleAppareil(e.chiffrement.cleId);
     if (!k && CHIFFRE_DEMANDER) k = await CHIFFRE_DEMANDER(e.chiffrement, 'Ce fichier est chiffré : saisissez le mot de passe de chiffrement de l’équipe.');
@@ -69,7 +69,7 @@ const sauvFichierOk = (x) => !!(x && typeof x === 'object' && typeof x.id === 's
 // 0.82.0-alpha.1 : opts.sansModeles — import d'une sauvegarde (remplacement total) : ni plan d'hygiène modèle ni listes types ajoutés (importObj)
 function lireSauvegarde(text, opts) {
   const js = jsonSur(text); if (!js.ok) throw new Error(js.code === 'json' ? 'Fichier illisible : ce n’est pas une sauvegarde Œnotrack (JSON attendu).' : js.msg);
-  const j = js.valeur; if (enteteTropRecent(j)) throw comprErreur('recent'); // 0.224.0-alpha.1 (33l) : jamais ouvert, ni réuni, ni remplacé
+  const j = js.valeur; if (enteteTropRecent(j)) throw comprErreur('recent'); // 0.224.0-beta.1 (33l) : jamais ouvert, ni réuni, ni remplacé
   const garde = { retires: js.retires, fixes: [], ecartes: 0 };
   const fin = (r) => { if (r.db) garde.fixes.push(...gardeBase(r.db)); return { ...r, garde }; };
   const fich = (L) => { const a = Array.isArray(L) ? L : []; const ok = a.filter(sauvFichierOk); garde.ecartes += a.length - ok.length; return ok; };

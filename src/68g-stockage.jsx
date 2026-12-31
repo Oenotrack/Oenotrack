@@ -13,7 +13,7 @@ const CLOUD_INFOS = {
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
 const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
-const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, versionsDepuis: '' /* 0.224.0-alpha.1 */, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
+const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, versionsDepuis: '' /* 0.224.0-beta.1 */, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
 // 0.49.0-alpha.2 : un clic peut-il ouvrir la fenêtre de renouvellement de Google ? Non sur l'écran de connexion ou de verrouillage
 // (connexion d'abord), ni dans un champ de saisie, ni sur les boutons du Drive (qui ont leur propre connexion)
@@ -87,7 +87,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil, ou jeu d'exemple ici — rien n'a été reçu ni envoyé : la synchronisation
       // attend le choix de la personne (bandeau de tous les écrans, Sauvegarde & Drive)
       if (r && r.attente) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, suspendu: true, attente: r.attente } : cur)); setStatut(''); setMessage(''); return r; }
-      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), versionsDepuis: etatRef.current.versionsDepuis || nowISO() /* 0.224.0-alpha.1 (33l) */, echecDepuis: '', echecMotif: '', echecMessage: '', ...(r && r.envoi ? { dernierEnvoi: r.envoi } : {}) }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
+      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), versionsDepuis: etatRef.current.versionsDepuis || nowISO() /* 0.224.0-beta.1 (33l) */, echecDepuis: '', echecMotif: '', echecMessage: '', ...(r && r.envoi ? { dernierEnvoi: r.envoi } : {}) }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
       // 0.58.0-alpha.2 : verdicts des documents reçus calculés ici (jamais repris du fichier), refus notés au journal de sécurité
       if (r && (Object.keys(r.docsGardes || {}).length || (r.docsRefuses || []).length)) {
         const d0 = clone(dbRef.current); gardeDocsNoter(d0, r.docsGardes || {});
@@ -117,7 +117,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (r.recu && r.recu.doublons && r.recu.doublons.length) toast(`Deux lots portent le même code (${r.recu.doublons.join(', ')}) : renommez l’un d’eux.`, 'bad');
       { const DA = ((r.recu && r.recu.doublonsCodes) || []).filter((x) => x.cle !== 'lots').map((x) => x.code); if (DA.length) toast(`Numéros en double après la réunion (${DA.slice(0, 5).join(', ')}) : voyez le journal des conflits.`, 'warn'); } // 0.198.0-alpha.1 (audit T-03)
     } catch (er0) {
-      const er = cloudErreur(er0); const motif = er0 && er0.tropRecent ? 'recent' /* 0.224.0-alpha.1 (33l) */ : er0 && er0.chiffre ? 'chiffre' : er.auth ? 'auth' : er.plein ? 'plein' : er.reseau ? 'reseau' : 'erreur';
+      const er = cloudErreur(er0); const motif = er0 && er0.tropRecent ? 'recent' /* 0.224.0-beta.1 (33l) */ : er0 && er0.chiffre ? 'chiffre' : er.auth ? 'auth' : er.plein ? 'plein' : er.reseau ? 'reseau' : 'erreur';
       // 0.203.0-alpha.1 (audit L2-03) : premier échec depuis la dernière réussite gardé (bandeau après une heure, rappel de sauvegarde après plusieurs jours)
       reporter(e0, e, { echecDepuis: etatRef.current.echecDepuis || nowISO(), echecMotif: motif, echecMessage: motif === 'erreur' && er.introuvable ? 'Dossier introuvable (supprimé, déplacé ou plus partagé) : choisissez-en un autre.' : String((er0 && er0.chiffre ? er0.message : er.message) || '') });
       if (er0 && er0.chiffre) { setStatut('chiffre'); setMessage(er0.message || 'Fichier chiffré : mot de passe de l’équipe nécessaire.'); setClair(!!er0.clair); }
@@ -400,7 +400,7 @@ function DossierChoix() {
   const { cloud, db, uid, resetEmpty, confirm } = useApp(); const ch = cloud.choix; const P = ch ? CLOUD_FOURNISSEURS[ch.fournisseur] : null; const [remplacer, setRemplacer] = useState(false);
   const [vue, setVue] = useState('mon'); const [chemin, setChemin] = useState([]); const [liste, setListe] = useState(null); const [err, setErr] = useState('');
   const [info, setInfo] = useState(undefined); const [nouveau, setNouveau] = useState(''); const [busy, setBusy] = useState(false);
-  const [dosRecent, setDosRecent] = useState(false); // 0.224.0-alpha.1 (33l)
+  const [dosRecent, setDosRecent] = useState(false); // 0.224.0-beta.1 (33l)
   const [dosEx, setDosEx] = useState(null); // 0.133.0-alpha.1 : le dossier choisi contient-il le jeu d'exemple ? (null = inconnu : chiffré sans clé, illisible)
   const courant = ch && ch.local ? ch.local : chemin.length ? chemin[chemin.length - 1] : null;
   const charger = async () => {
@@ -617,7 +617,7 @@ function CloudCard() {
           : c.statut === 'synchro' ? 'Synchronisation en cours…' : c.aEnvoyer ? 'Modifications en attente d’envoi…' : c.F.id === 'reseau' ? 'Données enregistrées dans le dossier réseau de l’entreprise et à jour sur cet appareil.' : 'Données enregistrées sur votre Drive et à jour sur cet appareil.'}</div>
       <div className="text-xs text-ink2" data-cloud-derniere="">{e.derniereSync ? `Dernière synchronisation le ${fmtQuand(e.derniereSync)}` : 'Pas encore synchronisé'}{e.ecritPar ? ` · dernière écriture par « ${e.ecritPar} »${e.ecritLe ? ` le ${fmtQuand(e.ecritLe)}` : ''}` : ''}{e.ecritPar && e.ecritVersion ? <span data-cloud-version={e.ecritVersion}>{' · '}<span>{`version ${e.ecritVersion}`}</span></span> : null}</div>
       <AppareilsAnciens liste={e.versionsVues} />{/* 0.219.0-alpha.1 (contrôle L2-13) */}
-      <AppareilsPrets etat={e} />{/* 0.224.0-alpha.1 (33l) */}
+      <AppareilsPrets etat={e} />{/* 0.224.0-beta.1 (33l) */}
       {!e.suspendu && envoiLent(e.dernierEnvoi) ? <div className="text-xs text-ink2" data-cloud-envoi-lent={envoiLent(e.dernierEnvoi).secondes}>{`Le dernier envoi a pris ${envoiLent(e.dernierEnvoi).secondes} s (${envoiLent(e.dernierEnvoi).taille}). Les saisies rapprochées partent ensemble, au plus tard une minute après la première.`}</div> : null}
       {cloudHorlogeTexte(cloudHorlogeEcart()) ? <div className="text-sm font-semibold" data-cloud-horloge="">{cloudHorlogeTexte(cloudHorlogeEcart())}</div> : null}
       {c.F.portees || c.F.id === 'dropbox' ? <div className="text-xs" data-cloud-portee={c.F.id === 'dropbox' ? (cloudDropboxDossierApp() ? 'reduite' : 'etendue') : cloudPortee(c.F.id)}><span className="text-ink2">{cloudPorteeTexte(c.F.id)}</span>{c.F.portees ? <>{' '}<button type="button" className="linkish" data-cloud-portee-changer="" onClick={() => changer(cloudPortee(c.F.id) === 'reduite' ? 'etendue' : 'reduite')}>{limiteMs ? 'Ouvrir l’accès à vos fichiers…' : cloudPortee(c.F.id) === 'reduite' ? 'Passer à l’accès étendu…' : 'Réduire l’accès…'}</button></> : null}</div> : null}

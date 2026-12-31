@@ -76,7 +76,7 @@ function enveloppeChiffree(texte) {
 }
 // données authentifiées avec le contenu : format, clé et, depuis la forme 2 (base compressée, 33l), n° de format
 const chAad = (cleId, forme) => new TextEncoder().encode(`${CHIFFRE_FORMAT}|${cleId}${forme > 1 ? `|${forme}` : ''}`);
-// 0.224.0-alpha.1 : forme 1 (texte) ou 2 (texte compressé) → octets du texte d'origine ; un n° plus élevé vient d'une version plus récente
+// 0.224.0-beta.1 : forme 1 (texte) ou 2 (texte compressé) → octets du texte d'origine ; un n° plus élevé vient d'une version plus récente
 const chOctetsClairs = (j, d) => (num(j.formatVersion) === COMPR_CHIFFRE_VERSION ? comprPaquetOuvrir(d) : d);
 async function dechiffrerTexte(k, texte) {
   const j = typeof texte === 'string' ? enveloppeChiffree(texte) : texte; if (!j) throw { chiffre: true, message: 'Ce fichier n’est pas un fichier chiffré Œnotrack.' };

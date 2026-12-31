@@ -1,4 +1,4 @@
-// 0.224.0-alpha.1 : envois plus légers, première étape — base compressée lue partout où une base entre (dossier relié en clair et chiffré, copie
+// 0.224.0-beta.1 : envois plus légers, première étape — base compressée lue partout où une base entre (dossier relié en clair et chiffré, copie
 // du dossier, sauvegarde importée, fichier de synchronisation, point de restauration), avec et sans la décompression du navigateur ; toujours
 // l'ancienne forme écrite ; fichier trop récent, coupé ou abîmé : dit, jamais remplacé ; appareils du dossier à mettre à jour ; anglais, téléphone.
 // Données fictives.

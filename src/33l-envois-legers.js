@@ -1,4 +1,4 @@
-/* ============ ENVOIS PLUS LÉGERS, FICHIERS TROP RÉCENTS (0.224.0-alpha.1, docs/grosses-bases/PROPOSITION.md, étapes 0 et 1) ============
+/* ============ ENVOIS PLUS LÉGERS, FICHIERS TROP RÉCENTS (0.224.0-beta.1, docs/grosses-bases/PROPOSITION.md, étapes 0 et 1) ============
    Première version sur deux : Œnotrack SAIT LIRE une base compressée et CONTINUE D'ÉCRIRE l'ancienne forme. Les fonctions d'écriture sont ici,
    essayées, mais aucune partie de l'application ne les appelle (contrôlé par le bloc 306). La version suivante écrira compressé quand
    comprBascule le permettra.

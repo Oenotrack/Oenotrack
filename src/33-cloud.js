@@ -82,7 +82,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       if (info) {
         const r0 = await f.lireBase(dossier);
         if (r0) {
-          // 0.224.0-alpha.1 (33l) : écrit par une version plus récente — jamais remplacé d'ici ; illisible pour une autre raison : remplaçable, comme avant
+          // 0.224.0-beta.1 (33l) : écrit par une version plus récente — jamais remplacé d'ici ; illisible pour une autre raison : remplaçable, comme avant
           try { await h.lire(r0.texte); } catch (er) { if (er && er.tropRecent) throw er; }
           if (!f.ecrireHistorique) throw { autre: true, message: 'Copie de l’ancien contenu impossible dans ce dossier : rien n’a été remplacé.' };
           const nomCopie = cloudCopieNom(h.maintenant(), essai); try { await f.ecrireHistorique(dossier, nomCopie, r0.texte); } catch (er) { throw er && (er.auth || er.reseau) ? er : { autre: true, message: 'Copie de l’ancien contenu impossible dans le dossier : rien n’a été remplacé.' }; }
