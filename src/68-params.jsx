@@ -159,6 +159,7 @@ function BaseView() {
         <Btn size="sm" onClick={() => setTab('params', 'sauvegarde')}>💾 Sauvegarde & Drive…</Btn></div></Sec>
       <Sec title="Langue de l’interface"><div className="card p-4" data-langue-params=""><LangueChoix /><p className="help mt-2">Réglage de cet appareil (chaque personne choisit la sienne). Français, English, Español, Italiano, Deutsch, Português : la traduction se fait par étapes ; ce qui n’est pas encore traduit reste en français. Les données saisies et les registres exportés ne sont pas traduits.</p><p className="help mt-2" data-langue-nombres="">Les nombres suivent la langue : virgule décimale en français, espagnol, italien, allemand et portugais, point décimal en anglais. Hors du français, un nombre qui peut se lire de deux façons (milliers ou décimales) est refusé sous le champ : écrivez-le sans séparateur de milliers.</p></div></Sec>
       <InstallerCard />
+      <Sec title="Qui a fait Œnotrack ?" data-fabrication-params=""><FabricationTexte className="card p-4 text-sm" /></Sec>
       <Sec title="Thème" data-charte-choix=""><ChartePicker /></Sec>
       <Sec title="Mode d’affichage" data-mode-choix=""><ModePicker /></Sec>
       <Sec title="Animations"><AnimationsReglage /></Sec>

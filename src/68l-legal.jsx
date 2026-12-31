@@ -174,6 +174,8 @@ function LicenceDoc({ m }) {
       <h2>Code source &amp; licence</h2>
       <p data-licence-titulaire="">© 2026 <span translate="no">{legalAuteur()}</span>. <b>Tous droits réservés.</b></p>
       <p>Œnotrack est gratuit : tout le monde peut le télécharger, l’utiliser et lire son code. Son code n’est pas un logiciel libre : il ne peut être ni réutilisé, ni modifié, ni redistribué sans l’accord écrit de l’auteur.</p>
+      <h3>Qui a fait Œnotrack</h3>
+      <p data-licence-fabrication="">Œnotrack a été imaginé par <span translate="no">{legalAuteur()}</span>, qui décide de ce que l’application doit faire. Son code a été écrit par une intelligence artificielle, Claude, de la société Anthropic, d’après ses demandes. Anthropic n’édite pas Œnotrack et n’en est pas responsable.</p>
       <h3>Code source</h3>
       <ul>
         <li>Dépôt : {depotLien || <AComp>adresse du dépôt à compléter</AComp>}</li>

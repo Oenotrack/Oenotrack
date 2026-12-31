@@ -54,6 +54,9 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
           <p data-accueil-relais="">Pour Google, un relais du site transmet seulement l’autorisation de connexion : il ne la garde pas et ne voit aucun fichier.</p>{/* 0.210.0-alpha.1 (audit L7-01) */}
           <p data-accueil-carte="">La carte du cadastre télécharge des données publiques seulement quand vous le demandez : seuls le code de la commune et son emprise sont envoyés, et ces données restent sur votre appareil.</p>{/* 0.55.0-alpha.2 */}
         </section>
+        <section aria-labelledby="accueil-fabrication" data-accueil-fabrication=""><h2 id="accueil-fabrication" className="accueil-h2">Qui a fait Œnotrack ?</h2>{/* 0.221.0-beta.1 : 18e-fabrication.js */}
+          <FabricationTexte />
+        </section>
         <div className="accueil-action accueil-action-bas">{ouvrir('')}</div>
       </main>
       <footer className="accueil-pied">
