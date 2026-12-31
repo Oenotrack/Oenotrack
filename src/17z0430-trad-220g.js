@@ -21,6 +21,17 @@ TRAD_TABLE.push(...[
   ['Campagne et ouverture', 'Season and opening page', 'Campaña y apertura', 'Campagna e apertura', 'Kampagne und Startseite', 'Campanha e abertura'],
   ['Début de vos vendanges et page affichée en premier.', 'Start of your harvest and page shown first.', 'Inicio de su vendimia y página que se muestra primero.', 'Inizio della vendemmia e pagina mostrata per prima.', 'Beginn Ihrer Lese und zuerst gezeigte Seite.', 'Início da sua vindima e página mostrada primeiro.'],
   ['Un tableau de repères à consulter : il ne crée jamais d’opération.', 'A table of guide values to look at: it never creates an operation.', 'Una tabla de referencias para consultar: nunca crea operaciones.', 'Una tabella di riferimenti da consultare: non crea mai operazioni.', 'Eine Tabelle mit Richtwerten zum Nachsehen: Sie legt nie einen Vorgang an.', 'Uma tabela de referências para consultar: nunca cria operações.'],
+  ['1 jour', '1 day', '1 día', '1 giorno', '1 Tag', '1 dia'], ['3 jours', '3 days', '3 días', '3 giorni', '3 Tage', '3 dias'], ['7 jours', '7 days', '7 días', '7 giorni', '7 Tage', '7 dias'], ['14 jours', '14 days', '14 días', '14 giorni', '14 Tage', '14 dias'], ['30 jours', '30 days', '30 días', '30 giorni', '30 Tage', '30 dias'],
+  ['🌐 Langue', '🌐 Language', '🌐 Idioma', '🌐 Lingua', '🌐 Sprache', '🌐 Língua'],
+  // titres des fiches, avec leur icône
+  ['🛢 Lieux et premières cuves', '🛢 Sites and first tanks', '🛢 Lugares y primeros depósitos', '🛢 Luoghi e prime vasche', '🛢 Orte und erste Tanks', '🛢 Locais e primeiras cubas'],
+  ['💾 Garder une copie', '💾 Keep a copy', '💾 Guardar una copia', '💾 Conservare una copia', '💾 Eine Kopie behalten', '💾 Guardar uma cópia'],
+  ['🍇 Raisins et moûts reçus', '🍇 Grapes and musts received', '🍇 Uva y mostos recibidos', '🍇 Uve e mosti ricevuti', '🍇 Erhaltene Trauben und Moste', '🍇 Uvas e mostos recebidos'],
+  ['🎨 Couleurs et langue', '🎨 Colours and language', '🎨 Colores e idioma', '🎨 Colori e lingua', '🎨 Farben und Sprache', '🎨 Cores e língua'],
+  ['👥 Personnes du chai', '👥 Winery staff', '👥 Personal de bodega', '👥 Personale di cantina', '👥 Kellermitarbeiter', '👥 Pessoal da adega'],
+  ['🏢 Adresse et numéros officiels', '🏢 Address and official numbers', '🏢 Dirección y números oficiales', '🏢 Indirizzo e numeri ufficiali', '🏢 Adresse und amtliche Nummern', '🏢 Morada e números oficiais'],
+  ['🧩 Écrans en plus', '🧩 More screens', '🧩 Más pantallas', '🧩 Altre schermate', '🧩 Weitere Bildschirme', '🧩 Mais ecrãs'],
+  ['📅 Campagne et ouverture', '📅 Season and opening page', '📅 Campaña y apertura', '📅 Campagna e apertura', '📅 Kampagne und Startseite', '📅 Campanha e abertura'],
   // changements et refus
   ['Site ajouté', 'Site added', 'Instalación añadida', 'Sito aggiunto', 'Standort hinzugefügt', 'Instalação adicionada'],
   ['Combien ? Écrivez un nombre entier.', 'How many? Enter a whole number.', '¿Cuántos? Escriba un número entero.', 'Quanti? Scrivete un numero intero.', 'Wie viele? Geben Sie eine ganze Zahl ein.', 'Quantos? Escreva um número inteiro.'],

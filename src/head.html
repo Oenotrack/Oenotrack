@@ -146,7 +146,8 @@
 .cfg-reprise{border-color:var(--warn)}
 .cfg-serie-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;align-items:end}
 .cfg-change{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;background:var(--surface2)}
-@media (max-width:760px){.cfg-serie-g{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.cfg-serie-g{grid-template-columns:1fr 1fr}.aide.cfg-ia>summary{display:block}.aide.cfg-ia>summary>span{display:block}
+  .sheet:has([data-questionnaire]){display:flex;flex-direction:column}.sheet:has([data-questionnaire])>.sheet-b{flex:1}.sheet:has([data-questionnaire])>.sheet-f{flex-wrap:nowrap}.sheet:has([data-questionnaire])>.sheet-f>.btn{flex:1;min-height:46px}}
 /* 0.65.0-alpha.1 — logo (LogoOenotrack de 42b-logo : logo complet M1 et monogramme A1) : couleurs par variables (--oe-logo-trait, --oe-logo-t,
    --oe-logo-bulles, générées par tools/chartes.py pour chaque charte et chaque mode) ; dans l'en-tête, celles du bandeau ; sur papier (rapports,
    impression), celles de la charte de base (ardoise et or champagne). Aucune règle de curseur ni d'effet au survol sur le logo ou ses bulles. */

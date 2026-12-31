@@ -55,7 +55,7 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
   const commencer = () => { setEtape('questions'); setI(0); setFait(null); };
   const appliquer = async () => {
     const v = persoValiderTout(mode, rep, ctxQ); if (!v.ok) { const k = Object.keys(v.erreurs)[0]; setI(Math.max(0, Q.findIndex((x) => x.id === k))); setErr(v.erreurs[k]); return; }
-    if (busy) return; setBusy(true); let nb = 0; // 0.203.0-alpha.1 : réglages vraiment changés
+    const rien = !plan.changements.some((c) => !deja.has(`${c.label}|${c.apres}`)); /* même compte que l'aperçu */ if (busy) return; setBusy(true); let nb = 0; // 0.203.0-alpha.1 : réglages vraiment changés
     try {
       const c = rep.acces === 'equipe' && rep.compte && !securiteActive(db) ? rep.compte : null; let code = ''; let h = null; let hs = null;
       if (c) { h = await mdpEmpreinte(c.mdp); code = codeSecoursNouveau(); hs = await mdpEmpreinte(codeSecoursNorm(code)); } // calculé d'abord : un échec ici ne laisse rien à moitié réglé
@@ -66,7 +66,7 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
         const r = act((d) => { const r1 = securiteActiver(d, { identifiant: c.identifiant, nom: c.nom, mdp: h, secours: hs }); if (r1.ok) { if (plan.verrouMin != null && plan.verrouMin !== securiteReglages(d).verrouMin) securiteRegler(d, { verrouMin: plan.verrouMin }); auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés (configuration guidée)' }]); } return r1; }, null, { systeme: true });
         if (r && r.ok) { nb += 1; dernierIdentEcrire(String(c.identifiant).trim()); connecter(r.id, false, { rester: true }); } else code = '';
       }
-      setTouche(false); configBrouillonEcrire(configBrouillonSansPremiers(configBrouillonLire())); setExtras(null); setPlus([]); setProposees([]); setFin({ n: nb + nExtras, code, vide: baseNbDonnees(db) === 0 || !!plan.baseVide, exemple: !!(db.meta && db.meta.exemple) && !plan.baseVide }); setEtape('fin');
+      setTouche(false); configBrouillonEcrire(configBrouillonSansPremiers(configBrouillonLire())); setExtras(null); setPlus([]); setProposees([]); setFin({ n: (rien ? 0 : nb) + nExtras, code, vide: baseNbDonnees(db) === 0 || !!plan.baseVide, exemple: !!(db.meta && db.meta.exemple) && !plan.baseVide }); setEtape('fin');
     } finally { setBusy(false); }
   };
   const versSujet = (id) => { setFait(null); setEtape(id); };
@@ -89,7 +89,7 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
   </Sheet>);
 
   const min = configMinutes(sum(Q, (x) => x.secondes || 10)); const dejaLe = configPremiersLe(db); const rempli = configBaseRemplie(db) || !!dejaLe; const neuf = premiere || ctxQ.exemple;
-  const titre = etape === 'langue' ? '🌐 Language · Langue' : '🧭 Configurer Œnotrack';
+  const titre = etape === 'langue' ? '🌐 Langue' : '🧭 Configurer Œnotrack';
   const sub = enQ ? (apercu ? 'Dernière étape : vérifiez, puis validez.' : `Premiers réglages · encore ${persoDureeReste(mode, rep, ctxQ, i)} min environ`) : etape === 'accueil' ? 'Quelques questions, et l’application ne montre que ce qui vous sert.' : null;
   const pied = etape === 'langue' ? <Btn kind="primary" onClick={() => setEtape('accueil')} data-config-langue-ok="">OK →</Btn>
     : enQ ? (apercu ? <><Btn onClick={() => setI(Q.length - 1)}>← Modifier mes réponses</Btn><Btn kind="primary" onClick={appliquer} disabled={busy} data-perso-appliquer="">✓ Valider ces réglages</Btn></>
@@ -109,7 +109,7 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
                 <span className="text-sm text-ink2">{`${Q.length} questions · ${min} min environ`}</span></span></button>
             {neuf ? <button type="button" className="card perso-mode cfg-porte p-4 text-left" onClick={() => setEtape('ailleurs')} data-perso-mode="ailleurs"><span className="cfg-ic" aria-hidden="true">🗂</span><span className="cfg-mots"><b className="text-lg">J’ai déjà mes données</b><span className="text-sm">Sur un autre appareil, dans un fichier, dans un tableur, ou chez une équipe que je rejoins.</span></span></button> : null}
           </div>
-          <Aide id="perso-ia" replie className="mt-3" titre="🤖 Me faire aider par une IA (facultatif)" resume="Elle propose des réponses ; vous les relisez une par une."><div className="grid gap-4"><PersoDescription onReponses={preremplir} />
+          <Aide id="perso-ia" replie className="cfg-ia mt-3" titre="🤖 Me faire aider par une IA (facultatif)" resume="Elle propose des réponses ; vous les relisez une par une."><div className="grid gap-4"><PersoDescription onReponses={preremplir} />
             <div className="border-t border-line pt-3"><p className="text-sm"><b>Plutôt répondre à des questions ?</b>{' '}<span>L’IA adapte ses questions à vos réponses et propose aussi des opérations à afficher et des fractions de pressurage.</span></p><Btn size="sm" className="mt-2" onClick={() => setEtape('ia')} data-perso-mode="ia">🎲 Questions-réponses avec l’IA</Btn></div></div></Aide>
           {ctxQ.exemple || (premiere && !rempli) ? <p className="help mt-4">Ensuite, « Aller plus loin » vous aide à créer vos cuves, noter vos vendeurs, garder une copie et choisir vos couleurs.</p> : suite}
         </> : apercu ? <ConfigApercu plan={plan} deja={deja} extras={nExtras ? extras : null} /> : <div data-perso-question={q.id}>
@@ -129,15 +129,20 @@ function ConfigLangues() {
 }
 
 /* ---------- aperçu des premiers réglages : ce qui change, puis ce qui est déjà en place ---------- */
+const CONFIG_DONNEES = ['Nom de l’exploitation', 'Adresse', 'Appellations produites', 'Revendications proposées', 'Code d’agrément bio (affiché comme revendication)', 'Opérateurs ajoutés', 'Identifiants douaniers et interprofessionnels', 'Campagne'];
 function ConfigApercu({ plan, deja, extras }) {
   const { db } = useApp(); const C = plan.changements; const N = C.filter((c) => !deja.has(`${c.label}|${c.apres}`)); const D = C.filter((c) => deja.has(`${c.label}|${c.apres}`));
-  const ligne = (c, k) => <li key={k}><span>{c.label}</span> : {['exploitation', 'vins', 'revendications', 'equipe'].includes(c.groupe) ? <span translate="no">{c.apres}</span> : <span>{c.apres}</span>}</li>;
+  // valeurs : une donnée de l'exploitation (nom, adresse, appellations…) ne se traduit pas ; une activité ou un type de vin se traduit, morceau par morceau
+  const suite = (L, sep) => L.map((x, i) => <span key={x}>{i ? sep : ''}<span>{x}</span></span>);
+  const valeur = (c) => (c.label === 'Profil viticole' && plan.profil ? <>{suite(plan.profil.regions.map((g) => profilRegionDef(g).nom), ', ')} · {suite(plan.profil.types.map((t) => (PROFIL_TYPES.find((x) => x[0] === t) || [t, t])[1]), ', ')}</>
+    : c.label === 'Activité' ? suite(c.apres.split(', '), ', ') : CONFIG_DONNEES.includes(c.label) ? <span translate="no">{c.apres}</span> : <span>{c.apres}</span>);
+  const ligne = (c, k) => <li key={k}><span>{c.label}</span> : {valeur(c)}</li>;
   // onglets : une ligne par état, plutôt qu'une par onglet
   const onglets = (G) => uniq(G.map((c) => c.apres)).map((e) => <li key={e}><span>{e}</span> : {G.filter((c) => c.apres === e).map((c, i) => <span key={c.label}>{i ? ', ' : ''}<span>{c.label.replace(/^Onglet /, '')}</span></span>)}</li>);
   const groupes = (L) => PERSO_SECTIONS.concat([['onglets', 'Onglets']]).map(([sid, slib]) => { const G = L.filter((c) => c.groupe === sid); return G.length ? <div key={sid} className="mb-2"><div className="lbl">{slib}</div><ul className="list-disc pl-5 text-sm">{sid === 'onglets' ? onglets(G) : G.map(ligne)}</ul></div> : null; });
   const caches = plan.structure ? (() => { const d0 = plan.baseVide ? emptyDb() : db; const L = structureCaches({ ...d0, settings: { ...(d0.settings || {}), modulesOff: Object.keys(plan.modules).filter((m) => !plan.modules[m]), profilViticole: null, structure: { forces: plan.structure.forces } } }, plan.structure.types, plan.structure.niveau).filter((x) => x.raison === 'niveau' || x.raison === 'activite'); return { n: L.length, M: L.filter((x) => x.groupe === 'modules') }; })() : { n: 0, M: [] };
   return (<div data-perso-apercu="">
-    <h3 className="mb-2 font-semibold">{D.length ? 'Voici ce qui change' : 'Voici ce qui sera réglé'}</h3>
+    {N.length ? <h3 className="mb-2 font-semibold">{D.length ? 'Voici ce qui change' : 'Voici ce qui sera réglé'}</h3> : null}
     {N.length ? groupes(N) : <p className="mb-2 text-sm" data-perso-rien="">Rien ne change : vos réponses correspondent aux réglages en place.</p>}
     {extras ? <div className="mb-2" data-perso-extras=""><div className="lbl">Proposé par l’IA</div><ul className="list-disc pl-5 text-sm">
       {(extras.operations || []).map((o) => <li key={o.id}><span>{o.afficher ? 'Opération affichée' : 'Opération masquée'}</span> : <span translate="no">{o.label}</span></li>)}
