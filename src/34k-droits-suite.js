@@ -9,12 +9,18 @@
    Rien de nouveau n'est écrit dans la base. */
 const RT_BLOCS_DROITS = {
   essentiel: ['intrants'], cumul: ['intrants'], raisins: ['pressoir', 'ops'], operations: ['ops'], analyses: ['analyses'], conformite: ['intrants', 'analyses'], hygiene: ['hygiene'], contenants: ['cuverie'], documents: ['intrants', 'ops', 'analyses'],
+  // 0.225 : mêmes règles que les rubriques de la fiche d'un lot (34h) ; sorties : comme la recherche d'un habillage
+  lots: ['trace', 'ops'], composition: ['ops', 'trace', 'analyses', 'degustation'], reserves: ['ops', 'trace', 'registres'], sorties: ['degorgement', 'mise', 'trace', 'registres'],
 };
+// réserve de propriété des vendeurs : elle suit le droit « Contrats d'achat », dans le bloc comme dans les fiches
+const rtProprieteLisible = (db, uid) => !securiteActive(db) || !uid || unLisible(db, uid, ['contrats']);
 const rtBlocLisible = (db, uid, id) => { const M = RT_BLOCS_DROITS[id]; return !M || !securiteActive(db) || !uid || unLisible(db, uid, M); };
 // → { blocs [lisibles], retires [{ id, label }] }
 function rtBlocsSelonDroits(db, uid, blocs) {
   const L = rtBlocsNorm(blocs); const blocsOk = L.filter((id) => rtBlocLisible(db, uid, id));
-  return { blocs: blocsOk, retires: L.filter((id) => !blocsOk.includes(id)).map((id) => ({ id, label: rtBloc(id).court })) };
+  const retires = L.filter((id) => !blocsOk.includes(id)).map((id) => ({ id, label: rtBloc(id).court }));
+  if (blocsOk.includes('reserves') && rpActif(db) && !rtProprieteLisible(db, uid)) retires.push({ id: 'propriete', label: 'Réserve de propriété des vendeurs' }); // 0.225
+  return { blocs: blocsOk, retires };
 }
 const RT_DROITS_VIDE = 'Votre profil ne permet de lire aucune des rubriques choisies.';
 const RT_DROITS_INTRANT = 'Votre profil ne permet pas de consulter les intrants : choisissez un autre point de départ.';
