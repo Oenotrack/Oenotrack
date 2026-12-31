@@ -2,9 +2,9 @@
    Module « plan » (onglet Vinification, sous-onglet « Plan de vinification ») : moteur 16s-plans-vinif.js.
    - Plan : le tableau (groupes de cépages × revendications × fractions ; étapes, produits, doses), à imprimer en A4 paysage comme
      l'instruction de travail de la cave ; modification, duplication, vérification, import d'un tableur (.xlsx, .xls, .ods, .csv).
-   - Appliquer à un lot : colonne du plan qui s'applique au lot (cépage majoritaire, revendication, fraction), quantités calculées pour son
+   - Fiche d'un lot : colonne du plan qui s'applique au lot (cépage majoritaire, revendication, fraction), quantités calculées pour son
      volume (doses en g/hL, cL/hL, mL/hL, g/L), fiche à imprimer.
-   - Schémas par lot : les schémas de vinification (avant : Paramètres › Schémas de vinification).
+   - 0.217.0-alpha.1 : le plan est un repère, il ne crée plus aucune opération à réaliser (16sd, 61hb).
    0.48.0-alpha.1 : sous-onglet « Tableau du plan » (plus le nom du module répété) ; explication repliable (Aide « plan-vinif »). */
 const PLANV_TYPES_LIB = { etape: 'Étape', section: 'Titre de section', note: 'Note (toute la largeur)' };
 const PLANV_ETENDUES_LIB = { colonne: 'Une dose par colonne', revendication: 'Cuvée et tailles réunies', groupe: 'Tout le groupe de cépages' };
@@ -197,7 +197,8 @@ function PlanVinifVue() {
     <div data-planv="">
       <Aide id="plan-vinif" resume="Les doses sont à adapter à chaque lot.">
         <span>Instruction de travail de la cave : pour chaque étape (sulfitage, enzymage, débourbage, levurage, enrichissement (saccharose, MCR), FML, stabilisation tartrique, filtration, tirage…), le produit et la dose selon le groupe de cépages, la revendication et la fraction.</span>{' '}
-        <span>Modifiez directement les cases du tableau. À la création d’un lot, les étapes de sa colonne lui sont proposées dans l’ordre, comme opérations à réaliser ; une variante (partenaire, cru, échelle, revendication…) remplace le plan général pour les lots qui remplissent ses conditions.</span>
+        <span>Modifiez directement les cases du tableau. Une variante (partenaire, cru, échelle, revendication…) remplace le plan général pour les lots qui remplissent ses conditions.</span>{' '}
+        <span>Le plan est un repère : il ne crée aucune opération. Il se lit dans le formulaire d’une opération, sur la fiche du lot et de la cuve, et dans « Ma journée ».</span>
       </Aide>
       <div className="my-3 flex flex-wrap items-center gap-2">
         {L.length > 1 ? <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 360 }} value={sel ? sel.id : ''} onChange={(e) => setSel(e.target.value)} aria-label="Plan de vinification">{L.map((p) => <option key={p.id} value={p.id}>{`${planVinifEstVariante(p) ? '↳ ' : ''}${p.typeVin ? `[${planVinifTypeLabel(p.typeVin)}] ` : ''}${p.nom}${planVinifTitre(p) ? ` (${planVinifTitre(p)})` : ''}${p.actif === false ? ' — archivé' : ''}`}</option>)}</ListeSelect> : null}
@@ -221,7 +222,6 @@ function PlanVinifVue() {
         </span>
       </div>
       {importer && !lect ? <div className="mb-4"><PlanVinifImport onPlan={(p) => { setImporter(false); setForm({ base: p }); }} /></div> : null}
-      <div className="mb-2" data-planv-proposer=""><Check checked={schemasReglage(db).proposer} disabled={lect} onChange={(v) => act((d) => { d.settings.schemas = { ...((d.settings && d.settings.schemas) || {}), proposer: v }; return okr(); }, v ? 'Les étapes du plan seront proposées à la création des lots.' : 'Plus de proposition à la création des lots.')} label="Proposer les étapes du plan à la création d’un lot (pressurage, marc validé, entrée de moûts)" /></div>
       {sel ? <p className="mb-2 text-sm" data-planv-conditions-texte="">{ct ? <><b>Variante</b> — <span translate="no">{ct}</span></> : <span className="text-ink2">Plan général : tous les lots qui ne remplissent les conditions d’aucune variante.</span>}</p> : null}
       {sel && sel.aVerifier && (sel.revendicationsAjoutees || []).length ? <div data-planv-rev-ajoutees=""><Notice tone="warn" title="Revendication ajoutée au plan">{sel.revendicationsAjoutees.slice(-3).map((x) => `« ${qLabel(x.id) || x.id} » : doses copiées de « ${(planVinifListe(sel.revendications).find((r) => r.id === x.copieDe) || { label: x.copieDe }).label} », à vérifier.`).join(' ')}</Notice></div> : null}
       {sel ? <div className="overflow-x-auto"><div className="report"><ReportHead title={sel.nom} sub={`Plan de vinification${planVinifTitre(sel) ? ` · ${planVinifTitre(sel)}` : ''}`} />{vue === 'graphique' ? <PlanVinifGraphique plan={sel} lect={lect} /> : <PlanVinifTableauEdit plan={sel} lect={lect} />}{sel.note ? <p className="muted" style={{ fontSize: 11 }}>{planVinifNote(sel)}</p> : null}</div></div> : <Empty>Aucun plan de vinification : créez-en un ou importez votre tableur.</Empty>}
@@ -233,7 +233,7 @@ function PlanVinifVue() {
   );
 }
 
-/* ---------- sous-onglet « Appliquer à un lot » ---------- */
+/* ---------- sous-onglet « Fiche d'un lot » (avant la 0.217 : « Appliquer à un lot ») : étapes et quantités à imprimer ---------- */
 function PlanVinifLot() {
   const { db, R, showLot } = useApp(); const L = plansVinifDe(db).filter((p) => p.actif !== false);
   const sit = useSites(); // 0.211.0-alpha.1 : lots visibles de la personne ; planifier reste à ses sites
@@ -280,7 +280,7 @@ function TabPlan() {
   const { db, uid, secu } = useApp();
   const voirSchemas = !secu || niveauModule(db, uid, 'params') !== 'aucun';
   // 0.43.0-alpha.2 : « Schémas par lot » retiré (schémas convertis en variantes du plan) ; l'ancien identifiant mène au plan
-  const items = [{ id: 'plan', label: 'Tableau du plan' }, { id: 'lot', label: 'Appliquer à un lot' }]; void voirSchemas; // 0.48.0-alpha.1 : plus le nom du module répété
+  const items = [{ id: 'plan', label: 'Tableau du plan' }, { id: 'lot', label: 'Fiche d’un lot' }]; void voirSchemas; // 0.48.0-alpha.1 : plus le nom du module répété
   const [sub0, setSub] = useSousOnglet([...items, { id: 'schemas', label: '' }], 'plan'); const sub = sub0 === 'schemas' ? 'plan' : sub0;
   return <div><SubNav module="plan" value={sub} onChange={setSub} items={items} />{sub === 'lot' ? <PlanVinifLot /> : <PlanVinifVue />}</div>;
 }

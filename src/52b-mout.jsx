@@ -39,7 +39,7 @@ function AnalysesLigne({ paramIds, value, onChange, n, plus, onRetirer, vide }) 
 // moyennes pondérées + enrichissement nécessaire pour atteindre le TAV visé
 function MoyennesEnrichissement({ parts, volL, compact, tavVise, onTav }) {
   const { db } = useApp(); const moy = moyennesPonderees(parts); const ks = Object.keys(moy);
-  if (!ks.length) return compact ? null : <div className="text-sm text-ink2">Aucune analyse saisie pour ces lots.</div>;
+  if (!ks.length) return compact ? <AnaReceptionManque parts={parts} /> /* 0.217.0-alpha.1 */ : <div className="text-sm text-ink2">Aucune analyse saisie pour ces lots.</div>;
   const tap = tapMoyen(db, moy); const en = enrichissement(db, tap, volL, tavVise); const tot = sum(parts, (p) => p.vol);
   return (
     <div className={cx('rounded-md border border-line p-2 text-sm', compact ? '' : 'space-y-2')} style={{ background: 'var(--surface)' }} data-moyennes="">
@@ -49,6 +49,7 @@ function MoyennesEnrichissement({ parts, volL, compact, tavVise, onTav }) {
         : <div data-enrichissement="">TAP moyen {fmt(en.tap, 2)} % vol : <b>pas d’enrichissement nécessaire</b> pour {fmt(en.tav, 1)} % vol.</div>)
         : <div className="text-xs text-ink2">Renseignez le TAP (ou les sucres en g/L) pour calculer l’enrichissement.</div>}
       {!compact && en ? <div className="text-xs text-ink2">Réglages (TAV visé, g/L de sucre pour 1 % vol, enrichissement maximal) : Paramètres › 🧪 Calculs œnologiques — valeurs indicatives à adapter à la réglementation de la campagne.</div> : null}
+      {compact ? <AnaReceptionManque parts={parts} /> : null}
     </div>
   );
 }
@@ -198,7 +199,7 @@ function MoutIaLecture({ f, setF, nvLigne, actif }) {
   };
   return (
     <div className="space-y-2" data-mout-ia="">
-      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le MVV</IaFichierBouton>{f.ia ? <IaTrace ia={f.ia} /> : null}</div>
+      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le MVV</IaFichierBouton>{f.ia ? <IaTrace ia={f.ia} /> : null}<AnaStadeRegler stade={ANA_ST_RECEPTION} texte="⚙ Paramètres d’analyse" />{/* 0.217.0-alpha.1 */}</div>
       <IaLectureNotice x={lu} libelles={MOUT_IA_LIBELLES} />
     </div>
   );

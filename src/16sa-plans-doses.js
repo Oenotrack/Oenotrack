@@ -1,4 +1,4 @@
-/* ============ PLAN DE VINIFICATION — PLAN PAR TYPE DE VIN, DOSES STRUCTURÉES, ALERTES, PRÉREMPLISSAGE (0.51.0-alpha.1) ============
+/* ============ PLAN DE VINIFICATION — PLAN PAR TYPE DE VIN, DOSES STRUCTURÉES, ALERTES (0.51.0-alpha.1) ============
    Refonte validée par l'exploitation :
    - un plan par type de vin (plan.typeVin : id de PROFIL_TYPES ; absent = tous les types, comme avant) ;
    - colonnes proposées depuis le Vignoble (planVinifAxesVignoble) : cépages (ou groupes de cépages), fractions, revendications ;
@@ -7,7 +7,7 @@
    - couleur de la ligne selon la famille d'intrant (planVinifFamille, planVinifTeinte) ;
    - alertes non bloquantes par case (planVinifAlertes) : intrant refusé par le label de la revendication, dose au-delà du maximum
      (regleEffective), pratique interdite par le cahier des charges d'une appellation produite pour ce type de vin ;
-   - à la saisie d'une opération sur une cuve, produit et quantité préremplis d'après la colonne du lot (planVinifPrefill), modifiables. */
+   - 0.217.0-alpha.1 : à la saisie d'une opération, rien n'est rempli d'office ; « Prévu au plan » et « Reprendre » (16sd). */
 const planVinifProd = (db, id) => ((db && db.produits) || []).find((p) => p && p.id === id) || null;
 const PLANV_UNITES = [['g/hL', 'g', 1], ['mg/L', 'g', 0.1], ['g/L', 'g', 100], ['kg/hL', 'g', 1000], ['mL/hL', 'mL', 1], ['cL/hL', 'mL', 10], ['L/hL', 'mL', 1000], ['mL/L', 'mL', 100]];
 // étapes proposées à la création d'un plan, selon le type de vin : [libellé, opération du catalogue]
@@ -135,30 +135,5 @@ function planVinifAlertes(db, p) {
       if (A.length) out[`${l.id}|${c.key}`] = A;
     });
   });
-  return out;
-}
-
-/* ---------- préremplissage d'une opération d'après le plan du lot ---------- */
-// opération catId (sous-type du catalogue ou type) sur la portion portionId à la date : plan du type de vin du lot, colonne du lot, ligne de
-// l'opération, produits et quantités pour le volume de la portion ; null si le plan ne donne rien
-function planVinifPrefill(db, catId, portionId, date) {
-  if (!catId || !portionId) return null; const R = getR(db, date || todayISO()); const po = R.portions && R.portions[portionId]; if (!po || !po.lotId) return null;
-  const typeLot = typeof lotTypeVin === 'function' ? lotTypeVin(db, R, po.lotId) : null;
-  const plans = planVinifPourLotChoix(db, R, po.lotId).proposes.filter((p) => planVinifPourType(p, typeLot));
-  for (const p of plans) {
-    const c = planVinifColonnePourLot(db, R, p, po.lotId); if (!c.col) continue;
-    const E = (p.lignes || []).filter((x) => x.type === 'etape' && planVinifOpDe(db, x) === catId); const horsPlan = (x) => planVinifExclu(x, planVinifCle(x.etendue, c.col));
-    const l = E.find((x) => planVinifDosesDe(x, planVinifCle(x.etendue, c.col)).length && !horsPlan(x)); if (!l && E.some(horsPlan)) return null; /* 0.208.0-alpha.1 : exclue par ce plan, jamais préremplie par un plan plus général */
-    if (!l) continue;
-    const items = planVinifDosesDe(l, planVinifCle(l.etendue, c.col)); const volL = num(po.vol);
-    const lignes = items.map((x) => { const pr = planVinifProd(db, x.produitId) || {}; const q = planVinifQteItem(x, volL, pr.unite); const ar = (db.arrivages || []).filter((y) => y.produitId === x.produitId && (typeof arrivalRest !== 'function' || arrivalRest(R, y) > 0)).sort((u, v) => ((u.dluo || '9999') < (v.dluo || '9999') ? -1 : 1))[0]; return { produitId: x.produitId, arrivageId: ar ? ar.id : '', qty: q == null ? '' : String(q) }; }); // lot fournisseur : la DDM la plus proche, comme le formulaire
-    return { planId: p.id, planNom: p.nom, ligneId: l.id, etape: l.etape, colonne: `${c.col.g.label} · ${c.col.r.label} · ${c.col.f.label}`, volL, items, lignes };
-  }
-  return null;
-}
-// lignes saisies comparées au plan : écart en % par produit (rappel, jamais bloquant)
-function planVinifEcarts(pre, lignes) {
-  if (!pre) return []; const out = [];
-  pre.lignes.forEach((x) => { const s = (lignes || []).filter((y) => y && y.produitId === x.produitId); const q = sum(s, (y) => num(y.qty)); if (!s.length) out.push({ produitId: x.produitId, manque: true }); else if (num(x.qty) > 0 && Math.abs(q - num(x.qty)) / num(x.qty) > 0.1) out.push({ produitId: x.produitId, prevu: num(x.qty), saisi: q }); });
   return out;
 }

@@ -198,7 +198,7 @@ function LotSheet({ id, onClose }) {
   const preps = R.prepUse.filter((u) => u.lotId === id);
   const blocs = {
     so2: <Sec title="SO₂ total estimé (analyse + ajouts depuis)" className="mb-5"><So2EstimeBloc lotId={id} /></Sec>,
-    schema: <Sec title="Schéma de vinification" className="mb-5"><SchemaLotBloc lotId={id} /></Sec>,
+    schema: <div className="mb-5"><PlanRepBloc lotId={id} /></div>, // 0.217.0-alpha.1 : plan de vinification, repère replié
     stades: <StadesFrise lotId={id} onEtape={(preset) => setOpForm({ type: preset && preset.newStade ? opEtapePour(db, preset.newStade) : 'etape', preset })} />,
     fermentation: <FermentationSection lotId={id} />,
     composition: <Sec title="Composition calculée" className="mb-5">
@@ -265,6 +265,7 @@ function LotSheet({ id, onClose }) {
 
       <CodesLot kind="lot" x={db.lots.find((y) => y.id === id) || lot} />
       <RpLotNotice id={id} />{/* 0.177.0-alpha.1 : réserve de propriété */}
+      {lit('analyses', 'trace') ? <AnaRappel lotId={id} /> : null}{/* 0.217.0-alpha.1 : paramètres attendus à ce stade */}
       {lit('intrants', 'analyses', 'trace') ? <><ConformiteBloc lotId={id} modifiable />
       <CdcAlertesLot lotId={id} /></> : null}
       {lot.type === 'cuvee_tirage' ? <EffTirageLotNotice lotId={id} /> : null}{/* 0.58.0-alpha.2 : date de tirage au plus tôt */}
@@ -296,6 +297,7 @@ function FiniSheet({ id, onClose }) {
       {mise ? <dl className="kv mb-5" data-fini-mise=""><dt>Lot de mise</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>Date de la mise</dt><dd>{fmtDate(f.date)}</dd>{f.ddm ? <><dt>DDM</dt><dd>{fmtDate(f.ddm)}</dd></> : null}{miseIsobaro(op) ? <><dt>Mise isobarométrique</dt><dd data-fini-isobaro="">{`${fmt(miseIsobaro(op).pression, 1)} bar`}{hasNum(miseIsobaro(op).dosageGL) ? <span>{` · ${fmt(miseIsobaro(op).dosageGL, 1)} g/L`}{effDosageMention(miseIsobaro(op).dosageGL) ? <span>{' · '}<span translate="no">{effDosageMention(miseIsobaro(op).dosageGL).label}</span></span> : null}</span> : null}</dd></> : null}{bo.type ? <><dt>Bouchage</dt><dd>{[(MISE_BOUCHAGES.find((x) => x.id === bo.type) || {}).label, (MISE_CAPSULES.find((x) => x.id === bo.capsule && x.id) || {}).label].filter(Boolean).join(' · ')}</dd></> : null}{operateursValides(db, op.operateurs).length ? <><dt>Mis en flacons par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl> : <dl className="kv mb-5"><dt>Lot de tirage d’origine</dt><dd><LotLink id={f.sourceLotId} /> — {(R.lots[f.sourceLotId] || {}).designation}</dd><dt>{f.sansDegorgement ? 'Date' : 'Date du dégorgement'}</dt><dd>{fmtDate(f.date)}</dd>{operateursValides(db, op.operateurs).length ? <><dt>Dégorgé par</dt><dd><OperateursChips ids={op.operateurs} /></dd></> : null}</dl>}
       {mise ? null : <EffFiniBloc fini={f} />}{/* 0.54.0-alpha.2 */}
       <RpLotNotice kind="fini" id={f.id} />{/* 0.177.0-alpha.1 : réserve de propriété */}
+      {lit('analyses', 'trace') && finiStockTotal(db, f) > 0 ? <AnaRappel lotId={f.sourceLotId} stade={f.stade || (mise ? stadeRole(db, 'mise') : stadeRole(db, 'degorgement'))} depuis={f.date} /> : null}{/* 0.217.0-alpha.1 */}
       <CodesLot kind="fini" x={f} />
       {apports.length ? <Sec title="Transvasages versés dans ce lot" className="mb-5"><div data-fini-apports={apports.length}><Tbl rows={apports} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Flacons ajoutés', r: (o) => <span translate="no">{transvasageFlaconsTexte(transvasageFormats(o))}</span> }, { h: 'Flacons vidés', cls: 'r', r: (o) => <span className="num">{fmt(o.nb)}</span> }, { h: 'Opérateur(s)', r: (o) => <OperateursChips ids={o.operateurs} /> }]} /></div></Sec> : null}
       <FiniReplisTexte id={f.id} />

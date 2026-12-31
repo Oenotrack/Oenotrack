@@ -17,7 +17,7 @@ const LEGAL_DATE = Object.values(LEGAL_TEXTES).map((x) => x.maj).sort().pop(); /
 // date affichée au bas d'un texte : la sienne, ou celle des mentions du site (config.json) si elle est plus récente
 const legalMaj = (m, id) => { const d = (LEGAL_TEXTES[id] || {}).maj || LEGAL_DATE; return m && m.maj && m.maj > d ? m.maj : d; };
 const OENOTRACK_AUTEUR = 'Romain Gréfils'; // titulaire des droits sur le code (0.94.0-alpha.2 : nommé) ; vide : « l'auteur d'Œnotrack »
-const OENOTRACK_DEPOT = 'https://github.com/r0waiu/Oenotrack'; // dépôt officiel du code source (GitHub, depuis 0.24.0-alpha.1)
+const OENOTRACK_DEPOT = 'https://github.com/Oenotrack/Oenotrack'; // dépôt officiel du code source (GitHub, depuis 0.24.0-alpha.1)
 const OENOTRACK_SITE = 'https://oenotrack.pages.dev'; // site officiel (0.23.0-alpha.1 ; adresse en ligne depuis 0.47.0-alpha.3, déclarée chez Google, Microsoft et Dropbox)
 const siteOfficielIci = (hote) => /(^|\.)oenotrack\.(pages\.dev|fr)$/i.test(String(hote || '')); // oenotrack.fr : nom de domaine réservé
 /* page d'accueil (0.23.0-alpha.1) : présentation d'Œnotrack à la toute première ouverture sur un appareil, jusqu'à ce qu'on entre dans

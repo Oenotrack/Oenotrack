@@ -2,6 +2,17 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.217.0-alpha.1 — 31/12/2026
+
+- Plan de vinification : plus aucune fenêtre ne s’ouvre à la création d’un lot et le plan ne crée plus d’opérations à réaliser. Celles qu’il avait créées et que personne n’a modifiées peuvent être retirées en un geste ; la question n’est posée qu’une fois à l’équipe.
+- Dans le formulaire d’une opération, une ligne « Prévu au plan » rappelle le produit, la dose et la quantité pour la cuve. Rien n’est rempli d’office : « Reprendre » les met dans la saisie.
+- Sur la fiche d’un lot ou d’une cuve, la rubrique « Plan de vinification » montre les étapes de sa colonne, cochées d’après les opérations du lot et de ses lots d’origine, avec la dose réelle à côté de la dose prévue. Le plan et la colonne se choisissent à la main si besoin.
+- « Ma journée » montre la prochaine étape prévue de chaque lot en cuve. La rubrique se désactive avec les autres rappels, dans les seuils.
+- Analyses à chaque stade : pour chaque stade du vin et pour la réception des moûts, choisissez les paramètres proposés à la saisie (Analyses › ⚙ Réglages). Un stade que vous ne réglez pas reste comme avant.
+- Un paramètre peut être « attendu » : s’il manque, la fiche du lot et celle de la cuve le rappellent, avec « Saisir ». Seules comptent les analyses faites depuis l’entrée dans le stade ; rien n’est bloqué.
+- « ＋ Paramètre » ajoute un paramètre à une seule analyse, sans toucher aux listes. En prélevant un échantillon, les analyses demandées sont proposées d’après le stade du vin.
+- Adresse du code source : le lien et les textes de la licence suivent le nouveau nom du compte GitHub (Oenotrack). Rien d’autre ne change.
+
 ## 0.216.0-alpha.1 — 31/12/2026
 
 - Acheteurs : un partenaire peut être noté acheteur de moûts, de vins clairs ou de flacons. Il est proposé d’abord comme destinataire. Traçabilité › Chercher › « Acheteur » montre ce que chacun a reçu, sans prix ; la fiche d’un lot donne les acheteurs à prévenir.

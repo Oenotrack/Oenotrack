@@ -484,7 +484,7 @@ function exempleEnrichir(base) {
   // déclaration préalable de tirage (brouillon) du chantier de janvier
   { const id = must(declarationTirageSave(db, { type: 'prealable', chantierId: CHT, date: '2026-12-14', champs: { dateTirage: '2027-01-19', lieuTirage: 'Cuverie d’Épernay', lieuStockage: 'Caves de l’avenue, Épernay', faitA: 'Épernay', signataire: 'Julien Morel' } }, null, ''), 'déclaration préalable').id;
     fige(db.declarationsTirage.find((x) => x.id === id), '2026-12-14T09:00:00.000Z'); }
-  // plan de vinification des rouges : colonnes tirées du Vignoble, doses par case (préremplies ensuite dans les opérations)
+  // plan de vinification des rouges : colonnes tirées du Vignoble, doses par case (rappelées ensuite dans les opérations)
   { const id = must(planVinifCreerVignoble(db, { typeVin: 'rouge', nom: 'Rouges du Val de Loire – itinéraire 2026' }, ''), 'plan de vinification').id; const p = db.plansVinif.find((x) => x.id === id);
     const ligne = (opId) => p.lignes.find((l) => l.opId === opId); const dose = (opId, produit, d, unite, filtre) => { const l = ligne(opId); if (!l) return; planVinifColonnes(p).filter((c) => !filtre || filtre(c)).forEach((c) => must(planVinifDosesSet(db, id, l.id, c.key, [{ produitId: pr(produit), dose: d, unite }], ''), `dose ${opId}`)); };
     dose('sulfitage', 'Métabisulfite de potassium', 5, 'g/hL'); dose('levurage', 'Levure fermentation primaire', 20, 'g/hL'); dose('ensemencement_fml', 'Bactéries lactiques (FML)', 1, 'g/hL', (c) => c.r.id === 'conv');
@@ -577,6 +577,10 @@ function exempleEnrichir(base) {
   { const D = { cl: must(drmProduitSave(db, { libelle: 'Crémant de Loire (vins de base)', libelleFiscal: 'VT_IG_AOP', manuel: true }, null, ''), 'produit de la DRM Crémant de Loire').id };
     const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id;
     ['PCL26-01', 'PCL26-01-C'].forEach((code) => must(drmRattacher(db, lotDe(code), D.cl), `rattachement de ${code}`)); must(drmRattacher(db, lotDe('CG25-01'), sb), 'rattachement du vin confié'); }
+
+  // paramètres d'analyse de deux stades (0.217.0-alpha.1) : liste proposée à la saisie, attendus rappelés sur la fiche du lot
+  must(anaStSet(db, 'fa', [{ id: 'densite', attendu: true }, { id: 'temp', attendu: true }, { id: 'sucres' }], '', T0), 'paramètres d’analyse, fermentation');
+  must(anaStSet(db, 'vin_clair', [{ id: 'tav' }, { id: 'at' }, { id: 'ph', attendu: true }, { id: 'so2t' }, { id: 'so2l', attendu: true }], '', T0), 'paramètres d’analyse, vin clarifié');
 
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;

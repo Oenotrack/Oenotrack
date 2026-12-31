@@ -44,22 +44,24 @@ await page.locator('.pitem', { hasText: R.nom }).first().click({ button: 'right'
 await page.locator('.ctxmenu .mi', { hasText: 'Sulfitage' }).first().click(); await page.waitForTimeout(600);
 t = await txt(ov());
 const qtes = await ov().locator('input[inputmode=decimal]').evaluateAll((L) => L.map((x) => x.value));
-ok('sulfitage sur une cuve : encadré « 📋 Plan de vinification », quantité préremplie (dose × volume)', (await ov().locator('[data-plan-prefill="applique"]').count()) === 1 && /Plan de vinification/.test(t) && qtes.some((v) => Math.abs(parseFloat(String(v).replace(',', '.')) - 5 * R.vol / 100) < 0.05), [R, qtes, t.slice(0, 300)]);
-const champ = ov().locator('input[inputmode=decimal]').filter({ hasNotText: 'x' }); const iQ = qtes.findIndex((v) => Math.abs(parseFloat(String(v).replace(',', '.')) - 5 * R.vol / 100) < 0.05);
-await ov().locator('input[inputmode=decimal]').nth(iQ).fill('1'); await page.waitForTimeout(250); void champ;
-ok('… quantité modifiée : écart au plan signalé, « Appliquer les doses du plan » proposé', (await ov().locator('[data-plan-prefill="ecart"]').count()) === 1 && (await ov().locator('[data-plan-prefill-appliquer]').count()) === 1);
-await ov().locator('[data-plan-prefill-appliquer]').click(); await page.waitForTimeout(250);
-ok('… doses du plan appliquées de nouveau', (await ov().locator('[data-plan-prefill="applique"]').count()) === 1);
+const bonne = (L) => L.some((v) => Math.abs(parseFloat(String(v).replace(',', '.')) - 5 * R.vol / 100) < 0.05); const lireQ = () => ov().locator('input[inputmode=decimal]').evaluateAll((L) => L.map((x) => x.value));
+// 0.217.0-alpha.1 : le plan est un repère — la dose se lit, rien n'est rempli d'office, « Reprendre » la met
+ok('sulfitage sur une cuve : « Prévu au plan » avec la quantité pour la cuve, aucun intrant rempli d’office', (await ov().locator('[data-plan-prevu="a-reprendre"]').count()) === 1 && /Prévu au plan/.test(t) && !bonne(qtes), [R, qtes, t.slice(0, 300)]);
+await ov().locator('[data-plan-reprendre]').click(); await page.waitForTimeout(300); const qr = await lireQ();
+ok('… « Reprendre » : produit et quantité (dose × volume) mis dans les intrants', (await ov().locator('[data-plan-prevu="repris"]').count()) === 1 && bonne(qr), qr);
+await ov().locator('input[inputmode=decimal]').nth(qr.findIndex((v) => bonne([v]))).fill('1'); await page.waitForTimeout(250);
+ok('… quantité modifiée : gardée, « Reprendre » de nouveau proposé', (await ov().locator('[data-plan-prevu="a-reprendre"]').count()) === 1 && !bonne(await lireQ()));
+await ov().locator('[data-plan-reprendre]').click(); await page.waitForTimeout(250); ok('… reprise de nouveau, sans doubler la ligne', (await ov().locator('[data-plan-prevu="repris"]').count()) === 1 && (await lireQ()).filter((v) => bonne([v])).length === 1);
 await page.screenshot({ path: SC + '/shots/t106-prefill.png' });
 await fermer();
-// 0.69.0-alpha.1 : sulfitage ouvert depuis le journal, cuve choisie ensuite → doses du plan préremplies (avant : rappel seulement)
+// 0.69.0-alpha.1 : sulfitage ouvert depuis le journal, cuve choisie ensuite → dose du plan lue, jamais remplie (0.217.0-alpha.1)
 await page.click('#tab-ops'); await page.waitForTimeout(400);
 if (!(await page.locator('[data-nouvelle-op-panneau]').count())) await page.locator('main [data-nouvelle-op]').click(); await page.waitForTimeout(250);
 await page.locator('[data-nouvelle-op-panneau] input[type=search], [data-nouvelle-op-panneau] input:not([data-ia-saisie-phrase])').first().fill('Sulfitage'); await page.waitForTimeout(250);
 await page.locator('[data-op-choix]', { hasText: 'Sulfitage' }).first().click(); await page.waitForTimeout(500); const cb = ov().locator('[data-champ="portionId"] input[role=combobox]').first(); await cb.click(); await cb.fill(R.nom); await page.waitForTimeout(250);
 await page.locator('[role=option]', { hasText: R.nom }).first().click(); await page.waitForTimeout(500);
 const q2 = await ov().locator('input[inputmode=decimal]').evaluateAll((L) => L.map((x) => x.value));
-ok('sulfitage ouvert depuis le journal, cuve choisie ensuite : doses du plan préremplies (0.69.0-alpha.1)', (await ov().locator('[data-plan-prefill="applique"]').count()) === 1 && q2.some((v) => Math.abs(parseFloat(String(v).replace(',', '.')) - 5 * R.vol / 100) < 0.05), q2);
+ok('sulfitage ouvert depuis le journal, cuve choisie ensuite : « Prévu au plan » s’affiche, rien n’est rempli d’office', (await ov().locator('[data-plan-prevu="a-reprendre"]').count()) === 1 && !bonne(q2), q2);
 await fermer();
 ok('aucune erreur', !errors.length, errors);
 // 7. anglais

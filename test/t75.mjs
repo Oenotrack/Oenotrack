@@ -85,7 +85,7 @@ const routes = async (route, u) => { if (u.includes('xlsx')) { await route.fulfi
   const pi = d.plansVinif.find((p) => p.nom === 'Vinification en blanc (essai)');
   ok('… enregistré : étapes, section, note, doses réunies par revendication', !!pi && pi.lignes.length === 6 && pi.lignes[2].type === 'section' && pi.lignes[3].type === 'note' && pi.lignes[4].etendue === 'revendication' && pi.aVerifier === true, pi && pi.lignes.map((l) => [l.type, l.etendue, l.etape]));
   // appliquer à un lot
-  await page.locator('main [role=tab]', { hasText: 'Appliquer à un lot' }).click(); await page.waitForTimeout(300);
+  await page.locator('main [role=tab]', { hasText: 'Fiche d’un lot' }).click(); await page.waitForTimeout(300);
   const optLot = await page.locator('[data-planv-choix-lot] option').evaluateAll((L) => L.map((o) => o.value).filter(Boolean));
   await page.locator('[data-planv-choix-lot]').selectOption(optLot[0]); await page.waitForTimeout(300);
   for (const [lab, i] of [['Groupe de cépages', 1], ['Revendication', 1], ['Fraction', 1]]) { const s = page.locator(`[data-planv-lot] select[aria-label="${lab}"]`); if (!(await s.inputValue())) await s.selectOption({ index: i }); }

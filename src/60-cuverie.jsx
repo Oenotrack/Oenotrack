@@ -538,6 +538,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
         { h: 'Agir', r: (p) => <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>{['intrant', 'transfert', 'jaugeage'].map((t) => <ActBtn key={t} type={t} portionId={p.portionId} />)}</div> },
       ]} />
     </Sec></>,
+    plan: <PlanRepCont contId={id} />, // 0.217.0-alpha.1
     composition: <Sec title="Composition du contenu" right={ps.length > 1 ? <span className="text-xs text-ink2">mélange de {ps.length} lots, au prorata des volumes</span> : null} className="mb-5"><CompBlock comp={comp} empty="Contenant vide : aucune composition." /></Sec>,
     intrants: <Sec title="Intrants du contenu (cumulés, lots d’origine inclus)" className="mb-5">
       {ps.map((p) => <DosesCumuleesTable key={p.lotId} lotId={p.lotId} titre={<><span>Doses cumulées du lot</span> <span translate="no">{(R.lots[p.lotId] || {}).code}</span> <span>(dose du produit par hL, lots d’origine au prorata)</span></>} />)}
@@ -567,6 +568,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
       {c.statut !== 'archive' && !contEstCadre(db, c) && !horsSites && D.ecrit(OPS_SAISIE_MODULES) ? <IaSaisieContenant contId={id} /> : null}
       <CadreFicheBloc c={c} />
       {lit('ops', 'trace') ? <LiesCuveBloc contId={id} /> : null}{/* 0.170.0-alpha.1 */}
+      {lit('analyses', 'trace') ? <AnaRappelCuve contId={id} /> : null}{/* 0.217.0-alpha.1 : paramètres attendus à ce stade */}
       <div className="mb-5 flex flex-wrap items-center gap-5">
         <ContainerGlyph db={db} R={R} c={c} width={Math.max(96, tileSize(db, c).sw)} />
         <dl className="kv"><dt>Contenu</dt><dd className="num">{fmtL(vol)} / {fmtL(c.volMax)} ({pct(vol / c.volMax)})</dd><dt>Statut</dt><dd>{c.statut === 'archive' ? 'Archivé' : 'Actif'}</dd>

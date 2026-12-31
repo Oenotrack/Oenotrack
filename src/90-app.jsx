@@ -5,7 +5,7 @@ const MODULE_DEFS = {
   pressoir: { label: 'Pressoir', icone: '🍇', desc: 'Registre des pesées et bons de pesée, carnet de pressoir et bons de pressoir (marcs, cuvée, tailles, rebêches), relevés par apporteur, bilan et contrôles de la campagne.' },
   ops: { label: 'Opérations & Assemblages', icone: '⚗', desc: 'Saisie des opérations de vinification en cuve ou en fût (vendange, vinification, élevage, assemblages…), journal complet et catalogue des opérations.' },
   previsions: { label: 'À réaliser & fiches', icone: '📋', desc: 'Opérations planifiées, fiches à imprimer pour l’équipe.' },
-  plan: { label: 'Plan de vinification', icone: '🗂', desc: 'Instruction de travail : doses par étape, groupe de cépages, revendication et fraction ; application à un lot, impression ; schémas de vinification par lot.' },
+  plan: { label: 'Plan de vinification', icone: '🗂', desc: 'Instruction de travail : doses par étape, groupe de cépages, revendication et fraction. Un repère à suivre lot par lot : il ne crée aucune opération.' },
   declass: { label: 'Déclassements', icone: '⚠', desc: 'Alertes de déclassement (intrant non autorisé…) à valider ou refuser, dans l’onglet « Opérations & Assemblages ».' },
   tirage: { label: 'Tirages', icone: '🍾', desc: 'Préparations (levain, pied de cuve, liqueur de tirage) et tirages (mixtions) : saisis ici, plus dans « Opérations & Assemblages ».' },
   cave: { label: 'Cave', icone: '🕯', desc: 'Flacons sur lattes : stock par lot, âge, remuage et mise sur pointes (saisis ici).' },
@@ -148,7 +148,6 @@ function App() {
   const [opDlg, setOpDlg] = useState(null); const [misc, setMisc] = useState(null); const [menu, setMenu] = useState(null); const [contEdit, setContEdit] = useState(null); const [saisieDlg, setSaisieDlg] = useState(null); /* 0.198.0-alpha.1 : saisie fermée puis reprise (44e) */ const [zoneRanger, setZoneRanger] = useState(null); /* 0.72.0-alpha.2 */ const [rapportTrace, setRapportTrace] = useState(null); const [titreDlg, setTitreDlg] = useState(null); /* 0.130.0-alpha.1 : titres de mouvement Gamma 2 */ const [docsDlg, setDocsDlg] = useState(null); const [ficheDlg, setFicheDlg] = useState(null);
   const [questionnaire, setQuestionnaire] = useState(null); const [visite, setVisite] = useState(false); // configuration et visite guidées (0.43.0-alpha.3)
   const [aide, setAide] = useState(false); // assistant « Comment faire… ? » (0.49.0-alpha.1, IA07 : 68ta-assistant-aide.jsx)
-  const [schemaDlg, setSchemaDlg] = useState(null); // schéma de vinification proposé (0.31.0-alpha.1)
   const [ensuiteDlg, setEnsuiteDlg] = useState(null); // 0.117.0-alpha.1 : « Ensuite ? » après une opération
   const [groupeDlg, setGroupeDlg] = useState(null); const [mdpDlg, setMdpDlg] = useState(null); // saisie groupée, mot de passe de chiffrement (0.29.0-alpha.1)
   const [theme, setTheme] = useState(() => { try { return window.localStorage.getItem(THEME_KEY) || window.localStorage.getItem('cuverie-champenoise-theme') || 'auto'; } catch (e) { return 'auto'; } });
@@ -431,7 +430,6 @@ function App() {
     openGroupe: (x) => { setMenu(null); setGroupeDlg(x ? { ...x, k: Date.now() } : null); },
     // 0.117.0-alpha.1 : « Ensuite ? » — choix validé « moins intrusif » : un message en bas avec « Voir la suite », qui ouvre la fenêtre
     openEnsuite: (x) => { if (!x || !(x.props || []).length) return; toast(`${x.n > 1 ? `${x.n} opérations validées` : 'Opération validée'}. Ensuite : ${x.props.map((p) => p.label).join(', ')}.`, undefined, { label: 'Voir la suite', fn: () => setEnsuiteDlg({ ...x, k: Date.now() }) }); },
-    openSchema: (x) => { setMenu(null); setSchemaDlg(x ? { ...x, k: Date.now() } : null); },
     nouvelleOp: () => nouvelleOpRef.current(), openQuestionnaire: (x) => setQuestionnaire(x || { premiere: false }), openVisite: (x) => setVisite(x && x.demarrer ? { k: Date.now(), demarrer: true } : true), openAide: (x) => { setMenu(null); setAide(x || true); },
     // 0.56.0-alpha.1 : « Me montrer » d'un guide « Comment faire ? » = visite guidée sur les étapes du guide, puis retour au guide
     montrerGuide: (parcours, guide) => { if (!parcours || !parcours.length) return; setAide(false); setVisite({ parcours, guide, k: Date.now() }); },
@@ -608,7 +606,7 @@ function App() {
         <CloudOuverture verrouille={verrouille} accueil={!!accueil} />
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}
         <StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
-        <RappelSauvegarde />
+        <RappelSauvegarde /><PlanAnciennesBandeau voir={!questionnaire && !verrouille && visibles.includes('previsions')} />{/* 0.217.0-alpha.1 : une seule fois pour l'équipe */}
         <ConfigAFinir cache={!!questionnaire} /><AccueilPersonne cache={!!questionnaire || !!(uSession && uSession.doitChanger) || verrouille} />{/* 0.209.0-alpha.1 (audit L6b-01, L6a-17) */}
         {repares.length ? <div className="wrap pb-3" data-base-reparee={repares.map((x) => `${x.coll}:${x.n}`).join()}><Notice tone="warn" title="Des données abîmées ont été réparées à l’ouverture"><p>Ces éléments étaient vides ou illisibles : ils ont été écartés, le reste de la base est intact.</p><p>{repares.map((x, i) => <Fragment key={x.coll}>{i ? ' · ' : null}<span className="num">{x.n}</span>{' '}<span>{baseReparationNom(x)}</span></Fragment>)}</p><p>Vérifiez vos dernières saisies ; s’il manque quelque chose, reprenez un point de restauration ou une sauvegarde (Paramètres › Sauvegarde & Drive). <button type="button" className="linkish" onClick={() => setRepares([])} data-base-reparee-masquer="">Masquer</button></p></Notice></div> : null}{/* 0.203.0-alpha.1 (audit L2-10) */}
         {showMig ? <div className="wrap pb-3"><Notice tone="ok" title="Bienvenue dans Œnotrack">Vos données de « Cuverie champenoise » ont été reprises automatiquement (revendications, sites, liste des crus et apporteurs ajoutés). <button type="button" className="linkish" onClick={() => setShowMig(false)}>Masquer</button></Notice></div> : null}
@@ -668,7 +666,6 @@ function App() {
       {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} reprendre={!!questionnaire.reprendre} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
       {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} retour={visite.guide && visite.guide.reponse ? 'Revenir à la réponse' : undefined} demarrer={!!visite.demarrer} onFin={visite.guide ? () => { setVisite(false); setAide(visite.guide.reponse ? true : { guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
       {aide ? <AssistantAide guide0={aide.guide} onClose={() => setAide(false)} /> : null}
-      {schemaDlg ? <PlanFeuille key={schemaDlg.k} lotIds={schemaDlg.lotIds} opId={schemaDlg.opId} auto={!!schemaDlg.auto} onClose={() => setSchemaDlg(null)} /> : null}
       {groupeDlg && groupeDlg.gid ? <GroupeSheet key={groupeDlg.k} gid={groupeDlg.gid} onClose={() => setGroupeDlg(null)} /> : null}
       {groupeDlg && groupeDlg.form ? (() => { // 0.99.0-alpha.1 : une saisie groupée se corrige et se valide dans le formulaire de l'opération (autres contenants) ; le changement de stade garde son tableau par lot
         const fm = groupeDlg.form; const x0 = fm.gid ? opsDuGroupe(db, fm.gid)[0] : fm.prevGid ? prevsDuGroupe(db, fm.prevGid).filter((p) => p.statut === 'prevue')[0] : null;

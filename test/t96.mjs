@@ -67,8 +67,8 @@ const inter = (a, b) => !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + 
   await page.screenshot({ path: SC + '/shots/t96-crus.png' });
   // Plan de vinification : « Tableau du plan », aide repliable
   await page.click('#tab-plan'); await page.waitForTimeout(400);
-  const subs = await page.locator('main [role=tablist]').filter({ hasText: 'Appliquer à un lot' }).locator('[role=tab]').allInnerTexts();
-  ok('Plan de vinification : sous-onglets « Tableau du plan » et « Appliquer à un lot » (plus le nom du module répété)', subs.map((x) => x.trim()).join('|') === 'Tableau du plan|Appliquer à un lot', subs);
+  const subs = await page.locator('main [role=tablist]').filter({ hasText: 'Fiche d’un lot' }).locator('[role=tab]').allInnerTexts();
+  ok('Plan de vinification : sous-onglets « Tableau du plan » et « Fiche d’un lot » (plus le nom du module répété)', subs.map((x) => x.trim()).join('|') === 'Tableau du plan|Fiche d’un lot', subs);
   ok('… explication dans une aide repliable, résumé visible', (await page.locator('[data-planv] details.aide[data-aide="plan-vinif"]').count()) === 1 && /adapter à chaque lot/.test(await page.locator('[data-aide="plan-vinif"] summary').textContent()));
   await page.reload(); await page.waitForTimeout(1300); await page.click('#tab-plan'); await page.waitForTimeout(400);
   ok('… repliée à la visite suivante', (await page.locator('[data-aide="plan-vinif"]').getAttribute('open')) === null);
@@ -174,7 +174,7 @@ const inter = (a, b) => !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + 
   await page.click('#tab-pressoir'); await page.waitForTimeout(300);
   ok('… « ⚙ Settings » dans Pressoir', /⚙ Settings/.test(await txt(page.locator('[data-pressoir] [role=tablist]').first())));
   await page.click('#tab-plan'); await page.waitForTimeout(300);
-  ok('… « Plan table »', /Plan table/.test(await txt(page.locator('main [role=tablist]').filter({ hasText: /Apply to a lot/ }).first())));
+  ok('… « Plan table »', /Plan table/.test(await txt(page.locator('main [role=tablist]').filter({ hasText: /Sheet for a lot/ }).first())));
   if (!(await page.locator('[data-visite-bouton]').isVisible()) && await page.locator('[data-hdr-plus]').isVisible()) { await page.locator('[data-hdr-plus]').click(); await page.waitForTimeout(150); } // 0.48 : au téléphone, derrière « ⋯ »
   await page.locator('[data-visite-bouton]').click(); await page.waitForTimeout(500);
   const v = await txt(page.locator('[data-visite-sommaire]'));

@@ -13,7 +13,7 @@ Le code n’est pas libre : il ne peut être ni réutilisé, ni modifié, ni red
 
 « Le Logiciel » : Œnotrack, c’est-à-dire son code source et son code compilé, ses pages, textes, traductions, données
 de référence, documentation, ainsi que son nom, son logo et ses icônes, tels que publiés par l’auteur sur le dépôt
-officiel (https://github.com/r0waiu/Oenotrack) ou sur le site officiel (https://oenotrack.pages.dev).
+officiel (https://github.com/Oenotrack/Oenotrack) ou sur le site officiel (https://oenotrack.pages.dev).
 « L’auteur » : le titulaire des droits d’auteur sur le Logiciel, Romain Gréfils.
 « Vous » : toute personne physique ou morale qui télécharge, installe ou utilise le Logiciel.
 

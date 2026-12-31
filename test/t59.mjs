@@ -24,7 +24,7 @@ const etF = F.ops.find((o) => o.type === 'etape' && o.date === '2026-11-10'); co
   ok('carte de la cuve : « ⚠ FA arrêtée ? »', /⚠ FA arrêtée \?/.test(await txt(carte)), cnom);
   await carte.click(); await page.waitForTimeout(600);
   const rub = await ov().locator('[data-rubrique]').evaluateAll((els) => els.map((e) => e.getAttribute('data-rubrique')).filter((x) => !x.includes(' ')));
-  ok('disposition commune de l’équipe : lots présents d’abord, fermentation, historique ; jaugeage masqué', rub[0] === 'lots' && rub[1] === 'fermentation' && rub[2] === 'historique' && !rub.includes('jauge'), rub);
+  ok('disposition commune de l’équipe : lots présents d’abord, fermentation, historique ; jaugeage masqué', rub.filter((x) => x !== 'plan').slice(0, 3).join() === 'lots,fermentation,historique' && !rub.includes('jauge'), rub); // 0.217.0-alpha.1 : « Plan de vinification », inconnue de cette disposition, se place après « Lots présents »
   const fe = ov().locator('[data-rubrique=fermentation]');
   ok('fermentation : alerte « Fermentation arrêtée ? » (0,15 point par jour sur 2 jours, seuil 0,50)', (await fe.locator('[data-alerte-ferm=arretee]').count()) === 1 && /Baisse de densité : 0,15 point\(s\) par jour sur les 2 dernier\(s\) jour\(s\) ; seuil d’alerte : 0,50/.test(await txt(fe)), await txt(fe));
   const pts = await fe.locator('svg circle').count(); const temps = await fe.locator('svg rect title').count();

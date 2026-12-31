@@ -102,8 +102,6 @@ function ligneRef(op, e) { if (!Array.isArray(op && op.partenaires) || !op.parte
 // n° de bon de tous les partenaires d'une entrée (sans doublon)
 const moutRefs = (op) => uniq(moutPartenaires(op).map((p) => String(p.ref || '').trim()).filter(Boolean));
 // modèle d'analyse imposé à la réception des moûts (0.34.0-alpha.1) : « Moût · Débourbage »
-function moutModeleImpose(db) {
-  const M = (db && db.analysesModeles) || [];
-  return M.find((m) => m.id === 'm_mout') || M.find((m) => norm(m.nom) === 'mout' && norm(m.etape) === 'debourbage') || M.find((m) => norm(m.nom) === 'mout') || { id: 'm_mout', nom: 'Moût', etape: 'Débourbage', paramIds: ['tap', 'at', 'ph', 'azote'] };
-}
+// 0.217.0-alpha.1 : la liste réglée pour la réception (16fg) remplace ses paramètres ; l'identifiant gardé avec l'opération reste celui du modèle
+function moutModeleImpose(db) { const m = anaStModeleMout(db); const L = anaStListe(db, ANA_ST_RECEPTION); return L ? { ...m, nom: ANA_ST_LISTE, etape: '', paramIds: L } : m; }
 const siteName = (db, id) => ((db.sites || []).find((s) => s.id === id) || { nom: '—' }).nom;

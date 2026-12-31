@@ -1,9 +1,8 @@
-/* ============ PLAN DE VINIFICATION : MODIFICATION DIRECTE, VARIANTES, PROPOSITION À LA CRÉATION D'UN LOT (0.43.0-alpha.2) ============
+/* ============ PLAN DE VINIFICATION : MODIFICATION DIRECTE, VARIANTES (0.43.0-alpha.2) ============
    - le tableau se modifie case par case sur la page (enregistrement en quittant la case ou par Entrée ; Échap annule) ;
    - variantes : copie du plan avec des conditions (partenaires, crus, échelle des crus, revendications, cépages, fractions, état sanitaire) ;
      la plus précise qui correspond au lot l'emporte, sinon le plan général ;
-   - à la création d'un lot (pressurage, marc validé, entrée de moûts) : les étapes de sa colonne, dans l'ordre du tableau, deviennent des
-     opérations « à réaliser » sans date (« Étape 1 / 8 »…). */
+   - 0.217.0-alpha.1 : plus aucune opération proposée ni créée à la création d'un lot (le plan se lit : 16sd, 61hb). */
 
 // garder (0.216.0-alpha.1) : choix d'une condition, sans les partenaires archivés sauf ceux déjà cochés ; absent : tous (texte des conditions)
 const planCritereItems = (db, cle, garder) => {
@@ -66,7 +65,7 @@ function PlanVinifTableauEdit({ plan, lect }) {
     {outils ? <PlanLigneOutils plan={plan} ligneId={outils} onClose={() => setOutils(null)} /> : null}
   </>);
 }
-// outils d'une ligne : type, étendue des doses, opération créée à la création d'un lot, déplacer, insérer, retirer
+// outils d'une ligne : type, étendue des doses, opération du catalogue que l'étape décrit, déplacer, insérer, retirer
 function PlanLigneOutils({ plan, ligneId, onClose }) {
   const { db, act, uid } = useApp(); const l = (plan.lignes || []).find((x) => x.id === ligneId); if (!l) return null;
   const go = (action, val, msg) => act((d) => planVinifLigne(d, plan.id, ligneId, action, val, uid), msg);
@@ -75,7 +74,7 @@ function PlanLigneOutils({ plan, ligneId, onClose }) {
     <div className="grid gap-3" data-planv-ligne-outils={ligneId}>
       <G><Field label="Type de ligne"><SI plain value={l.type} onChange={(v) => go('type', v)} options={Object.keys(PLANV_TYPES_LIB).map((k) => ({ value: k, label: PLANV_TYPES_LIB[k] }))} aria-label="Type de ligne" /></Field>
         {l.type === 'etape' ? <Field label="Doses"><SI plain value={l.etendue} onChange={(v) => go('etendue', v)} options={Object.keys(PLANV_ETENDUES_LIB).map((k) => ({ value: k, label: PLANV_ETENDUES_LIB[k] }))} aria-label="Étendue des doses" /></Field> : <div />}</G>
-      {l.type === 'etape' ? <Field label="Opération à réaliser créée pour un nouveau lot" help={devine && !l.opId ? `Devinée d’après l’étape : ${(opDef(db, devine) || {}).label}.` : 'Sans opération : l’étape reste dans le tableau sans être proposée.'}>
+      {l.type === 'etape' ? <Field label="Opération que cette étape décrit" help={devine && !l.opId ? `Devinée d’après l’étape : ${(opDef(db, devine) || {}).label}.` : 'Sans opération : l’étape reste un simple rappel, elle ne se coche pas toute seule.'}>
         <SI plain value={l.opId || ''} onChange={(v) => go('operation', v, 'Opération liée.')} options={[{ value: '', label: devine ? `Automatique (${(opDef(db, devine) || {}).label})` : 'Aucune' }, ...ops.map((o) => ({ value: o.id, label: o.label }))]} aria-label="Opération liée" /></Field> : null}
       <div className="flex flex-wrap gap-2"><Btn onClick={() => go('monter')}>↑ Monter</Btn><Btn onClick={() => go('descendre')}>↓ Descendre</Btn>
         <Btn onClick={() => go('inserer', 'etape')}>＋ Étape après</Btn><Btn onClick={() => go('inserer', 'section')}>＋ Section après</Btn><Btn onClick={() => go('inserer', 'note')}>＋ Note après</Btn>
@@ -101,67 +100,4 @@ function PlanConditionsForm({ plan, onClose }) {
       {PLANV_CRITERES.map(([k, lib]) => <Group key={k} label={lib}><ChoixMultiple items={planCritereItems(db, k, c[k] || [])} value={c[k] || []} onChange={(v) => setC((x) => ({ ...x, [k]: v }))} label={lib} recherche={k === 'crus' || k === 'apporteurs'} /></Group>)}
     </div>
   </FormSheet>);
-}
-
-/* ---------- proposition à la création d'un lot : étapes du plan → opérations à réaliser (sans date, dans l'ordre) ---------- */
-function PlanFeuille({ lotIds: ids0, opId, auto, onClose }) {
-  const { db, R, act, toast } = useApp();
-  const op = opId ? db.ops.find((o) => o.id === opId) : null;
-  const lotIds = useMemo(() => { const L = op ? lotsCreesPar(op) : (ids0 || []); return auto ? lotsSansSchema(db, L) : L; }, [op, ids0, auto]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lots = useMemo(() => lotIds.map((id) => { const l = R.lots[id]; if (!l) return null; const ps = Object.values(R.portions).filter((p) => p.lotId === id && p.vol > 0.5).sort((a, b) => b.vol - a.vol);
-    return { id, l, vol: sum(ps, (p) => p.vol), portion: ps[0] || null, date: (op && op.date) || l.date || todayISO() }; }).filter((x) => x && x.vol > 0 && x.portion), [lotIds, R]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [planSel, setPlanSel] = useState(() => Object.fromEntries(lots.map((x) => [x.id, (planVinifPourLotChoix(db, R, x.id).meilleur || {}).id || ''])));
-  const [force, setForce] = useState({}); const [exclus, setExclus] = useState({}); const [opSel, setOpSel] = useState({}); const [prods, setProds] = useState({});
-  const P = plansVinifDe(db).filter((p) => p.actif !== false);
-  const prep = lots.map((x) => {
-    const plan = P.find((p) => p.id === planSel[x.id]) || null; if (!plan) return { x, plan: null, col: null, etapes: [] };
-    const c = planVinifColonnePourLot(db, R, plan, x.id); const fk = force[x.id] || {}; const pick = (k, d) => (fk[k] !== undefined ? fk[k] : d ? d.id : '');
-    const col = planVinifColonnes(plan).find((cc) => cc.g.id === pick('g', c.groupe) && cc.r.id === pick('r', c.revendication) && cc.f.id === pick('f', c.fraction)) || null;
-    const etapes = planVinifEtapes(db, R, plan, col, x.vol).map((e) => { const k = `${x.id}|${e.ligne.id}`; const oid = opSel[k] !== undefined ? opSel[k] : e.opId; const def = oid ? opDef(db, oid) : null;
-      // 0.51.0-alpha.1 : produit et quantité de la dose structurée de la case quand elle existe
-      const d0 = (e.doses || [])[0]; const pd = d0 ? (db.produits || []).find((y) => y.id === d0.produitId) : null;
-      const pr0 = e.famille ? schemaProduits(db, R, { famille: e.famille }) : []; const pr = pd && !pr0.some((y) => y.id === pd.id) ? [pd, ...pr0] : pr0; const pid = prods[k] !== undefined ? prods[k] : (pd ? pd.id : pr[0] ? pr[0].id : ''); const p = pid ? (db.produits || []).find((y) => y.id === pid) : null;
-      const dP = p ? (e.doses || []).find((y) => y.produitId === p.id) : null;
-      return { ...e, k, opId: oid, def, base: def ? def.base : '', produits: pr, produitId: pid, produit: p, qty: p ? (dP ? planVinifQteItem(dP, x.vol, p.unite) : planVinifQteProduit(e.quantite, p.unite)) : null, retenue: !!def && exclus[k] !== true && (exclus[k] === false || e.retenue) }; });
-    return { x, plan, c, col, etapes, fk };
-  });
-  const nb = sum(prep, (p) => p.etapes.filter((e) => e.retenue).length);
-  /* proposition automatique : rien à proposer (aucun lot avec une colonne et des étapes) → fermée d'elle-même */
-  const rien = !!auto && !prep.some((p) => p.plan && p.col && p.etapes.length);
-  useEffect(() => { if (rien) onClose(); }, [rien]); // eslint-disable-line react-hooks/exhaustive-deps
-  const item = (x, e) => {
-    const f0 = opInit(e.base, null, db, x.date); if (e.def.id !== e.base) f0.sousType = e.def.id;
-    if (e.base !== 'etape') f0.portionId = x.portion.id; else { f0.lotId = x.id; if (e.def.stadeAuto && e.def.stadeAuto.actif && stadeDef(db, e.def.stadeAuto.stade)) f0.newStade = e.def.stadeAuto.stade; }
-    if (['intrant', 'suivi'].includes(e.base)) { if (e.def.motif) f0.motif = e.def.motif;
-      if (e.produit) { const a = (db.arrivages || []).filter((z) => z.produitId === e.produit.id).map((z) => ({ z, r: arrivalRest(R, z) })).filter((q) => q.r > 1e-6).sort((p1, p2) => ((p1.z.dluo || '9999') < (p2.z.dluo || '9999') ? -1 : 1))[0];
-        f0.lignes = [{ produitId: e.produit.id, arrivageId: a ? a.z.id : '', qty: e.qty == null ? '' : String(e.qty) }]; } }
-    const note = `${e.ligne.etape}${e.ligne.produit ? ` — ${e.ligne.produit}` : ''} : ${e.valeur}`; f0.notes = note;
-    return { type: e.base, date: x.date, f: { ...f0, date: x.date }, resume: `${e.def.label} · ${x.l.code}${e.produit ? ` · ${e.produit.nom}${e.qty != null ? ` ${fmt(e.qty, 2)} ${e.produit.unite}` : ''}` : ` · ${e.valeur}`}`, notes: note, ligneId: e.ligne.id };
-  };
-  const creer = () => {
-    const L = prep.filter((p) => p.plan && p.col && p.etapes.some((e) => e.retenue)); if (!L.length) { toast('Choisissez un plan, la colonne du lot et au moins une étape.', 'bad'); return; }
-    const r = act((d) => { for (const p of L) { const x = planVinifAppliquer(d, p.x.id, p.plan, p.col.key, p.etapes.filter((e) => e.retenue).map((e) => item(p.x, e))); if (!x.ok) return fail(`${p.x.l.code} : ${x.msg}`); } return okr(); },
-      `${nb} opération(s) à réaliser créée(s) d’après le plan de vinification : elles attendent dans « À réaliser », dans l’ordre.`);
-    if (r && r.ok) onClose();
-  };
-  if (!lots.length) return <Sheet title="Plan de vinification" onClose={onClose}><Empty>Aucun lot en cuve à qui proposer le plan.</Empty></Sheet>;
-  return (<Sheet wide title="🗂 Étapes du plan de vinification pour les lots créés" sub="Dans l’ordre du tableau, sans date : chaque étape devient une opération à réaliser, validée quand elle est faite." onClose={onClose}
-    footer={<><Btn onClick={onClose}>Plus tard</Btn><Btn kind="primary" onClick={creer} disabled={!nb} data-plan-creer="">{`✓ Créer les opérations à réaliser (${nb})`}</Btn></>}>
-    <div data-plan-feuille="">{prep.map((p) => (<div key={p.x.id} className="card mb-3 p-3" data-plan-lot={p.x.id}>
-      <div className="mb-2 flex flex-wrap items-end gap-2"><b translate="no">{p.x.l.code}</b><span className="text-sm text-ink2">{fmtL(p.x.vol)}</span>
-        <Field label="Plan"><SI plain value={planSel[p.x.id] || ''} onChange={(v) => { setPlanSel((s) => ({ ...s, [p.x.id]: v })); setForce((s) => ({ ...s, [p.x.id]: {} })); }} options={[{ value: '', label: 'Aucun' }, ...planVinifPourLotChoix(db, R, p.x.id).proposes.map((x, i) => ({ value: x.id, label: `${x.nom}${i ? '' : ' (retenu)'}`, donnee: true })), ...P.filter((x) => !planVinifPourLotChoix(db, R, p.x.id).proposes.includes(x)).map((x) => ({ value: x.id, label: `${x.nom} (conditions non remplies)`, donnee: true }))]} aria-label={`Plan du lot ${p.x.l.code}`} /></Field>
-        {p.plan ? [['g', 'groupes', 'Groupe de cépages', p.c.groupe, `Groupe de cépages du lot ${p.x.l.code}`], ['r', 'revendications', 'Revendication', p.c.revendication, `Revendication du lot ${p.x.l.code}`], ['f', 'fractions', 'Fraction', p.c.fraction, `Fraction du lot ${p.x.l.code}`]].map(([k, liste, lib, d, aria]) => <Field key={k} label={lib}><SI plain value={p.fk[k] !== undefined ? p.fk[k] : d ? d.id : ''} onChange={(v) => setForce((s) => ({ ...s, [p.x.id]: { ...(s[p.x.id] || {}), [k]: v } }))} options={[{ value: '', label: '— à choisir —' }, ...planVinifListe(p.plan[liste]).map((y) => ({ value: y.id, label: y.label }))]} aria-label={aria} /></Field>) : null}
-      </div>
-      {p.plan && p.plan.conditions ? <p className="help" translate="no">{planConditionsTexte(db, p.plan)}</p> : null}
-      {!p.plan ? <p className="help">Aucun plan pour ce lot.</p> : !p.col ? <Notice tone="warn" title="Colonne à choisir">Le lot ne correspond à aucune colonne du plan : choisissez le groupe de cépages, la revendication et la fraction.</Notice> : (
-        <Tbl rows={p.etapes.map((e) => ({ ...e, id: e.k }))} empty="Aucune étape renseignée dans cette colonne." cols={[
-          { h: '', r: (e) => <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={e.retenue} disabled={!e.def} onChange={(ev) => setExclus((s) => ({ ...s, [e.k]: !ev.target.checked }))} aria-label={`Retenir l’étape ${e.ligne.etape}`} /> },
-          { h: 'Étape', r: (e) => <div><b>{e.ligne.etape}</b>{e.section ? <div className="text-xs text-ink2">{e.section}</div> : null}</div> },
-          { h: 'Dose', r: (e) => <span translate="no">{`${e.ligne.produit ? `${e.ligne.produit} : ` : ''}${e.valeur}`}</span> },
-          { h: 'Opération', r: (e) => <SI plain value={e.opId || ''} onChange={(v) => setOpSel((s) => ({ ...s, [e.k]: v }))} options={[{ value: '', label: 'Aucune' }, ...opList(db).filter((o) => ['intrant', 'suivi', 'froid', 'filtration', 'debourbage', 'soutirage', 'etape'].includes(o.base)).map((o) => ({ value: o.id, label: o.label }))]} aria-label={`Opération de l’étape ${e.ligne.etape}`} /> },
-          { h: 'Produit et quantité', r: (e) => (e.produits.length ? <span className="flex flex-wrap items-center gap-1"><SI plain value={e.produitId} onChange={(v) => setProds((s) => ({ ...s, [e.k]: v }))} options={[{ value: '', label: '—' }, ...e.produits.map((y) => ({ value: y.id, label: y.nom, donnee: true }))]} aria-label={`Produit de l’étape ${e.ligne.etape}`} />{e.qty != null ? <span className="num text-sm" translate="no">{`${fmt(e.qty, 2)} ${e.produit.unite}`}</span> : null}</span> : e.quantite ? <span className="num text-sm" translate="no">{`${fmt(e.quantite.qte, 2)} ${e.quantite.unite}`}</span> : <span className="text-ink2">—</span>) },
-        ]} />)}
-      {p.plan && p.col ? <PlanExclusColonne plan={p.plan} col={p.col} /> : null}
-    </div>))}</div>
-  </Sheet>);
 }

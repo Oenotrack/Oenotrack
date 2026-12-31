@@ -185,7 +185,7 @@ function confDecider(db, q, accepter) { if (accepter) (q.items || []).forEach((x
 /* ---------- lecture : fiches, recherche, liens ---------- */
 // rubriques d'une fiche → modules dont un au moins doit être lisible (absente : la fiche elle-même suffit)
 const FICHE_RUBRIQUES_DROITS = {
-  cont: { fermentation: ['ops', 'analyses'], composition: ['ops', 'trace', 'analyses', 'degustation'], intrants: ['intrants'], so2: ['intrants', 'analyses'], ajouts: ['intrants'], hygiene: ['hygiene'], analyses: ['analyses'], mouts: ['pressoir', 'ops'], degustations: ['degustation'], historique: ['ops'] },
+  cont: { plan: ['plan', 'ops'], fermentation: ['ops', 'analyses'], composition: ['ops', 'trace', 'analyses', 'degustation'], intrants: ['intrants'], so2: ['intrants', 'analyses'], ajouts: ['intrants'], hygiene: ['hygiene'], analyses: ['analyses'], mouts: ['pressoir', 'ops'], degustations: ['degustation'], historique: ['ops'] },
   lot: { schema: ['previsions', 'plan', 'ops'], fermentation: ['ops', 'analyses'], composition: ['ops', 'trace', 'analyses', 'degustation'], intrants: ['intrants'], so2: ['intrants', 'analyses'], amont: ['trace', 'ops'], genealogie: ['trace', 'ops'], pertes: ['ops', 'registres'], bilan: ['ops', 'registres'], hygiene: ['hygiene'], mouts: ['pressoir', 'ops'], analyses: ['analyses'], degustations: ['degustation'], operations: ['ops'] },
 };
 const unLisible = (db, uid, mods) => !securiteActive(db) || mods.some((m) => niveauModule(db, uid, m) !== 'aucun');
