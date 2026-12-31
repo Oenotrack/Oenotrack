@@ -4,10 +4,10 @@
    que rien n'est choisi. */
 const eqRange = (c, type) => !!c && !c.tout && !!champStd(type, 'equipementIds') && cfVisible(c, 'equipementIds') && champEffectif(c.cfg, c.type, 'equipementIds').vis === 'replie';
 function EqHabituel({ catId, date, value, onChange, hors }) {
-  const { db, R } = useApp(); const c = useContext(FormCfgCtx); const V = value || []; const site = mhSite(db, R, c && c.f); const M = useMemo(() => materielHabituel(db, catId, date, { siteId: site, R }), [db, R, catId, date, site]); const L = M.equips.filter((e) => !V.includes(e.id));
+  const { db, R } = useApp(); const c = useContext(FormCfgCtx); const V = value || []; const sites = mhSites(db, R, c && c.f); const cleS = sites.join(' '); const site = sites.length === 1 ? sites[0] : ''; const M = useMemo(() => materielHabituel(db, catId, date, { sites, R }), [db, R, catId, date, cleS]); const L = M.equips.filter((e) => !V.includes(e.id));
   if (!L.length || (hors ? V.length : !V.length && eqRange(c, c && c.type))) return null; // jamais deux fois la même ligne
-  return (<div className="mb-2 flex flex-wrap items-center gap-1.5 text-sm" data-eq-habituel={L.length} data-eq-habituel-site={site} data-eq-habituel-hors={hors ? 'oui' : 'non'}>
-    {site ? <><span className="text-ink2">Matériel habituel sur ce site :</span></> : <span className="text-ink2">Matériel habituel :</span>}
+  return (<div className="mb-2 flex flex-wrap items-center gap-1.5 text-sm" data-eq-habituel={L.length} data-eq-habituel-site={cleS} data-eq-habituel-hors={hors ? 'oui' : 'non'}>
+    {site ? <><span className="text-ink2">Matériel habituel sur ce site :</span></> : sites.length ? <span className="text-ink2">Matériel habituel sur ces sites :</span> : <span className="text-ink2">Matériel habituel :</span>}
     {L.map((e) => <button key={e.id} type="button" className="opr-tog" onClick={() => onChange([...V, e.id])} title={`${e.n} fois sur les ${M.n} dernières`} data-eq-habituel-prendre={e.id}><span aria-hidden="true">＋ </span><span translate="no">{e.nom}</span></button>)}
     {L.length > 1 ? <button type="button" className="linkish" onClick={() => onChange([...V, ...L.map((e) => e.id)])} data-eq-habituel-tout="">Tout cocher</button> : null}
   </div>);
