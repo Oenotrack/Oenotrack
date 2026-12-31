@@ -1,7 +1,7 @@
 /* Images des guides « Comment faire ? » : généré par tools/images-guides.mjs — ne pas modifier à la main.
    GUIDES_IMAGES[guide][étape, à partir de 0] = 'fichier|largeur|hauteur' ; fichiers dans guides/ (jamais dans la page). */
 const GUIDES_IMAGES = {
-"bien-commencer":{"0":"bien-commencer-1-fb16fcab.webp|1080|330","2":"bien-commencer-3-75244ae8.webp|719|330","3":"bien-commencer-4-f328121c.webp|660|330","4":"bien-commencer-5-e78eda29.webp|1080|645","5":"bien-commencer-6-5c490246.webp|1080|645","6":"bien-commencer-7-07f8344d.webp|1080|330","7":"bien-commencer-8-8f576642.webp|1080|645"},
+"bien-commencer":{"0":"bien-commencer-1-96d976ea.webp|1080|645","1":"bien-commencer-2-ca6e87f7.webp|1080|645","2":"bien-commencer-3-75244ae8.webp|719|330","3":"bien-commencer-4-f328121c.webp|660|330","4":"bien-commencer-5-6ad650bc.webp|1080|330","5":"bien-commencer-6-eacdd9b7.webp|1080|645","6":"bien-commencer-7-07f8344d.webp|1080|330","7":"bien-commencer-8-8f576642.webp|1080|645"},
 "naviguer":{"0":"naviguer-1-b1d7fb8d.webp|660|330","1":"naviguer-2-10e33e58.webp|660|330","3":"naviguer-4-4d3ecc53.webp|1080|433"},
 "suivi-cuverie":{"0":"suivi-cuverie-1-da3a8eec.webp|1080|586","1":"suivi-cuverie-2-a9a6295e.webp|660|330","2":"suivi-cuverie-3-8493b827.webp|660|330"},
 "installer":{"0":"installer-1-69940922.webp|1080|645"},
