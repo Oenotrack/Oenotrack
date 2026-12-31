@@ -670,7 +670,7 @@ function App() {
       {ficheDlg ? <FicheDialog key={ficheDlg.k} sources={ficheDlg.sources} onClose={() => setFicheDlg(null)} /> : null}
       {questionnaire ? <Questionnaire premiere={!!questionnaire.premiere} reprendre={!!questionnaire.reprendre} sujet={questionnaire.sujet} onClose={() => setQuestionnaire(null)} onVisite={() => setTimeout(() => setVisite(true), 300)} /> : null}
       {visite ? <VisiteGuidee key={visite.k || 'visite'} parcours={visite.parcours} retour={visite.guide && visite.guide.reponse ? 'Revenir à la réponse' : undefined} demarrer={!!visite.demarrer} onFin={visite.guide ? () => { setVisite(false); setAide(visite.guide.reponse ? true : { guide: visite.guide }); } : undefined} onClose={() => setVisite(false)} /> : null}
-      {aide ? <AssistantAide guide0={aide.guide} onClose={() => setAide(false)} /> : null}
+      {aide ? <AssistantAide key={aide.guide || 'aide'} guide0={aide.guide} onClose={() => setAide(false)} /> : null}<GuideLienHote />
       {groupeDlg && groupeDlg.gid ? <GroupeSheet key={groupeDlg.k} gid={groupeDlg.gid} onClose={() => setGroupeDlg(null)} /> : null}
       {groupeDlg && groupeDlg.form ? (() => { // 0.99.0-alpha.1 : une saisie groupée se corrige et se valide dans le formulaire de l'opération (autres contenants) ; le changement de stade garde son tableau par lot
         const fm = groupeDlg.form; const x0 = fm.gid ? opsDuGroupe(db, fm.gid)[0] : fm.prevGid ? prevsDuGroupe(db, fm.prevGid).filter((p) => p.statut === 'prevue')[0] : null;

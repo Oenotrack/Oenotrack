@@ -1,6 +1,6 @@
 # Dépôt GitHub d’Œnotrack (depuis 0.24.0-alpha.1) : le site en ligne à la racine (site officiel : oenotrack.pages.dev) et le code source.
 # Usage : python3 tools/paquet-web.py && python3 tools/depot-github.py DOSSIER   (DOSSIER : clone git du dépôt, ou dossier vide)
-#  - site : index.html, app/, vendor/, _headers, _redirects et absent/ (0.219.0-alpha.1 : chemins fermés, tools/chemins-fermes.cjs), pages fixes, manifeste, service worker, icônes, LICENCE.txt ; config.json seulement s'il manque
+#  - site : index.html, app/, vendor/, guides/ (0.220.0-alpha.1 : images des guides), _headers, _redirects et absent/ (0.219.0-alpha.1 : chemins fermés, tools/chemins-fermes.cjs), pages fixes, manifeste, service worker, icônes, LICENCE.txt ; config.json seulement s'il manque
 #    (celui du dépôt garde vos identifiants Drive et vos mentions) ;
 #  - code : src/, tools/, test/, branding/ (logo et icônes, 0.61.0-alpha.1), build.mjs, README.md, CHANGELOG.md, CLAUDE.md, .gitignore — jamais NOTES.md ni test/t37.mjs (données privées) ;
 #  - retirés : LISEZ-MOI.txt (remplacé par README.md) et code-source.zip (le code est dans le dépôt) ;
@@ -17,7 +17,7 @@ if not os.path.exists(os.path.join(web, 'index.html')): sys.exit('Faites d’abo
 SITE = ['index.html', '_headers', '_redirects', 'mentions-legales.html', 'confidentialite.html', 'cgu.html', 'licence.html', 'qr.html', 'manifest.webmanifest', 'sw.js', 'favicon.ico', 'favicon.svg', 'safari-pinned-tab.svg', 'icone-192.png', 'icone-512.png', 'icone-maskable-512.png', 'apple-touch-icon.png', 'LICENCE.txt']
 for n in SITE:
     if os.path.exists(os.path.join(web, n)): shutil.copy(os.path.join(web, n), os.path.join(depot, n))
-for n in ['app', 'vendor', 'absent']:  # 0.208.0-alpha.1 : programme, données et langues du site (app/), bibliothèques (vendor/) — remplacés en entier, sans reste d'une version d'avant
+for n in ['app', 'vendor', 'absent', 'guides']:  # 0.208.0-alpha.1 : programme, données et langues du site (app/), bibliothèques (vendor/) — remplacés en entier, sans reste d'une version d'avant
     if os.path.isdir(os.path.join(web, n)): shutil.rmtree(os.path.join(depot, n), ignore_errors=True); shutil.copytree(os.path.join(web, n), os.path.join(depot, n))
 if not os.path.exists(os.path.join(depot, 'config.json')): shutil.copy(os.path.join(web, 'config.json'), os.path.join(depot, 'config.json'))
 if not os.path.exists(os.path.join(depot, 'suivi.json')): shutil.copy(os.path.join(web, 'suivi.json'), os.path.join(depot, 'suivi.json'))  # 0.220.0-alpha.1 : tenu à jour dans le dépôt, jamais remplacé

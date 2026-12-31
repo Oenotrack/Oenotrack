@@ -176,12 +176,8 @@ function configBrouillonSujet(b, id, rep, maintenant) {
 // premiers réglages appliqués ou oubliés : les sujets commencés restent
 const configBrouillonSansPremiers = (b) => (b && b.sujets && Object.keys(b.sujets).length ? { mode: 'basique', rep: {}, i: 0, le: b.le, sujets: b.sujets, sujet: b.sujet || Object.keys(b.sujets)[0] } : null);
 
-/* ---------- guides, visite et recherche ---------- */
+/* ---------- visite et recherche (guide : 16zaaa-guides-prise.js) ---------- */
 {
-  const guide = (id) => GUIDES.find((g) => g.id === id); const cible = '[data-config-guidee] || [data-params-rubrique="base"] .params-retour';
-  const plus = () => ({ titre: 'Aller plus loin, sujet par sujet', texte: 'Paramètres › Affichage & application › « Configurer Œnotrack » : cuves et fûts par séries, copie de sauvegarde, raisins et moûts reçus, personnes du chai, numéros officiels, couleurs. Chaque sujet dit ce qui est déjà réglé, et montre ce qui va changer avant d’enregistrer.', module: 'params', sub: 'base', cible: '[data-config-sujets] || ' + cible });
-  const b = guide('bien-commencer'); if (b && b.etapes[0] && b.etapes[0].titre === 'Répondre à quelques questions') { b.etapes[0].texte = 'Paramètres › Affichage & application › « Configurer Œnotrack » : activité, vignoble, types de vins, équipe. Cinq minutes environ. Œnotrack ne montre ensuite que ce qui vous sert ; tout reste modifiable.'; b.etapes.splice(1, 0, plus()); }
-  GUIDES.forEach((g) => g.etapes.forEach((e) => { if (e.titre === 'Configurer avec l’IA') e.texte = 'Paramètres › Affichage & application › « Configurer Œnotrack » › « Me faire aider par une IA » : décrivez votre exploitation en quelques phrases, ou répondez à ses questions. Elle propose des réponses ; vous les relisez une par une avant de valider.'; }));
   VISITE_CHAPITRES.forEach((c) => c.etapes.forEach((e) => { if (e.cible === '[data-config-guidee]') { e.titre = 'Configurer Œnotrack'; e.texte = 'Revoyez vos premiers réglages, ou allez plus loin sujet par sujet : cuves, copie, vendeurs, personnes, couleurs.'; } }));
   const r = RECHERCHE_REGLAGES.find((x) => x.c === '[data-config-guidee]'); if (r) Object.assign(r, { l: 'Configurer Œnotrack', m: CONFIG_MOTS });
 }

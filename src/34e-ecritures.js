@@ -432,10 +432,4 @@ function ecrDivergenceDecider(db, recu, accepter) {
   ecrRefusEcrire(db, [...ecrRefus(db), ...N.filter((b) => !ici.has(b.h) && !(b.prec && h.has(b.prec))).map((b) => b.h)]);
 }
 // guide « Comment faire ? » de ce lot
-GUIDES.push({ id: 'ecritures-corrections', theme: 'registres', modules: ['registres'], titre: 'Suivre les corrections des écritures', resume: 'Ancienne et nouvelle valeur de chaque correction, délais d’inscription et mois validés.', mots: 'correction corriger supprimer modifier motif historique trace écriture registre délai inscription valider mois numéro douane contrôle', etapes: [
-  { titre: 'Voir ce qui a été corrigé', texte: 'Registres › Écritures et corrections : chaque correction ou suppression y garde l’ancienne et la nouvelle valeur, la date, la personne et le motif : opérations, habillages, expéditions, arrivages, analyses, hygiène, maintenance, régularisations de stock et codes de lots.', module: 'registres', sub: 'ecritures', cible: '[data-ecr-corrections]' },
-  { titre: 'Donner le motif', texte: 'Quand vous modifiez une écriture enregistrée, un champ « Motif de la correction » est proposé. Il est facultatif, sauf si le mois est validé.' },
-  { titre: 'Activer les délais et la validation', texte: 'Ces deux aides sont expérimentales et désactivées par défaut. Un administrateur les active dans Paramètres › Documents expérimentaux.', module: 'params', sub: 'experimental', cible: '[data-doc-exp="ecrituresValidation"]' },
-  { titre: 'Surveiller les délais d’inscription', texte: 'Les écritures saisies après leur délai sont signalées, jamais bloquées. Le nombre de jours ouvrables se règle avec « ⚙ Délais ».', module: 'registres', sub: 'ecritures', cible: '[data-ecr-retards]', si: (db) => docExpActif(db, 'ecrituresDelais') },
-  { titre: 'Valider un mois', texte: 'Une fois le mois terminé, chaque écriture reçoit un numéro définitif. Ensuite, une modification passe par une correction avec son motif, et une saisie oubliée est numérotée à la suite. Cela ne suffit pas sans engagement auprès de la douane.', module: 'registres', sub: 'ecritures', cible: '[data-ecr-mois]', si: (db) => docExpActif(db, 'ecrituresValidation') },
-] });
+

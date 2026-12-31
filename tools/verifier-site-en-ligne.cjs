@@ -10,7 +10,7 @@ const SITE = (process.argv[2] || 'https://oenotrack.pages.dev').replace(/\/+$/, 
 const SERVIS = /\.(html?|m?js|css|wasm|svg|json|webmanifest|ico|png|woff2?|gz)$/i; const HORS = new Set(['package.json', 'package-lock.json', 'build.mjs']);
 const empreinte = (o) => crypto.createHash('sha256').update(o).digest('hex');
 const lister = (sous) => (fs.existsSync(path.join(RACINE, sous)) ? fs.readdirSync(path.join(RACINE, sous), { withFileTypes: true }).flatMap((x) => { const r = `${sous}/${x.name}`; return x.isDirectory() ? lister(r) : [r]; }) : []);
-const fichiers = [...fs.readdirSync(RACINE, { withFileTypes: true }).filter((x) => x.isFile() && SERVIS.test(x.name) && !HORS.has(x.name)).map((x) => x.name), ...lister('app'), ...lister('vendor'), ...lister('absent')];
+const fichiers = [...fs.readdirSync(RACINE, { withFileTypes: true }).filter((x) => x.isFile() && SERVIS.test(x.name) && !HORS.has(x.name)).map((x) => x.name), ...lister('app'), ...lister('vendor'), ...lister('absent'), ...lister('guides')];
 const adresse = (r) => `${SITE}/${r === 'index.html' ? '' : r.split('/').map(encodeURIComponent).join('/')}`;
 async function lire(url) {
   let der = ''; for (let k = 0; k < 3; k += 1) { try { const c = new AbortController(); const m = setTimeout(() => c.abort(), 60000); const r = await fetch(url, { signal: c.signal, cache: 'no-store' }); if (r.status === 200) { const o = Buffer.from(await r.arrayBuffer()); clearTimeout(m); return { o }; } clearTimeout(m); der = `réponse ${r.status}`; if (r.status === 404) break; } catch (e) { der = e.message; } await new Promise((s) => setTimeout(s, 1500 * (k + 1))); }

@@ -12,6 +12,7 @@ const RECH_SYNONYMES = [
   ['soufre soufrer so2 sulfite sulfites sulfiter metabisulfite sulphur sulfur azufre zolfo schwefel enxofre', 'sulfitage'],
   ['salarie employe saisonnier stagiaire collegue ouvrier collaborateur personne equipier embaucher recruter employee worker', 'utilisateur compte'],
   ['tromper trompe trompee faux fausse bourde rate ratee mistake wrong', 'erreur corriger'], ['effacer enlever retirer annuler undo delete', 'supprimer annuler'],
+  ['boue boues vase residu residus', 'bourbes lies'], ['test tests tester essayer', 'essai essais'], // 0.220.0-alpha.1
   ['oublie oublier oubliee perdu perdue egare forgot forgotten olvidado vergessen esquecido', 'oublie'], ['restaurer recuperer retrouver rendre revenir restore recover', 'restaurer restauration recuperer'],
   ['changer remplacer nouveau nouvelle neuf neuve change', 'changer autre nouveau remplacer'], ['donnees donnee base cave data datos daten dati dados', 'donnees sauvegarde base'], ['portable mobile smartphone phone', 'telephone'], ['pc mac tablette ipad', 'ordinateur appareil tablette'],
   ['sauver copie backup copier', 'sauvegarde'], ['drive cloud nuage', 'drive synchronisation'], ['synchro synchroniser', 'synchronisation'], ['ouiller ouillage', 'ouiller ouillage'],
