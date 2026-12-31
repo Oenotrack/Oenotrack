@@ -164,7 +164,8 @@ function hsvEcheances(db, jour) {
 const journeeSuivis = (db, jour) => hsvEcheances(db, jour);
 // ce que désigne un rappel (donnée) ; formation : jamais le nom d'une personne dans une marque gardée
 function hsvObjet(db, l, noms) {
-  if (l.suivi === 'visite' || l.suivi === 'action') return l.siteId ? siteName(db, l.siteId) : hsvReglage(db).entreprise || '';
+  if (l.suivi === 'action') return (hsvDe(db, 'nuisiblesPassages', l.id) || {}).action || '';
+  if (l.suivi === 'visite') return l.siteId ? siteName(db, l.siteId) : hsvReglage(db).entreprise || '';
   if (l.suivi === 'contrat') return hsvReglage(db).entreprise; if (l.sujet === 'eau') return (hsvDe(db, 'eauPoints', l.pointId || (hsvDe(db, 'eauAnalyses', l.id) || {}).pointId) || {}).nom || '';
   const x = hsvDe(db, 'formations', l.id); return x ? [noms ? operateurNom(db, x.operateurId) : '', hsvFormationNom(x.type)].filter(Boolean).join(' · ') : '';
 }
