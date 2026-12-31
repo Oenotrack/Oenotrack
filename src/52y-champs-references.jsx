@@ -51,7 +51,7 @@ function CpPhotoVignette({ id, nom, onOuvrir }) {
 
 /* ---------- refus d'une liste modifiée sur place ---------- */
 const REFUS_PLACE = { dernier: null, clic: null, marque: null, id: 0 }; const REFUS_PLACE_MS = 2000;
-const REFUS_PLACE_CTRL = 'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]),select,textarea';
+const REFUS_PLACE_CTRL = 'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),select,textarea';
 function refusPlaceEffacer() {
   const m = REFUS_PLACE.marque; if (!m) return; REFUS_PLACE.marque = null; if (m.noeud.parentNode) m.noeud.parentNode.removeChild(m.noeud);
   m.ctl.removeAttribute('aria-invalid'); if (m.desc) m.ctl.setAttribute('aria-describedby', m.desc); else m.ctl.removeAttribute('aria-describedby');
@@ -74,10 +74,14 @@ function refusPlaceCible(r) {
   }
   return recent && t - d.t < REFUS_PLACE_MS && d.el.matches(REFUS_PLACE_CTRL) ? d.el : null;
 }
+// champ posé dans une ligne (cases côte à côte) : le message passe sous la ligne, pas entre deux cases
+function refusPlaceApres(c) {
+  let n = c; for (let i = 0; i < 3 && n.parentElement && !/^(TD|TH|LABEL|MAIN|FORM|LI)$/.test(n.parentElement.tagName); i += 1) { const g = window.getComputedStyle(n.parentElement); const ligne = /flex/.test(g.display) ? !/^column/.test(g.flexDirection) : /grid/.test(g.display) && g.gridTemplateColumns.split(' ').length > 1; if (!ligne) break; n = n.parentElement; } return n;
+}
 function refusSurPlace(r) {
   if (typeof document === 'undefined') return; refusPlaceEffacer(); if (r.ok !== false || !r.msg || r.confirmer) return;
   const c = refusPlaceCible(r); if (!c) return; if (c.parentElement && c.parentElement.querySelector('.champ-erreur')) return; // nombre mal écrit : déjà dit sous le champ
   REFUS_PLACE.id += 1; const noeud = document.createElement('span'); noeud.className = 'champ-erreur'; noeud.id = `rsp${REFUS_PLACE.id}`; noeud.setAttribute('data-champ-erreur', ''); noeud.setAttribute('data-refus-place', ''); noeud.textContent = r.msg;
-  c.insertAdjacentElement('afterend', noeud); const desc = c.getAttribute('aria-describedby'); c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', [desc, noeud.id].filter(Boolean).join(' '));
+  refusPlaceApres(c).insertAdjacentElement('afterend', noeud); const desc = c.getAttribute('aria-describedby'); c.setAttribute('aria-invalid', 'true'); c.setAttribute('aria-describedby', [desc, noeud.id].filter(Boolean).join(' '));
   REFUS_PLACE.marque = { ctl: c, noeud, desc };
 }
