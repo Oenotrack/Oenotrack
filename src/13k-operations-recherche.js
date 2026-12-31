@@ -9,12 +9,12 @@ const OPS_MOTS = {
   sulfitage: 'SO2 soufre soufrer sulfiter sulfite métabisulfite bisulfite', ouillage: 'ouiller remplir compléter', soutirage: 'soutirer', transfert: 'transférer pomper relogement', entonnage: 'entonner barrique fût',
   collage: 'coller colle bentonite', filtration: 'filtrer', centrifugation: 'centrifuger', levurage: 'levurer levures', assemblage: 'assembler coupage', jaugeage: 'jauger volume mesuré inventaire', suivi: 'densité température relevé',
   remontage: 'remonter', pigeage: 'piger', delestage: 'délester', batonnage: 'bâtonner', enrichissement: 'chaptalisation chaptaliser sucre MCR', acidification: 'acidifier acide tartrique', ensemencement_fml: 'bactéries malo FML',
-  entree_vin: 'achat vin reçu', entree_mout: 'achat moûts reçus', sortie: 'vente citerne DAE', echantillon: 'échantillonner', perte: 'fuite', debourbage: 'débourber bourbes', nutrition: 'azote DAP', inertage: 'inerter', degustation: 'déguster goûter',
+  entree_vin: 'achat vin reçu', entree_mout: 'achat moûts reçus', sortie: 'vente citerne DAE vrac vendre vente de moûts vente de moût vente de vin en vrac', echantillon: 'échantillonner', perte: 'fuite', debourbage: 'débourber bourbes', nutrition: 'azote DAP', inertage: 'inerter', degustation: 'déguster goûter',
   repli_revendication: 'déclasser déclassement', remuage: 'remuer', degorgement: 'dégorger', tirage: 'tirer', preparation: 'pied de cuve', transvasage: 'transvaser', casse_lattes: 'flacons cassés', filtration_bourbes: 'filtrer', vente_raisins: 'vendre raisin vendu kilo négoce coopérative acheteur',
 };
 // saisies hors du catalogue des opérations : [id, libellé, module, page (identifiant), nom affiché de la page, mots usuels, condition]
 const SAISIES_AILLEURS = [
-  ['pesee', 'Pesée de vendange', 'pressoir', 'pesees', 'Pesées', 'peser poids raisins apport vendange bascule'],
+  ['pesee', 'Pesée de vendange', 'pressoir', 'pesees', 'Pesées', 'peser poids raisins apport vendange bascule passerillage passerillé vin de paille'],
   ['pressurage', 'Pressurage', 'pressoir', 'marcs', 'Pressurages', 'presser pressoir marc'],
   ['encuvage', 'Encuvage de la vendange', 'pressoir', 'rouges', 'Encuvage & écoulage', 'encuver cuvage vendange rouge', (db) => profilVeutRouge(db)],
   ['analyse', 'Analyse', 'analyses', 'saisies', 'Saisies d’analyses', 'analyser laboratoire bulletin résultats pH TAV acidité'],

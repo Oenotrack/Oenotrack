@@ -66,6 +66,7 @@ function siteElementListe(db, kind, x, R) {
   else if (kind === 'fini') { const f = typeof x === 'string' ? (db.lotsFinis || []).find((y) => y && y.id === x) : x; if (f) { const o = f.opId && (db.ops || []).find((y) => y && y.id === f.opId); if (o) siteElementListe(db, 'op', o, R).forEach(ok); if (!S.size && f.sourceLotId) siteElementListe(db, 'lot', f.sourceLotId, R).forEach(ok); } }
   else if (kind === 'habillage') { const vus = new Set(); let h = typeof x === 'string' ? (db.habillages || []).find((y) => y && y.id === x) : x; while (h && h.source && h.source.type === 'habillage' && !vus.has(h.source.id)) { vus.add(h.source.id); const id = h.source.id; h = (db.habillages || []).find((y) => y && y.id === id); } if (h && h.source && h.source.type === 'fini') siteElementListe(db, 'fini', h.source.id, R).forEach(ok); }
   else if (kind === 'local') { const l = typeof x === 'string' ? ((db.lists && db.lists.locaux) || []).find((y) => y && y.id === x) : x; if (l) ok(l.siteId); }
+  else if (kind === 'hsv') hsvSites(db, x).forEach(ok); // 0.220.0-alpha.1 : nuisibles, eau
   // tâche clôturée, ligne écartée de « Ma journée » : la cuve, l'équipement ou le local cité dans sa clé
   else if (kind === 'cle') { const M = String(typeof x === 'string' ? x : x.id || '').split(/[:|]/).filter(Boolean); M.forEach((id) => { C(id); Q(id); const l = ((db.lists && db.lists.locaux) || []).find((y) => y && y.id === id); if (l) ok(l.siteId); }); }
   else if (kind === 'op' || kind === 'pesee') {
@@ -186,6 +187,7 @@ function sitesGardeSuite(avant, apres, L, hors) {
   R0.push([avant.habillages, apres.habillages, msg('habillage')], [avant.materielPrete, apres.materielPrete, (base, x) => (x.contenantId ? msg('contenant')(base, x.contenantId) : '')],
     [(avant.lists || {}).equipements, (apres.lists || {}).equipements, msg('equipement')], [(avant.lists || {}).locaux, (apres.lists || {}).locaux, msg('local')],
     [avant.hygieneAcquits, apres.hygieneAcquits, msg('cle')], [avant.journeeEcartes, apres.journeeEcartes, msg('cle')]);
+  HSV_COLLS.forEach((k) => R0.push([avant[k], apres[k], msg('hsv')])); // 0.220.0-alpha.1
   for (const [a, b, voir] of R0) if (change(a, b)) { const m = passe(a || [], b || [], voir); if (m) return m; }
   return '';
 }
@@ -219,7 +221,7 @@ function journeeSites(db, R, J, uid) {
   const L = sitesLimiteDe(db, uid); if (!J || !L || !L.masque) return J;
   const vu = (l) => {
     const S = new Set(); const add = (k, x) => siteElementListe(db, k, x, R).forEach((s) => S.add(s));
-    if (l.contId) add('contenant', l.contId); if (l.tache) add('tache', l.tache);
+    if (l.contId) add('contenant', l.contId); if (l.sorte === 'suivi') add('hsv', l); if (l.tache) add('tache', l.tache);
     [l.prevId, ...(Array.isArray(l.prevIds) ? l.prevIds : [])].filter(Boolean).forEach((id) => { const p = (db.previsions || []).find((x) => x && x.id === id); if (p) add('prevision', p); });
     return !S.size || [...S].some((s) => sitePermisL(L, s));
   };

@@ -188,6 +188,7 @@ function GardeView() {
       </Sec>
       <Sec title="Points de restauration (sur cet appareil)" data-points-restauration="">
         <p className="help mb-2">Avant qu’une sauvegarde, le fichier du Drive, le jeu d’exemple ou une remise à zéro remplace la base, la base de cet appareil est gardée ici (5 derniers points).</p>
+        <p className="help mb-2" data-points-restauration-limite="">Ces points restent sur cet appareil : ils disparaissent avec lui (appareil perdu, remplacé ou navigateur vidé). Gardez aussi une sauvegarde ailleurs : Paramètres › Sauvegarde & Drive.</p>
         {points === null ? <div className="text-sm text-ink2">Chargement…</div> : !points.length ? <Empty>Aucun point de restauration pour l’instant.</Empty>
           : <Tbl rows={points} cols={[
             { h: 'Date', r: (p) => <span className="num">{fmtQuand(p.date)}</span> }, { h: 'Avant', r: (p) => p.motif },

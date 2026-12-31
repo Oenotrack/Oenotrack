@@ -67,7 +67,7 @@ const auditEnvoiCle = (p) => `${p.type}:${p.id}`;
 function auditPiecesDisponibles(db, a, m, R) {
   const out = []; if (a && ctrlPublic(a.public)) out.push({ type: 'dossier', id: 'dossier', titre: `Dossier — ${a.nom || ''}`, groupe: 'piece' }); // 0.190.0-alpha.1
   ((m && m.pieces) || []).forEach((p) => out.push({ type: 'piece', id: p, titre: auditPieceNom(p), groupe: 'piece' }));
-  (db.docs || []).filter((d) => d && d.id && (!d.archive || (a && fdsDansPeriode(d, a.debut, a.fin)) /* 0.197.0-alpha.1 */) && !(d.garde && d.garde.statut === 'suspect')).forEach((d) => out.push({ type: 'doc', id: d.id, titre: docNom(d) || d.id, groupe: 'doc', cat: d.cat || '' }));
+  (db.docs || []).filter((d) => d && d.id && !docPersonnel(d) /* 0.220.0-alpha.1 : attestation d'une personne */ && (!d.archive || (a && fdsDansPeriode(d, a.debut, a.fin)) /* 0.197.0-alpha.1 */) && !(d.garde && d.garde.statut === 'suspect')).forEach((d) => out.push({ type: 'doc', id: d.id, titre: docNom(d) || d.id, groupe: 'doc', cat: d.cat || '' }));
   if (R && R.lots) Object.values(R.lots).filter((l) => l && l.code && ((R.lotVol && R.lotVol[l.id] > 0.5) || (R.tir && R.tir[l.id] && R.tir[l.id].nb > 0) || ((a && a.envois) || []).some((e) => e && e.piece && e.piece.type === 'lot' && e.piece.id === l.id)))
     .sort((x, y) => String(x.code).localeCompare(String(y.code), 'fr', { numeric: true })).forEach((l) => out.push({ type: 'lot', id: l.id, titre: `Rapport du lot ${l.code}`, groupe: 'lot', sub: l.designation || '' }));
   auditRapports(a).forEach((r) => out.push({ type: 'rapport', id: r.id, titre: r.titre, groupe: 'rapport', sub: (r.modele && r.modele.nom) || '' })); // 0.129.0-alpha.1
@@ -135,6 +135,8 @@ function auditPartageEtat(a, today) {
   const p = a && a.partage; if (!p || !p.ouvertLe) return 'aucun'; if (p.fermeLe) return 'ferme';
   if (p.expireLe && today && p.expireLe < today) return 'expire'; return 'ouvert';
 }
+// 0.219.0-alpha.1 : la date de fin est-elle appliquée par le service pour tous les auditeurs ?
+const auditPartageFinAuto = (a) => { const P = (auditPartageLien(a) && a.partage.expireLe && a.partage.permissions) || []; return P.length > 0 && P.every((x) => x && x.fin); };
 const auditPartageLien = (a) => !!(a && a.partage && AUDIT_PARTAGE_FOURNISSEURS.includes(a.partage.fournisseur) && a.partage.dossier && a.partage.dossier.id);
 function auditPartageOuvrir(db, auditId, s, uid) {
   const a = auditDe(db, auditId); if (!a) return fail('Audit introuvable.'); if (auditClos(a)) return fail('Audit clos : rouvrez-le pour partager.');
@@ -148,7 +150,7 @@ function auditPartageOuvrir(db, auditId, s, uid) {
   const c = s.code || {}; if (!c.sel || !c.cleId || !c.temoin || !c.temoinIv || !(num(c.iter) > 0)) return fail('Code d’accès manquant.');
   if (fournisseur !== 'paquet' && !(s.dossier && s.dossier.id)) return fail('Dossier en ligne manquant.');
   a.partage = { fournisseur, ...(s.dossier ? { dossier: { id: String(s.dossier.id), nom: String(s.dossier.nom || '').slice(0, 200), ...(s.dossier.driveId ? { driveId: s.dossier.driveId } : {}), ...(s.dossier.lien ? { lien: String(s.dossier.lien) } : {}) } } : {}),
-    emails, permissions: (s.permissions || []).filter((x) => x && x.id).map((x) => ({ email: String(x.email || '').toLowerCase(), id: String(x.id) })),
+    emails, permissions: (s.permissions || []).filter((x) => x && x.id).map((x) => ({ email: String(x.email || '').toLowerCase(), id: String(x.id), ...(x.fin ? { fin: true } : {}) })), // fin (0.219.0-alpha.1) : le service retire l'accès lui-même à la date choisie
     code: { sel: c.sel, iter: Math.round(num(c.iter)), cleId: c.cleId, temoin: c.temoin, temoinIv: c.temoinIv, ...(num(c.groupes) === AUDIT_CODE_GROUPES_LONG ? { groupes: AUDIT_CODE_GROUPES_LONG } : {}) }, ...(s.expireLe ? { expireLe: s.expireLe } : {}), ouvertLe: s.le || auditNow(), ouvertPar: uid || '' };
   return okr();
 }

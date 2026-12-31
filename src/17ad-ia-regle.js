@@ -115,7 +115,7 @@ function iaAuditPiecesEtat(db, a, m, regs) {
   return ((m && m.pieces) || []).map((id) => {
     const reg = R0.find((x) => x && x.id === id); let n = null;
     if (reg) n = (reg.rows || []).length;
-    else if (id === 'identite') n = (db.entreprise && db.entreprise.nom ? 1 : 0) + (db.docs || []).filter((d) => d && /certif|attest|habilit/i.test(`${d.cat || ''} ${d.nom || ''}`)).length;
+    else if (id === 'identite') n = (db.entreprise && db.entreprise.nom ? 1 : 0) + (db.docs || []).filter((d) => d && !docPersonnel(d) && /certif|attest|habilit/i.test(`${d.cat || ''} ${d.nom || ''}`)).length;
     else if (id === 'so2') n = auditSo2(db, a.debut, a.fin, r.so2Max).length;
     else if (id === 'lattes') n = auditLattes(db, r, a.debut, a.fin).length;
     else if (id === 'tracabilite') n = (a.tests || []).length;

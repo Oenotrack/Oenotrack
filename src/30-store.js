@@ -649,15 +649,15 @@ function previewOp(db, spec, editingId) {
   const dependants = old0 && opCreeQuelqueChose(old0) ? opDependantsCasses(d, replay(db), R, r.op.id) : [];
   const reunion = typeof reunionCandidats === 'function' && cuveAutoTypeOk(r.op) ? reunionCandidats(d, r.op) : []; // 0.70.0-alpha.1
   if (typeof liesDe === 'function' && typeof reunionCandidats === 'function') liesDe(d, r.op.id).filter((x) => x.type === 'transfert').forEach((x) => { try { reunionCandidats(d, x).forEach((c) => { if (!reunion.some((y) => y.cid === c.cid)) reunion.push(c); }); } catch (e) { /* aperçu seulement */ } }); // 0.102.0-alpha.1 : transferts liés
-  return { ok: true, dependants, cuveAuto: r.cuveAuto || null, reunion, lies: r.lies || [], op: r.op, warnings: [...(R.warn[r.op.id] || []), ...(enrAjoutDe(d, r.op) ? R.warn[r.op.recalageId] || [] : [])], alerts: d.alertes.filter((a) => a.opId === r.op.id && a.statut === 'attente' && !before.has(a.id)), lot: r.op.lotId ? (R.lots[r.op.lotId] || null) : null, R, depassements };
+  return { ok: true, dependants, cuveAuto: r.cuveAuto || null, reunion, lies: r.lies || [], op: r.op, warnings: [...(R.warn[r.op.id] || []), ...(enrAjoutDe(d, r.op) ? R.warn[r.op.recalageId] || [] : []), ...avisCapaciteLies(d, R, r.op.id)], alerts: d.alertes.filter((a) => a.opId === r.op.id && a.statut === 'attente' && !before.has(a.id)), lot: r.op.lotId ? (R.lots[r.op.lotId] || null) : null, R, depassements };
 }
 
 /* ---------- campagnes ---------- */
 function campCreate(db, nom, debut, fin) {
-  if (!nom.trim()) return fail('Nom de campagne requis.');
-  if (nameTaken(db.campagnes, nom, null, 'nom')) return fail('Une campagne porte déjà ce nom.');
-  if (!isoOK(debut) || !isoOK(fin) || fin < debut) return fail('Dates de campagne invalides.');
-  if (db.campagnes.some((c) => debut <= c.fin && fin >= c.debut)) return fail('Les dates chevauchent une campagne existante.');
+  if (!nom.trim()) return fail('Nom de campagne requis.', { champ: 'nom' });
+  if (nameTaken(db.campagnes, nom, null, 'nom')) return fail('Une campagne porte déjà ce nom.', { champ: 'nom' });
+  if (!isoOK(debut) || !isoOK(fin) || fin < debut) return fail('Dates de campagne invalides.', { champ: 'fin' });
+  if (db.campagnes.some((c) => debut <= c.fin && fin >= c.debut)) return fail('Les dates chevauchent une campagne existante.', { champ: 'debut' });
   // campagne antérieure (0.34.0-alpha.1) : avant toutes les campagnes existantes, elle démarre vide (aucun lot ni volume en cuve) — voir campEtatR
   const anterieure = db.campagnes.length > 0 && db.campagnes.every((c) => fin < c.debut);
   db.campagnes.push({ id: nom.trim(), nom: nom.trim(), debut, fin, figee: false, snapshot: null, ouverture: null, ...(anterieure ? { anterieure: true } : {}) });

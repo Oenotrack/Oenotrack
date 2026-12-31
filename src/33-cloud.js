@@ -94,7 +94,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       let lu = null; // 0.58.0-alpha.2 : fichier en clair refusé (chiffrement de l'équipe actif) ; remplacé seulement sur demande (ecraserClair)
       if (r) { try { lu = await h.lire(r.texte); } catch (er) { if (er && er.clair && opts.ecraserClair) { e.rev = r.rev; res.clairEcrase = true; } else throw er; } }
       if (r && lu) {
-        const { db: R, sync } = lu; const idR = (sync && sync.id) || `r${hash36(String(r.rev))}`;
+        const { db: R, sync, version } = lu; const idR = (sync && sync.id) || `r${hash36(String(r.rev))}`;
         const chaine = cloudChaine(idR, sync);
         // 0.103.0-alpha.2 : même fil (sync.fil === e.fil) → la dernière version vue sert de version commune, même sortie de la liste des ancêtres ;
         // 0.203.0-alpha.1 (audit L2-01) : seulement si c'est prouvé (33h) — « incertaine » : rien n'est retiré sans marque de suppression
@@ -120,7 +120,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
           // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil (remise à zéro, import) ou jeu d'exemple sur cet appareil — jamais
           // réunis d'office : rien n'est reçu ni envoyé, la personne choisit (reprendre les données du dossier, ou réunir exprès)
           { const att = syncRemplacementInfo({ L, R, base, syncId: e.syncId, reunir: opts.reunir, adopter: opts.adopter }); if (att) { res.attente = { ...att, par: (sync && sync.appareilNom) || '' }; return res; } }
-          if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine }))) { res.interrompu = true; return res; }
+          if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version }))) { res.interrompu = true; return res; }
         }
         if (!ancienne) {
           e.lignee = res.adopte ? cloudUniques(chaine) : cloudUniques([idR, mien, ...chaine, ...(maLignee || [])]); e.syncId = idR;
@@ -128,6 +128,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         }
         e.rev = r.rev; e.empreinteDistante = syncEmpreinte(R); e.fil = (sync && sync.fil) || '';
         e.ecritPar = (sync && sync.appareilNom) || ''; e.ecritLe = (sync && sync.ecritLe) || '';
+        e.ecritVersion = version || (sync && sync.version) || ''; if (sync) e.versionsVues = appareilsVersionsNoter(e.versionsVues, { appareil: sync.appareil, nom: sync.appareilNom, version: e.ecritVersion, le: sync.ecritLe }, h.maintenant()); // 0.219.0-alpha.1 (contrôle L2-13)
         // documents cités par la base et absents de cet appareil
         docsRemettreRelire(h, e); // 0.211.0-alpha.1
         const D = h.lireLocale().docs || []; const manquants = [];
@@ -209,7 +210,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     // 0.103.0-alpha.2 : fil du fichier — repris de la version lue ; nouveau quand le fichier est écrit sans version lue (dossier vide,
     // fichier supprimé) ou quand la version lue n'en avait pas (écrite par une version antérieure)
     const fil = (info && e.fil) || `f${id}`;
-    const sync = { id, ancetres: anc, fil, appareil: h.appareil.tag, appareilNom: h.appareil.nom, ecritLe: cloudServiceMaintenant(h), documentsSepares: true, ...(histoire.length > 20 ? { histoire } : {}), ...(cloudEcartDe(h) ? { ecart: cloudEcartDe(h) } : {}), ...(cloudModifService(L2, e, h) ? { modifService: cloudModifService(L2, e, h) } : {}) };
+    const sync = { id, ancetres: anc, fil, appareil: h.appareil.tag, appareilNom: h.appareil.nom, version: APP_VERSION, ecritLe: cloudServiceMaintenant(h), documentsSepares: true, ...(histoire.length > 20 ? { histoire } : {}), ...(cloudEcartDe(h) ? { ecart: cloudEcartDe(h) } : {}), ...(cloudModifService(L2, e, h) ? { modifService: cloudModifService(L2, e, h) } : {}) };
     const texte = await h.construire(S2, sync, L2); // chiffré si le chiffrement est actif (0.29.0-alpha.1) — d'après le réglage de cet appareil
     if (h.interrompu && h.interrompu()) { res.interrompu = true; return res; }
     try {
@@ -218,7 +219,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       // et sa version notée dans notre histoire, gardée aussitôt sur l'appareil (h.suivre) ; oubliée si le service a refusé l'écriture
       const ligneeAvant = e.lignee; e.lignee = cloudUniques([id, ...e.lignee]); if (h.suivre) h.suivre(e);
       const tEnvoi = Date.now(); let w = null; try { w = await f.ecrireBase(dossier, texte, e.rev || null); res.envoi = { ms: Math.max(0, Date.now() - tEnvoi), octets: texte.length }; /* 0.206.0-alpha.1 : durée du dernier envoi (33j) */ } catch (er) { if (er && er.conflit) e.lignee = ligneeAvant; if (er && er.plein) await cloudHistoriqueElaguer(f, dossier, e, h, res); throw er; }
-      e.rev = w.rev; e.syncId = id; e.lignee = histoire; e.fil = fil; e.empreinteDistante = empS; e.ecritPar = h.appareil.nom; e.ecritLe = sync.ecritLe; res.envoye = true;
+      e.rev = w.rev; e.syncId = id; e.lignee = histoire; e.fil = fil; e.empreinteDistante = empS; e.ecritPar = h.appareil.nom; e.ecritLe = sync.ecritLe; e.ecritVersion = APP_VERSION; res.envoye = true;
       const jour = h.aujourdhui();
       if (f.ecrireHistorique && e.historiqueJour !== jour) { try { await f.ecrireHistorique(dossier, `oenotrack-base-${jour}.json`, texte); e.historiqueJour = jour; await cloudHistoriqueElaguer(f, dossier, e, h, res); /* 0.203.0-alpha.1 (audit L2-04) */ } catch (er) { /* l'historique ne bloque pas la synchronisation */ } }
       // 0.203.0-alpha.1 (audit L2-01) : un autre envoi est passé au même moment ? relire, réunir et renvoyer (trois fois au plus de suite)

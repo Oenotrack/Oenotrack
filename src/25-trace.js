@@ -74,19 +74,26 @@ function traceIntrant(db, R, { produitId, arrivageIds }) {
   (db.ops || []).forEach((o) => { if (o && o.type === 'reprise' && o.remise && o.lotId && !direct[o.lotId]) { const L = uniq((o.remise.sources || []).map((s) => s && s.finiId).filter((id) => id && finisDirect[id])); if (L.length) direct[o.lotId] = uniq(L.flatMap((id) => finisDirect[id])); } });
   const res = {}; const memo = {};
   Object.keys(direct).forEach((id) => { res[id] = { lotId: id, direct: true, apps: direct[id], share: 1, from: [] }; });
-  Object.keys(direct).forEach((src) => descendants(db, src).forEach((d) => {
-    const sh = shareFrom(db, d, src, memo); if (sh <= 0.0005) return;
-    const r = (res[d] = res[d] || { lotId: d, direct: false, apps: [], share: 0, from: [] });
-    if (!r.direct) r.share = Math.min(1, r.share + sh); r.from.push(src);
+  // 0.219.0-alpha.1 : selon les dates (25ga) — un vin prélevé avant l'ajout n'est pas concerné, il est rendu à part (avant) ; un lot qui a reçu
+  // une liqueur, un levain, un ouillage ou des lies faits avec un vin touché l'est, même sans part connue (oublié jusque-là)
+  const X = rdIndex(db, R); const touches = new Map(); const jour = (L) => L.map((a) => a.date).filter(isoOK).sort()[0] || '';
+  Object.keys(direct).forEach((src) => rdPropager(X, src, jour(direct[src])).forEach((p, d) => {
+    if (d !== src) {
+      const sh = shareFrom(db, d, src, memo); if (sh <= 0 && !p.lien) return; // si petite soit-elle, une part compte
+      const r = (res[d] = res[d] || { lotId: d, direct: false, apps: [], share: 0, from: [] });
+      if (!r.direct) { r.share = Math.min(1, r.share + sh); if (sh <= 0) r.lien = true; } r.from.push(src);
+    }
+    if (!touches.has(d) || p.t < touches.get(d)) touches.set(d, p.t);
   }));
+  Object.keys(res).forEach((id) => { const t = touches.get(id); if (t) res[id].depuisLe = t; });
   const lots = Object.values(res).map((r) => ({ ...r, ...stockOfLot(R, r.lotId), lot: R.lots[r.lotId] || lotById(db, r.lotId) || {} })).sort((a, b) => (a.direct === b.direct ? frCompareNum(a.lot.code || '', b.lot.code || '') : a.direct ? -1 : 1));
   const finis = {};
-  lots.forEach((r) => finisAval(db, r.lotId).forEach((f) => { if (!finis[f.id]) finis[f.id] = { fini: f, share: r.share, apps: [], via: r.lotId, direct: false }; })); // 0.88.0-alpha.1 : aussi les lots finis qui ont reçu une liqueur faite avec ce vin
+  lots.forEach((r) => rdFinis(X, r.lotId, touches.get(r.lotId) || '').dedans.forEach((f) => { if (!finis[f.id]) finis[f.id] = { fini: f, share: r.share, apps: [], via: r.lotId, direct: false }; })); // 0.88.0-alpha.1 : aussi les lots finis qui ont reçu une liqueur faite avec ce vin
   Object.keys(finisDirect).forEach((fid) => { const f = (db.lotsFinis || []).find((x) => x.id === fid); if (f) finis[fid] = { fini: f, share: 1, apps: finisDirect[fid], via: f.sourceLotId, direct: true }; });
-  const fin = Object.values(finis);
+  const fin = Object.values(finis); const avant = rdAvant(X, touches, new Set(Object.keys(finis)), jour(apps));
   const voisins = [...vois].filter((id) => !res[id]).map((id) => ({ lotId: id, ...stockOfLot(R, id), lot: R.lots[id] || lotById(db, id) || {} })).sort((a, b) => frCompareNum(a.lot.code || '', b.lot.code || ''));
   const arrInfo = arrs.map((a) => ({ a, recu: num(a.qty), utilise: R.arrUsed[a.id] || 0, reste: arrivalRest(R, a), nApps: apps.filter((x) => x.arrivageId === a.id).length }));
-  return { produitId, arrs: arrInfo, apps, lots, finis: fin, voisins, tot: { vol: sum(lots, (r) => r.vol), volExpo: sum(lots, (r) => r.vol * r.share), bottles: sum(lots, (r) => r.bottles), finiBottles: sum(fin, (f) => f.fini.nb), nLots: lots.length, nFinis: fin.length, reste: sum(arrInfo, (x) => Math.max(0, x.reste)) } };
+  return { produitId, arrs: arrInfo, apps, lots, finis: fin, voisins, avant, tot: { vol: sum(lots, (r) => r.vol), volExpo: sum(lots, (r) => r.vol * r.share), bottles: sum(lots, (r) => r.bottles), finiBottles: sum(fin, (f) => f.fini.nb), nLots: lots.length, nFinis: fin.length, reste: sum(arrInfo, (x) => Math.max(0, x.reste)) } };
 }
 
 // Origine : où se retrouvent un cru (village), un apporteur ou une échelle de crus ?

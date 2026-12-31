@@ -13,7 +13,7 @@ function PlafondsView({ partie }) {
   const so2 = L.filter((p) => p.objet === 'so2t').sort((a, b) => (qs.findIndex((q) => q.id === a.qualifId) - qs.findIndex((q) => q.id === b.qualifId)) || (VINS_TYPES.findIndex((v) => v.id === a.vin) - VINS_TYPES.findIndex((v) => v.id === b.vin)));
   const subs = L.filter((p) => p.objet === 'substance').sort((a, b) => a.qualifId.localeCompare(b.qualifId) || String(a.libelle).localeCompare(String(b.libelle), 'fr'));
   const nv = L.filter((p) => p.aVerifier).length;
-  const actions = (p) => (lect ? null : <div className="flex flex-wrap gap-1">{p.aVerifier ? <Btn size="sm" kind="primary" onClick={() => act((d) => plafondValider(d, p.id, uid), 'Plafond vérifié.')}>✓ Vérifié</Btn> : null}<Btn size="sm" onClick={() => setForm({ id: p.id, objet: p.objet })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => ask('Retirer ce plafond ?', (d) => plafondSupprimer(d, p.id), 'Plafond retiré.')}>Retirer</Btn></div>);
+  const actions = (p) => (lect ? null : <div className="flex flex-wrap gap-1">{p.aVerifier ? <Btn size="sm" kind="primary" onClick={() => act((d) => plafondValider(d, p.id, uid), 'Plafond vérifié.')}>✓ Vérifié</Btn> : null}<LigneActions titre="Plafond" onModifier={() => setForm({ id: p.id, objet: p.objet })} supprLibre suppression="Retirer…" onSupprimer={() => ask('Retirer ce plafond ?', (d) => plafondSupprimer(d, p.id), 'Plafond retiré.')} /></div>);
   return (
     <>
       {partie === 'substances' || !nv ? null : <div className="mb-3"><Notice tone="warn"><span translate="no">{fmt(nv)}</span> <span>plafond(s) à vérifier.</span></Notice></div>}

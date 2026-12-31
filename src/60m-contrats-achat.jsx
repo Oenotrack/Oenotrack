@@ -131,7 +131,7 @@ function CaAvenantsSheet({ cid, annee, onClose }) {
     <div className="space-y-3" data-ca-avenants={L.length}>
       <Tbl rows={L} empty="Aucun avenant." cols={[{ h: 'Date', r: (a) => fmtDate(a.date) }, { h: 'Campagne', r: (a) => a.campagne }, { h: 'Quantité', cls: 'r', r: (a) => <b className="num">{caQteTexte(a.quantite, u)}</b> },
         { h: 'Motif', r: (a) => <span translate="no">{a.motif || ''}</span> }, { h: 'N° interprofession', r: (a) => <span translate="no">{a.numeroInterpro || ''}</span> },
-        { h: '', r: (a) => (lect ? null : <Btn size="sm" kind="danger" onClick={() => suppr('Supprimer cet avenant ?', (d) => caAvenantDelete(d, cid, a.id), 'Avenant supprimé.')} data-ca-avenant-supprimer={a.id}>Supprimer</Btn>) }]} />
+        { h: '', r: (a) => (lect ? null : <span data-ca-avenant-supprimer={a.id}><LigneActions titre={`Avenant du ${fmtDate(a.date)}`} supprLibre onSupprimer={() => suppr('Supprimer cet avenant ?', (d) => caAvenantDelete(d, cid, a.id), 'Avenant supprimé.')} /></span>) }]} />
       {!lect ? <Group label="Nouvel avenant" champ="date"><div className="grid2" data-ca-avenant-form="">
         <Field label="Date" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} aria-label="Date de l’avenant" /></Field>
         <Field label="Campagne" champ="campagne"><TI value={f.campagne} onChange={(v) => set('campagne', v)} inputMode="numeric" aria-label="Campagne de l’avenant" data-ca-avenant-campagne="" /></Field>

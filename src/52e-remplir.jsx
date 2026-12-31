@@ -13,16 +13,20 @@ function remplirExplication(r) {
   return 'Choisissez d’abord la cuve.';
 }
 // bouton global : lignes = [{ cid, volL }] ; onRemplir(vols) reçoit les volumes (texte en litres) dans l'ordre des lignes
-function RemplirTout({ db, Rd, lignes, onRemplir }) {
-  const [msg, setMsg] = useState(null);
+// 0.219.0-alpha.1 (contrôle) : cuves de la saisie qui déborderaient à une date suivante
+function RemplirSuite({ L }) { return L && L.length ? <span className="w-full" role="alert" data-remplir-suite={L.length}>{L.map((x) => <span key={x.cid} className="champ-erreur block">{remplirSuiteTexte(x)}</span>)}</span> : null; }
+function RemplirTout({ db, Rd, lignes, onRemplir, sauf }) {
+  const [msg, setMsg] = useState(null); const [suite, setSuite] = useState(null);
   const L = Array.isArray(lignes) ? lignes : [];
   const n = new Set(L.map((l) => l && l.cid).filter(Boolean)).size;
   if (!L.length) return null;
-  const go = () => { const r = remplirToutes(db, Rd, L); onRemplir(r.vols, r); const m = remplirResumeParts(r); setMsg(m.length ? m : null); };
+  const go = () => { const r = remplirToutes(db, Rd, L); onRemplir(r.vols, r); const m = remplirResumeParts(r); setMsg(m.length ? m : null);
+    const V = {}; r.vols.forEach((v, k) => { const c = (L[k] || {}).cid; if (c) V[c] = (V[c] || 0) + num(v); }); setSuite(Object.keys(V).map((c) => remplirSuite(db, Rd && Rd.upTo, c, V[c], sauf)).filter(Boolean)); };
   return (
     <div className="flex flex-wrap items-center gap-2" data-remplir-tout="">
       <Btn size="sm" onClick={go} disabled={!n} data-remplir-tout-btn="">{n > 1 ? `⤒ Remplir les ${n} cuves` : '⤒ Remplir la cuve'}</Btn>
       {msg ? <span className="text-sm text-ink2" role="status" data-remplir-resultat="">{msg.map((t, k) => <React.Fragment key={k}>{k ? ' · ' : ''}<span>{t}</span></React.Fragment>)}</span> : <span className="help">{n ? 'Volume qui remplit chaque cuve, d’après ce qu’elle contient déjà ; modifiable ensuite.' : 'Choisissez d’abord la cuve.'}</span>}
+      <RemplirSuite L={suite} />
     </div>
   );
 }
@@ -32,18 +36,19 @@ function RemplirPlein({ db, Rd, lignes, i, onRemplir }) {
   return <Btn size="sm" kind="ghost" disabled={r.raison !== 'ok'} onClick={() => onRemplir(r.volL, r)} title={txt} aria-label={r.nom ? `Remplir la cuve ${r.nom} jusqu’au plein` : 'Remplir la cuve jusqu’au plein'} data-remplir-plein={i}>⤒ Plein</Btn>;
 }
 // transfert, soutirage, débourbage : volume repris qui remplit la destination
-function RemplirTransfertBtn({ db, Rd, f, upd }) {
-  const [msg, setMsg] = useState('');
+function RemplirTransfertBtn({ db, Rd, f, upd, sauf }) {
+  const [msg, setMsg] = useState(''); const [suite, setSuite] = useState(null);
   const r = remplirTransfert(db, Rd, { portionId: f.portionId, destId: f.destId, pertesL: sum(f.pertes || [], (x) => num(x.volL)) });
   const go = () => {
     if (r.volL == null) { setMsg(remplirExplication(r)); return; }
-    upd({ volL: r.volL });
+    upd({ volL: r.volL }); { const x = remplirSuite(db, Rd && Rd.upTo, f.destId, num(r.volL) - sum(f.pertes || [], (y) => num(y.volL)), sauf); setSuite(x ? [x] : null); }
     setMsg(r.limite === 'source' ? `Stock de la cuve source insuffisant : ${fmtL(r.stock)} repris, la destination ne sera pas pleine.` : `Volume repris pour remplir la destination : ${fmtL(num(r.volL))}.`);
   };
   return (
     <div className="flex flex-wrap items-center gap-2" data-remplir-transfert="">
       <Btn size="sm" onClick={go} disabled={!f.destId || !f.portionId} title={remplirExplication(r)} data-remplir-transfert-btn="">⤒ Remplir la destination</Btn>
       {msg ? <span className="text-sm text-ink2" role="status" data-remplir-resultat="">{msg}</span> : null}
+      <RemplirSuite L={suite} />
     </div>
   );
 }

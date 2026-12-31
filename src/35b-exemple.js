@@ -591,6 +591,22 @@ function exempleEnrichir(base) {
       lots: [{ contenantId: ct('Belon S'), code: 'MT26-01', designation: 'Moût de Chenin – Vignes Hautes' }] }, 'moûts pressés chez un tiers');
     const sb = trouve(drmProduitsMaterialiser(db), (p) => p.libelle === 'Saumur blanc', 'produit Saumur blanc').id; must(drmRattacher(db, lotDe('MT26-01'), sb), 'rattachement des moûts pressés chez un tiers'); }
 
+  // 0.220.0-alpha.1 : nuisibles, eau et formation du personnel (34m) — entreprise, laboratoire et organismes fictifs
+  { const lieu = (t) => trouve(elemLieuxPossibles(db), (x) => x.nom === t, `lieu ${t}`).cle; const q = (d) => `${d}T10:00:00.000Z`; const suite = ajouterMois('2026-11-24', 3);
+    must(hsvReglageSet(db, { mode: 'contrat', entreprise: 'Hygiène des Chais (entreprise fictive)', contrat: 'HC-EXEMPLE-12', fin: '2027-06-30', prochaine: '2026-02-10', mois: 3, notes: 'Exemple fictif.' }, '', T0), 'suivi des nuisibles');
+    const PO = [['1', 'appat', 'Caves de l’avenue › Galerie A'], ['2', 'appat', 'Caves de l’avenue › Galerie B'], ['3', 'piege', 'Chai de Vertus'], ['4', 'lampe', 'Chai à barriques']].map(([numero, type, l]) => must(hsvPosteSave(db, { numero, type, lieu: lieu(l), poseLe: '2026-02-10' }, null, '', q('2026-02-10')), `poste ${numero}`).id);
+    const passage = (date, etats, x) => must(hsvPassageSave(db, { date, entreprise: 'Hygiène des Chais (entreprise fictive)', intervenant: 'Technicien (fictif)', constats: PO.map((posteId, i) => ({ posteId, etat: etats[i] })), ...x }, null, '', q(date)), `passage du ${date}`);
+    passage('2026-08-25', ['rien', 'consomme', 'rien', 'rien'], { produit: 'Appât en bloc (fictif)', numLot: 'APP-EX-31', action: 'Appât du poste 2 remplacé', actionLe: '2026-08-25', prochaine: '2026-11-24' });
+    passage('2026-11-24', ['rien', 'rien', 'capture', 'rien'], { action: 'Boucher le passage sous la porte du chai', actionLe: '2026-11-27', prochaine: suite });
+    const RO = must(hsvPointSave(db, { nom: 'Robinet de la cuverie', origine: 'reseau', lieu: lieu('Cuverie d’Épernay'), usage: 'Rinçage des cuves', mois: 12 }, null, '', q('2026-03-02')), 'robinet').id;
+    const FO = must(hsvPointSave(db, { nom: 'Forage du chai', origine: 'forage', lieu: lieu('Chai de Saumur'), usage: 'Lavage des sols', mois: 12 }, null, '', q('2026-03-02')), 'forage').id;
+    const eau = (date, pointId, x) => must(hsvAnalyseSave(db, { date, pointId, laboratoire: 'Laboratoire des Eaux (fictif)', prochaine: ajouterMois(date, 12), ...x }, null, '', q(date)), `analyse d’eau du ${date}`);
+    eau('2026-03-10', RO, { reference: 'EAU-EX-101', conforme: 'oui', parametres: [{ nom: 'Escherichia coli', valeur: '0 / 100 mL' }] });
+    eau('2026-06-15', FO, { reference: 'EAU-EX-140', conforme: 'non', parametres: [{ nom: 'Escherichia coli', valeur: '4 / 100 mL' }], action: 'Forage désinfecté, nouvelle analyse demandée', actionLe: '2026-06-22' });
+    eau('2026-07-06', FO, { reference: 'EAU-EX-152', conforme: 'oui', parametres: [{ nom: 'Escherichia coli', valeur: '0 / 100 mL' }] });
+    const former = (operateurs, type, date, x) => must(hsvFormationSave(db, { operateurs, type, date, organisme: 'Centre de formation (fictif)', ...x }, null, '', q(date)), `formation ${type}`);
+    former([OPR.jm, OPR.hb], 'espaces', '2025-05-14', {}); former([OPR.jm, OPR.sl, OPR.yr], 'hygiene', '2024-03-12', {}); former([OPR.tg], 'certiphyto', '2022-02-08', { fin: '2027-02-08' }); former([OPR.yr], 'engins', '2023-09-20', { fin: '2028-09-20' }); }
+
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
 }

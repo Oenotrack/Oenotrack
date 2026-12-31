@@ -152,6 +152,7 @@ function niveauModule(db, uid, mod) {
   const u = utilisateurDe(db, uid); if (!u || u.actif === false) return 'aucun'; const p = profilDe(db, u); if (!p) return 'aucun';
   if (u.audit && u.audit.auditId) return 'aucun'; // 0.84.0-alpha.1 : compte auditeur sur place — seulement l'espace auditeur
   if (p.speciaux && p.speciaux.utilisateurs) return 'ecriture';
+  if (mod === 'formations') return (p.modules || {}).hygiene === 'ecriture' ? 'ecriture' : 'aucun'; // 0.220.0-alpha.1 : formations du personnel — qui saisit dans l'Hygiène (ou gère les comptes, plus haut)
   if (DFIN_IDS.includes(mod)) return profilDroitsFins(p)[mod]; // 0.205.0-alpha.1 : contrats d'achat, réglages techniques, seuils de conformité (34h)
   let v = (p.modules || {})[mod]; if (v === undefined && mod === 'pressoir') v = (p.modules || {}).ops; // profil d'avant l'onglet Pressoir : droits des opérations
   if (v === undefined && mod === 'equipements') v = (p.modules || {}).hygiene; // profil d'avant l'onglet Équipements (0.28.0-alpha.1) : droits de l'Hygiène (maintenance)
@@ -197,10 +198,10 @@ function securiteActiver(db, s) {
 function securiteDesactiver(db) { if (!db.settings.securite) return okr(); db.settings.securite = { ...db.settings.securite, actif: false }; return okr(); } // utilisateurs et profils gardés pour une réactivation
 function securiteRegler(db, patch) { const s = db.settings.securite || {}; const p = {}; if (patch.verrouMin != null) p.verrouMin = Math.max(0, Math.min(480, Math.round(num(patch.verrouMin)))); if (patch.longueurMin != null) p.longueurMin = Math.max(6, Math.min(32, Math.round(num(patch.longueurMin)))); if (patch.secours) p.secours = patch.secours; db.settings.securite = { ...s, ...p }; return okr(); }
 function utilisateurSave(db, s, id) {
-  const ident = String(s.identifiant || '').trim(); if (!ident) return fail('L’identifiant est obligatoire.');
-  if (!/^[\p{L}\p{N}._@-]+$/u.test(ident)) return fail('Identifiant : lettres, chiffres, point, tiret ou @, sans espace.');
-  const autre = utilisateurParIdentifiant(db, ident); if (autre && autre.id !== id) return fail(`L’identifiant « ${ident} » est déjà utilisé.`);
-  if (!profilDe(db, s.profilId)) return fail('Choisissez un profil de droits.');
+  const ident = String(s.identifiant || '').trim(); if (!ident) return fail('L’identifiant est obligatoire.', { champ: 'identifiant' });
+  if (!/^[\p{L}\p{N}._@-]+$/u.test(ident)) return fail('Identifiant : lettres, chiffres, point, tiret ou @, sans espace.', { champ: 'identifiant' });
+  const autre = utilisateurParIdentifiant(db, ident); if (autre && autre.id !== id) return fail(`L’identifiant « ${ident} » est déjà utilisé.`, { champ: 'identifiant' });
+  if (!profilDe(db, s.profilId)) return fail('Choisissez un profil de droits.', { champ: 'profilId' });
   if (s.operateurId && !(db.operateurs || []).some((o) => o.id === s.operateurId)) return fail('Opérateur introuvable.');
   if (!Array.isArray(db.utilisateurs)) db.utilisateurs = [];
   const item = { identifiant: ident, nom: String(s.nom || '').trim() || ident, operateurId: s.operateurId || '', profilId: s.profilId, actif: s.actif !== false, ...(s.siteId !== undefined ? { siteId: quaiSiteOk(db, s.siteId) } : {}) }; // siteId (0.200.0-alpha.1) : site habituel, proposé seulement
@@ -213,7 +214,7 @@ function utilisateurSave(db, s, id) {
     if (!adminsActifs(db).length) { Object.assign(u, avant); return fail('Il faut garder au moins un administrateur actif.'); }
     utilisateurRetireNoter(u, avant.actif !== false); return okr({ id });
   }
-  if (!s.mdp) return fail('Choisissez un mot de passe provisoire.');
+  if (!s.mdp) return fail('Choisissez un mot de passe provisoire.', { champ: 'mdp' });
   const rid = nid(db, 'usr'); db.utilisateurs.push({ id: rid, ...item, mdp: s.mdp, doitChanger: s.doitChanger !== false, creeLe: todayISO() }); return okr({ id: rid });
 }
 function utilisateurMotDePasse(db, id, mdp, doitChanger) { const u = utilisateurDe(db, id); if (!u) return fail('Utilisateur introuvable.'); if (!mdp || !mdp.cle) return fail('Mot de passe manquant.'); u.mdp = mdp; u.doitChanger = !!doitChanger; return okr(); }
@@ -231,8 +232,8 @@ function utilisateurDelete(db, id) {
   db.utilisateurs = reste; return okr();
 }
 function profilSave(db, s, id) {
-  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du profil est obligatoire.');
-  if ((db.profils || []).some((p) => p.id !== id && norm(p.nom) === norm(nom))) return fail(`Le profil « ${nom} » existe déjà.`);
+  const nom = String(s.nom || '').trim(); if (!nom) return fail('Le nom du profil est obligatoire.', { champ: 'nom' });
+  if ((db.profils || []).some((p) => p.id !== id && norm(p.nom) === norm(nom))) return fail(`Le profil « ${nom} » existe déjà.`, { champ: 'nom' });
   const modules = {}; Object.keys(s.modules || {}).forEach((k) => { if (['aucun', 'lecture', 'ecriture'].includes(s.modules[k])) modules[k] = s.modules[k]; });
   const speciaux = {}; DROITS_SPECIAUX.forEach(([k]) => { if (s.speciaux && s.speciaux[k]) speciaux[k] = true; }); Object.keys((s.speciaux || {})).forEach((k) => { if (!DROITS_SPECIAUX.some((d) => d[0] === k) && s.speciaux[k]) speciaux[k] = true; });
   if (!Array.isArray(db.profils)) db.profils = [];
@@ -327,10 +328,12 @@ function gardeDroits(avant, apres, uid) {
     if (k === 'structureChoix') { const m = structureGardeRefus(avant.structureChoix, apres.structureChoix, uid); if (m) return refus(m); continue; } // 0.200.0-alpha.1 : niveau d'affichage de chacun
     if (k === 'impressionsPlans') { // 0.101.0-alpha.1 : mise en page de l'impression d'un plan = écriture sur le module de ce plan
       const r = impGardeRefus(avant.impressionsPlans, apres.impressionsPlans, ecr); if (r) return refus(`le profil ${nomP} ne permet pas d’enregistrer la mise en page de l’impression de ce plan`);
+      { const dI = diffParId(avant.impressionsPlans, apres.impressionsPlans).suppr; if (!supprOk(k, dI)) return refusSuppr(k, GARDE_NOMS[k]); } // 0.219.0-alpha.1 (contrôle L3a-05) : retirer pour toute l'équipe = droit « Supprimer »
       audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Mise en page de l’impression d’un plan' }); continue;
     }
     if (k === 'listesProduits') { // 0.167.0-alpha.1 : modèle de liste à imprimer = écriture sur le module de ses produits
       const r = lpGardeRefus(avant.listesProduits, apres.listesProduits, ecr); if (r) return refus(`le profil ${nomP} ne permet pas d’enregistrer un modèle de liste de ces produits`);
+      { const dL = diffParId(avant.listesProduits, apres.listesProduits).suppr; if (!supprOk(k, dL)) return refusSuppr(k, GARDE_NOMS[k]); } // 0.219.0-alpha.1 (contrôle L3a-05)
       audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Modèle de liste de produits' }); continue;
     }
     if (k === 'utilisateurs' || k === 'profils') {
@@ -384,6 +387,7 @@ function gardeDroits(avant, apres, uid) {
       if (sk.includes('controleVerre')) { if (!ecr('intrants')) return refus(`le profil ${nomP} ne permet pas de régler le contrôle de réception de la verrerie`); audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Contrôle de réception de la verrerie : réglages' }); }
       if (sk.includes('declarationTirage')) { const a0 = { ...(A.declarationTirage || {}) }, b0 = { ...(B.declarationTirage || {}) }; delete a0.codeRecoltant; delete b0.codeRecoltant; const seulRec = JSON.stringify(a0) === JSON.stringify(b0); /* 0.59.0-alpha.1 : n° de récoltant réglé dans l'identité de la société (droit des paramètres) */ if (!ecr('tirage') && !(seulRec && ecr('params'))) return refus(`le profil ${nomP} ne permet pas de régler les déclarations de tirage`); audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Déclarations de tirage : réglages' }); }
       // 0.80.0-alpha.1 : périodes de fermeture du plan de nettoyage — droit de saisie dans l'Hygiène (ou des paramètres)
+      if (sk.includes('hygieneSuivis')) { if (!ecr('hygiene')) return refus(`le profil ${nomP} ne permet pas de régler le suivi des nuisibles`); audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Hygiène : suivi des nuisibles' }); } // 0.220.0-alpha.1
       if (sk.includes('hygieneFermetures')) { if (!ecr('hygiene') && !ecr('params')) return refus(`le profil ${nomP} ne permet pas de régler les fermetures du plan de nettoyage`); audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Plan de nettoyage : périodes de fermeture' }); }
       // 0.157.0-alpha.1 : zones du chai (produits d’hygiène « hors chai seulement »)
       if (sk.includes('hygieneChai')) { if (!ecr('hygiene') && !ecr('params')) return refus(`le profil ${nomP} ne permet pas de régler les zones du chai (hygiène)`); audit.push({ uid, action: 'modification', type: 'parametres', resume: 'Hygiène : zones du chai' }); }
@@ -414,7 +418,7 @@ function gardeDroits(avant, apres, uid) {
       if (ecartesSeuls && !ecr('registres') && !ecr('params')) return refus(`le profil ${nomP} ne permet pas de saisir dans « ${nomMod('registres')} »`);
       // 0.203.0-alpha.1 (audit L3a-08) : adresse des étiquettes QR — ancienne et nouvelle valeur au journal
       if (sk.includes('qr')) { if (!ecr('technique')) return refusTech('adresse des étiquettes QR'); audit.push({ uid, action: 'securite', type: 'reglage', cibleId: 'settings.qr', resume: `Adresse des étiquettes QR : ${qrAdresseTexte(A.qr)} → ${qrAdresseTexte(B.qr)}` }); }
-      const SPX = [...(ecartesSeuls ? ['partenairesComptes'] : []), 'qr', 'caisses', 'securite', 'chiffrement', 'dossierReseau', 'ia', 'referentiel', 'controleVerre', 'declarationTirage', 'schemas', 'planRepere', 'experimental', 'carto', 'hygieneFermetures', 'hygieneChai', 'hygieneLieux', 'couleursProduits', 'nsf', 'degustation', 'labos'];
+      const SPX = [...(ecartesSeuls ? ['partenairesComptes'] : []), 'qr', 'caisses', 'securite', 'chiffrement', 'dossierReseau', 'ia', 'referentiel', 'controleVerre', 'declarationTirage', 'schemas', 'planRepere', 'experimental', 'carto', 'hygieneSuivis', 'hygieneFermetures', 'hygieneChai', 'hygieneLieux', 'couleursProduits', 'nsf', 'degustation', 'labos'];
       // 0.205.0-alpha.1 (audit L3a-05) : réglages du bureau = Paramètres ; tout autre réglage = « Réglages techniques », une ligne par réglage avec l'ancienne et la nouvelle valeur
       const autres = sk.filter((x) => !SPX.includes(x)); const tech = k === 'settings' ? autres.filter((x) => dfinDroitReglage(x) === 'technique') : autres; const bureau = autres.filter((x) => !tech.includes(x));
       if (tech.length) { if (!ecr('technique')) return refusTech(tech.slice(0, 3).join(', ')); if (k === 'settings') dfinReglagesAudit(A, B, tech.filter((x) => x !== 'coefsModifs' /* 0.209.0-alpha.1 : trace d'un coefficient, déjà dit avec ses valeurs */).slice(0, 12)).forEach((resume) => audit.push({ uid, action: 'modification', type: 'parametres', resume })); else audit.push({ uid, action: 'modification', type: 'parametres', resume: `${GARDE_NOMS[k]} : ${tech.slice(0, 6).join(', ')}` }); }
@@ -442,10 +446,10 @@ function gardeDroits(avant, apres, uid) {
     }
     if (k === 'docs') {
       const d = diffParId(avant.docs, apres.docs);
-      const modDoc = (x) => (x.cible && x.cible.type === 'titre' ? 'registres' : x.cible && x.cible.type === 'chantierMise' ? 'mise' : x.cible && (x.cible.type === 'arrivage' || x.cible.type === 'produit') ? 'intrants' : x.cible && (x.cible.type === 'equipement' || x.cible.type === 'produitMaintenance') ? 'equipements' : x.cible && x.cible.type === 'contenant' ? 'cuverie' : x.cible && x.cible.type === 'planImpression' ? 'hygiene' : x.cible && x.cible.type === 'planCuverie' ? 'cuverie' : x.cible && x.cible.type === 'planLieux' ? (['technique', 'cuverie', 'hygiene'].find((y) => ecr(y)) || 'cuverie') : x.cible && (x.cible.type === 'produitHygiene' || x.cible.type === 'maintenance' || x.cible.type === 'receptionHygiene') ? (ecr('hygiene') || !ecr('equipements') ? 'hygiene' : 'equipements') : x.cible && x.cible.type === 'bareme' ? 'technique' : x.cible && x.cible.type === 'bulletin' ? 'analyses' : x.cible && x.cible.type === 'prev' ? 'previsions' : x.cible && x.cible.type === 'chantier' ? 'tirage' : x.cible && x.cible.type === 'fournisseurDoc' ? fdModule(((apres.fournisseursDocs || []).find((y) => y && y.id === x.cible.id) || (avant.fournisseursDocs || []).find((y) => y && y.id === x.cible.id) || {}).domaine) : (() => { const o = (apres.ops || []).find((y) => y.id === (x.cible || {}).id) || (avant.ops || []).find((y) => y.id === (x.cible || {}).id); return o ? moduleDeType(o.type, o) : 'ops'; })());
+      const modDoc = (x) => (x.cible && x.cible.type === 'formation' ? 'formations' : x.cible && ['nuisibles', 'nuisiblePassage', 'eauAnalyse'].includes(x.cible.type) ? 'hygiene' /* 0.220.0-alpha.1 */ : x.cible && x.cible.type === 'titre' ? 'registres' : x.cible && x.cible.type === 'chantierMise' ? 'mise' : x.cible && (x.cible.type === 'arrivage' || x.cible.type === 'produit') ? 'intrants' : x.cible && (x.cible.type === 'equipement' || x.cible.type === 'produitMaintenance') ? 'equipements' : x.cible && x.cible.type === 'contenant' ? 'cuverie' : x.cible && x.cible.type === 'planImpression' ? 'hygiene' : x.cible && x.cible.type === 'planCuverie' ? 'cuverie' : x.cible && x.cible.type === 'planLieux' ? (['technique', 'cuverie', 'hygiene'].find((y) => ecr(y)) || 'cuverie') : x.cible && (x.cible.type === 'produitHygiene' || x.cible.type === 'maintenance' || x.cible.type === 'receptionHygiene') ? (ecr('hygiene') || !ecr('equipements') ? 'hygiene' : 'equipements') : x.cible && x.cible.type === 'bareme' ? 'technique' : x.cible && x.cible.type === 'bulletin' ? 'analyses' : x.cible && x.cible.type === 'prev' ? 'previsions' : x.cible && x.cible.type === 'chantier' ? 'tirage' : x.cible && x.cible.type === 'fournisseurDoc' ? fdModule(((apres.fournisseursDocs || []).find((y) => y && y.id === x.cible.id) || (avant.fournisseursDocs || []).find((y) => y && y.id === x.cible.id) || {}).domaine) : (() => { const o = (apres.ops || []).find((y) => y.id === (x.cible || {}).id) || (avant.ops || []).find((y) => y.id === (x.cible || {}).id); return o ? moduleDeType(o.type, o) : 'ops'; })());
       if (opsCh) { if (d.suppr.length && !sp('supprimer') && d.suppr.some((x) => !(x.cible && x.cible.type === 'op' && !(apres.ops || []).some((o) => o.id === x.cible.id)))) return refus(`le profil ${nomP} ne permet pas de retirer un document`); }
       else {
-        for (const x of [...d.cree, ...d.modif.flatMap((y) => [y.avant, y.apres])]) { const m = modDoc(x); if (!(ecr(m) || (!['intrants', 'hygiene', 'equipements', 'cuverie', 'registres'].includes(m) && ecr('ops')))) return refus(`le profil ${nomP} ne permet pas de joindre un document dans « ${nomMod(m)} »`); }
+        for (const x of [...d.cree, ...d.modif.flatMap((y) => [y.avant, y.apres])]) { const m = modDoc(x); if (!(ecr(m) || (!['intrants', 'hygiene', 'formations', 'equipements', 'cuverie', 'registres'].includes(m) && ecr('ops')))) return refus(`le profil ${nomP} ne permet pas de joindre un document dans « ${nomMod(m)} »`); }
         if (!supprOk(k, d.suppr)) return refus(`le profil ${nomP} ne permet pas de retirer un document`);
       }
       d.cree.forEach((x) => audit.push({ uid, action: 'creation', type: 'document', cibleId: x.id, resume: `Document « ${x.nom} »` })); d.modif.filter((y) => (y.avant.titre || '') !== (y.apres.titre || '')).forEach((y) => audit.push({ uid, action: 'modification', type: 'document', cibleId: y.apres.id, resume: `Document renommé : « ${y.avant.titre || y.avant.nom} » → « ${y.apres.titre || y.apres.nom} »` })); d.suppr.forEach((x) => audit.push({ uid, action: 'suppression', type: 'document', cibleId: x.id, resume: `Document « ${x.nom} »` }));

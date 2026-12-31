@@ -61,14 +61,14 @@ function ChantierForm({ id, onClose }) {
   const save = () => { const r = act((d) => chantierTirageSave(d, c, id, uid), old ? 'Chantier modifié.' : 'Chantier créé.'); if (r && r.ok) onClose(r.id); };
   return (<FormSheet wide title={old ? `Modifier le chantier ${old.numero}` : 'Nouveau chantier de tirage'} sub="Un chantier regroupe les lots tirés d’une ou plusieurs journées, la ligne de tirage et les documents de prestation." onClose={() => onClose()} onSave={save}>
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
-      <Field label="N° de chantier"><TI value={c.numero} onChange={(v) => set({ numero: v })} placeholder={chantierNumeroSuivant(db, c.dateDebut)} aria-label="N° de chantier" /></Field>
+      <Field label="N° de chantier" champ="numero"><TI value={c.numero} onChange={(v) => set({ numero: v })} placeholder={chantierNumeroSuivant(db, c.dateDebut)} aria-label="N° de chantier" /></Field>
       <Field label="Nom"><TI value={c.nom} onChange={(v) => set({ nom: v })} placeholder="ex. Tirage février" aria-label="Nom du chantier" /></Field>
-      <Field label="Début"><DI value={c.dateDebut} onChange={(v) => set({ dateDebut: v })} aria-label="Début du chantier" /></Field>
-      <Field label="Fin"><DI value={c.dateFin} onChange={(v) => set({ dateFin: v })} aria-label="Fin du chantier" /></Field>
+      <Field label="Début" champ="dateDebut"><DI value={c.dateDebut} onChange={(v) => set({ dateDebut: v })} aria-label="Début du chantier" /></Field>
+      <Field label="Fin" champ="dateFin"><DI value={c.dateFin} onChange={(v) => set({ dateFin: v })} aria-label="Fin du chantier" /></Field>
     </div>
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
       <Field label="Réalisation"><SI plain value={c.realisation} onChange={(v) => set({ realisation: v })} options={[{ value: 'interne', label: 'Interne (matériel de la maison)' }, { value: 'prestataire', label: 'Prestataire externe sur site' }]} aria-label="Réalisation" /></Field>
-      {c.realisation === 'prestataire' ? <Field label="Prestataire" help={P.length ? undefined : 'Aucun prestataire : Intrants › Fournisseurs, cochez « Prestataire de tirage ».'}><SI plain value={c.prestataireId} onChange={(v) => set({ prestataireId: v })} options={[{ value: '', label: 'Prestataire…' }, ...P.map((x) => ({ value: x.id, label: archNom(x), donnee: true }))]} aria-label="Prestataire" /></Field> : null}
+      {c.realisation === 'prestataire' ? <Field label="Prestataire" champ="prestataireId" help={P.length ? undefined : 'Aucun prestataire : Intrants › Fournisseurs, cochez « Prestataire de tirage ».'}><SI plain value={c.prestataireId} onChange={(v) => set({ prestataireId: v })} options={[{ value: '', label: 'Prestataire…' }, ...P.map((x) => ({ value: x.id, label: archNom(x), donnee: true }))]} aria-label="Prestataire" /></Field> : null}
     </div>
     <Group label="Composition de la ligne"><div className="flex flex-wrap gap-4">{TIRAGE_LIGNE.filter(([k]) => k !== 'marquage').map(([k, l]) => <Check key={k} checked={!!(c.ligne || {})[k]} onChange={(v) => setL({ [k]: v })} label={l} />)}</div>
       <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>

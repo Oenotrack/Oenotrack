@@ -1,6 +1,6 @@
 # Tests d'Œnotrack — 0.94.0-alpha.1 (audit complet, lot 9, F-M5).
 # À chaque demande de fusion : contrôle du moteur, tables de traduction, construction, tests du moteur (moteurs gelés compris)
-# et un essai de l'interface. La suite d'interface complète (environ 160 tests, près d'une heure) se lance à la main :
+# et un essai de l'interface. La suite d'interface complète (plus de 330 essais) tourne la nuit (suite-nuit.yml) et se lance à la main :
 # onglet « Actions » › « Tests » › « Run workflow » › cocher « Suite d'interface complète ».
 name: Tests
 on:
@@ -75,6 +75,8 @@ jobs:
           node tools/lier-outils.cjs
           sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
           npx playwright install --with-deps chromium
+          # police de l'application et lecture des PDF : sans elles, des essais de largeur et de pages échouent ici et passent ailleurs
+          sudo apt-get install -y --no-install-recommends fonts-inter poppler-utils
       - name: Construction et paquet du site
         run: |
           node tools/moteurs-geles.cjs restaurer

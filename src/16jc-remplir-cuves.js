@@ -135,3 +135,19 @@ function intrantOrdreOp(L, catId) {
   const de = (p) => !!p && (p.famille || (typeof catFamilleDevine === 'function' ? catFamilleDevine(p.nom) : '')) === fam;
   return [...L.filter(de), ...L.filter((p) => !de(p))];
 }
+
+/* ---------- cuve déjà remplie plus tard (0.219.0-alpha.1, contrôle) ----------
+   Une saisie faite après coup remplit la cuve « jusqu'au plein » à sa date ; si la cuve reçoit déjà du vin à une date suivante, elle
+   déborderait ce jour-là. remplirSuite(db, date, cid, ajoutL, sauf) → { cid, nom, date, opId, contenu, cap, trop } du premier jour où
+   cela arrive, ou null. ajoutL = volume que la saisie ajoute ; sauf = opérations corrigées par la saisie. Simple avertissement. */
+const REMPLIR_SUITE_JOURS = 8;
+function remplirSuite(db, date, cid, ajoutL, sauf) {
+  const c = (db.contenants || []).find((x) => x && x.id === cid); const cap = c ? remplirCapacite(db, c) : 0; const a = num(ajoutL); if (!isoOK(date) || !(cap > 0) || !(a > REMPLIR_TOLERANCE_L)) return null;
+  const S = new Set((Array.isArray(sauf) ? sauf : [sauf]).filter(Boolean)); const base = S.size ? { ...db, ops: (db.ops || []).filter((o) => o && !S.has(o.id) && !(o.lie && S.has(o.lie.origineId)) && !(o.cuveAuto && S.has(o.cuveAuto.origineId))) } : db;
+  const jours = new Map(); (base.ops || []).forEach((o) => { if (o && o.id && String(o.date || '') > date && !jours.has(o.date) && !o.cuveAuto && liqDestinations(o).some((d) => d.cid === cid)) jours.set(o.date, o); });
+  for (const j of [...jours.keys()].sort().slice(0, REMPLIR_SUITE_JOURS)) {
+    const contenu = remplirContenu(getR(base, j), cid); const trop = r2(contenu + a - cap); if (trop > REMPLIR_TOLERANCE_L) return { cid, nom: c.nom || '', date: j, opId: jours.get(j).id, contenu, cap, trop };
+  }
+  return null;
+}
+const remplirSuiteTexte = (x) => (x ? `Attention : ${x.nom} reçoit déjà du vin le ${fmtDate(x.date)}. Remplie maintenant, elle dépasserait sa capacité de ${fmtL(x.trop)} ce jour-là.` : '');

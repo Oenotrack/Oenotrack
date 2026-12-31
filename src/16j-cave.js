@@ -227,7 +227,7 @@ function enrichSimuler(db, p) {
 
 /* ---------- étiquettes QR et liens directs vers une fiche de cuve ---------- */
 const QR_PREFIXE = 'OENOTRACK:CUVE:'; // code seul (sans adresse) : lu par le scanner d'Œnotrack
-const qrReglages = (db) => { const s = ((db && db.settings) || {}).qr || {}; return { mode: s.mode === 'code' ? 'code' : 'lien', base: String(s.base || '').trim() }; };
+const qrReglages = (db) => { const s = ((db && db.settings) || {}).qr || {}; return { mode: s.mode === 'code' ? 'code' : 'lien', base: adrBaseQr(s.base) /* 0.221.0-beta.1 : nouvelle adresse, une fois l'interrupteur allumé */ }; };
 const qrBaseValide = (s) => { try { const u = new URL(String(s || '').trim()); return (u.protocol === 'https:' || (u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) && !/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(u.hostname); } catch (e) { return false; } };
 // 0.203.0-alpha.1 (audit L3a-08, L1-02, L3b-03) : adresse écrite dans les QR codes, à montrer partout où l'on imprime des étiquettes ;
 // ailleurs = elle n'est pas celle du site ouvert (ici ; page ouverte hors d'un site : seule l'adresse officielle est reconnue)

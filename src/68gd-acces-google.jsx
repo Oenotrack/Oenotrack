@@ -3,7 +3,7 @@
    AccesGoogleEtapes : les écrans de Google un par un (l'avertissement « Google n'a pas validé cette appli » est attendu tant que Google
    n'a pas contrôlé Œnotrack pour cette autorisation) ; AccesGoogleAide : pourquoi, quand, comment, ce que cela change (repliée au départ). */
 // adresse que Google affiche : celle du site ouvert (le site officiel, sauf autre hébergement)
-const accesGoogleAdresse = () => { let h = ''; try { h = window.location.hostname || ''; } catch (e) { h = ''; } return h || 'oenotrack.pages.dev'; };
+const accesGoogleAdresse = () => { let h = ''; try { h = window.location.hostname || ''; } catch (e) { h = ''; } return h || adrNom(adrSite('')); };
 function AccesGoogleEtapes({ depuis }) {
   const adr = accesGoogleAdresse();
   return (

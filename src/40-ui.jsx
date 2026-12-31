@@ -204,7 +204,7 @@ function sheetInerteMaj() {
   for (let n = ov; n && n.parentElement && n !== document.body; n = n.parentElement) {
     [...n.parentElement.children].forEach((x) => {
       if (x === n || x.hasAttribute('inert') || ['SCRIPT', 'STYLE', 'TEMPLATE', 'LINK'].includes(x.tagName)) return;
-      if (x.matches('[data-verrou],.toast,.ctxmenu,[role="alertdialog"],[role="menu"]') || x.querySelector('[data-verrou],[role="alertdialog"]')) return;
+      if (x.matches('[data-verrou],.toast,.ctxmenu,.visite,[role="alertdialog"],[role="menu"]') || x.querySelector('[data-verrou],[role="alertdialog"]')) return;
       x.setAttribute('inert', ''); SHEET_INERTES.push(x);
     });
   }

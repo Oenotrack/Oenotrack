@@ -72,7 +72,7 @@ function FichesDegustationSec() {
     <h4 className="lbl mt-3">Fiches de l’exploitation</h4>
     {F.length ? <div className="ft-liste" data-ft-liste="">{F.map((x) => { const n = ftUsage(db, x.id); return (<div key={x.id} className="ft-ligne" data-ft-fiche={x.id}>
       <div><b translate="no">{x.nom}</b>{x.description ? <span className="block text-sm text-ink2" translate="no">{x.description}</span> : null}<span className="block text-xs text-ink2">{resume(x.id)}{n ? ` · ${n} séance(s)` : ''}</span></div>
-      {peut ? <span className="flex flex-wrap gap-1.5"><Btn size="sm" onClick={() => setEdit({ id: x.id })} data-ft-modifier={x.id}>✎ Modifier</Btn><Btn size="sm" onClick={() => setEdit({ nouvelle: ftCopie(db, x.id) })} data-ft-copier={x.id}>⧉ Copier</Btn><Btn size="sm" kind="ghost" className="text-bad" onClick={() => suppr(x)} data-ft-supprimer={x.id}>Supprimer…</Btn></span> : null}
+      {peut ? <span className="flex flex-wrap gap-1.5"><Btn size="sm" onClick={() => setEdit({ id: x.id })} data-ft-modifier={x.id}>✎ Modifier</Btn><Btn size="sm" onClick={() => setEdit({ nouvelle: ftCopie(db, x.id) })} data-ft-copier={x.id}>⧉ Copier</Btn><span data-ft-supprimer={x.id}><LigneActions titre={x.nom} supprLibre onSupprimer={() => suppr(x)} /></span></span> : null}
     </div>); })}</div> : <p className="text-sm text-ink2" data-ft-aucune="">Aucune fiche de l’exploitation : copiez une fiche d’origine, ou créez la vôtre.</p>}
     {!peut ? <p className="help mt-2">Les fiches se modifient avec le droit « Créer et animer une séance ».</p> : null}
     <FtEtapesSec />

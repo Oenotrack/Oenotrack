@@ -79,6 +79,7 @@ function buildRegisters(db, R, { camp, scope, asOf, seul, P }) {
   regs.push({ id: 'hygiene', title: 'Journal d’hygiène', desc: 'Nettoyages, rinçages et désinfections.', headers: ['Date', 'Cible', 'Type de cible', 'Action', 'Produit / méthode', 'Opérateur(s)', 'Notes', 'Lots des produits'],
     rows: !want('hygiene') ? [] : db.hygiene.filter((h) => ok(h.date)).sort((a, b) => by(a.date, b.date)).map((h) => [h.date, hygCiblesTexte(db, h), uniq(hygCiblesDe(h).map((c) => regCibleType(c.type))).join(', '), hygActionsTexte(db, h), h.produit, qui(h.operateurs) || h.operateur || '', h.notes, hygLotsTexte(db, h)]) }); // 0.91.0-alpha.1 : lots des fournisseurs des produits d'hygiène
   // 0.172.0-alpha.1 : réceptions, utilisations, inventaires (stock après chaque mouvement) ; fiches d'enregistrement imprimées
+  regs.push(...hsvRegistres(db, ok, want, { formation: peutModule(db, SITES_SESSION.uid, 'formations') })); // 0.220.0-alpha.1 : nuisibles, eau, formations
   if (hygMouvements(db).length) regs.push({ id: 'stock_hygiene', title: 'Réceptions et stock des produits d’hygiène', desc: 'Réceptions avec leur lot et leur bon, utilisations du journal d’hygiène, sorties et inventaires ; stock après chaque ligne.', headers: HYG_STOCK_ENTETES, rows: !want('stock_hygiene') ? [] : hygStockRegistre(db, ok) });
   if ((db.fiches || []).length) { const MF = fichesModeles(db); regs.push({ id: 'fiches', title: 'Fiches d’enregistrement imprimées', desc: 'Fiches remises aux opérateurs : numéro, modèle, date et éléments enregistrés.', headers: ['Date', 'N° de fiche', 'Modèle', 'Éléments', 'Éditée le'],
     rows: !want('fiches') ? [] : fichesImprimees(db).filter((x) => ok(x.date)).reverse().map((x) => [x.date, x.ordre || '', ficheTitre(MF, x.modele), ficheElementsTexte(db, x), x.creeLe || '']) }); }
@@ -116,7 +117,7 @@ function buildRegisters(db, R, { camp, scope, asOf, seul, P }) {
   // 0.209.0-alpha.1 (audit L5-04) : « saisi le … » des écritures inscrites après leur délai ; le journal des opérations porte déjà la date de saisie de chaque ligne
   regs.forEach((g) => { if (want(g.id) && g.id !== 'operations') regSaisieColonne(db, g); });
   // volumes de vin : en hL (2 décimales) dans tous les registres exportés
-  regs.forEach((g) => { const idx = g.headers.map((h, i) => (/\(L\)$/.test(h) ? i : -1)).filter((i) => i >= 0); if (!idx.length) return; g.headers = g.headers.map((h) => h.replace(/\(L\)$/, '(hL)')); g.rows = g.rows.map((row) => row.map((v, i) => (idx.includes(i) && v !== '' && v != null && Number.isFinite(Number(v)) ? regHL(g.id, v) : v))); });
+  regs.forEach((g) => { const idx = g.headers.map((h, i) => (/\(L\)$/.test(h) ? i : -1)).filter((i) => i >= 0); if (!idx.length) return; g.headers = g.headers.map((h) => h.replace(/\(L\)$/, '(hL)')); g.rows = g.rows.map((row) => regEcrGarder(row, row.map((v, i) => (idx.includes(i) && v !== '' && v != null && Number.isFinite(Number(v)) ? regHL(g.id, v) : v)))); });
   return regs;
 }
 
@@ -137,7 +138,7 @@ async function exportWorkbook(regs, filename, toast, m) {
 }
 
 // 0.58.0-alpha.2 : nombres de lignes de chaque registre, calculés par petites tranches pendant les temps morts (requestIdleCallback, sinon setTimeout)
-function useRegistresNombres(db, R, camp, P, asOf, regs, actif) { // 0.188.0-alpha.1 : { n, derniere, aCompleter } de chaque registre, seulement quand les cartes sont montrées ; // 0.173.0-alpha.1 : db et R de la situation demandée
+function useRegistresNombres(db, R, camp, P, asOf, regs, actif, regler) { // 0.188.0-alpha.1 : { n, derniere, aCompleter } de chaque registre, seulement quand les cartes sont montrées ; // 0.173.0-alpha.1 : db et R de la situation demandée
   const [nb, setNb] = useState({});
   useEffect(() => {
     if (!actif) return undefined; let fini = false; let h = null; const ids = regs.map((r) => r.id); const acc = {}; setNb({});
@@ -146,12 +147,12 @@ function useRegistresNombres(db, R, camp, P, asOf, regs, actif) { // 0.188.0-alp
     // par tranches d'au plus 25 ms (temps libre restant si le navigateur le donne) : la page reste réactive, même sans temps mort
     function suivant(dl) {
       if (fini) return; const t0 = Date.now(); const libre = dl && typeof dl.timeRemaining === 'function' && !dl.didTimeout ? Math.min(25, dl.timeRemaining()) : 25;
-      do { const id = ids.shift(); try { const g = buildRegisters(db, R, { camp, P, asOf, seul: id }).find((r) => r.id === id); acc[id] = regResume(g); } catch (e) { acc[id] = { n: 0, derniere: '', aCompleter: 0 }; } } while (ids.length && Date.now() - t0 < libre);
+      do { const id = ids.shift(); try { const g0 = buildRegisters(db, R, { camp, P, asOf, seul: id }).find((r) => r.id === id); acc[id] = regResume(regler ? regler(g0) : g0); } catch (e) { acc[id] = { n: 0, derniere: '', aCompleter: 0 }; } } while (ids.length && Date.now() - t0 < libre);
       setNb({ ...acc }); if (ids.length) planifier();
     }
     planifier();
     return () => { fini = true; annuler(); };
-  }, [db, R, camp, JSON.stringify(P), asOf, regs, actif]);
+  }, [db, R, camp, JSON.stringify(P), asOf, regs, actif, regler]);
   return nb;
 }
 
@@ -164,25 +165,29 @@ function RegistresView({ ouvert, onOuvrir }) {
   // 0.173.0-alpha.1 : « Situation au » vaut pour tous les registres (lignes jusqu'à cette date, volumes, stades, restants et stocks de ce jour)
   const sit = useMemo(() => situation(dbT, RT, asOf), [dbT, RT, asOf]); const db = sit.db; const R = sit.R; const horsPeriode = sit.passee && !!P.du && P.du > asOf;
   const vusRef = useRef(null); const cleP = JSON.stringify(P);
+  // 0.219.0-alpha.1 (audit R04, T19) : un seul site au choix ; colonne « Campagne » retirée quand la période est une campagne (25j)
+  const SV = useSites(); const sites = (dbT.sites || []).filter((s) => s && SV.siteVu(s.id)); const [site0, setSite] = useState(''); const site = sites.length > 1 && sites.some((s) => s.id === site0) ? site0 : '';
+  const regler = useMemo(() => { const I = site ? regSiteIndex(db) : null; return (g) => regSansCampagne(regSiteFiltrer(db, R, g, site, I), P); }, [db, R, site, cleP]); // eslint-disable-line react-hooks/exhaustive-deps
   // 0.58.0-alpha.2 (audit, lot F) : seul le registre ouvert est calculé à l'affichage ; l'état des cartes l'est pendant les temps morts
   const regs = useMemo(() => buildRegisters(db, R, { camp, P, asOf, seul: '-' }), [db, R, camp, cleP, asOf]);
   const id = ouvert && regs.some((r) => r.id === ouvert) ? ouvert : '';
-  const reg = useMemo(() => (id ? buildRegisters(db, R, { camp, P, asOf, seul: id }).find((r) => r.id === id) : null), [db, R, camp, cleP, asOf, id]);
-  const etats = useRegistresNombres(db, R, camp, P, asOf, regs, !id); const tag = P.mode === 'tout' ? 'toutes-campagnes' : P.nom || `${P.du || ''}_${P.au || ''}`; const tagS = sit.passee ? `${tag}-au-${asOf}` : tag;
+  const reg = useMemo(() => (id ? regler(buildRegisters(db, R, { camp, P, asOf, seul: id }).find((r) => r.id === id)) : null), [db, R, camp, cleP, asOf, id, regler]);
+  const etats = useRegistresNombres(db, R, camp, P, asOf, regs, !id, regler); const tag = P.mode === 'tout' ? 'toutes-campagnes' : P.nom || `${P.du || ''}_${P.au || ''}`; const siteNom = site ? (sites.find((s) => s.id === site) || {}).nom : ''; const tagS = `${sit.passee ? `${tag}-au-${asOf}` : tag}${siteNom ? `-${norm(siteNom).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : ''}`;
   // un registre tel que réglé : colonnes et tri gardés pour lui ; filtres seulement pour celui affiché
   const tel = (r, filtres) => { const x = tabAppliquerDonnees(r.headers, r.rows, tabReglageApp(dbT, uid, `reg:${r.id}`), filtres); return { ...r, headers: x.titres, rows: x.lignes }; };
   // 0.187.0-alpha.1 : mentions d'un registre (société, identifiants, période, sites, date d'édition), impression et PDF
   const [finCsv, setFinCsv] = useState(false); const [feuille, setFeuille] = useState(null);
-  const mentions = (r) => regMentions(dbT, { titre: r.title, P: r.asOf ? null : P, asOf: r.asOf || sit.passee ? asOf : '' }); const M = { mentions, finCsv };
+  const mentions = (r) => regSiteMentions(regMentions(dbT, { titre: r.title, P: r.asOf ? null : P, asOf: r.asOf || sit.passee ? asOf : '' }), r); const M = { mentions, finCsv };
   const regVu = () => (vusRef.current && vusRef.current.id === reg.id ? { ...reg, headers: vusRef.current.titres, rows: vusRef.current.lignes } : tel(reg));
-  const imprimer = () => { const r = regVu(); setFeuille({ nom: `${r.id}-${tagS}`, titre: r.title, mentions: mentions(r), tables: regExTables(r) }); };
-  const toutExporter = () => exportWorkbook(buildRegisters(db, R, { camp, P, asOf }).map((r) => (reg && r.id === reg.id ? regVu() : tel(r))), `registres-${tagS}.xlsx`, toast, M);
+  const imprimer = () => { const r = regVu(); setFeuille({ nom: `${r.id}-${tagS}`, titre: r.title, mentions: mentions(r), tables: regExTables(r), site: reg.siteEntier ? '' : siteNom }); };
+  const toutExporter = () => exportWorkbook(buildRegisters(db, R, { camp, P, asOf }).map((r) => (reg && r.id === reg.id ? regVu() : tel(regler(r)))), `registres-${tagS}.xlsx`, toast, M);
   const [q, setQ] = useState('');
   const passee = sit.passee ? <div className="mb-3" data-registres-passee={asOf}><Notice tone="info"><span>{`Tous les registres sont montrés au ${fmtDate(asOf)} : lignes jusqu’à ce jour, volumes, stades et restants de ce jour, d’après les saisies telles qu’elles sont aujourd’hui.`}</span> <span>Les fiches sans date (contenants, produits, parcelles, opérateurs) sont celles d’aujourd’hui.</span>{horsPeriode ? <b data-registres-hors-periode=""> La période choisie commence après cette date : changez la période pour voir des lignes.</b> : null}</Notice></div> : null;
+  const choixSite = sites.length > 1 ? <Field label="Site" className="min-w-44"><span data-registres-site={site || 'tous'}><SI value={site} onChange={setSite} options={[{ value: '', label: 'Tous les sites' }, ...sites.map((s) => ({ value: s.id, label: s.nom, donnee: true }))]} aria-label="Site des registres" /></span></Field> : null;
   const periode = <><Field label="Période" className="min-w-56"><TabPeriodeChoix T={Tp} /></Field><SituationChoix date={asOf} onChange={setAsOf} /></>;
   if (!reg) return (
     <div data-col-figee="">
-      <RegCartes regs={regs} etats={etats} q={q} setQ={setQ} onOuvrir={onOuvrir}
+      <RegCartes regs={regs} etats={etats} q={q} setQ={setQ} onOuvrir={onOuvrir} tete={choixSite}
         options={<div className="flex flex-wrap items-end gap-3">{periode}<Btn onClick={toutExporter} data-vg="registres-export">⬇ Tout exporter (Excel, un onglet par registre)</Btn></div>}
         question={iaActive(null, 'registresQuestion').pret ? <RegistresQuestion db={db} R={R} asOf={asOf} ouvrir={onOuvrir} /> : null} avis={passee} />
     </div>
@@ -194,8 +199,8 @@ function RegistresView({ ouvert, onOuvrir }) {
         <Btn onClick={() => exportRegister(regVu(), 'csv', tagS, toast, M)}>⬇ Exporter (CSV)</Btn><Btn onClick={() => exportRegister(regVu(), 'xlsx', tagS, toast, M)}>⬇ Exporter (Excel)</Btn><Btn onClick={imprimer} disabled={!reg.rows.length} data-registre-imprimer="">🖨 Imprimer / PDF</Btn></RegRetour>
       <p className="reg-desc mb-2 text-sm text-ink2">{reg.desc}</p>
       {!tel1 && regExperimental(reg.id) ? <DocExpBandeau id={REG_EXP_ID} /> : null}{/* au téléphone : sous le tableau, le registre d’abord */}
-      <RepliTel titre="Période et date" className="mb-3" ouvert={!reg.rows.length}><div className="mb-3 flex flex-wrap items-end gap-3">{periode}</div></RepliTel>
-      {passee}
+      <RepliTel titre="Période et date" className="mb-3" ouvert={!reg.rows.length}><div className="mb-3 flex flex-wrap items-end gap-3">{periode}{choixSite}</div></RepliTel>
+      {passee}<RegSiteNotice reg={reg} />
       {!reg.rows.length ? <VideAction data={`registre-${reg.id}`} titre="Aucune ligne pour cette période." texte={O.texte} /> : <RegistreExigeVue key={reg.id} reg={reg} periode={P} asOf={sit.passee ? asOf : ''}><RegistreTableau reg={reg} onVus={(x) => { vusRef.current = { id: reg.id, ...x }; }} /></RegistreExigeVue>}
       {!reg.rows.length ? <RegAllerSaisir ou={O} /> : <div className="mt-2 text-sm" data-registre-fin-csv=""><Check checked={finCsv} onChange={setFinCsv} label="Ajouter les totaux et les mentions à la fin du fichier CSV" /></div>}
       {tel1 && regExperimental(reg.id) ? <div className="mt-3"><DocExpBandeau id={REG_EXP_ID} /></div> : null}
@@ -204,6 +209,12 @@ function RegistresView({ ouvert, onOuvrir }) {
       {feuille ? <RegistreFeuille {...feuille} onClose={() => setFeuille(null)} /> : null}
     </div>
   );
+}
+// 0.219.0-alpha.1 (audit R04) : ce que le choix d'un site laisse de côté
+function RegSiteNotice({ reg }) {
+  if (!reg.siteId) return null;
+  return (<div className="mb-3" data-registre-site={reg.siteEntier ? 'entier' : reg.sansSite || 0}><Notice tone="info">{reg.siteEntier ? <span>Ce registre n’est pas tenu par site : il est montré en entier.</span>
+    : <><span>Lignes de ce site seulement :</span> <b translate="no">{reg.siteNom}</b>{reg.sansSite ? <> <span>{`${fmt(reg.sansSite)} ligne(s) sans site connu ne sont pas montrées : choisissez « Tous les sites » pour les voir.`}</span></> : null}</>}</Notice></div>);
 }
 // aperçu d'un registre : tableau commun (colonnes, tri, filtres) ; 200 lignes d'abord ; les lignes affichées servent aux exports
 function RegistreTableau({ reg, onVus }) {

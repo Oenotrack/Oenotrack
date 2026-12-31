@@ -6,6 +6,9 @@
   "traces": {
     "relais": "api/certificat-bio"
   },
+  "signalement": {
+    "relais": "api/signalement"
+  },
   "microsoft": {
     "clientId": "15becbba-69c8-4a85-b7e3-6aa3423adace"
   },
@@ -13,10 +16,23 @@
     "appKey": "43h2q6x44ykd09t",
     "dossierApplication": true
   },
+  "adresse": {
+    "active": true
+  },
   "mentions": {
-    "site": "https://oenotrack.pages.dev",
+    "site": "https://oenotrack.fr",
+    "editeur": {
+      "statut": "particulier",
+      "nom": "Romain Gréfils",
+      "email": "contact@oenotrack.fr"
+    },
     "hebergeur": {
       "id": "cloudflare"
-    }
+    },
+    "maj": "2026-12-31"
+  },
+  "soutien": {
+    "adresse": "https://fr.tipeee.com/oenotrack",
+    "nom": "Tipeee"
   }
 }

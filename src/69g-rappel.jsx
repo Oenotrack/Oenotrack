@@ -81,6 +81,15 @@ function BlocagesSec() {
 }
 // 0.209.0-alpha.1 : flacons du même lot de tirage que la liqueur recherchée n'a pas touchés
 function RappelVoisins({ T }) { const L = rappelVoisins(T); return L.length ? <Sec title={`${RAPPEL_VOISINS_TITRE} (${L.length})`}><div data-rappel-voisins={L.length}><p className="help mb-2">{RAPPEL_VOISINS_NOTE}</p><TblCartes rows={T.voisins.filter((r) => r.bottles > 0).map((r) => ({ ...r, id: r.lotId }))} cols={[{ h: 'Lot', r: (r) => <LotLink id={r.lotId} /> }, { h: 'Désignation', r: (r) => <span translate="no">{r.lot.designation || ''}</span> }, { h: 'Flacons', cls: 'r', r: (r) => <span className="num">{fmt(r.bottles)}</span> }]} /></div></Sec> : null; }
+// 0.219.0-alpha.1 : vins tirés avant l'ajout du produit (25ga) — à vérifier, jamais comptés ni proposés au blocage
+function RappelAvant({ T }) {
+  const { db, R } = useApp(); const L = useMemo(() => rappelAvant(db, R, T), [db, R, T]); if (!L.length) return null;
+  return (<Sec title={`${RAPPEL_AVANT_TITRE} (${L.length})`}><div data-rappel-avant={L.length}><Notice>{RAPPEL_AVANT_NOTE}</Notice><TblCartes rows={L.map((l, i) => ({ id: i, l, a: T.avant[i] }))} cols={RAPPEL_AVANT_ENTETES.map((h, i) => ({ h, r: ({ l, a }) => (i === 0 && a.kind === 'lot' ? <LotLink id={a.id} /> : i === 3 || i === 4 ? <span className="num">{l[i] ? fmtDate(l[i]) : '—'}</span> : <span translate="no">{l[i] || '—'}</span>) }))} /></div></Sec>);
+}
+function RappelAvantPapier({ T }) {
+  const { db, R } = useApp(); const L = rappelAvant(db, R, T); if (!L.length) return null;
+  return (<><h3>{RAPPEL_AVANT_TITRE}</h3><p className="muted">{RAPPEL_AVANT_NOTE}</p><RegTableau id="rappel-avant" titres={RAPPEL_AVANT_ENTETES} lignes={L} tout /></>);
+}
 // feuille imprimable d'un rappel : clients à prévenir, puis ce qui reste
 function RappelFeuille({ E, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const out = useReportOutput(ref, `rappel-${todayISO()}`, { orientation: 'paysage', numeros: true }); const M = regMentions(db, { titre: 'Liste à prévenir' }).filter(([k]) => k !== 'Registre');
@@ -91,6 +100,7 @@ function RappelFeuille({ E, onClose }) {
       {(E.amont || []).length ? <><h3>À prévenir en amont</h3><RegTableau id="rappel-amont" titres={RAPPEL_AMONT_ENTETES} lignes={rappelAmont(E)} tout /></> : null}{/* 0.218.0-alpha.1 */}
       <h3>Ce qui reste en cave et en stock</h3><RegTableau id="rappel-restes" titres={RAPPEL_RESTES_ENTETES} lignes={rappelRestes(E)} tout vide="Rien ne reste en cave ni en stock." />
       {rappelVoisins(E.T).length ? <><h3>{RAPPEL_VOISINS_TITRE}</h3><p className="muted">{RAPPEL_VOISINS_NOTE}</p><RegTableau id="rappel-voisins" titres={RAPPEL_VOISINS_ENTETES} lignes={rappelVoisins(E.T)} tout /></> : null}
+      <RappelAvantPapier T={E.T} />
       <RegSignatures /></div></div>
   </Sheet>);
 }
@@ -134,7 +144,7 @@ function RappelVue({ produitId, arrivageId, numLot, lotId, finiId, choix, childr
       <Sec title={`Clients et destinataires livrés (${E.clients.length})`}><div data-rappel-clients={E.clients.length} data-trace-livraisons={choix ? E.resume.livraisons : undefined}><TblCartes rows={E.clients.map((c, i) => ({ id: i, ...c }))} empty="Aucune livraison des lots concernés." cols={[{ h: 'Destinataire', r: (c) => (c.tiers ? <b translate="no">{c.tiers}</b> : <Chip tone="warn">non renseigné</Chip>) }, { h: 'Coordonnées', r: (c) => <ClientCoordonnees c={c} /> /* 0.216.0-alpha.1 */ }, { h: 'Livraisons', r: (c) => <span className="text-sm">{c.livraisons.map((x, i) => <span key={i} className="block"><span className="num">{fmtDate(x.date)}</span> · <span translate="no">{[x.lot, x.designation].filter(Boolean).join(' ')}</span> · <span>{rappelQte(x)}</span></span>)}</span> }, { h: 'Documents', r: (c) => (c.docs.length ? <span translate="no">{c.docs.join(' ; ')}</span> : '—') }]} /></div></Sec>
       {(E.amont || []).length ? <Sec title={`À prévenir en amont (${E.amont.length})`}><div data-rappel-amont={E.amont.length}><p className="help mb-2">Centres qui ont pressé les raisins de ces lots : le défaut peut venir de là, ou d’un produit ajouté au pressoir.</p><TblCartes rows={E.amont.map((c, i) => ({ ...c, id: i }))} cols={[{ h: 'Centre de pressurage', r: (c) => <b translate="no">{c.nom}</b> }, { h: 'Coordonnées', r: (c) => <span translate="no">{[c.contact, c.adresse].filter(Boolean).join(' · ') || '—'}</span> }, { h: 'Marcs', r: (c) => <span translate="no">{c.marcs.join(', ') || '—'}</span> }, { h: 'Pressurages', r: (c) => <span className="num">{c.dates.map(fmtDate).join(', ')}</span> }]} /></div></Sec> : null}{/* 0.218.0-alpha.1 */}
       <Sec title={`Ce qui reste en cave et en stock (${E.restes.length})`}><div data-rappel-restes={E.restes.length}><TblCartes rows={E.restes.map((r) => ({ ...r, cle: r.id, id: `${r.kind}|${r.id}` }))} empty="Rien ne reste en cave ni en stock." cols={[{ h: 'Lot', r: (r) => (r.kind === 'lot' ? <LotLink id={r.cle} /> : <b translate="no">{r.nom}</b>) }, { h: 'Désignation', r: (r) => <span translate="no">{r.designation}</span> }, { h: 'Nature', r: (r) => r.etat }, { h: 'Où', r: (r) => (r.lieu ? <span translate="no">{r.lieu}</span> : '—') }, { h: 'Quantité', cls: 'r', r: (r) => <span className="num">{[r.volL ? fmtL(r.volL) : '', r.nb ? `${fmt(r.nb)} flacon(s)` : '', r.qte ? `${fmt(r.qte, 2)} ${r.unite}` : ''].filter(Boolean).join(' · ')}</span> }, { h: 'État', r: (r) => (r.blocage ? <Chip tone="bad" title={r.blocage.motif}>🔒 bloqué</Chip> : <Chip>non bloqué</Chip>) }]} /></div></Sec>
-      <RappelVoisins T={E.T} />
+      <RappelVoisins T={E.T} /><RappelAvant T={E.T} />
     </>}
     {feuille ? <RappelFeuille E={E} onClose={() => setFeuille(false)} /> : null}
     {garder ? <RappelSaveSheet E={E} secondes={garder} onClose={() => setGarder(0)} onFait={(id, f) => { setGarder(0); if (f.type === 'rappel' && restes.length) setBloquer({ rappelId: id, motif: f.motif }); }} /> : null}

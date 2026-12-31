@@ -9,9 +9,9 @@ const planAlertesActives = (e) => !!e && e.enregistrer !== false;
 // état d'un ensemble de lignes : { total, actives }
 function planAlertesEtat(L) { const T = (L || []).filter(Boolean); return { total: T.length, actives: T.filter(planAlertesActives).length }; }
 // active ou désactive les alertes des lignes ids (null = tout le plan) ; une ligne d'origine modifiée cesse d'être « modèle »
-function planAlertesSet(db, ids, on) {
+function planAlertesSet(db, ids, on, uid) {
   const P = planNettoyage(db); const S = ids == null ? null : new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean));
   const L = P.filter((e) => e && (!S || S.has(e.id))); if (!L.length) return fail('Aucune ligne du plan.');
-  let n = 0; L.forEach((e) => { if (planAlertesActives(e) === !!on) return; e.enregistrer = !!on; delete e.modele; n += 1; });
+  let n = 0; L.forEach((e) => { if (planAlertesActives(e) === !!on) return; const avant = clone(e); e.enregistrer = !!on; delete e.modele; planLigneSigner(e, avant, uid); n += 1; });
   return okr({ n, total: L.length });
 }

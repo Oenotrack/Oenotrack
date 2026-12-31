@@ -112,7 +112,7 @@ function EchantillonsVue() {
 
 // Analyses › Réglages : correspondances et formats retenus des laboratoires
 function LabosReglages() {
-  const { db, act, uid } = useApp(); const l1 = useLectureSeule('analyses'); const l2 = useLectureSeule('technique'); const lecture = l1 && l2;
+  const { db, uid } = useApp(); const suppr = useSupprimer(); const l1 = useLectureSeule('analyses'); const l2 = useLectureSeule('technique'); const lecture = l1 && l2;
   const C = labosCorrespondances(db); const F = labosFormats(db); const par = (id) => (db.analysesParams || []).find((p) => p.id === id);
   return (
     <Sec title="Fichiers des laboratoires" data-labos-reglages="">
@@ -121,12 +121,12 @@ function LabosReglages() {
         {Object.keys(C).length ? <div data-labos-correspondances=""><Tbl rows={Object.keys(C).sort()} cols={[
           { h: 'Libellé du laboratoire', r: (k) => <span translate="no">{k}</span> },
           { h: 'Paramètre', r: (k) => (C[k] === ECH_IGNORER ? <Chip>Ignoré</Chip> : <span translate="no">{(par(C[k]) || {}).nom || '?'}</span>) },
-          { h: '', r: (k) => (lecture ? null : <Btn size="sm" kind="ghost" onClick={() => act((d) => labosCorrespondancesSet(d, { [k]: '' }, uid), 'Correspondance retirée.')} data-labo-corr-retirer={k}>Retirer</Btn>) }]} /></div>
+          { h: '', r: (k) => (lecture ? null : <Btn size="sm" kind="ghost" onClick={() => suppr(`Retirer « ${k} » ?`, (d) => labosCorrespondancesSet(d, { [k]: '' }, uid), 'Correspondance retirée.', { ok: 'Retirer', corps: 'Au prochain import, Œnotrack demandera de nouveau à quel paramètre ce libellé correspond.' })} data-labo-corr-retirer={k}>Retirer</Btn>) }]} /></div>
           : <p className="text-sm text-ink2">Aucune : elles se notent à l’import, quand un libellé n’est pas reconnu.</p>}</div>
       <div><b className="text-sm">Formats de colonnes retenus</b>
         {F.length ? <div data-labos-formats=""><Tbl rows={F} cols={[
           { h: 'Laboratoire', r: (f) => <b translate="no">{f.nom}</b> }, { h: 'Forme', r: (f) => (f.forme === 'long' ? 'Une ligne par résultat' : 'Une colonne par paramètre') },
-          { h: '', r: (f) => (lecture ? null : <Btn size="sm" kind="ghost" onClick={() => act((d) => labosFormatDelete(d, f.id, uid), 'Format retiré.')} data-labo-format-retirer={f.nom}>Retirer</Btn>) }]} /></div>
+          { h: '', r: (f) => (lecture ? null : <Btn size="sm" kind="ghost" onClick={() => suppr(`Retirer « ${f.nom} » ?`, (d) => labosFormatDelete(d, f.id, uid), 'Format retiré.', { ok: 'Retirer', corps: 'Au prochain import, il faudra indiquer de nouveau les colonnes de ce fichier.' })} data-labo-format-retirer={f.nom}>Retirer</Btn>) }]} /></div>
           : <p className="text-sm text-ink2">Aucun : « Indiquer les colonnes… » à l’import d’un tableur en ajoute un.</p>}</div>
     </Sec>
   );

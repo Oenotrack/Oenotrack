@@ -143,7 +143,7 @@ function regSorties(db, R, ok) {
 // ce qui est parti chez quelqu'un : jamais une perte, une casse, une destruction ni un écart
 const regLivre = (x) => (x.type === 'casse' || x.type === 'degorgement' ? x.sortie === 'vente' || (x.sortie === 'prelevement' && !!x.tiers) : x.type !== 'sortie' || !(/^(perte|destruction)$/.test(x.sousType) || /perte|destruction|casse/.test(norm(x.motif || ''))));
 function regLivraisons(db, R, T) {
-  const lots = {}; ((T && T.lots) || []).forEach((r) => { lots[r.lotId] = r.direct ? (r.apps || []).map((a) => a.date).sort()[0] || '' : ''; }); const finis = new Set(((T && T.finis) || []).map((f) => f.fini.id)); const debut = ((T && T.apps) || []).map((a) => a.date).filter(Boolean).sort()[0] || '';
+  const lots = {}; ((T && T.lots) || []).forEach((r) => { lots[r.lotId] = r.depuisLe || ''; /* 0.219.0-alpha.1 : depuis que ce lot a pu contenir le produit */ }); const finis = new Set(((T && T.finis) || []).map((f) => f.fini.id)); const debut = ((T && T.apps) || []).map((a) => a.date).filter(Boolean).sort()[0] || '';
   return regSorties(db, R, (d) => !debut || d >= debut).filter((x) => regLivre(x) && (x.finiId ? finis.has(x.finiId) : Object.prototype.hasOwnProperty.call(lots, x.lotId) && (!lots[x.lotId] || x.date >= lots[x.lotId])));
 }
 const regLivQte = (x) => (x.nb != null ? `${fmt(x.nb)} flacon(s)` : fmtL(x.volL));

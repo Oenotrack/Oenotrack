@@ -475,7 +475,7 @@ function MarcForm({ id, onClose, preset, reprise }) {
       {FP.debut}
       <EquipNonLibereNotice ids={[f.equipementId]} date={f.date} />
       <CodifCode db={db} Rd={R} type="pressurage" f={f} upd={(patch) => setF((x) => ({ ...x, ...patch }))} old={o} />{/* 0.62.0-alpha.1 : règle « marc » appliquée au carnet de pressoir */}
-      <Group label={`Pesées chargées${totKg ? ` : ${kgTxt(totKg)}${pr && pr.capaciteKg ? ` pour ${kgTxt(pr.capaciteKg)} agréés` : ''}` : ''}`}>
+      <Group label={`Pesées chargées${totKg ? ` : ${kgTxt(totKg)}${pr && pr.capaciteKg ? ` pour ${kgTxt(pr.capaciteKg)} agréés` : ''}` : ''}`} champ="charges">
         <div className="space-y-2" data-charges="">{f.charges.map((c, i) => (
           <div key={i} className="grid items-end gap-2" style={{ gridTemplateColumns: 'minmax(0,3fr) minmax(90px,1fr) auto' }}>
             <SI value={c.apportId} onChange={(v) => setCh(f.charges.map((x, k) => (k === i ? { apportId: v, kg: v ? String(r2(resteDe(v))) : '' } : x)))} placeholder="Choisir une pesée…" options={dispo.filter((x) => x.id === c.apportId || !f.charges.some((y) => y.apportId === x.id)).map((x) => ({ value: x.id, label: peseeLibelle(db, x, r2(resteDe(x.id))) }))} aria-label={`Pesée ${i + 1}`} />
@@ -487,7 +487,7 @@ function MarcForm({ id, onClose, preset, reprise }) {
         </div>
       </Group>
       {pr && pr.capaciteKg && totKg > 0 && totKg < pr.capaciteKg * 0.98 && P.chargementPlein ? <CF k="sousCharge" label="Motif du sous-chargement (exceptionnel)"><TI value={f.sousCharge} onChange={(v) => set('sousCharge', v)} placeholder="ex. fin de cueillette, cépage seul…" /></CF> : null}
-      <Group label="Moûts obtenus" help={plafond ? (P.id === 'champagne' ? `Plafond revendicable (cuvée + taille) : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg. Au-delà : rebêches.` : `Plafond des effervescents : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg (bloquant pour une appellation effervescente, sinon alerte).`) : 'Renseignez le volume et la cuve de chaque fraction à la fin du pressurage.'}>
+      <Group label="Moûts obtenus" champ="fractions" help={plafond ? (P.id === 'champagne' ? `Plafond revendicable (cuvée + taille) : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg. Au-delà : rebêches.` : `Plafond des effervescents : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg (bloquant pour une appellation effervescente, sinon alerte).`) : 'Renseignez le volume et la cuve de chaque fraction à la fin du pressurage.'}>
         <div className="space-y-2" data-fractions="">{fracs.map((x) => (
           <div key={x.id} className="grid items-end gap-2" style={{ gridTemplateColumns: 'minmax(80px,.8fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)' }}>
             <div className="pb-2 text-sm font-semibold">{x.label}</div>
@@ -740,7 +740,7 @@ function CampagneNouvelleSheet({ onClose }) {
   void act;
   return (<Sheet title="Nouvelle campagne" sub="Vendanges de l’année de début de la campagne" onClose={onClose} footer={<><Btn onClick={onClose}>Annuler</Btn><Btn kind="primary" onClick={creer} data-camp-creer="">＋ Créer la campagne</Btn></>}>
     <div className="mb-2 flex flex-wrap gap-2"><Btn size="sm" onClick={() => setF(prop(avant))} data-camp-prop="avant">{`Campagne précédente (${avant}-${avant + 1})`}</Btn><Btn size="sm" onClick={() => setF(prop(apres))} data-camp-prop="apres">{`Campagne suivante (${apres}-${apres + 1})`}</Btn></div>
-    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}><Field label="Nom"><TI value={f.nom} onChange={(v) => setF({ ...f, nom: v })} aria-label="Nom de la campagne" /></Field><Field label="Début"><DI value={f.debut} onChange={(v) => setF({ ...f, debut: v })} aria-label="Début de la campagne" /></Field><Field label="Fin"><DI value={f.fin} onChange={(v) => setF({ ...f, fin: v })} aria-label="Fin de la campagne" /></Field></div>
+    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}><Field label="Nom" champ="nom"><TI value={f.nom} onChange={(v) => setF({ ...f, nom: v })} aria-label="Nom de la campagne" /></Field><Field label="Début" champ="debut"><DI value={f.debut} onChange={(v) => setF({ ...f, debut: v })} aria-label="Début de la campagne" /></Field><Field label="Fin" champ="fin"><DI value={f.fin} onChange={(v) => setF({ ...f, fin: v })} aria-label="Fin de la campagne" /></Field></div>
     {anterieure ? <div className="mt-3"><Notice tone="info" title="Campagne antérieure aux campagnes existantes">Elle démarre complètement vide : aucun lot ni volume en cuve ; les campagnes suivantes ne changent pas.</Notice></div> : null}
   </Sheet>);
 }

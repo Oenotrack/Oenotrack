@@ -66,6 +66,9 @@ const titres = async (page) => (await page.locator('[data-journal] [data-tab="jo
   ok('9. Cuverie › Lots : lots actifs de la campagne en cours, aucun en 2024-2025, tous les lots en « toutes »', l0 > 0 && l24 === 0 && lT >= l0, [l0, l24, lT]);
   // 10. registre : colonne masquée reprise par l'export CSV
   await registre(page, 'operations');
+  // 0.219.0-alpha.1 : colonne « Campagne » retirée quand une seule campagne est montrée
+  ok('10. registre d’une seule campagne : pas de colonne « Campagne »', !(await page.locator('main th[data-tab-col="Campagne"]').count()) && (await page.locator('main th[data-tab-col="Date"]').count()) > 0);
+  await page.locator('main select[data-tab-periode-choix]').first().selectOption('tout'); await page.waitForTimeout(500);
   await page.locator('main th[data-tab-col="Campagne"]').first().click(); await page.waitForTimeout(300); await page.locator('[data-tab-menu="Campagne"] [data-tab-masquer]').click(); await page.waitForTimeout(400);
   const dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await page.locator('main button', { hasText: 'Exporter (CSV)' }).first().click(); const f = await dl;
   const csv = f ? fs.readFileSync(await f.path(), 'utf8') : ''; const tete = csv.split('\n')[0] || '';

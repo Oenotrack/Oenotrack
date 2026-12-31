@@ -293,7 +293,7 @@ function CuverieVide({ onNouveau, onPlusieurs, onImporter, onBaremes, onQuestion
         {onPlusieurs ? <Btn onClick={onPlusieurs} title="Plusieurs contenants identiques (fûts, barriques, cuves d’une même série) : seul le nom change" data-cont-lot-ouvrir="">＋ Plusieurs contenants</Btn> : null}
         {onImporter ? <ImportNombreBtn sorte="contenants" onOuvrir={onImporter} /> : null}
         {onBaremes ? <Btn onClick={onBaremes} data-vide-baremes="">📏 Importer des barèmes de jaugeage</Btn> : null}
-        {onQuestionnaire ? <Btn kind="ghost" onClick={onQuestionnaire} data-vide-questionnaire="">🧭 Configuration guidée</Btn> : null}
+        {onQuestionnaire ? <Btn kind="ghost" onClick={onQuestionnaire} data-vide-questionnaire="">🧭 Configurer Œnotrack</Btn> : null}
       </div>
     </div>
   );
@@ -387,6 +387,7 @@ function TabCuverie() {
         {sit.limite || lectCuverie ? null : <button type="button" className="sitebtn" onClick={() => setSiteForm('new')} title="Ajouter un site de cuverie"><b>＋ Site</b><span className="text-xs text-ink2">stock commun</span></button>}
         {siteActif !== 'all' && !lectCuverie && sit.sitePermis(siteActif) ? <button type="button" className="sitebtn" onClick={() => setSiteForm(siteActif)} title="Renommer ou supprimer ce site"><b>✎ Modifier</b><span className="text-xs text-ink2">ce site</span></button> : null}
         {!lectCuverie ? <button type="button" className="sitebtn" onClick={() => setOrdre({ vue: 'sites', siteId: siteActif })} title="Changer l’ordre des sites, des contenants et des zones" data-ordre-ouvrir=""><b>⇅ Ordre</b><span className="text-xs text-ink2">d’affichage</span></button> : null}
+        {multi ? <span className="site-portee help" data-site-portee="">Site affiché : sur cet appareil seulement</span> : null}
       </div>
       {siteZObj && vueCont && !cuverieVide ? <ZonesFiltre site={siteZObj} sel={zSel} onChange={setZSel} raison={sit.siteRaison(siteZObj.id)} onNouvelle={lectCuverie || edit ? null : () => nouvelleZone(siteZObj.id)} /> : null}
       <SubNav module="cuverie" value={sub} onChange={(v) => { setSub(v); cuverieVueGarder(v); if (v !== 'plan') setEdit(false); }} items={[{ id: 'plan', label: 'Plan de cave' }, { id: 'cartes', label: 'Cartes' }, { id: 'lots', label: 'Lots' }, { id: 'liste', label: 'Contenants (liste)' }, { id: 'fermentations', label: '🌡 Fermentations', badge: fermSurv || undefined, tone: 'warn', badgeTitre: fermSurv ? `${fermSurv} cuve(s) en fermentation à surveiller` : undefined }, ...(voirBaremes ? [{ id: 'jaugeage', label: '📏 Barèmes de jaugeage' }] : [])]} />

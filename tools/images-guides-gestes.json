@@ -1,0 +1,860 @@
+{
+ "dossier-partage.3": [],
+ "dossier-partage.6": [],
+ "bien-commencer.5": [
+  [
+   "op",
+   "Réception de vin"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "bien-commencer.6": [
+  [
+   "clic",
+   "[data-vignoble-etape^=\"parcelles\"], [data-vignoble] [role=tab]:has-text(\"Parcelles\")"
+  ],
+  [
+   "cadre",
+   "[data-vignoble]"
+  ]
+ ],
+ "ma-journee.2": [
+  [
+   "clic",
+   "[data-ma-journee-ouvrir]"
+  ],
+  [
+   "cadre",
+   "[data-journee-ligne]"
+  ]
+ ],
+ "ma-journee.4": [
+  [
+   "clic",
+   "[data-ma-journee-ouvrir]"
+  ],
+  [
+   "cadre",
+   "[data-journee-vu-sel], [data-journee-ligne] button:has-text(\"Vu\")"
+  ]
+ ],
+ "ma-journee.6": [
+  [
+   "clic",
+   "[data-ma-journee-ouvrir]"
+  ],
+  [
+   "cadre",
+   "[data-journee-imprimer]"
+  ]
+ ],
+ "campagne.2": [
+  [
+   "clic",
+   "[data-camp-etat]"
+  ],
+  [
+   "cadre",
+   "[data-camp-figer]"
+  ]
+ ],
+ "tableaux.2": [
+  [
+   "clic",
+   "th[data-tab-col]"
+  ],
+  [
+   "cadre",
+   "[data-tab-menu]"
+  ]
+ ],
+ "tableaux.3": [
+  [
+   "clic",
+   "th[data-tab-col]"
+  ],
+  [
+   "clic",
+   "[data-tab-colonnes-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "vignoble.3": [
+  [
+   "clic",
+   "[data-vignoble] [role=tab]:has-text(\"Parcelles\")"
+  ],
+  [
+   "clic",
+   "button:has-text(\"＋ Parcelle\"), button:has-text(\"Parcelle\"):has-text(\"＋\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "pesee-marc.1": [
+  [
+   "clic",
+   "[data-nouvelle-pesee]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "pesee-marc.2": [
+  [
+   "clic",
+   "[data-nouveau-marc]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "pesees-suite.1": [
+  [
+   "clic",
+   "[data-nouvelle-pesee]"
+  ],
+  [
+   "cadre",
+   "[data-peser-suivante]"
+  ]
+ ],
+ "pesees-suite.2": [
+  [
+   "clic",
+   "[data-nouvelle-pesee]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "citerne-apporteurs.1": [
+  [
+   "op",
+   "Réception de moûts"
+  ],
+  [
+   "cadre",
+   "[data-onglets-partenaires]"
+  ]
+ ],
+ "citerne-apporteurs.2": [
+  [
+   "op",
+   "Réception de moûts"
+  ],
+  [
+   "cadre",
+   "[data-analyses-mout]"
+  ]
+ ],
+ "presse-ailleurs.3": [
+  [
+   "clic",
+   "#tab-ops"
+  ],
+  [
+   "op",
+   "Réception de moûts"
+  ],
+  [
+   "cadre",
+   "[data-cp-reception], details:has-text(\"pressés chez un tiers\")"
+  ]
+ ],
+ "rouge.1": [
+  [
+   "clic",
+   "button:has-text(\"Encuvage\"):has-text(\"＋\"), [data-encuvage-nouveau]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "doux.3": [
+  [
+   "op",
+   "Mutage"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "operation.1": [
+  [
+   "op",
+   ""
+  ],
+  [
+   "cadre",
+   "[data-nouvelle-op-panneau]"
+  ]
+ ],
+ "operation.2": [
+  [
+   "op",
+   "Sulfitage"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "operation.3": [
+  [
+   "clic",
+   "#tab-ops"
+  ],
+  [
+   "op",
+   "Sulfitage"
+  ],
+  [
+   "cadre",
+   "details:has(> summary:has-text(\"Plus de champs\")), [data-form-plus]"
+  ]
+ ],
+ "operation.6": [
+  [
+   "op",
+   "Sulfitage"
+  ],
+  [
+   "cadre",
+   "[data-op-autres]"
+  ]
+ ],
+ "corriger-operation.3": [
+  [
+   "cadre",
+   "[data-op-menu]"
+  ]
+ ],
+ "corriger-operation.4": [
+  [
+   "clic",
+   "[data-op-menu]"
+  ],
+  [
+   "cadre",
+   "[role=menu]"
+  ]
+ ],
+ "valeur-refusee.2": [
+  [
+   "op",
+   "Sulfitage"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "fiche-lot.2": [
+  [
+   "clic",
+   ".tbl tr.clk"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "fiche-lot.3": [
+  [
+   "clic",
+   ".tbl tr.clk"
+  ],
+  [
+   "cadre",
+   "[data-lot-barre]"
+  ]
+ ],
+ "mouvements-lies.1": [
+  [
+   "op",
+   "Soutirage"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "mouvements-lies.2": [
+  [
+   "op",
+   "Soutirage"
+  ],
+  [
+   "cadre",
+   "[data-mouvs]"
+  ]
+ ],
+ "mouvements-lies.4": [
+  [
+   "op",
+   "Filtration"
+  ],
+  [
+   "cadre",
+   "[data-envoi]"
+  ]
+ ],
+ "mouvements-lies.5": [
+  [
+   "op",
+   "Assemblage"
+  ],
+  [
+   "cadre",
+   "[data-repartition-ajouter]"
+  ]
+ ],
+ "lies-bourbes.3": [
+  [
+   "op",
+   "Filtration des bourbes"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "ouiller.3": [
+  [
+   "op",
+   "Ouillage"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "inventaire.1": [
+  [
+   "clic",
+   "[data-inventaire-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "inventaire.2": [
+  [
+   "clic",
+   "[data-bt-inventaire-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "inventaire.4": [
+  [
+   "clic",
+   "[data-regul-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "zones-futs.1": [
+  [
+   "clic",
+   "[data-cont-lot-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "zones-futs.5": [
+  [
+   "clic",
+   "[data-plan-menu]"
+  ],
+  [
+   "cadre",
+   ".ctxmenu, [role=menu]"
+  ]
+ ],
+ "compartiments.1": [
+  [
+   "clic",
+   "button:has-text(\"Nouveau contenant\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "etiquettes-qr.1": [
+  [
+   "clic",
+   "[data-plan-menu] >> nth=2"
+  ],
+  [
+   "cadre",
+   ".ctxmenu, [role=menu]"
+  ]
+ ],
+ "enrichissement.1": [
+  [
+   "op",
+   "Réception de moûts"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "enrichissement.3": [
+  [
+   "clic",
+   "[data-enrich-nouveau]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "reserves.1": [
+  [
+   "op",
+   "Repli ou déclassement"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "formulaires.2": [
+  [
+   "cadre",
+   "button:has-text(\"Formulaire\")"
+  ]
+ ],
+ "analyses.2": [
+  [
+   "clic",
+   "button:has-text(\"Nouvelle analyse\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "analyses-stades.2": [
+  [
+   "clic",
+   "[data-ana-stades] button:has-text(\"Modifier\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "echantillons.1": [
+  [
+   "clic",
+   "[data-ech-nouveau]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "degustation.2": [
+  [
+   "clic",
+   "[data-dg-nouvelle]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "degustation.3": [
+  [
+   "ouvrir",
+   "tr:has([data-dg-ouvrir]):has-text(\"assemblage\") [data-dg-ouvrir]",
+   "[data-dg-seance]"
+  ],
+  [
+   "cadre",
+   "[data-dg-grille]"
+  ]
+ ],
+ "degustation.6": [
+  [
+   "ouvrir",
+   "tr:has([data-dg-ouvrir]):has-text(\"assemblage\") [data-dg-ouvrir]",
+   "[data-dg-seance]"
+  ],
+  [
+   "cadre",
+   "[data-dg-moyennes]"
+  ]
+ ],
+ "degustation-essais.4": [
+  [
+   "clic",
+   "[data-dg-nouvel-essai]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "assemblages-fictifs.1": [
+  [
+   "clic",
+   "[data-af-nouveau]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "assemblages-fictifs.2": [
+  [
+   "clic",
+   "[data-af-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "assemblages-fictifs.6": [
+  [
+   "clic",
+   "[data-af-ouvrir]"
+  ],
+  [
+   "cadre",
+   "[data-af-plan]"
+  ]
+ ],
+ "reception.1": [
+  [
+   "clic",
+   "button:has-text(\"Nouvel arrivage\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "regles.1": [
+  [
+   "cadre",
+   ".tbl"
+  ]
+ ],
+ "fournisseurs-documents.1": [
+  [
+   "clic",
+   "[data-fd-fiche-ouvrir], .tbl tr.clk"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "nettoyage-noter.1": [
+  [
+   "cadre",
+   "[data-hyg-taches], [data-afaire-ligne]"
+  ]
+ ],
+ "nettoyage-noter.2": [
+  [
+   "clic",
+   "button:has-text(\"Nouvelle entrée\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "plan-nettoyage.1": [
+  [
+   "clic",
+   "[data-plan-type-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "frequences-nettoyage.3": [
+  [
+   "clic",
+   "[data-plan-calendrier-ouvrir]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "plan-nettoyage-impression.1": [
+  [
+   "clic",
+   "[data-plan-imprimer]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "impression-plans.2": [
+  [
+   "clic",
+   "[data-plan-imprimer]"
+  ],
+  [
+   "cadre",
+   "[data-mise-en-page]"
+  ]
+ ],
+ "listes-produits.2": [
+  [
+   "clic",
+   "[data-lp-ouvrir], button:has-text(\"Imprimer ou télécharger la liste\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "plans-batiments.1": [
+  [
+   "clic",
+   "[data-lieux-vues] [role=tab]:has-text(\"Plans\"), [role=tab]:has-text(\"Plans\")"
+  ],
+  [
+   "cadre",
+   "[data-plans-lieux], main"
+  ]
+ ],
+ "liqueur.1": [
+  [
+   "clic",
+   "button:has-text(\"Fonte de liqueur\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "mixtion-pompe.1": [
+  [
+   "clic",
+   "button:has-text(\"Nouveau tirage\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "chantier.2": [
+  [
+   "clic",
+   "button:has-text(\"Chantier\"):has-text(\"＋\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "bouteilles-cave.2": [
+  [
+   "clic",
+   "button:has-text(\"Remuage / mise sur pointes\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "cave-degorgement.3": [
+  [
+   "clic",
+   "button:has-text(\"Nouveau dégorgement\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "mise.1": [
+  [
+   "clic",
+   "[data-mise-nouvelle]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "rapport-tracabilite.2": [
+  [
+   "clic",
+   "[data-rapport-trace-ouvrir]"
+  ],
+  [
+   "cadre",
+   "[data-rt-departs]"
+  ]
+ ],
+ "rapport-tracabilite.3": [
+  [
+   "ouvrir",
+   "[data-rapport-trace-ouvrir]",
+   "[data-rt-departs]"
+  ],
+  [
+   "cadre",
+   "[data-rt-modeles]"
+  ]
+ ],
+ "rapport-tracabilite.4": [
+  [
+   "ouvrir",
+   "[data-rapport-trace-ouvrir]",
+   "[data-rt-departs]"
+  ],
+  [
+   "cadre",
+   "[data-rt-blocs]"
+  ]
+ ],
+ "titres-mouvement.2": [
+  [
+   "clic",
+   "[data-titre-nouveau=\"mvv\"]"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "signaler-probleme.1": [
+  [
+   "clic",
+   "[data-retours] button:has-text(\"Signaler un problème\")"
+  ],
+  [
+   "cadre",
+   ".sheet",
+   "sans"
+  ]
+ ],
+ "codification.2": [
+  [
+   "clic",
+   "[role=tab]:has-text(\"Règles par stade\")"
+  ],
+  [
+   "cadre",
+   "[data-codif-commencer]"
+  ]
+ ],
+ "codification.5": [
+  [
+   "clic",
+   "[role=tab]:has-text(\"Tables de correspondance\")"
+  ],
+  [
+   "cadre",
+   "main"
+  ]
+ ],
+ "pesee-marc.3": [],
+ "codification.3": [
+  [
+   "clic",
+   "[role=tab]:has-text(\"Règles par stade\")"
+  ],
+  [
+   "clic",
+   "[data-codif-commencer] button:has-text(\"Nouvelle règle\")"
+  ],
+  [
+   "cadre",
+   "[data-codif-editeur]"
+  ]
+ ],
+ "codification.6": [
+  [
+   "clic",
+   "[role=tab]:has-text(\"Assistant IA & modèles\")"
+  ],
+  [
+   "cadre",
+   "[data-codif-ia]"
+  ]
+ ],
+ "codification.4": [],
+ "codification.7": [],
+ "zones-futs.4": []
+}

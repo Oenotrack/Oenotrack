@@ -7,10 +7,10 @@
 // 0.203.0-alpha.1 (audit L7-04) : date de la dernière modification réelle de chaque texte (68l-legal.jsx), avec l'empreinte du texte ce jour-là —
 // après une retouche : node tools/textes-legaux.cjs --dater (un essai du moteur refuse un texte changé sans nouvelle date)
 const LEGAL_TEXTES = {
-  mentions: { maj: '2026-12-06', empreinte: '371dcf0e1131bbcc' },
-  confidentialite: { maj: '2026-12-27', empreinte: '1e4292aca24043e9' },
-  cgu: { maj: '2026-12-25', empreinte: '33ad6ea088157ca1' },
-  licence: { maj: '2026-12-27', empreinte: 'de5808638f95cb08' },
+  mentions: { maj: '2026-12-31', empreinte: '954ead22d46a3558' },
+  confidentialite: { maj: '2026-12-31', empreinte: '77ef9791a8a6daa9' },
+  cgu: { maj: '2026-12-31', empreinte: 'd7c4f4d5c29d14d1' },
+  licence: { maj: '2026-12-31', empreinte: '67c2adf60b843b9e' },
   reglementation: { maj: '2026-12-03', empreinte: '065f38f83d3d3067' },
 };
 const LEGAL_DATE = Object.values(LEGAL_TEXTES).map((x) => x.maj).sort().pop(); // le plus récent des textes

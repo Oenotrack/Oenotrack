@@ -1,0 +1,79 @@
+# Suite d'interface complète, la nuit — 0.219.0-alpha.1 (audit général, L8-07).
+# Chaque nuit, tous les essais d'écran sur la branche principale, seulement si elle a changé depuis la dernière nuit réussie : une nuit sans
+# changement s'arrête en quelques secondes ; une nuit en échec recommence la nuit suivante, jusqu'à la correction. Six parts à la fois (une machine
+# chacune, quatre essais ensemble) : environ 3 heures d'essais au total, soit 15 à 30 minutes d'attente et 90 à 150 minutes de machine, gratuites
+# pour un dépôt public. Un échec prévient par le courriel habituel de GitHub ; les journaux sont joints à l'exécution.
+# Lecture seule, aucun secret ; ne publie rien, n'approuve et ne fusionne rien. À la main : « Actions » › « Suite de nuit » › « Run workflow ».
+# GitHub arrête de lui-même les lancements programmés d'un dépôt public resté 60 jours sans activité (à réactiver dans « Actions »).
+name: Suite de nuit
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: suite-nuit
+  cancel-in-progress: false
+jobs:
+  decider:
+    name: La branche principale a-t-elle changé ?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      lancer: ${{ steps.voir.outputs.lancer }}
+    steps:
+      - id: voir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # dernière exécution réussie de ce programme ; réponse illisible : la suite est lancée
+          derniere=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suite-nuit.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""' || true)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$derniere" = "$GITHUB_SHA" ]; then
+            echo "Rien de changé depuis la dernière suite réussie ($GITHUB_SHA)."; echo "lancer=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "Suite lancée sur $GITHUB_SHA (dernière réussie : ${derniere:-aucune})."; echo "lancer=oui" >> "$GITHUB_OUTPUT"
+          fi
+  suite:
+    name: Part ${{ matrix.part }} sur 6
+    needs: decider
+    if: needs.decider.outputs.lancer == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Outils (versions figées)
+        run: |
+          npm ci --ignore-scripts
+          sudo mkdir -p /opt/npm-tools/node_modules && sudo chown -R "$USER" /opt/npm-tools
+          node tools/lier-outils.cjs
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          npx playwright install --with-deps chromium
+      - name: Construction et paquet du site
+        run: |
+          node tools/moteurs-geles.cjs restaurer
+          node build.mjs --silencieux
+          python3 tools/paquet-web.py
+      - name: Essais d'écran
+        env:
+          OENOTRACK_SUITE_DELAI_S: 1500
+        run: node tools/suite-interface.cjs -j 4 -p ${{ matrix.part }}/6
+      - name: Journaux
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: journaux-interface-${{ matrix.part }}
+          path: /tmp/oenotrack-tests/suite
+          if-no-files-found: ignore

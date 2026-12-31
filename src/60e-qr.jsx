@@ -6,7 +6,7 @@
    en mode « code » (sans adresse), seul le scanner d'Œnotrack le lit. Planche A4 de 24 étiquettes (70 × 37 mm) ou grande étiquette A6 ;
    0.38.0-alpha.1 : planche A4 personnalisable (colonnes × lignes, largeur × hauteur, marges, espacements — etiqPersoMise, 16j-cave),
    réglage gardé sur cet appareil (« oenotrack-etiquettes » : format, perso, contour). */
-const qrBaseDefaut = () => { try { const u = window.location; if (!/^https?:$/.test(u.protocol)) return ''; const b = `${u.origin}${u.pathname}`; return qrBaseValide(b) ? b : ''; } catch (e) { return ''; } };
+const qrBaseDefaut = () => { try { const u = window.location; if (!/^https?:$/.test(u.protocol)) return ''; const b = adrBaseQr(`${u.origin}${u.pathname}`); return qrBaseValide(b) ? b : ''; } catch (e) { return ''; } };
 function QrImage({ texte, titre, className, style }) {
   const svg = useMemo(() => { try { return qrSvg(texte, { titre, matrice: qfMatrice(texte) }); } catch (e) { return ''; } }, [texte, titre]);
   return svg ? <span className={cx('qr', className)} style={style} translate="no" data-qr={texte} dangerouslySetInnerHTML={{ __html: svg }} /> : <span className={cx('qr qr-ko', className)}>QR ?</span>;

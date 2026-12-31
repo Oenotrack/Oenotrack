@@ -2,6 +2,47 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.221.0-beta.1 — 31/12/2026
+
+- Œnotrack a son site officiel : oenotrack.fr. L’ancienne adresse, oenotrack.pages.dev, continue de marcher, comme les étiquettes QR déjà collées ; elle sert désormais à essayer les nouveautés.
+- « Emmener mes données » fait passer votre cave de l’ancienne adresse à la nouvelle dans votre navigateur, avec votre accord des deux côtés, puis recompte tout. Rien n’est effacé : l’ancienne copie reste, en consultation seulement.
+- Œnotrack est en bêta ouverte : une pastille près du logo le dit et explique ce que cela change.
+- Téléphone : « Recherche », en bas de l’écran, ouvre le champ sur toute la largeur.
+
+## 0.220.0-alpha.1 — 31/12/2026
+
+- « Signaler un problème » : écrivez à l’éditeur depuis Œnotrack, sans ouvrir de messagerie, en bas de page, dans le menu, dans « Comment faire ? » et sur les écrans d’erreur. Ce qui part est montré avant l’envoi, jamais une donnée de votre cave. Sans connexion, le message est gardé et vous est proposé plus tard.
+- « Problèmes connus » montre ce qui est signalé, en cours de correction ou corrigé, et dans quelle version. L’onglet « Mes signalements » retrouve les vôtres sur cet appareil, avec leur numéro et leur état.
+- « Configurer Œnotrack » devient un seul parcours : « Commencer », une douzaine de questions en cinq minutes environ, ou « J’ai déjà mes données ». L’IA reste une aide facultative. Arrêtez quand vous voulez : vous reprenez où vous en étiez.
+- « Aller plus loin », sujet par sujet : vos sites, vos cuves et vos fûts créés par séries, une copie de vos données, les raisins et moûts reçus et leurs vendeurs, les personnes du chai, vos numéros officiels, les couleurs et la langue. Chaque sujet dit ce qui est déjà réglé et montre ce qui va changer avant d’enregistrer. À retrouver dans Paramètres › Affichage & application.
+- « Comment faire ? » s’ouvre sur dix thèmes en tuiles, avec votre question en haut et les guides de l’écran ouvert.
+- Guides tous relus et vérifiés sur les écrans : étapes plus courtes, et quinze guides ajoutés, dont lies et bourbes, inventaire, analyses, DRM et rappel d’un lot.
+- Guides : un parcours dans l’ordre pour le vigneron, le négoce, la coopérative et le prestataire, avec les étapes déjà faites d’après vos données.
+- Guides : une image de l’écran à chaque étape qui le demande, lisible aussi hors ligne une fois le guide ouvert.
+- Guides à afficher au chai : une fiche A4 par guide, en gros caractères, avec ses images et un QR code qui l’ouvre sur le téléphone.
+- Hygiène › « Nuisibles, eau, formation » : notez les passages contre les nuisibles poste par poste, les analyses de chaque point d’eau et les formations du personnel, avec leurs documents. Rien n’est obligatoire.
+- « Ma journée » rappelle la prochaine visite, l’analyse à refaire, une eau non conforme, une action à faire et une formation à renouveler, seulement pour ce que vous suivez.
+- Le dossier « Services d’hygiène » reprend les nuisibles, l’eau et la formation. Le nom des personnes formées n’y figure que si vous le demandez, et leurs attestations ne sont jamais proposées à un auditeur.
+
+## 0.219.0-alpha.1 — 31/12/2026
+
+- Deux appareils corrigent la même fiche : la correction la plus récente est gardée, fiche par fiche, et l’autre reste au journal. La version de l’appareil qui a écrit dans le dossier est affichée ; une version très ancienne est signalée.
+- Rappel d’un lot de produit : les vins prélevés avant l’ajout ne sont plus comptés, ils sont listés à part pour vérification. Les vins qui ont reçu une liqueur, un levain, un ouillage ou des lies faits avec le vin traité sont maintenant concernés. En cas de doute, un lot reste concerné.
+- OneDrive, compte personnel : une nouvelle connexion ne donne accès qu’au dossier d’Œnotrack. Rien ne change pour un appareil déjà relié ; compte professionnel ou dossier créé ailleurs : « Se connecter avec l’accès à vos fichiers ».
+- Saisie : dose pour 100 kg de vendange, produits comptés à la pièce, avertissement quand une cuve remplie aujourd’hui reçoit déjà du vin plus tard, fiche d’un mutage qui dit les valeurs à recalculer.
+- Plan de nettoyage : qui a corrigé une ligne, et quand. Dossier réseau changé sur un autre poste : un administrateur l’accepte d’abord. Partage avec un auditeur : la date de fin est donnée au service quand votre compte le permet.
+- Cacher une page où un travail attend (déclassements à valider, pesées non validées, opérations à réaliser…) : Œnotrack dit combien et quoi, puis vous laisse choisir.
+- Tablette tenue debout : même présentation que le téléphone (nom de l’espace en haut, barre du bas et son menu), au lieu de trois barres d’onglets.
+- « Capacité dépassée » passe en premier au-dessus de « Valider », avec les volumes. Comme avant, rien n’est refusé.
+- Visite guidée et guides : une étape qui parle d’un formulaire l’ouvre devant vous, puis le referme. Rien n’y est enregistré.
+- Registres : choisissez un seul site en tête ; l’écran, l’impression et le tableur ne gardent que ses lignes et disent ce qui est laissé de côté.
+- Modèles de fiches d’enregistrement : exportez les vôtres, importez ceux d’une autre exploitation après les avoir revus un par un.
+- Campagne, site affiché, seuils, mises en page : il est écrit à qui le choix s’applique (cet appareil ou toute l’équipe).
+- Ligne d’intrant : un produit interdit par un label visé du lot est signalé tout de suite. « ＋ Opération » au téléphone : vos favoris et les dernières utilisées d’abord, familles repliées.
+- Tableaux plus larges que l’écran : un repère dit qu’ils continuent. « Supprimer » passe dans le menu « ⋯ » des listes qui le montraient encore, toujours avec une confirmation.
+- Site officiel : seuls les fichiers de l’application y répondent. Le code et les documents de travail du projet n’y sont plus servis en double.
+- Mentions légales : la date affichée est celle du dernier changement, hébergeur et adresse du site compris.
+
 ## 0.218.0-alpha.1 — 31/12/2026
 
 - Un récoltant fait presser dans une société qui n’est pas votre partenaire : notez-la dans la nouvelle liste « Centres de pressurage » (Paramètres › Partenaires). Elle n’est jamais proposée comme apporteur, vendeur ou client.

@@ -218,7 +218,7 @@ function DrmReglagesSheet({ lect, onClose }) {
             { h: 'Produit (libellé CIEL)', r: (p) => <b translate="no">{p.libelle}</b> }, { h: 'Code', r: (p) => <span translate="no">{drmCode(p) || '—'}</span> }, { h: 'Code CIVC', r: (p) => <span translate="no">{p.codeCivc || '—'}</span> },
             { h: 'Rattachement', r: (p) => <span className="text-sm"><DrmRegle p={p} /></span> }, { h: 'État', r: (p) => (p.aVerifier ? <Chip tone="warn">{p.exemple ? 'exemple à vérifier' : 'à vérifier'}</Chip> : <Chip tone="good">vérifié</Chip>) },
             { h: '', r: (p) => (lect ? null : <div className="flex flex-wrap gap-1" style={{ minWidth: 172 }}><Btn size="sm" aria-label="Monter" onClick={() => act((d) => drmProduitDeplacer(d, p.id, -1))}>▲</Btn><Btn size="sm" aria-label="Descendre" onClick={() => act((d) => drmProduitDeplacer(d, p.id, 1))}>▼</Btn>
-              <Btn size="sm" onClick={() => setForm({ id: p.id })}>Modifier</Btn><Btn size="sm" kind="danger" onClick={() => ask('Retirer ce produit ?', (d) => drmProduitSupprimer(d, p.id), 'Produit retiré.', 'Ses lots iront au produit suivant qui leur convient.')}>Retirer</Btn></div>) },
+              <LigneActions titre={p.libelle} onModifier={() => setForm({ id: p.id })} supprLibre suppression="Retirer…" onSupprimer={() => ask('Retirer ce produit ?', (d) => drmProduitSupprimer(d, p.id), 'Produit retiré.', 'Ses lots iront au produit suivant qui leur convient.')} /></div>) },
           ]} /></div>
         </Sec>
         <Sec title="Rattachement des lots en stock">

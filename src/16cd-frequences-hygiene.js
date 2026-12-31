@@ -262,7 +262,7 @@ function hygFrequencesMigrer(out) {
     if (trace) Q.filter((q) => q.type === 'texte' && !q.momentId).forEach((q) => ch.push({ id: e.id, libelle: e.libelle || '', de: String(q.texte || ''), a: hygFreqReconnaitre(q.texte).map((f) => hygFreqLibelle(f)) }));
     return { ...e, frequences: F, quandSig: hygQuandSig(Q) };
   });
-  if (trace && out.settings) out.settings = { ...out.settings, frequences077: { version: APP_VERSION, le: new Date().toISOString(), changements: ch.slice(0, 300) } };
+  if (trace && out.settings) out.settings = { ...out.settings, frequences077: { version: APP_VERSION, changements: ch.slice(0, 300) } };
 }
 
 /* ---------- qualité du contenu (changement de qualité : cépage noir → blanc, taille → cuvée) ---------- */

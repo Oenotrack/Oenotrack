@@ -1,7 +1,7 @@
 // 0.200.0-alpha.1 : type de structure et niveau d'affichage — configuration guidée (activité, niveau), menus réduits au niveau Essentiel, page
 // Paramètres › Structure & affichage (activité, niveau, module par module — 0.202 : interrupteurs —, documents), recherche « Afficher », page cachée ouverte par un lien,
 // « Pour moi » avec identifiants, opérations des modules masqués, anglais au téléphone. Données fictives.
-import { open } from './ui.mjs'; import fs from 'fs';
+import { open, cacherOk } from './ui.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? String(typeof x === 'string' ? x : JSON.stringify(x)).slice(0, 900) : ''); };
 const txt = async (l) => (await l.innerText()).replace(/\s+/g, ' '); const p0 = (page) => (ms) => page.waitForTimeout(ms);
@@ -39,7 +39,7 @@ const modules = (page) => page.evaluate(() => [...new Set([...document.querySele
   const m0 = await modules(page); ok('2. base utilisée : tous les modules, rien de réglé', m0.includes('degustation') && m0.includes('plan') && m0.includes('equipements') && !(await db()).settings.structure, m0);
   await page.click('#tab-registres'); await P(700); const g0 = await page.locator('[data-registre-carte], .reg-carte').count();
   await page.click('#tab-params'); await P(300); await page.locator('[data-params-item="structure"]').click(); await P(700); const S = page.locator('[data-structure]'); ok('2. page : « rien n’est encore réglé »', (await S.getAttribute('data-structure')) === 'libre' && (await page.locator('[data-structure-libre]').count()) === 1);
-  await page.locator('[data-structure-niveau="essentiel"]').click(); await P(900); ok('2. Essentiel : niveau enregistré, compte des pages cachées', (await S.getAttribute('data-structure')) === 'essentiel' && /\d+ page\(s\) ou réglage\(s\) caché\(s\)/.test(await txt(page.locator('[data-structure-niveau="essentiel"]'))));
+  await page.locator('[data-structure-niveau="essentiel"]').click(); await P(900); await cacherOk(page, 900); ok('2. Essentiel : niveau enregistré, compte des pages cachées', (await S.getAttribute('data-structure')) === 'essentiel' && /\d+ page\(s\) ou réglage\(s\) caché\(s\)/.test(await txt(page.locator('[data-structure-niveau="essentiel"]'))));
   const m1 = await modules(page); ok('2. … modules sans données cachés, les autres gardés', m1.length < m0.length && m1.includes('cuverie') && m1.includes('pressoir') !== m1.includes('vendanges') && m1.includes('equipements'), m1);
   await page.click('#tab-registres'); await P(700); const g1 = await page.locator('[data-registre-carte], .reg-carte').count(); ok('2. registres : ceux qui ont des lignes et les essentiels', g1 > 5 && g1 < g0, [g0, g1]);
   // page cachée ouverte par un lien : montrée tant qu'elle est ouverte
@@ -51,7 +51,7 @@ const modules = (page) => page.evaluate(() => [...new Set([...document.querySele
   // documents proposés : jamais d'office
   const docs = page.locator('[data-structure-docs]'); ok('2. documents administratifs : proposés, dits expérimentaux, aucun activé', (await docs.locator('[data-structure-doc]').count()) >= 3 && /Expérimentaux/.test(await txt(docs)) && !(await docs.locator('input:checked').count())); await docs.locator('[data-structure-doc="drm"] input').click(); await docs.locator('[data-structure-docs-ok]').click(); await P(700); ok('2. … un document coché est activé, les autres non', (await db()).settings.experimental.drm === true && !(await db()).settings.experimental.declarationRecolte);
   await page.screenshot({ path: `${SC}/shots/t284-structure.png`, fullPage: true });
-  await page.locator('[data-structure-interrupteur="module:cave"]').click(); await P(700); await page.locator('[data-structure-niveau="complet"]').click(); await P(800); const m2 = await modules(page); ok('2. Complet : tout revient sauf ce qui est masqué à la main', m2.includes('degustation') && m2.includes('plan') && !m2.includes('cave'), m2);
+  await page.locator('[data-structure-interrupteur="module:cave"]').click(); await P(700); await cacherOk(page); await page.locator('[data-structure-niveau="complet"]').click(); await P(800); const m2 = await modules(page); ok('2. Complet : tout revient sauf ce qui est masqué à la main', m2.includes('degustation') && m2.includes('plan') && !m2.includes('cave'), m2);
   await page.click('#tab-ops'); await P(700); if (!(await page.locator('[data-nouvelle-op-recherche]').count())) await page.locator('[data-nouvelle-op]').first().click(); await P(400); ok('2. opérations du module masqué : réunies à part, repliées', (await page.locator('details[data-ops-hors-modules]').count()) === 1 && (await page.locator('details[data-ops-hors-modules]').getAttribute('open')) === null);
   await page.reload(); await P(1500); ok('2. gardé après rechargement', !(await modules(page)).includes('cave')); ok('2. aucune erreur', !errors.length, errors.slice(0, 3)); await browser.close(); }
 { // ---------- 3. « Pour moi » avec identifiants

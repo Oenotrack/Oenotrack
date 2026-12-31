@@ -1,7 +1,6 @@
 /* ============ CONFIGURATION GUIDÉE ET VISITE GUIDÉE (0.43.0-alpha.3) ============
-   - Questionnaire (moteur 16z-personnalisation.js) : à la toute première ouverture (après la page de présentation) ou depuis Paramètres ;
-     mode Basique ou Avancé (durée estimée d'après les questions qui s'appliquent), une question par écran, barre de progression, aperçu des
-     changements, application en une fois (base vide ou actuelle), compte administrateur créé si l'équipe se connecte, code de secours.
+   - Champs des questions de la configuration (moteur 16z-personnalisation.js) et description à l'IA ; le parcours lui-même (« Configurer
+     Œnotrack » : premiers réglages, puis « Aller plus loin ») est dans 68tf-configurer.jsx et 68tg-configurer-sujets.jsx (0.220.0-alpha.1).
    - Visite guidée : bulles qui pointent les vrais onglets et boutons de l'écran (Suivant, Précédent, Passer ; Échap), lancée à la fin du
      questionnaire ou par « ❓ Visite guidée » (en-tête, Paramètres). */
 
@@ -69,92 +68,9 @@ function PersoDescription({ onReponses }) {
   return (<div className="grid gap-2" data-perso-description="">
     <Field label="Décrivez votre exploitation en quelques phrases (facultatif)" help="ex. « Récoltant en Champagne, 8 ha, bio, tirage par un prestataire, nous sommes trois »"><TA value={txt} onChange={setTxt} rows={3} aria-label="Description de l’exploitation" /></Field>
     <div><IaBouton usage="configuration" busy={busy} disabled={!txt.trim()} onClick={preremplir}>Préremplir</IaBouton></div>
-    {res ? <Notice tone={res.n ? 'info' : 'warn'} title={`${res.n} réponse(s) préremplie(s)`}><span>Choisissez un mode : chaque réponse proposée est marquée « 🤖 » et se relit écran par écran ; rien n’est appliqué avant « Appliquer et commencer ».</span>{res.refusees.length ? <span>{` ${res.refusees.length} proposition(s) écartée(s) (réponse non valable).`}</span> : null}</Notice> : null}
+    {res ? <Notice tone={res.n ? 'info' : 'warn'} title={`${res.n} réponse(s) préremplie(s)`}><span>Touchez « Commencer » : chaque réponse proposée est marquée « 🤖 » et se relit écran par écran ; rien n’est réglé avant votre accord.</span>{res.refusees.length ? <span>{` ${res.refusees.length} proposition(s) écartée(s) (réponse non valable).`}</span> : null}</Notice> : null}
   </div>);
 }
-function Questionnaire({ premiere, reprendre, onClose: fermer, onVisite }) {
-  const app = useApp(); const { db, act, uid, toast, connecter, confirm, openAide } = app;
-  // 0.209.0-alpha.1 (audit L6b-01) : le choix « base vide ou exemple » est aussi posé plus tard, tant que le jeu d'exemple est là
-  const ctxQ = useMemo(() => ({ premiere: !!premiere, exemple: !!(db.meta && db.meta.exemple) }), [premiere]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [garde, setGarde] = useState(configBrouillonLire); const [touche, setTouche] = useState(false); const [ailleurs, setAilleurs] = useState(false);
-  const [mode, setMode] = useState(() => (reprendre && garde ? garde.mode : '')); const [rep, setRep] = useState(() => ({ ...persoDefauts(db, ctxQ), ...(reprendre && garde ? garde.rep : {}) })); const [i, setI] = useState(() => (reprendre && garde ? garde.i : 0)); const [err, setErr] = useState('');
-  const [fin, setFin] = useState(null); const [busy, setBusy] = useState(false);
-  const [proposees, setProposees] = useState([]); // 0.49.0-alpha.1 (IA11) : réponses préremplies par l'IA, à relire écran par écran
-  const [parcours, setParcours] = useState(false); const [extras, setExtras] = useState(null); // 0.62.0-alpha.1 : parcours de questions-réponses avec l'IA, propositions hors questionnaire
-  const nExtras = extras ? (extras.operations || []).length + (extras.fractions || []).length : 0;
-  const Q = mode ? persoQuestions(mode, rep, ctxQ) : []; const q = Q[i] || null; const apercu = mode && i >= Q.length;
-  const reprise = () => { setRep((x) => ({ ...x, ...garde.rep })); setMode(garde.mode); setI(garde.i); setTouche(true); };
-  // réponses gardées sur l'appareil au fil de la saisie (jamais le compte ni le mot de passe), effacées une fois appliquées
-  useEffect(() => { if (!mode || !touche || fin) return undefined; const h = setTimeout(() => configBrouillonEcrire({ mode, rep, i, le: new Date().toISOString() }), 300); return () => clearTimeout(h); }, [mode, rep, i, touche, fin]);
-  const demande = useRef(false);
-  const onClose = async () => {
-    if (!touche || fin || busy) { fermer(); return; } if (demande.current) return; demande.current = true;
-    const ok = await confirm({ title: 'Arrêter la configuration ?', body: 'Rien n’est encore réglé. Vos réponses restent sur cet appareil : « Reprendre » vous ramène où vous en étiez.', ok: 'Arrêter pour l’instant' }); demande.current = false;
-    if (ok) { configBrouillonEcrire({ mode, rep, i, le: new Date().toISOString() }); fermer(); }
-  };
-  const plan = useMemo(() => (apercu ? persoPlan(db, mode, rep, ctxQ) : null), [apercu, db, mode, rep, ctxQ]);
-  // 0.57.0-alpha.1 : vignobles ou appellations changés → types de vins recalculés (déduits des appellations cochées, sinon limités aux possibles)
-  const set = (v) => { setTouche(true); setRep((x) => { const n = { ...x, [q.id]: v }; if (q.id === 'statut') { const av = structureOptionsPour(structureTypesPerso(x)); const O = structureOptionsPour(structureTypesPerso(n)); n.suivis = O.filter((o) => !av.includes(o) || persoListe(x.suivis).includes(o)); } /* 0.200.0-alpha.1 : options de l'activité proposées, à décocher */ if (q.id === 'regions' || q.id === 'appellations') { const P = persoTypesPossibles(n); const A = Array.isArray(n.appellations) ? n.appellations.filter((id) => appRefDef(id) && persoRegionsDe(n).includes(appRefDef(id).region) || appEstVsig(appRefDef(id) || {})) : []; if (q.id === 'regions') n.appellations = A;
-    const ded = A.length ? uniq(A.flatMap((id) => { const a = appRefDef(id); return a && !a.libre && !appEstVsig(a) ? appTypes(a) : []; })) : []; n.types = ded.length ? P.filter((t) => ded.includes(t)) : (x.types || []).filter((t) => P.includes(t)); } return n; }); setErr(''); setProposees((L) => L.filter((x) => x !== q.id)); };
-  const preremplir = (reponses) => { setTouche(true); setRep((x) => ({ ...x, ...reponses })); setProposees(Object.keys(reponses)); };
-  const suivant = () => { const m = persoValider(q, rep[q.id], rep); if (m) { setErr(m); return; } setErr(''); setTouche(true); setI(i + 1); };
-  const appliquer = async () => {
-    const v = persoValiderTout(mode, rep, ctxQ); if (!v.ok) { const k = Object.keys(v.erreurs)[0]; setI(Math.max(0, Q.findIndex((x) => x.id === k))); setErr(v.erreurs[k]); return; }
-    if (busy) return; setBusy(true); let nb = 0; // 0.203.0-alpha.1 : réglages vraiment changés
-    try {
-      if (plan.baseVide) { const nd = normalizeDb(emptyDb()); syncConfig(nd); const r = persoAppliquer(nd, plan, uid); if (!r.ok) { toast(r.msg, 'bad'); return; } nb = r.n; if (nExtras) { const e = iaParcoursAppliquer(nd, extras, { par: uid }); if (!e.ok) { toast(e.msg, 'bad'); return; } } persoMemoriser(nd, mode, rep, uid); if (!app.replaceDb(nd, null, 'Configuration guidée : base vide')) return; }
-      else { const r = act((d) => { const x = persoAppliquer(d, plan, uid); if (!x.ok) return x; nb = x.n; if (nExtras) { const e = iaParcoursAppliquer(d, extras, { par: uid }); if (!e.ok) return e; } return persoMemoriser(d, mode, rep, uid); }); if (!r || !r.ok) return; }
-      let code = '';
-      if (rep.acces === 'equipe' && rep.compte && !securiteActive(db)) {
-        const c = rep.compte; const h = await mdpEmpreinte(c.mdp); code = codeSecoursNouveau(); const hs = await mdpEmpreinte(codeSecoursNorm(code));
-        const r = act((d) => { const r1 = securiteActiver(d, { identifiant: c.identifiant, nom: c.nom, mdp: h, secours: hs }); if (r1.ok) { if (plan.verrouMin != null && plan.verrouMin !== securiteReglages(d).verrouMin) securiteRegler(d, { verrouMin: plan.verrouMin }); auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés (configuration guidée)' }]); } return r1; }, null, { systeme: true });
-        if (r && r.ok) { nb += 1; dernierIdentEcrire(String(c.identifiant).trim()); connecter(r.id, false, { rester: true }); } else code = '';
-      }
-      setTouche(false); configBrouillonEcrire(null); setFin({ n: nb + nExtras, code, vide: baseNbDonnees(db) === 0 || !!plan.baseVide });
-    } finally { setBusy(false); }
-  };
-  if (fin) return (<Sheet title="Œnotrack est configuré" onClose={fermer} footer={<><Btn onClick={fermer}>Plus tard</Btn><Btn kind={fin.vide ? undefined : 'primary'} onClick={() => { fermer(); onVisite(); }} data-perso-visite="">❓ Lancer la visite guidée</Btn>{fin.vide ? <Btn kind="primary" onClick={() => { fermer(); openAide({ guide: guideDepart(db) }); }} data-perso-commencer="">Bien commencer →</Btn> : null}</>}>
-    <div data-perso-fin={fin.n}><p>{fin.n ? `${fmt(fin.n)} réglage(s) appliqué(s). Vous les retrouvez et les modifiez dans Paramètres ; le questionnaire peut être relancé à tout moment.` : 'Vos réponses correspondent déjà aux réglages en place : rien n’a changé.'}</p>
-      {fin.code ? <div className="mt-3"><Notice tone="warn" title="Code de secours de l’administrateur">Notez ce code et gardez-le en lieu sûr : il permet de reprendre la main si le mot de passe est perdu. Il ne sera plus affiché.</Notice><CodeSecoursBloc code={fin.code} /></div> : null}
-      <p className="mt-3 text-sm text-ink2">{fin.vide ? <><span>Votre base est vide : « Bien commencer » donne l’ordre des premières saisies, étape par étape.</span>{' '}</> : null}<span>La visite guidée montre les principaux écrans ; « L’essentiel » prend quelques minutes.</span></p>
-      <p className="mt-2 text-sm text-ink2">Pensez à votre première sauvegarde : Paramètres › Sauvegarde & Drive.</p></div>
-  </Sheet>);
-  return (<Sheet wide title="🧭 Configurer Œnotrack" sub={mode ? `${PERSO_MODES.find((m) => m.id === mode).label} · environ ${persoDuree(mode, rep, ctxQ)} min` : 'Quelques questions pour régler l’application d’avance, sans aller chercher dans les paramètres.'} onClose={onClose}
-    footer={!mode ? <Btn onClick={onClose}>{premiere && ctxQ.exemple ? 'Plus tard (garder le jeu d’exemple)' : 'Fermer'}</Btn> : apercu ? <><Btn onClick={() => setI(Q.length - 1)}>← Modifier mes réponses</Btn><Btn kind="primary" onClick={appliquer} disabled={busy} data-perso-appliquer="">✓ Appliquer et commencer</Btn></>
-      : <><Btn onClick={() => (i ? setI(i - 1) : setMode(''))}>← Précédent</Btn><Btn kind="primary" onClick={suivant} data-perso-suivant="">Suivant →</Btn></>}>
-    <div data-questionnaire={parcours ? 'ia' : ailleurs ? 'ailleurs' : mode || 'mode'}>
-      {ailleurs ? <PersoAilleurs onRetour={() => setAilleurs(false)} onClose={fermer} /> : parcours ? <ParcoursIa onRetour={() => setParcours(false)} onTermine={({ reponses, extras: ex }) => { preremplir(reponses); setExtras(ex); setParcours(false); setMode('avance'); setI(0); }} /> : !mode ? <>
-        {garde ? <div className="card mb-3 p-4" data-perso-garde=""><div className="font-semibold">Une configuration est commencée sur cet appareil</div><div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="primary" onClick={reprise} data-perso-reprendre="">Reprendre mes réponses</Btn><Btn size="sm" kind="ghost" onClick={() => { configBrouillonEcrire(null); setGarde(null); }}>Recommencer</Btn></div></div> : null}
-        {premiere || ctxQ.exemple ? <button type="button" className="card perso-mode mb-3 w-full p-4 text-left" onClick={() => setAilleurs(true)} data-perso-mode="ailleurs"><div className="text-lg font-semibold">🗂 J’ai déjà mes données ailleurs</div><p className="mt-1 text-sm">Autre appareil, fichier de sauvegarde ou équipe à rejoindre : sans questionnaire.</p></button> : null}
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))' }} data-perso-modes="">
-        {PERSO_MODES.map((m) => <button key={m.id} type="button" className="card perso-mode p-4 text-left" onClick={() => { setMode(m.id); setI(0); }} data-perso-mode={m.id}>
-          <div className="text-lg font-semibold">{m.label}</div><div className="text-sm text-ink2">{`${persoQuestions(m.id, rep, ctxQ).length} questions · environ ${persoDuree(m.id, rep, ctxQ)} min`}</div>
-          <p className="mt-2 text-sm">{m.id === 'basique' ? 'L’essentiel : votre exploitation, vos vins, vos revendications, votre chai et votre équipe.' : 'En plus : identifiants douaniers, cave et dégorgement, plan de vinification, alertes de conformité, opérateurs, campagne, onglet d’ouverture.'}</p></button>)}
-      </div>
-        <button type="button" className="card perso-mode mt-3 w-full p-4 text-left" onClick={() => setParcours(true)} data-perso-mode="ia">
-          <div className="text-lg font-semibold">🎲 Avec l’IA : questions-réponses</div><div className="text-sm text-ink2">{`${IA_PARCOURS_TOURS_MAX} séries de questions au plus · à votre rythme`}</div>
-          <p className="mt-2 text-sm">Un assistant virtuel pose des questions adaptées à vos réponses et propose, en plus du questionnaire avancé, les opérations à afficher et les sous-fractions de pressurage.</p></button>
-        {/* 0.58.0-alpha.2 : choix du mode d'abord ; préremplissage par l'IA (service et clé, ou modèle installé sur l'ordinateur) replié en dessous */}
-        <Aide id="perso-ia" replie className="mt-3" titre="🤖 Préremplir avec l’IA (facultatif)" resume="Décrivez l’exploitation en quelques phrases : les réponses proposées se relisent écran par écran."><PersoDescription onReponses={preremplir} /></Aide></> : apercu ? <div data-perso-apercu="">
-        <h3 className="mb-2 font-semibold">Voici ce qui sera réglé</h3>
-        {PERSO_SECTIONS.concat([['onglets', 'Onglets']]).map(([sid, slib]) => { const L = plan.changements.filter((c) => c.groupe === sid); return L.length ? <div key={sid} className="mb-2"><div className="lbl">{slib}</div><ul className="list-disc pl-5 text-sm">{L.map((c, k) => <li key={k}><span>{c.label}</span> : <span translate="no">{c.apres}</span></li>)}</ul></div> : null; })}
-        {plan.structure ? (() => { const d0 = plan.baseVide ? emptyDb() : db; const C = structureCaches({ ...d0, settings: { ...(d0.settings || {}), modulesOff: Object.keys(plan.modules).filter((m) => !plan.modules[m]), profilViticole: null, structure: { forces: plan.structure.forces } } }, plan.structure.types, plan.structure.niveau).filter((x) => x.raison === 'niveau' || x.raison === 'activite'); const M = C.filter((x) => x.groupe === 'modules'); return C.length ? (<div className="mb-2" data-perso-caches={C.length}><div className="lbl">Caché pour commencer</div><p className="text-sm">{M.map((x, i) => <span key={x.cle}>{i ? ', ' : ''}<span>{x.label}</span></span>)}{M.length ? ' ; ' : ''}<span>{`${C.length - M.length} page(s) ou réglage(s) moins courant(s)`}</span>. <span>Chacun revient dès qu’il contient des données.</span></p></div>) : null; })() : null}
-        {nExtras ? <div className="mb-2" data-perso-extras=""><div className="lbl">Proposé par le parcours avec l’IA</div><ul className="list-disc pl-5 text-sm">
-          {(extras.operations || []).map((o) => <li key={o.id}><span>{o.afficher ? 'Opération affichée' : 'Opération masquée'}</span> : <span translate="no">{o.label}</span></li>)}
-          {(extras.fractions || []).map((f) => <li key={f.label}><span>Fraction de pressurage ajoutée</span> : <span translate="no">{f.label}</span></li>)}
-</ul></div> : null}
-        <p className="help"><span>Rien n’est supprimé : ce qui est caché se réaffiche dans Paramètres › Structure & affichage.</span>{plan.baseVide ? <span>{' '}Le jeu d’exemple est remplacé par une base vide.</span> : null}</p>
-      </div> : <div data-perso-question={q.id}>
-        <div className="perso-progres" aria-hidden="true"><div style={{ width: `${Math.round((i / Q.length) * 100)}%` }} /></div>
-        <div className="mb-1 text-xs text-ink2"><span>{(PERSO_SECTIONS.find((s) => s[0] === q.section) || ['', ''])[1]}</span> · <span>{`question ${i + 1} / ${Q.length}`}</span></div>
-        <h3 className="mb-1 text-lg font-semibold">{q.texte}</h3>{proposees.includes(q.id) ? <div className="mb-1"><Chip tone="info" data-perso-propose={q.id}>🤖 proposé par l’IA, à relire</Chip></div> : null}{q.aide ? <p className="help mb-3">{q.aide}</p> : <div className="mb-3" />}
-        <form onSubmit={(e) => { e.preventDefault(); suivant(); }}><QuestionChamp q={q} v={rep[q.id]} set={set} err={err} r={rep} /><button type="submit" hidden /></form>
-        {err ? <div className="login-err mt-2" role="alert">{err}</div> : null}
-      </div>}
-    </div>
-  </Sheet>);
-}
-
 /* ---------- visite guidée par chapitres (0.45.0-alpha.1 ; chapitres : VISITE_CHAPITRES, 16z) ----------
    Sommaire des chapitres (modules affichés et autorisés), « L’essentiel » ou « Tout voir » ; chaque étape ouvre l'onglet et le sous-onglet
    voulus, puis met la cible en avant (bulle et halo) ; une cible absente est sautée. Suivant / Précédent / flèches, Échap pour fermer.
@@ -189,7 +105,7 @@ function visiteRefermer(ref) { const sel = ref.current; ref.current = null; cons
 // 0.158.0-alpha.1 : cible rangée dans un repli fermé (filtres au téléphone) : le repli est ouvert le temps de l'étape, puis refermé
 const visiteReplier = (ref) => { const d = ref.current; ref.current = null; if (d && d.open && document.body.contains(d)) { const s = d.querySelector(':scope > summary'); if (s) s.click(); else d.open = false; } };
 function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
-  const { db, nav, setTab, niveau, uid } = useApp(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
+  const { db, nav, setTab, niveau, uid } = useApp(); const formVisite = useVisiteFormulaire(); const ouvertRef = useRef(null); const cibleRef = useRef(''); const replRef = useRef(null);
   useRetourCouche(true, onClose); // 0.152.0-alpha.1
   useEffect(() => () => { visiteRefermer(ouvertRef); visiteReplier(replRef); }, []);
   const voir = (m) => niveau(m) !== 'aucun';
@@ -210,12 +126,14 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
     if (!el || !document.body.contains(el)) { setR(null); return; } const b = el.getBoundingClientRect(); setR((x) => (x && x.x === b.left && x.y === b.top && x.w === b.width && x.h === b.height ? x : { x: b.left, y: b.top, w: b.width, h: b.height })); };
   useEffect(() => { if (!file || fin || !et) return undefined; let annule = false; setPret(false);
     (async () => {
+      if (formVisite.fermer(et.form)) await visiteAttendre(160);
       const sub = et.sub || et.page || null; // 0.209.0-alpha.1 (audit L6b-15) : la page de l'étape, jamais la dernière ouverte
       if (ch.module && (navRef.current.tab !== ch.module || (sub && navRef.current.sub !== sub))) { setTab(ch.module, sub || undefined); await visiteAttendre(380); }
       if (et.clic != null) { const T = visiteOnglets(); const b = T ? T.querySelectorAll('[role=tab]')[et.clic] : null; if (b && b.getAttribute('aria-selected') !== 'true') { b.click(); await visiteAttendre(320); } }
       if (ouvertRef.current && ouvertRef.current !== et.ouvrir) { visiteRefermer(ouvertRef); await visiteAttendre(120); }
       if (replRef.current) { visiteReplier(replRef); await visiteAttendre(80); }
-      if (annule) return; cibleRef.current = et.cible || ''; let el = visiteCible(et.cible);
+      if (annule) return; await formVisite.ouvrir(et.form); if (annule) return;
+      cibleRef.current = et.cible || ''; let el = visiteCible(et.cible);
       if (!el && et.ouvrir) { const b = visiteVisible(et.ouvrir); if (b && b.getAttribute('aria-expanded') !== 'true') { b.click(); ouvertRef.current = et.ouvrir; await visiteAttendre(200); el = visiteCible(et.cible); } }
       if (!el) { await visiteAttendre(250); el = visiteCible(et.cible); }
       if (annule) return;
@@ -233,6 +151,7 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
   // 0.209.0-alpha.1 (audit L6b-14) : le clavier reste dans la visite (« Suivant » choisi à chaque étape), et revient où il était à la fermeture
   const avantRef = useRef(typeof document !== 'undefined' ? document.activeElement : null);
   useEffect(() => () => { const a = avantRef.current; setTimeout(() => { try { if (document.activeElement && document.activeElement !== document.body) return; const b = a && a !== document.body && document.body.contains(a) && a.getClientRects().length ? a : visiteVisible('[data-visite-bouton]') || visiteVisible('[data-hdr-plus]') || document.querySelector('main'); if (b) b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, 0); }, []);
+  useEffect(() => { if (!file || fin) formVisite.fermer(null); }, [file, fin]); // eslint-disable-line react-hooks/exhaustive-deps
   const montre = !file || fin ? 'sommaire' : pret ? rangE : '';
   useEffect(() => { if (!montre || !bulleRef.current) return; const b = montre === 'sommaire' ? bulleRef.current : bulleRef.current.querySelector('[data-visite-suivant]') || bulleRef.current; try { b.focus({ preventScroll: true }); } catch (x) { /* ignoré */ } }, [montre]);
   useEffect(() => { const k = (ev) => { if (ev.key !== 'Tab') return; const b = bulleRef.current; if (!b) { ev.preventDefault(); return; } const F = [...b.querySelectorAll('button')].filter((x) => !x.disabled && x.getClientRects().length); if (!F.length) return; const i = F.indexOf(document.activeElement); if (i < 0) { ev.preventDefault(); F[ev.shiftKey ? F.length - 1 : 0].focus(); } else if (ev.shiftKey && i === 0) { ev.preventDefault(); F[F.length - 1].focus(); } else if (!ev.shiftKey && i === F.length - 1) { ev.preventDefault(); F[0].focus(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
@@ -269,13 +188,4 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
       <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">{retour || 'Revenir au guide'}</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} aria-describedby={r ? 'visite-titre visite-texte' : 'visite-titre visite-texte visite-absente'} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
     </div> : null}
   </div>, document.body);
-}
-// Paramètres : relancer la configuration guidée ou la visite
-function ConfigurationGuideeCard() {
-  const { db, openQuestionnaire, openVisite, openAide } = useApp(); const lect = useLectureSeule('technique'); const p = (db.settings || {}).personnalisation;
-  return (<div className="card mb-4 p-4" data-config-guidee="">
-    <div className="mb-1 font-semibold">🧭 Configuration guidée</div>
-    <p className="text-sm text-ink2">{p ? `Dernière configuration : ${fmtDate(String(p.le).slice(0, 10))} (mode ${(PERSO_MODES.find((m) => m.id === p.mode) || { label: p.mode }).label}). Vos réponses sont reprises si vous la relancez.` : 'Quelques questions pour régler l’application d’avance (basique ou avancé).'}</p>
-    <div className="mt-2 flex flex-wrap gap-2">{lect ? null : <Btn onClick={() => openQuestionnaire({ premiere: false })} data-config-relancer="">Relancer le questionnaire</Btn>}<Btn onClick={() => openVisite()}>❓ Visite guidée</Btn>{openAide ? <Btn onClick={() => openAide()} data-aide-params="">💬 Comment faire ?</Btn> : null}</div>
-  </div>);
 }

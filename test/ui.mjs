@@ -14,7 +14,7 @@ const html = htmlSri.replace(/ integrity="sha384-[^"]+"/g, '');
 export async function open(opts = {}) {
   const browser = await chromium.launch();
   // navigateur en français par défaut (0.24.0-alpha.1 : la langue de la toute première ouverture suit celle du navigateur) ; opts.locale pour les autres
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', deviceScaleFactor: 1, isMobile: !!opts.mobile, hasTouch: !!opts.mobile, locale: opts.locale || 'fr-FR' });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 900 }, colorScheme: opts.dark ? 'dark' : 'light', deviceScaleFactor: opts.finesse || 1, isMobile: !!opts.mobile, hasTouch: !!opts.mobile, locale: opts.locale || 'fr-FR' });
   // opts.date : date et heure figées (Date, todayISO) pour les tests qui en dépendent (plans d'hygiène), les minuteries tournent normalement
   if (opts.date) await ctx.clock.setFixedTime(new Date(opts.date));
   // 0.34.0-alpha.1 : Cuverie, Opérations et À réaliser sont des sous-onglets de « Vinification » ; un clic sur l'un d'eux depuis un autre
@@ -162,12 +162,14 @@ export async function vignobleRegion(page, region) {
   await vignoble(page, 'Région'); const sel = page.locator('select[data-vignoble-region]');
   if ((await sel.inputValue()) !== region) { await sel.selectOption(region); await page.waitForTimeout(300); if (await page.locator('[data-cfm-ok]').count()) { await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(500); } }
 }
+// 0.219.0-alpha.1 : ce qui est caché porte un travail en attente → « Cacher quand même » accepté (rien si la question n'est pas posée)
+export async function cacherOk(page, ms = 300) { if (await page.locator('[role=alertdialog] [data-travail-attente]').count()) { await page.locator('[data-cfm-ok]').click(); await page.waitForTimeout(ms); } }
 export async function reglerVignoble(page, region, types) {
   await vignobleRegion(page, region); await vignoble(page, 'Types de vins');
-  const auto = page.locator('[data-types-auto]'); if (await auto.isChecked()) { await auto.uncheck(); await page.waitForTimeout(400); }
+  const auto = page.locator('[data-types-auto]'); if (await auto.isChecked()) { await auto.uncheck(); await page.waitForTimeout(400); await cacherOk(page); }
   const T = ['effervescent', 'blanc', 'rose', 'rouge', 'ancestrale', 'doux', 'cuve_close'];
-  for (const ty of T.filter((x) => types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (!(await c.isChecked())) { await c.click(); await page.waitForTimeout(300); } }
-  for (const ty of T.filter((x) => !types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (await c.isChecked()) { await c.click(); await page.waitForTimeout(300); } }
+  for (const ty of T.filter((x) => types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (!(await c.isChecked())) { await c.click(); await page.waitForTimeout(300); await cacherOk(page); } }
+  for (const ty of T.filter((x) => !types.includes(x))) { const c = page.locator(`[data-profil-types] input[data-type="${ty}"]`); if (await c.isChecked()) { await c.click(); await page.waitForTimeout(300); await cacherOk(page); } }
 }
 // 0.76.0-alpha.1 : onglets affichés comme avant les espaces — Vinification gardé, les autres espaces comptés pour leurs modules (dans leur
 // ordre), Paramètres (⚙ de l'en-tête) en dernier ; pour les tests écrits avant, qui comptaient les onglets de la barre
@@ -207,4 +209,8 @@ export async function declaration(page, vue) {
 export async function tracabilite(page, vue) { // '' ou 'chercher' : la recherche ; 'audit', 'conformite', 'documents' : page Contrôles
   await page.click('#tab-trace'); await page.waitForTimeout(400); const c = vue && vue !== 'chercher'; await page.locator('main [role=tab]').nth(c ? 1 : 0).click(); await page.waitForTimeout(400);
   if (c) { await page.locator(`[data-controles-vue="${vue}"]`).first().click(); await page.waitForTimeout(500); }
+}
+// 0.220.0-alpha.1 : guide de « Comment faire ? » ouvert par son lien (#guide=…), quel que soit l'écran — plus de longue liste dans la fenêtre
+export async function ouvrirGuide(page, id) {
+  await page.evaluate((x) => { window.location.hash = `guide=${x}`; }, id); await page.waitForSelector(`[data-guide="${id}"]`); await page.waitForTimeout(150);
 }

@@ -35,7 +35,7 @@ function RegCarte({ id, titre, aide, etat, experimental, onOuvrir }) {
       {etat === null ? null : etat === undefined ? <span>…</span> : vide ? <span>aucune ligne</span> : <><span data-reg-carte-n={etat.n}>{`${fmt(etat.n)} ligne(s)`}</span>{etat.derniere ? <span>{`dernière le ${fmtDate(etat.derniere)}`}</span> : null}</>}</span>
   </button>);
 }
-function RegCartes({ regs, etats, q, setQ, onOuvrir, options, question, avis }) {
+function RegCartes({ regs, etats, q, setQ, onOuvrir, options, question, avis, tete }) {
   const { db, uid } = useApp(); const mots = norm(q).trim();
   // 0.200.0-alpha.1 : registres qui servent à cette structure, ou qui ont des lignes ; la recherche les trouve tous
   const montre = (id) => !!mots || structureVisible(db, uid, `registre:${id}`, etats[id] || null); const L = regCartes((regs || []).filter((r) => montre(r.id)), q, (x) => traduire(x)); const docs = useDocumentsImprimables(mots.length > 2 ? q : '');
@@ -44,7 +44,7 @@ function RegCartes({ regs, etats, q, setQ, onOuvrir, options, question, avis }) 
   const G = REG_GROUPES.map((g) => ({ ...g, regs: (L.find((x) => x.id === g.id) || { regs: [] }).regs, propres: propres.filter((x) => x.groupe === g.id) })).filter((g) => g.regs.length || g.propres.length);
   return (
     <div data-page-registres="registres">
-      <div className="mb-3"><input className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un registre" aria-label="Chercher un registre" data-reg-recherche="" /></div>
+      <div className="mb-3 flex flex-wrap items-end gap-3">{tete || null}<input className="inp min-w-0 flex-1" style={{ minWidth: 200 }} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Chercher un registre" aria-label="Chercher un registre" data-reg-recherche="" /></div>
       {avis}
       {G.map((g) => (<section key={g.id} className="mb-5" data-reg-groupe={g.id}><div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 className="sec-t text-lg font-semibold">{g.label}</h3><span className="text-sm text-ink2 reg-groupe-aide">{g.aide}</span></div>
         <div className={cx('reg-cartes', g.id === 'travail' && 'reg-cartes-liste')}>{g.propres.map((x) => <RegCarte key={x.id} id={x.id} titre={x.titre} aide={x.aide} etat={null} onOuvrir={onOuvrir} />)}{g.regs.map((r) => <RegCarte key={r.id} id={r.id} titre={regCourt(r)} aide={r.aide || r.desc} etat={etats[r.id]} experimental={regCarteExp(r)} onOuvrir={onOuvrir} />)}</div></section>))}

@@ -198,7 +198,7 @@ function ficheRows0(db, st, fill) {
   const cn = (id) => (id ? contName(db, id) : ''); const rows = [];
   const mv = (opLabel, p, v, destId, arrCode, loss) => { const dv = destId ? volIn(Rd, destId) : 0; const pe = num(loss); return { _lotDep: p ? p.lotId : null, op: opLabel, dep: p ? cn(p.contenantId) : '', depCode: p ? code(p.lotId) : '', depAvT: p ? hlv(p.vol) : '', depApT: p && v != null ? hlv(Math.max(0, p.vol - v)) : '', volT: v != null ? hlv(v) : '', perteT: pe > 0 ? hlv(pe) : '', clairT: v != null ? hlv(Math.max(0, v - pe)) : '', bourbesT: pe > 0 ? hlv(pe) : '', arr: cn(destId), arrCode: arrCode != null ? arrCode : (p ? code(p.lotId) : ''), arrAvT: destId ? hlv(dv) : '', arrApT: destId && v != null ? hlv(dv + Math.max(0, v - pe)) : '', ech: '☐' }; };
   const ligneProduit = (l, vol) => { const pr = prodOf(db, l.produitId); const a = arrOf(db, l.arrivageId); const du = doseUnit(pr.unite); const q = hasNum(l.qty) ? num(l.qty) : null;
-    return { produit: pr.nom || '', qte: q != null ? `${fmt(q, Number.isInteger(q) ? 0 : 2)} ${pr.unite || ''}`.trim() : '', numLot: a.numLot || '', dose: q != null && vol > 0 && du ? doseTexte(doseHL(q, pr.unite, vol), pr.unite) : '' }; };
+    return { produit: pr.nom || '', qte: q != null ? `${fmt(q, Number.isInteger(q) ? 0 : 2)} ${pr.unite || ''}`.trim() : '', numLot: a.numLot || '', dose: q != null && vol > 0 && du ? doseTexte(doseHL(q, pr.unite, vol), pr.unite) : dosePiecesTexte(dosePieces(q, pr.unite, vol)) }; };
   const apportRow = (r, kg) => ({ app: r.apporteurId ? apporteurName(db, r.apporteurId) : '', cru: r.cruId ? cruName(db, r.cruId) : '', parcelle: r.parcelleId ? parcelleName(db, r.parcelleId) : '', cep: r.cepageId ? apportCepageTexte(db, r) : '', rev: qLabel(r.qualifId || 'conv'), kg: hasNum(kg) ? fmt(num(kg)) : '', ref: r.ref || '', ech: '☐' });
   if (['mouvements', 'debourbage', 'assemblage', 'filtration'].includes(fill)) {
     if (['soutirage', 'transfert', 'debourbage'].includes(type) && fill !== 'filtration' && fill !== 'assemblage') {
@@ -385,6 +385,12 @@ function FicheRecCorps({ L, blocs, plus }) {
       {total('Total de l’apporteur', b.volL, `b${i + 1}`)}
     </tbody>); })}<tbody className="ft-corps">{total('Total reçu', tot, 'tout')}</tbody></>;
 }
+// 0.219.0-alpha.1 (contrôle L4-04) : valeurs notées à la saisie qui ne tiennent plus, dites sur la fiche elle-même
+function FicheAPerimees({ L }) {
+  if (!L || !L.length) return null;
+  return <div className="fh-rem" data-fiche-perimees={L.length}><b>Valeurs à recalculer : le volume de la cuve a changé depuis cette saisie.</b>
+    {L.map((x) => <div key={x.opId}>{L.length > 1 && x.cuve ? <span translate="no">{x.cuve} — </span> : null}{x.valeurs.map((v, i) => <span key={v.cle}>{i ? ' · ' : ''}<span>{v.nom}</span> <span className="num">{v.garde} → <b>{v.actuel}</b></span></span>)}</div>)}</div>;
+}
 function FichePage({ tpl: tpl0, ctx: ctx0 }) {
   // 0.216.0-alpha.1 : plusieurs apporteurs → blocs ; « Expéditeur » et « Document » quittent alors l'en-tête d'un modèle d'origine
   const { db } = useApp(); const blocs = useMemo(() => { if (tpl0.exemplaire) return null; const i = (tpl0.tableaux || []).findIndex((t) => t.fill === 'reception'); if (i < 0) return null; const R = (ctx0.rows && ctx0.rows[i]) || []; const B = R.length ? ficheRecBlocs(R) : ficheRecBlocsVierges(ctx0.apporteursVierges); return B.length > 1 ? B : null; }, [tpl0, ctx0.rows, ctx0.apporteursVierges]);
@@ -418,6 +424,7 @@ function FichePage({ tpl: tpl0, ctx: ctx0 }) {
           </div>
         );
       })}
+      <FicheAPerimees L={ctx.perimees} />
       {tpl.remarque !== false ? <div className="fh-rem"><b>Observations :</b> {ctx.remarque || ''}<div className="fh-lignes"><i /><i /></div></div> : null}
       <div className="fh-visas">
         {tpl.visas !== false || tpl.exemplaire ? <span className="fh-visa">Visa de l’opérateur :</span> : null}
@@ -507,9 +514,9 @@ function FicheDialog({ sources, onClose }) {
         </div>
       </div>
       <div className="fiche-scroll"><div ref={ref} className="report fiches">
-        {groups.map((g, gi) => { const first = g.items[0].st; const rows = (g.tpl.tableaux || []).map((t) => g.items.flatMap((x) => ficheRows(db, x.st, t.fill))); const base = { ordre: ordreOf(g, gi), date: first.date, f: first.f, type: first.type, Rd: first.Rd, op: first.op, entite: first.entite };
+        {groups.map((g, gi) => { const first = g.items[0].st; const rows = (g.tpl.tableaux || []).map((t) => g.items.flatMap((x) => ficheRows(db, x.st, t.fill))); const base = { ordre: ordreOf(g, gi), date: first.date, f: first.f, type: first.type, Rd: first.Rd, op: first.op, entite: first.entite, perimees: ficheAPerimees(db, getR(db), g.items.filter((x) => x.st.opId).map((x) => x.st.op)) };
           return <React.Fragment key={gi}><FichePage tpl={tplOf(g.tpl)} ctx={{ ...base, conds: g.conds, rows, remarque: rem, plus, champs, operateursTexte: oprDe(g.items), apporteursVierges: vierge(g) ? nbApp : 0 }} />
-            {exempl ? exemplaires[gi].map((x) => <FichePage key={x.id} tpl={ficheRecModeleExemplaire(tplOf(g.tpl))} ctx={{ ...base, op: null, rows: [x.rows], champs: { Apporteur: x.nom, 'N° de MVV ou de bon': x.refs.join(' · ') || ' ' } }} />) : null}</React.Fragment>; })}
+            {exempl ? exemplaires[gi].map((x) => <FichePage key={x.id} tpl={ficheRecModeleExemplaire(tplOf(g.tpl))} ctx={{ ...base, op: null, perimees: null, rows: [x.rows], champs: { Apporteur: x.nom, 'N° de MVV ou de bon': x.refs.join(' · ') || ' ' } }} />) : null}</React.Fragment>; })}
       </div></div>
       {edTpl ? <ModeleEditor tpl={edTpl} onClose={() => setEdTpl(null)} /> : null}
     </Sheet>
@@ -654,12 +661,13 @@ function ModelesView() {
   return (
     <div>
       <p className="mb-3 text-sm text-ink2">Fiches papier à remplir au chai : Œnotrack y pré-remplit ce qu’il sait (cuves, lots, volumes prévus, produits) ; l’opérateur note les valeurs relevées, puis on les saisit dans Œnotrack. Imprimez-les depuis une opération ou une opération à réaliser (🖨), ou vierges ci-dessous. Chaque modèle se modifie (titre, champs, colonnes, couleurs) ou se duplique.</p>
+      <ModelesFichesEchange />
       {anciens.length ? <div className="mb-3"><Notice tone="info" title={`${anciens.length} modèle${anciens.length > 1 ? 's' : ''} personnalisé${anciens.length > 1 ? 's' : ''} d’après les anciens modèles`}>Les modèles d’origine ont été refaits (en-tête compact, colonnes « prévu / relevé », rien de propre à une entreprise). Vos versions personnalisées sont gardées : « Rétablir » reprend le nouveau modèle d’origine.</Notice></div> : null}
       <Tbl rows={M} cols={[
         { h: 'Modèle', r: (t) => <div><b>{t.titre}</b>{t.sous ? <div className="text-xs text-ink2">{t.sous}</div> : null}</div> }, { h: 'N° de fiche', r: (t) => <span className="num">{t.prefixe}-…</span> }, { h: 'Format', cls: 'hm', r: (t) => (t.orientation === 'portrait' ? 'A4 portrait' : 'A4 paysage') },
         { h: 'Utilisé pour', cls: 'hm', r: (t) => (t.types || []).map((k) => OP_LABELS[k] || FICHE_ENTITE_LIBELLES[k]).filter(Boolean).join(', ') || (opList(db).filter((x) => x.ficheId === t.id).map((x) => x.label).join(', ')) || '—' },
         { h: 'État', r: (t) => (t._perso ? <Chip tone="info">{t._defaut ? 'personnalisé' : 'créé'}</Chip> : <span className="text-xs text-ink2">d’origine</span>) },
-        { h: '', r: (t) => <div className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setPrev(complet(t))}>Aperçu</Btn><Btn size="sm" onClick={() => openFiche([{ kind: 'vierge', modele: t.id }])} title="Fiche à remplir entièrement à la main">🖨 Vierge</Btn><Btn size="sm" onClick={() => setEd(complet(t))}>Modifier</Btn><Btn size="sm" onClick={() => dup(t)}>Dupliquer</Btn>{t._perso ? <Btn size="sm" kind="danger" onClick={() => reset(t)}>{t._defaut ? 'Rétablir' : 'Supprimer'}</Btn> : null}</div> }]} />
+        { h: '', r: (t) => <div className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setPrev(complet(t))}>Aperçu</Btn><Btn size="sm" onClick={() => openFiche([{ kind: 'vierge', modele: t.id }])} title="Fiche à remplir entièrement à la main">🖨 Vierge</Btn><Btn size="sm" onClick={() => setEd(complet(t))}>Modifier</Btn><Btn size="sm" onClick={() => dup(t)}>Dupliquer</Btn>{t._perso ? <LigneActions titre={t.titre} supprLibre onSupprimer={() => reset(t)} suppression={t._defaut ? 'Rétablir…' : 'Supprimer…'} /> : null}</div> }]} />
       {ed ? <ModeleEditor tpl={ed} onClose={() => setEd(null)} /> : null}
       {prev ? <Sheet wide title={`Aperçu — ${prev.titre}`} onClose={() => setPrev(null)} footer={<><Btn onClick={() => { setPrev(null); openFiche([{ kind: 'vierge', modele: prev.id }]); }}>🖨 Imprimer vierge</Btn><Btn kind="primary" onClick={() => setPrev(null)}>Fermer</Btn></>}><div className="fiche-scroll"><div className="fiche-preview" style={{ zoom: 0.8 }}><FichePage tpl={prev} ctx={{ ordre: '', date: '', f: {}, rows: [], remarque: '' }} /></div></div></Sheet> : null}
     </div>
