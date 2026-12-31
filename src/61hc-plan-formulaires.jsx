@@ -6,7 +6,8 @@ function PlanRepProduits({ p, R, lignes, onReprendre }) {
   if (!(p.aChoisir || []).length) return null; return <>{p.aChoisir.map((a) => <PlanRepProduit key={a.cle} a={a} R={R} lignes={lignes} onReprendre={onReprendre} />)}</>;
 }
 function PlanRepProduit({ a, R, lignes, onReprendre }) {
-  const { db } = useApp(); const [ouvert, setOuvert] = useState(false); const [choisi, setChoisi] = useState(''); const mis = choisi && (lignes || []).some((l) => l && l.produitId === choisi) ? planVinifProd(db, choisi) : null;
+  const { db } = useApp(); const [ouvert, setOuvert] = useState(false); const [choisi, setChoisi] = useState(''); const dans = (id) => !!id && (lignes || []).some((l) => l && l.produitId === id);
+  const mis = planVinifProd(db, dans(choisi) ? choisi : (a.proches.find((x) => dans(x.produitId)) || {}).produitId) || null; // choisi ici, ou déjà mis dans la saisie (repris du premier contenant)
   const autres = useMemo(() => (ouvert ? (db.produits || []).filter((x) => x && x.id && x.actif !== false && x.categorie !== 'sec' && !a.proches.some((y) => y.produitId === x.id)).map((x) => ({ value: x.id, label: x.nom, donnee: true })).sort((x, y) => frCompareBase(x.label, y.label)) : []), [ouvert, db, a]);
   const prendre = (id) => { const l = planRepLigneChoisie(db, R, a, id); if (!l) return; setChoisi(id); setOuvert(false); onReprendre(planRepReprendre(lignes, [l])); };
   const qte = (id) => { const l = planRepLigneChoisie(db, R, a, id); const x = planVinifProd(db, id); return l && l.qty !== '' ? planRepQte({ qty: num(l.qty), unite: x.unite }) : ''; };

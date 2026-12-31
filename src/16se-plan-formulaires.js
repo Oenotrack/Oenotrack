@@ -10,6 +10,7 @@
 /* ---------- produit nommé autrement dans le plan ---------- */
 const PLANF_PROCHES_MAX = 5; const PLANF_PROCHE_MIN = 0.45;
 const PLANF_MOTS_VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux', 'ou', 'a', 'l', 'd', 'g', 'kg', 'ml', 'cl', 'hl']);
+const planfQte = (q) => String(q).replace('.', ','); // quantité écrite dans un formulaire : forme française
 const planfMots = (t) => catCle(t || '').split(' ').filter((m) => m && !PLANF_MOTS_VIDES.has(m));
 // ressemblance de deux mots (0 à 1) : mêmes lettres, début commun, paires de lettres communes (« Lysis » et « Lyzis »)
 function planfMotProche(a, b) {
@@ -38,7 +39,7 @@ const planRepAChoisir = (db, G, volL) => G.filter((e) => !e.items.length && Stri
 function planRepLigneChoisie(db, R, a, produitId) {
   const pr = planVinifProd(db, produitId); if (!pr) return null; const d = a.dose || {}; let q = null; const v = num(a.volL);
   if (d.hl && v > 0) { const fac = (d.hl.base === 'g' ? { g: 1, kg: 1000 } : { mL: 1, cL: 10, L: 1000 })[pr.unite]; if (fac) q = r3((d.hl.v * v) / 100 / fac); } else if (d.so2 && v > 0) { const t = so2Teneur(pr); if (t) q = r3((d.so2 * v) / 100 / t); }
-  return { produitId: pr.id, arrivageId: planRepArrivage(db, R, pr.id), qty: q == null ? '' : String(q) };
+  return { produitId: pr.id, arrivageId: planRepArrivage(db, R, pr.id), qty: q == null ? '' : planfQte(q) };
 }
 
 /* ---------- formulaires propres ---------- */
@@ -54,8 +55,12 @@ function planFormeEncuvage(db, R, f) {
   for (const { p } of L) { const c = planVinifColonneDe(db, p, k, qualif); if (c.col) return planRepFormeLot(db, 'encuvage', '', encuvageEstimation(db, R, C, f.rendements || {}).volL, R, { plan: p, col: c.col, colonne: planRepColonneTexte(c.col), etapes: planRepEtapes(db, p, c.col) }); }
   return null;
 }
+// au tirage et dans un levain, sucre, liqueur et levain arrivent par une préparation : le plan les dit, ils ne deviennent jamais une ligne d'intrant (compté deux fois)
+const planfParPreparation = (db, texte, produitId) => (produitId ? planVinifExcluFamDe(planVinifProd(db, produitId)) : catFamilleDevine(texte || '')) === 'sucre / MCR' || (!produitId && /\b(liqueur|levain|sucre)/.test(norm(texte || '')));
+const planFormeNette = (db, catId, x) => (PLANF_AVEC_LIGNES.includes(catId) ? { ...x, lignes: x.lignes.filter((l) => !planfParPreparation(db, '', l.produitId)), aChoisir: x.aChoisir.filter((a) => !planfParPreparation(db, a.texte)) } : x);
 // ce que le plan prévoit pour un formulaire propre : [réponse de planRepForme], une par lot visé ; [] quand le plan ne dit rien
-function planFormePropre(db, catId, f, R) {
+const planFormePropre = (db, catId, f, R) => planFormePropre0(db, catId, f, R).map((x) => planFormeNette(db, catId, x));
+function planFormePropre0(db, catId, f, R) {
   const g = PLANF_GENRES[catId]; if (!g || !f || !R) return []; const net = (L) => L.filter(Boolean);
   if (g === 'encuvage') return net([planFormeEncuvage(db, R, f)]);
   if (g === 'cuve') { const p = (R.portions || {})[f.portionId]; return net([p ? planRepFormeLot(db, catId, p.lotId, num(p.vol), R) : null]); }
@@ -68,7 +73,7 @@ function planFormePropre(db, catId, f, R) {
 }
 // intrants de plusieurs lots réunis : un même produit, quantités additionnées
 function planFormeLignes(P) {
-  const L = []; P.forEach((p) => p.lignes.forEach((l) => { const x = L.find((y) => y.produitId === l.produitId); if (!x) { L.push({ ...l }); return; } x.qty = x.qty === '' || l.qty === '' ? '' : String(r3(num(x.qty) + num(l.qty))); })); return L;
+  const L = []; P.forEach((p) => p.lignes.forEach((l) => { const x = L.find((y) => y.produitId === l.produitId); if (!x) { L.push({ ...l }); return; } x.qty = x.qty === '' || l.qty === '' ? '' : planfQte(r3(num(x.qty) + num(l.qty))); })); return L;
 }
 const planFormeNombre = (P, re) => { const V = uniq(P.flatMap((p) => p.etapes.map((e) => { const m = String(e.valeur).match(re); return m ? num(m[1]) : null; })).filter((x) => x !== null)); return V.length === 1 ? V[0] : null; }; // une seule valeur écrite, sinon rien
 // ce que « Reprendre » mettrait dans le formulaire → { champ: valeur } | null (rien à reprendre : la ligne se lit seulement)

@@ -83,15 +83,16 @@ const anaVinMoutAttendus = (db, e) => anaStAttendus(db, ANA_ST_RECEPTION, () => 
 /* ---------- « Ma journée » : analyses attendues ---------- */
 /* une ligne par lot encore en cave (en cuve, en fût, sur lattes ou sur pointes) auquel il manque une analyse attendue à son stade EN COURS :
    jamais un stade passé, jamais un lot parti, jamais des flacons finis (leur fiche le dit) ; rien non plus tant qu'aucun paramètre n'est
-   « attendu » ; un échantillon déjà prélevé qui demande ces analyses suffit (il a ses propres rubriques) */
+   « attendu » ; un échantillon déjà prélevé qui demande ces analyses suffit (il a ses propres rubriques) ; en fermentation alcoolique, densité et
+   température restent à la rubrique « Relevés de fermentation » : jamais deux lignes pour la même chose */
 function journeeAnalyses(db, R, jour) {
   const T = anaStTout(db); const S = new Set(Object.keys(T).filter((s) => { const x = anaStReglage(db, s); return x && (x.params.some((p) => p.attendu) || anaVinReglage(db, s).cas.some((c) => c.params.some((p) => p.attendu))); })); if (!S.size) return [];
   const parLot = new Map(); Object.values(R.portions || {}).forEach((p) => { if (!p || !(p.vol > VOL_TOLERANCE_L)) return; const L = parLot.get(p.lotId); if (L) L.push(p); else parLot.set(p.lotId, [p]); }); Object.keys(R.tir || {}).forEach((id) => { if (R.tir[id] && R.tir[id].nb > 0 && !parLot.has(id)) parLot.set(id, []); });
   const ids = [...parLot.keys()].filter((id) => { const l = R.lots[id]; return l && !(isoOK(l.date) && l.date > jour) && !lotEstLies(l) && (S.has(l.stade) || (S.has(ANA_ST_RECEPTION) && stadePhase(db, l.stade) === 'mout')); }); if (!ids.length) return [];
   const ix = anaStIndex(db, R); const E = new Map(); echantillons(db).forEach((e) => { const s = echStatut(db, e); if ((s !== 'preleve' && s !== 'envoye') || e.prepId || !isoOK(e.date)) return; const id = e.lotId || anaStLotVise(R, { contenantId: e.contenantId }); if (id) (E.get(id) || E.set(id, []).get(id)).push(e); });
   return ids.map((id) => {
-    const x = anaStRappel(db, R, id, { ix }); if (!x || !x.manquants.length) return null; const M = x.manquants.map((m) => m.id);
+    const x = anaStRappel(db, R, id, { ix }); if (!x) return null; const suivi = enFA(db, x.st) ? ['densite', 'temp'] : []; const N = x.manquants.filter((m) => !suivi.includes(m.id)); if (!N.length) return null; const M = N.map((m) => m.id);
     if ((E.get(id) || []).some((e) => { if (x.depuis && e.date < x.depuis) return false; const D = anaStDemandesLues(db, e.demandes); return !D.length || M.every((m) => D.includes(m)); })) return null;
-    const P = parLot.get(id).slice().sort((a, b) => b.vol - a.vol); return { cle: `an:${id}`, sorte: 'analyse', lotId: id, contId: P.length ? P[0].contenantId : '', nbCuves: P.length, st: x.st, depuis: x.depuis, attendus: x.attendus, manquants: M, noms: x.manquants.map((m) => m.nom), tone: 'info', tri: norm((R.lots[id] || {}).code || '') };
+    const P = parLot.get(id).slice().sort((a, b) => b.vol - a.vol); return { cle: `an:${id}`, sorte: 'analyse', lotId: id, contId: P.length ? P[0].contenantId : '', nbCuves: P.length, st: x.st, depuis: x.depuis, attendus: x.attendus, manquants: M, noms: N.map((m) => m.nom), tone: 'info', tri: norm((R.lots[id] || {}).code || '') };
   }).filter(Boolean).sort(journeeTri);
 }

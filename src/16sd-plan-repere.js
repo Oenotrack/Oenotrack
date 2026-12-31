@@ -161,7 +161,7 @@ function planRepFormeLot(db, catId, lotId, volL, R, x0) {
   G.forEach((e) => planRepQuantites(e, volL).forEach((q) => {
     if (!q.produitId) return; let qty = q.qty; const pr = planVinifProd(db, q.produitId) || {};
     if (qty == null && q.so2) { const t = so2Teneur(pr); if (t) qty = r3((q.so2 * volL) / 100 / t); }
-    if (!lignes.some((y) => y.produitId === q.produitId)) lignes.push({ produitId: q.produitId, arrivageId: planRepArrivage(db, R, q.produitId), qty: qty == null ? '' : String(qty) });
+    if (!lignes.some((y) => y.produitId === q.produitId)) lignes.push({ produitId: q.produitId, arrivageId: planRepArrivage(db, R, q.produitId), qty: qty == null ? '' : planfQte(qty) });
   }));
   const rangs = L.filter((e) => !(x.etapes[x.etapes.indexOf(e) - 1] && x.etapes[x.etapes.indexOf(e) - 1].opId === id)); const rang = rangs.indexOf(rangs.filter((e) => x.etapes.indexOf(e) <= i).slice(-1)[0]) + 1;
   return { planId: x.plan.id, planNom: x.plan.nom, colonne: x.colonne, lotId, lotCode: (R.lots[lotId] || {}).code || '', volL, rang, nb: levain ? 1 : rangs.length, fait: cur.fait ? { date: cur.fait.date } : null, lignes, aChoisir: planRepAChoisir(db, G, volL), etapes: G.map((e) => ({ cle: e.cle, etape: e.etape, produit: e.produit, valeur: e.valeur, quantites: planRepQuantites(e, volL).map((q) => { const l = lignes.find((y) => y.produitId && y.produitId === q.produitId); return { ...q, qty: q.qty == null && l && l.qty !== '' ? num(l.qty) : q.qty }; }) })) };
