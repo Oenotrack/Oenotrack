@@ -73,7 +73,9 @@ const dmTardFini = (vuLe, aujourdhui) => { const a = Date.parse(String(vuLe || '
 // bandeau de l'ancienne adresse → '' | 'emmener' (des données sont ici) | 'aller' (rien que le jeu d'exemple ou une base vide)
 const dmBandeau = (o) => (!o || o.role !== 'ancienne' || !o.active || o.demenagee || !dmTardFini(o.tard, o.aujourdhui) ? '' : o.vierge ? 'aller' : 'emmener');
 const DM_NON_EMMENE = [
-  'La connexion à Google Drive, OneDrive, Dropbox ou au dossier réseau : reliez de nouveau le même dossier, il reconnaîtra vos données.',
+  // un identifiant Google par site (docs/deux-sites) : en accès réduit, Google ne montre à chacun que les dossiers qu'il a créés
+  'La connexion à OneDrive, Dropbox ou au dossier réseau : reliez de nouveau le même dossier, il reconnaîtra vos données.',
+  'La connexion à Google Drive : votre dossier actuel n’apparaîtra pas à la nouvelle adresse. Créez-y un nouveau dossier, puis choisissez ce nouveau dossier sur vos autres appareils. L’ancien reste dans votre Drive.',
   'Le mot de passe de l’équipe qui chiffre les sauvegardes et le dossier : il sera redemandé.',
   'L’empreinte, le visage ou le code PIN de cet appareil : ils ne valent que pour une adresse. Votre mot de passe ouvrira Œnotrack, puis vous les activerez de nouveau.',
   'Le mot de passe de l’appareil, s’il y en a un, et les clés des assistants IA.',

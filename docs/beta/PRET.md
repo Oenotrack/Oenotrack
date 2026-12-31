@@ -42,13 +42,13 @@ Sans eux, une partie des réponses risque d’aller dans les indésirables.
 
 ### Étape 5 — Faire connaître la nouvelle adresse aux services de connexion
 
-**Ajouter** la nouvelle adresse, **sans retirer l’ancienne**. Deux adresses de retour à chaque fois, avec leur barre finale telle quelle :
+Google a un identifiant par site (`docs/deux-sites`) ; Microsoft et Dropbox gardent le même : y **ajouter** la nouvelle adresse, **sans retirer l’ancienne**. Deux adresses de retour à chaque fois, avec leur barre finale telle quelle :
 `https://oenotrack.fr/` et `https://oenotrack.fr/index.html`
 
 | Service | Où | À ajouter |
 |---|---|---|
 | Google | console Google Cloud › Google Auth Platform › **Branding** | d’abord `oenotrack.fr` dans les domaines autorisés ; ensuite seulement les liens d’accueil et de confidentialité |
-| Google | **Clients** › application Web | les deux adresses de retour ; `https://oenotrack.fr` dans les origines JavaScript |
+| Google | **Clients** › application Web **propre à oenotrack.fr** (`739627394360-…`) | les deux adresses de retour ; `https://oenotrack.fr` dans les origines JavaScript ; l’application « En production » |
 | Microsoft | centre d’administration Entra › **App registrations** › Œnotrack › **Authentication** › **Add Redirect URI** › **Single-page application** | les deux adresses de retour |
 | Dropbox | App Console › Œnotrack › **Settings** › Redirect URIs | les deux adresses de retour |
 

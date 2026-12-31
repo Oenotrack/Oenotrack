@@ -28,7 +28,7 @@ function DmComptes({ bilan, apres }) {
     <tbody>{DM_COMPTES.map(([k, nom]) => <tr key={k} data-dm-compte={k}><td>{nom}</td><td className="num">{fmt(A[k], 0)}</td>{B ? <td className="num">{fmt(B[k], 0)}{A[k] === B[k] ? <span className="text-ok"> ✓</span> : <b className="text-bad"> ≠</b>}</td> : null}</tr>)}</tbody></table>);
 }
 const DmSuites = () => (<div className="text-sm" data-dm-suites=""><p className="font-semibold">Ensuite, à la nouvelle adresse</p>
-  <ol className="ml-5 list-decimal space-y-1"><li>Reliez de nouveau le dossier de votre Drive ou de l’entreprise, si vous en utilisez un.</li><li>Activez de nouveau l’empreinte, le visage ou le code PIN (Paramètres › Utilisateurs & droits).</li><li>Installez l’application depuis la nouvelle adresse, puis supprimez l’ancienne icône.</li><li>Refaites la même chose sur chacun de vos appareils.</li></ol></div>);
+  <ol className="ml-5 list-decimal space-y-1"><li>Reliez de nouveau votre dossier, si vous en utilisez un. Google Drive : créez un nouveau dossier, l’ancien n’apparaît pas à cette adresse.</li><li>Activez de nouveau l’empreinte, le visage ou le code PIN (Paramètres › Utilisateurs & droits).</li><li>Installez l’application depuis la nouvelle adresse, puis supprimez l’ancienne icône.</li><li>Refaites la même chose sur chacun de vos appareils.</li></ol></div>);
 
 /* ---------- côté ancienne adresse : le passage direct ---------- */
 const DM_ATTENTE_MS = 25000; const DM_MUET_MS = 120000; // page pas encore ouverte ; plus de réponse pendant l'envoi
@@ -89,7 +89,7 @@ const DM_ECHECS = {
 function DemenagementSheet({ onClose }) {
   const { db, uid, secu, cloud, sync, confirm } = useApp(); const dbRef = useRef(db); dbRef.current = db; const P = useDmPassage({ dbRef }); const { exporter, busy } = useExportComplet();
   const u = secu ? utilisateurDe(db, uid) : null; const permis = !secu || peut(db, uid, 'sauvegarde'); const vierge = baseVierge(db); const ios = dmIos() && estInstallee();
-  const relie = !!(cloud && cloud.lie && cloud.F); const [mode, setMode] = useState(ios ? 'fichier' : 'direct'); const [mdp, setMdp] = useState(''); const [mdpOk, setMdpOk] = useState(!u); const [err, setErr] = useState(''); const [verif, setVerif] = useState(false);
+  const relie = !!(cloud && cloud.lie && cloud.F && cloud.F.id !== 'google'); /* Google : un identifiant par site, le dossier créé ici est invisible à la nouvelle adresse */ const [mode, setMode] = useState(ios ? 'fichier' : 'direct'); const [mdp, setMdp] = useState(''); const [mdpOk, setMdpOk] = useState(!u); const [err, setErr] = useState(''); const [verif, setVerif] = useState(false);
   const [vu, setVu] = useState(false); const bilan = dmBilan(db); const [marque, setMarque] = useState(false); const marqueRef = useRef(false);
   const marquer = (m, b) => { if (marqueRef.current) return; if (!dmLsPoser(DM_CLE, JSON.stringify(dmMarque({ mode: m, bilan: b || bilan })))) { setErr('Le navigateur refuse d’enregistrer la marque de cette copie : ne saisissez plus rien ici.'); } marqueRef.current = true; setMarque(true); if (cloud && cloud.lie) cloud.suspendre(); if (sync) sync.suspendre(); };
   useEffect(() => { if (P.etape === 'fait') marquer('direct', P.avant); }, [P.etape]);
