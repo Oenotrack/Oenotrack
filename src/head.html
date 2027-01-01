@@ -923,7 +923,7 @@ input.inp.planv-exclu{color:#23272E;font-weight:600}
 .frise .fr-cur .fr-dot{border-color:var(--c);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 28%,transparent)}
 .frise .fr-cur .fr-l{color:var(--ink);font-weight:700}
 .frise .fr-done .fr-l{color:var(--ink)}
-.frise .fr-d{font-size:10px;color:var(--ink2)}
+.frise .fr-d{font-size:11px;color:var(--ink2)}
 /* plan de cave imprimable */
 .planprint{display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:max-content}
 .planpage{background:#fff;color:#111;font:11px/1.35 Arial,Helvetica,sans-serif;box-sizing:border-box;padding:20px 24px 14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -1656,7 +1656,7 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
 .codif-nav-item.actif::before{content:"";position:absolute;left:-14px;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--accent)}
 .codif-nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .codif-nav-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-.codif-nav-etat{flex:0 0 auto;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:var(--okSoft);color:var(--ink);border:1px solid var(--ok)}
+.codif-nav-etat{flex:0 0 auto;font-size:11px;font-weight:600;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:var(--okSoft);color:var(--ink);border:1px solid var(--ok)}
 .codif-nav-point{flex:0 0 8px;width:8px;height:8px;border-radius:999px;border:1.5px solid var(--ink2);opacity:.55}
 @media (pointer:coarse){.codif-nav-item{min-height:44px}}
 .codif-modele-carte .codif-etiquette .disp{word-break:normal;overflow-wrap:anywhere}
@@ -1716,22 +1716,23 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
 @media print{.frise{-webkit-mask-image:none;mask-image:none}}
 /* pastille de la campagne : « Ouverte » / « Figée » en toutes lettres, aussi au téléphone */
 @media (max-width:1024px){.camp-menu .camp-ic{display:none}.camp-menu .camp-txt{display:inline}}
-@media (max-width:480px){.hdr-camp select.inp,.hdr-camp .liste-champ.inp{width:130px!important;padding-right:20px}.hdr-camp .recherche-g{flex:0 1 auto}}
-/* 0.198.0-alpha.1 (audit I-08) : entre 360 et 379 px, la recherche reste dans la barre du bas. 0.221.0-beta.1 : aussi jusqu'à 480 px quand la
-   pastille « Bêta » prend sa place ; le champ n'est plus retiré mais rangé hors de vue, et s'ouvre sur toute la largeur de l'en-tête quand la
-   barre du bas l'appelle (avant, son bouton ne faisait rien à ces largeurs) */
-@media (min-width:360px) and (max-width:379px){.hdr-camp .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}.hdr-camp .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}}
-@media (min-width:360px) and (max-width:480px){.topbar:has(.beta-pastille) .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}.topbar:has(.beta-pastille) .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}}
-/* 0.198.0-alpha.1 (audit E-m16) — petit téléphone (320 px) : la recherche et « ⋯ » passent sur une seconde ligne, plus rien hors de l'écran */
-@media (max-width:359px){.hdr-ligne .hdr-camp{flex-wrap:wrap;row-gap:6px}.hdr-camp select.inp,.hdr-camp .liste-champ.inp{width:138px!important}.hdr-camp .recherche-g{order:8;flex:1 1 150px}.hdr-ligne .hdr-camp>.hdr-plus{order:9;flex:0 0 44px;width:44px}}
-/* 0.221.0-beta.1 — téléphone : la pastille « Bêta » tient dans l'en-tête sans rien pousser dehors ; à moins de 360 px, l'état de la campagne et la
-   recherche passent sur la seconde ligne */
-@media (max-width:480px){.topbar>.hdr-ligne:has(.beta-pastille){gap:6px;padding-left:10px;padding-right:10px}.topbar>.hdr-ligne:has(.beta-pastille) .beta-pastille{min-width:40px;padding:0}.topbar>.hdr-ligne:has(.beta-pastille) :is(select.inp,.liste-champ.inp){width:120px!important;padding-right:18px}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu .chip{padding-left:8px;padding-right:8px}}
-@media (max-width:374px){.topbar>.hdr-ligne:has(.beta-pastille),.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp{gap:5px}.topbar>.hdr-ligne:has(.beta-pastille) .beta-pastille{margin-left:1px}.topbar>.hdr-ligne:has(.beta-pastille) :is(select.inp,.liste-champ.inp){width:115px!important;padding-left:7px;padding-right:16px}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu .chip{padding-left:5px;padding-right:5px}}
-@media (min-width:360px) and (max-width:480px){.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp>label{flex:0 1 auto;min-width:0}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp>label :is(select.inp,.liste-champ.inp){max-width:100%}} /* 0.221.0-beta.1 : police plus large que prévu, la campagne cède quelques pixels */
-@media (max-width:359px){.topbar>.hdr-ligne:has(.beta-pastille){flex-wrap:wrap}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp{display:contents}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu{order:8}.topbar>.hdr-ligne:has(.beta-pastille) .recherche-g{order:9;flex:1 1 120px}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-plus{order:7;margin-left:auto}}
-/* 0.198.0-alpha.1 (audit E-M11) — téléphone : résultats de la recherche sur toute la largeur de l'écran (leur bord gauche sortait de la page) */
-@media (max-width:480px){.hdr-ligne .recherche-g .recherche-pop{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;width:auto}}
+/* 0.227.0-beta.1 (audit d'ergonomie) — en-tête jusqu'à 760 px : un seul bloc, à la place de huit règles empilées par largeur d'appareil (entre
+   481 et 560 px, la recherche n'avait plus que quelques pixels sous « Signaler »). La campagne prend la place qui reste ; la recherche est dans la
+   barre du bas : son champ est rangé hors de vue et s'ouvre sur toute la largeur de l'en-tête quand elle l'appelle. À moins de 360 px,
+   « Signaler » reste dans « ⋯ ». */
+@media (max-width:760px){
+  .topbar>.wrap.hdr-ligne{flex-wrap:nowrap;gap:6px;padding-left:10px;padding-right:10px}
+  .hdr-ligne .beta-pastille{min-width:40px;padding:0}
+  .hdr-ligne .hdr-camp{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
+  .hdr-ligne .hdr-camp>label{flex:0 1 190px;min-width:0}
+  .hdr-ligne .hdr-camp>label :is(select.inp,.liste-champ.inp){width:100%!important;max-width:100%;min-width:0!important;padding-left:8px;padding-right:18px}
+  .hdr-ligne .hdr-camp>:not(label){flex:0 0 auto}
+  .hdr-ligne .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+  .hdr-ligne .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}
+  .hdr-ligne .recherche-g .recherche-pop{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;width:auto}
+}
+@media (max-width:480px){.hdr-ligne .camp-menu .camp-ic{display:inline}.hdr-ligne .camp-menu .camp-txt{display:none}.hdr-ligne .camp-menu .chip{padding-left:8px;padding-right:8px}}
+@media (max-width:359px){.hdr-ligne .hdr-signaler{display:none}.hdr-ligne .hdr-camp,.topbar>.wrap.hdr-ligne{gap:5px}}
 /* cartes du journal au téléphone : pied compact (opérateurs et actions sur une ligne) */
 .journal-carte-pied .op-acts{flex-wrap:nowrap}
 /* 0.76.0-alpha.1 — audit d'ergonomie, lot 2 (en-tête sur une ligne, cinq espaces, ＋ Opération partout) */
@@ -1757,19 +1758,26 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .hdr-aide,.hdr-params{flex:0 0 auto;gap:6px}
 .hdr-aide>span[aria-hidden],.hdr-params>span[aria-hidden]{font-weight:700}
 .hdr-params.actif{border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-@media (max-width:1640px){.hdr-camp:has(.hdr-signaler) :is(.hdr-aide-t,.hdr-params-t){display:none}.hdr-camp:has(.hdr-signaler) :is(.hdr-aide,.hdr-params){min-width:36px;padding-left:0;padding-right:0}}
-/* téléphone : l’état de la campagne en icône, pour garder la campagne lisible */
-@media (max-width:480px){.hdr-camp:has(.hdr-signaler) .camp-menu .camp-ic{display:inline}.hdr-camp:has(.hdr-signaler) .camp-menu .camp-txt{display:none}}
-@media (max-width:359px){.hdr-ligne .hdr-camp .hdr-signaler{order:7;flex:0 0 44px;width:44px}}
-@media (min-width:1025px) and (max-width:1200px){.hdr-camp:has(.hdr-signaler)>label>.lbl{display:none}}
 @media (max-width:1260px){.hdr-signaler-t{display:none}.hdr-signaler{min-width:36px;padding-left:0;padding-right:0}}
 @media (max-width:1366px){.hdr-aide-t,.hdr-params-t{display:none}.hdr-aide,.hdr-params{min-width:36px;padding-left:0;padding-right:0}}
 @media (max-width:760px){.hdr-aide,.hdr-params{display:none}}
-/* 0.99.0-alpha.1 — bandeau supérieur jamais coupé à droite (demande de l'exploitation) : au bureau, quand la place manque (menu latéral
-   déplié, grand zoom, longs libellés), les éléments passent à la ligne au lieu de déborder — jamais de défilement horizontal */
-@media (min-width:1025px){.hdr-camp{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end}}
 .topbar{max-width:100%}.topbar>.wrap{min-width:0}
-.hdr-vif{flex-wrap:wrap;justify-content:flex-end}
+/* 0.227.0-beta.1 (audit d'ergonomie) — à partir de 761 px : toujours une seule ligne, jamais rien de coupé à droite. C'est la recherche qui
+   cède la place, puis les pastilles d'état (nom long : points de suspension, entier au survol). « Comment faire ? » et Paramètres restent en
+   icône tant que « Signaler » est là. */
+@media (min-width:761px){
+  .topbar>.wrap.hdr-ligne{flex-wrap:nowrap}
+  .hdr-ligne .hdr-camp{flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-end}
+  .hdr-ligne .hdr-camp>*{flex:0 0 auto}
+  .hdr-ligne .hdr-camp .recherche-g{flex:1 1 110px;min-width:110px;max-width:300px}
+  .hdr-ligne .hdr-camp .recherche-g input{width:100%}
+  .hdr-ligne .hdr-camp .hdr-vif{flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+  .hdr-ligne .hdr-vif>.chip{display:block;min-width:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hdr-ligne .hdr-camp:has(.hdr-signaler) :is(.hdr-aide-t,.hdr-params-t){display:none}
+  .hdr-ligne .hdr-camp:has(.hdr-signaler) :is(.hdr-aide,.hdr-params){min-width:36px;padding-left:0;padding-right:0}
+}
+@media (min-width:761px) and (max-width:1200px){.hdr-ligne .hdr-camp>label>.lbl{display:none}}
+@media (pointer:coarse){:root .topbar .hdr-ligne .hdr-camp :is(.hdr-aide,.hdr-params,.hdr-signaler,.hdr-plus){min-width:44px;min-height:44px}}
 .hdr-camp .recherche-g{min-width:0}
 .navbar-l{display:flex;align-items:center;gap:10px}
 .navbar-l>.bande-defil{flex:1 1 auto;min-width:0}
@@ -1777,7 +1785,6 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:760px){.nav-nouvelle-op{display:none}}
 /* 0.76.0-alpha.1 — audit d'ergonomie, lot 3 (téléphone et tablette en portrait) */
 .barre-basse{display:none}
-@media (pointer:coarse){.menu-lat-item{min-height:44px}}
 /* 0.93.0-alpha.1 (audit E-M9) — téléphone : la barre des espaces laisse la place au lieu en cours (bouton qui ouvre le menu) ;
    0.219.0-alpha.1 (choix de l'exploitation : « comme le téléphone ») : aussi sur la tablette tenue debout, jusqu'à 900 px */
 .lieu-tel{display:none}
@@ -1895,7 +1902,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .cal-frise .cal-frise-nom{text-align:left;min-width:160px;max-width:240px;font-weight:600;position:sticky;left:0;background:var(--surface);z-index:1}
 .cal-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .cal-grille-tete{font-size:11px;color:var(--ink2);text-align:center}
-.cal-case{border:1px solid var(--line);border-radius:4px;min-height:58px;padding:2px 3px;font-size:10.5px;overflow:hidden}
+.cal-case{border:1px solid var(--line);border-radius:4px;min-height:58px;padding:2px 3px;font-size:11px;overflow:hidden}
 .cal-case.hors{color:var(--ink2);background:var(--surface2)}
 .cal-num{display:block;font-weight:600;color:var(--ink2)}
 .cal-ligne{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1947,7 +1954,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .menu-lat.replie .menu-lat-int{padding-left:6px;padding-right:6px}
 .menu-lat.replie .menu-lat-item{justify-content:center;padding-left:4px;padding-right:4px;position:relative}
 .menu-lat.replie .menu-lat-modules{margin-left:0;padding-left:0;border-left:0}
-.menu-lat.replie .menu-lat-item .chip{position:absolute;top:1px;right:1px;padding:0 4px;font-size:10px}
+.menu-lat.replie .menu-lat-item .chip{position:absolute;top:1px;right:1px;padding:0 4px;font-size:11px}
 .menu-lat.replie .menu-lat-replier{justify-content:center;margin-left:-6px;margin-right:-6px;padding-left:6px;padding-right:6px}
 /* rail d'icônes (automatique sous 1 440 px, ou réduit exprès — 0.94.0-alpha.3) : déplié au survol ou au clavier (focus visible),
    par-dessus la page (la colonne garde 64 px), refermé quand la souris le quitte ; au toucher, replié après le choix d'une entrée
@@ -1967,7 +1974,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:900px){.coque-corps.avec-menu{display:block}.menu-lat{display:none}}
 @media print{.menu-lat{display:none!important}.coque-corps.avec-menu{display:block}}
 /* 0.106.0-alpha.1 — suivi de la cuverie : pastille du thème sur le plan et les cartes, tableau de bord des fermentations */
-.pitem .psuivi{position:absolute;top:-7px;left:-5px;z-index:2;padding:0 5px;font-size:10px;line-height:15px;min-width:15px;justify-content:center;pointer-events:none}
+.pitem .psuivi{position:absolute;top:-7px;left:-5px;z-index:2;padding:0 5px;font-size:11px;line-height:15px;min-width:15px;justify-content:center;pointer-events:none}
 .pitem[data-suivi-ton="bad"],.tankcard[data-suivi-ton="bad"]{box-shadow:0 0 0 2px var(--bad)}
 .pitem[data-suivi-ton="warn"],.tankcard[data-suivi-ton="warn"]{box-shadow:0 0 0 2px var(--warn)}
 .pitem[data-suivi-ton="ok"],.tankcard[data-suivi-ton="ok"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
@@ -1997,7 +2004,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .th-clic[data-tab-tri-etat],.th-clic[data-tab-filtre-etat]{color:var(--accent)}
 .tbl th.r .th-btn{justify-content:flex-end}
 .th-clic .tab-menu{text-transform:none;letter-spacing:normal;font:400 14px var(--font-body);color:var(--ink);white-space:normal;cursor:auto}
-.th-ind{font-size:10px;letter-spacing:0}
+.th-ind{font-size:11px;letter-spacing:0}
 .tab-menu{min-width:260px;padding:10px;display:grid;gap:8px}
 .tab-menu-titre{font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .tab-menu-tri{display:flex;flex-wrap:wrap;gap:6px}
@@ -2133,6 +2140,13 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .case-touch{min-width:44px;min-height:44px}
   button.linkish,a.linkish{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
   .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
+  /* 0.227.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
+     bas de « Cuve S8 » ouvrait la barrique écrite dessous */
+  .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish,.notice-exemple :is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
+  .menu-lat .menu-lat-item{min-height:44px}
+  .bande-defil>.bande-btn{width:44px}
+  button.opr-chip{min-height:34px;padding-right:10px}
+  button.ml-1.underline{min-height:34px}
   details>summary{min-height:44px;align-content:center}
   .op-fav{min-width:44px;min-height:44px}
   .opr-tog,.sheet-sub-btn,.topbar button{min-height:44px}.sheet-sub-btn{min-width:44px}
