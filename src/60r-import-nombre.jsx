@@ -12,7 +12,7 @@ const IMP_TEXTES = {
 const IMP_ETATS = { nouvelle: ['Nouvelle', 'ok'], complete: ['À compléter', 'info'], identique: ['Déjà à jour', undefined], refusee: ['Refusée', 'bad'] };
 const IMP_FILTRES = [['toutes', 'Toutes'], ['nouvelle', 'Nouvelles'], ['complete', 'À compléter'], ['identique', 'Déjà à jour'], ['refusee', 'Refusées'], ['alerte', 'À vérifier']];
 const IMP_GENRES = { cru: ['Commune (cru)', 'Ne pas reprendre ces lignes'], cepage: ['Cépage', 'Laisser vide'], appellation: ['Appellation', 'Laisser vide'], partenaire: ['Exploitant', 'Laisser vide'], site: ['Site', 'Garder le site proposé'], zone: ['Zone', 'Laisser vide'], type: ['Type', 'Garder la valeur proposée'], matiere: ['Matière', 'Garder la valeur proposée'] };
-const IMP_K_TRADUITS = new Set(['roles', 'faireValoir', 'statutPro', 'archive']); // valeurs d'interface ; les autres sont des données
+const IMP_K_TRADUITS = new Set(['roles', 'faireValoir', 'statutPro', 'archive', 'essence', 'chauffe', 'grain', 'engType']); // valeurs d'interface ; les autres sont des données
 const IMP_PAGE = 50;
 // 0.226 : correspondance des colonnes retenue sur cet appareil (titres de colonnes seulement, jamais leur contenu)
 const IMP_MEMO_CLE = 'oenotrack-import-colonnes';

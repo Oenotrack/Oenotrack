@@ -31,19 +31,19 @@ const impCoop = (sorte, db) => sorte === 'partenaires' && !!db && caCoopActif(db
 const impChamps = (sorte, db) => (impCoop(sorte, db) ? [...IMP_CHAMPS.partenaires, ...IMP_CHAMPS_COOP] : IMP_CHAMPS[sorte] || []);
 
 /* ---------- correspondance des colonnes retenue ----------
-   mem = { [sorte]: { cols: { [titre simplifié]: champ | '' }, unites: { [champ]: unité }, le } } ; un titre seulement, jamais son contenu */
+   mem = { [sorte]: { cols: { [titre simplifié]: 'champ' | 'champ|champ' (colonne reprise deux fois) | '' }, unites: { [champ]: unité }, le } } ; un titre seulement, jamais son contenu */
 const IMP_MEMO_MAX = 120;
 const impMemoTitre = (t) => impMots(t).join(' ').slice(0, 80);
 function impMemoNorm(x) {
   const out = {}; if (!x || typeof x !== 'object') return out;
   [...IMP_SORTES].forEach((s) => { const m = x[s]; if (!m || typeof m !== 'object') return; const ok = new Set([...(IMP_CHAMPS[s] || []), ...(s === 'partenaires' ? IMP_CHAMPS_COOP : [])].map((c) => c.id)); const cols = {};
-    Object.keys(m.cols && typeof m.cols === 'object' ? m.cols : {}).slice(-IMP_MEMO_MAX).forEach((t) => { const c = m.cols[t]; if (t && (c === '' || ok.has(c))) cols[t] = c; }); const unites = {}; Object.keys(m.unites && typeof m.unites === 'object' ? m.unites : {}).forEach((k) => { if (ok.has(k) && typeof m.unites[k] === 'string' && m.unites[k].length < 6) unites[k] = m.unites[k]; });
+    Object.keys(m.cols && typeof m.cols === 'object' ? m.cols : {}).slice(-IMP_MEMO_MAX).forEach((t) => { const c = m.cols[t]; if (!t || typeof c !== 'string') return; const C = c.split('|').filter((x) => ok.has(x)); if (!c || C.length) cols[t] = C.join('|'); }); const unites = {}; Object.keys(m.unites && typeof m.unites === 'object' ? m.unites : {}).forEach((k) => { if (ok.has(k) && typeof m.unites[k] === 'string' && m.unites[k].length < 6) unites[k] = m.unites[k]; });
     if (Object.keys(cols).length) out[s] = { cols, unites, le: String(m.le || '') }; });
   return out;
 }
-// ce que cet import apprend : chaque titre non vide et le champ qu'il remplit (le premier s'il sert deux fois), ou « non reprise »
+// ce que cet import apprend : chaque titre non vide et les champs qu'il remplit, ou « non reprise »
 function impMemoGarder(mem, sorte, titres, corr, le) {
-  const M = impMemoNorm(mem); const a = M[sorte] || { cols: {}, unites: {} }; const cols = { ...a.cols }; const par = {}; Object.keys((corr || {}).cols || {}).forEach((k) => { const i = corr.cols[k]; if (i >= 0 && par[i] === undefined) par[i] = k; });
+  const M = impMemoNorm(mem); const a = M[sorte] || { cols: {}, unites: {} }; const cols = { ...a.cols }; const par = {}; Object.keys((corr || {}).cols || {}).forEach((k) => { const i = corr.cols[k]; if (i >= 0) par[i] = par[i] ? `${par[i]}|${k}` : k; });
   (titres || []).forEach((t, i) => { const k = impMemoTitre(t); if (!k) return; delete cols[k]; cols[k] = par[i] || ''; });
   return impMemoNorm({ ...M, [sorte]: { cols, unites: { ...a.unites, ...((corr || {}).unites || {}) }, le: le || '' } });
 }
@@ -52,8 +52,8 @@ function impMemoGarder(mem, sorte, titres, corr, le) {
 function impMemoAppliquer(mem, sorte, titres, dep) {
   const m = impMemoNorm(mem)[sorte]; if (!m) return { ...dep, memo: 0 }; const cols = { ...dep.cols }; let n = 0; const vu = new Set();
   (titres || []).forEach((t, i) => { const c = m.cols[impMemoTitre(t)]; if (c === undefined) return;
-    if (c === '') { Object.keys(cols).forEach((k) => { if (cols[k] === i) { delete cols[k]; n += 1; } }); return; }
-    if (vu.has(c)) return; vu.add(c); Object.keys(cols).forEach((k) => { if (cols[k] === i && k !== c) { delete cols[k]; } }); if (cols[c] !== i) { cols[c] = i; n += 1; } });
+    const C = c ? c.split('|') : []; Object.keys(cols).forEach((k) => { if (cols[k] === i && !C.includes(k)) { delete cols[k]; n += 1; } });
+    C.forEach((k) => { if (vu.has(k)) return; vu.add(k); if (cols[k] !== i) { cols[k] = i; n += 1; } }); });
   const unites = { ...dep.unites }; let su = 0; if (!dep.uniteSure) Object.keys(unites).forEach((k) => { if (m.unites[k] && m.unites[k] !== unites[k] && cols[k] >= 0) { unites[k] = m.unites[k]; su += 1; } });
   return { ...dep, cols, unites, memo: n + su };
 }
@@ -89,7 +89,7 @@ function impContPlus(db, g, P, r, c) {
     const t0 = c.typeId || e.type; const m0 = c.matiereId || e.matiere; const bois = contEstBois(db, { type: t0, matiere: m0 }) || ['fut', 'foudre'].includes((IMP_TYPES_SYN.find(([, re]) => re.test(impCle(c.typeTexte))) || [])[0]);
     if (!bois) r.alertes.push('Essence, chauffe, grain et premier vin : repris seulement pour un contenant en bois.');
     else { const f = e.fut || {};
-      ['essence', 'chauffe', 'grain'].forEach((k) => { if (!val[k]) return; const id = impFutChoix(k, val[k]); const L = IMP_FUT_LISTES[k](); if (!id) { r.alertes.push(`${impChampDef('contenants', k).label} non reconnu : « ${val[k]} », laissé vide.`); return; } impPoser(P, k, f[k] ? futLib(L, f[k]) : '', futLib(L, id), { [`fut_${k}`]: id }, f[k] === id); });
+      ['essence', 'chauffe', 'grain'].forEach((k) => { if (!val[k]) return; const id = impFutChoix(k, val[k]); const L = IMP_FUT_LISTES[k](); if (!id) { r.alertes.push(`${impChampDef('contenants', k).label} : valeur « ${val[k]} » non reconnue, laissée vide.`); return; } impPoser(P, k, f[k] ? futLib(L, f[k]) : '', futLib(L, id), { [`fut_${k}`]: id }, f[k] === id); });
       if (val.origine) { const o = val.origine.slice(0, FUT_ORIGINE_MAX); impPoser(P, 'origine', f.origine, o, { fut_origine: o }, impCle(f.origine) === impCle(o)); }
       if (val.premierVin) { const v = impPremierVin(val.premierVin); if (!v.an) r.alertes.push(`Premier vin illisible : « ${val.premierVin} ».`); else { if (v.n !== undefined && v.an !== num(f.premierVin)) r.infos.push(`Premier vin : ${v.an}, d’après « ${val.premierVin} ».`); impPoser(P, 'premierVin', f.premierVin ? String(f.premierVin) : '', String(v.an), { fut_premierVin: v.an }, num(f.premierVin) === v.an); } } }
   }
