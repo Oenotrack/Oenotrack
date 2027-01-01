@@ -83,7 +83,7 @@ function bonPhoto(db) { const avant = {}; Object.keys(db).forEach((k) => { avant
 function peseeBonSave(db, f, id, ctx) {
   ctx = ctx || {}; const L = !id && Array.isArray(f.bonLignes) ? f.bonLignes : [];
   // n° proposé et jamais touché : relu au moment d'enregistrer (une autre pesée a pu le prendre entre-temps)
-  const g = !id && f.refAuto && f.ref === f.refAuto ? { ...f, ref: bonPropose(db, f.date) || f.ref } : f;
+  const g = id ? f : bonRefFrais(db, f);
   if (id) return bonCorriger(db, g, id, ctx);
   if (!L.length) { const r = peseeSave(db, g, null, ctx); return r.ok ? okr({ op: r.op, ops: [r.op] }) : r; }
   if (L.length >= BON_LIGNES_MAX) return fail(`Au plus ${BON_LIGNES_MAX} parcelles sur un bon.`, { champ: 'bonLignes' });
@@ -99,6 +99,7 @@ function peseeBonSave(db, f, id, ctx) {
   const b = { id: ops[0].id, nb: ops.length, kg: R.net, ...(s0.spec.pesee.brutKg !== undefined ? { brutKg: s0.spec.pesee.brutKg } : {}), ...(s0.spec.pesee.tareKg !== undefined ? { tareKg: s0.spec.pesee.tareKg } : {}), ...(Object.keys(lu).length ? { lu } : {}) };
   ops.forEach((o, i) => { o.pesee.bon = { ...b, rang: i + 1 }; }); return okr({ op: ops[0], ops });
 }
+const bonRefFrais = (db, f) => (f.refAuto && f.ref === f.refAuto ? { ...f, ref: bonPropose(db, f.date) || f.ref } : f);
 const BON_COMMUNS = ['heure', 'balanceId', 'siteId'];
 function bonCorriger(db, f, id, ctx) {
   const o0 = (db.ops || []).find((o) => o && o.id === id); const freres = o0 && bonDe(o0) ? bonPesees(db, o0).filter((x) => x.id !== id) : []; const av = o0 ? clone(o0) : null;

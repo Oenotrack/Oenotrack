@@ -2,13 +2,14 @@
    Moteur : 19c-vente-raisins.js. Ouvert depuis Pressoir › Pesées et « ＋ Opération » (OpForm). */
 function VenteRaisinsForm({ editId, preset, onClose, reprise }) {
   const { db, R, defaultDate, moi } = useApp(); const actDep = useActDependants(); const old = editId ? db.ops.find((o) => o.id === editId) : null; const lect = useLectureSeule('pressoir'); const lecture = lect || !!(old && isLocked(db, old.date));
-  const [f, setF] = useState(() => (reprise ? reprise.f : old ? venteRaisinsVersForm(old) : { ...venteRaisinsVide(db, defaultDate, moi), ...(preset || {}) })); const [bon, setBon] = useState(null);
+  const [f, setF] = useState(() => (reprise ? reprise.f : old ? venteRaisinsVersForm(old) : (() => { const n = bonPropose(db, (preset || {}).date || defaultDate); return { ...venteRaisinsVide(db, defaultDate, moi), ...(n ? { ref: n, refAuto: n } : {}), ...(preset || {}) }; })())); useBonPropose(!old, db, f, setF); // 0.226 : n° à la suite des bons de pesée
+  const [bon, setBon] = useState(null);
   const fermer = useSaisieReprise(VenteRaisinsForm, { editId, preset }, { f }, onClose, { reprise });
   const upd = (p) => setF((x) => ({ ...x, ...p })); const set = (k, v) => upd({ [k]: v });
   const parc = (db.parcelles || []).find((x) => x && x.id === f.parcelleId) || null; const apps = ((db.lists || {}).appellations || []).filter((a) => a && (!a.masque || a.id === f.appellationId));
   const choisirParcelle = (v) => { const p = (db.parcelles || []).find((x) => x && x.id === v); upd({ parcelleId: v, ...(p ? { cruId: p.cruId || f.cruId, ...peseeParcellePatch(p), ...(p.appellationId ? { appellationId: p.appellationId } : {}) } : {}) }); };
   const alertes = useMemo(() => venteRaisinsAlertes(db, R, f, editId), [db, R, f, editId]);
-  const enregistrer = async (imprimer) => { const r = await actDep((d, o) => venteRaisinsSave(d, f, editId || null, o), old ? 'Vente de raisins modifiée.' : 'Vente de raisins enregistrée.', !!old); if (r && r.ok) { if (imprimer) setBon(r.op.id); else onClose(); } };
+  const enregistrer = async (imprimer) => { const r = await actDep((d, o) => venteRaisinsSave(d, editId ? f : bonRefFrais(d, f), editId || null, o), old ? 'Vente de raisins modifiée.' : 'Vente de raisins enregistrée.', !!old); if (r && r.ok) { if (imprimer) setBon(r.op.id); else onClose(); } };
   if (bon) return <BonVenteRaisins id={bon} onClose={onClose} />;
   return (
     <Sheet title="Vente de raisins" sub="Raisins vendus à la récolte : ils n’entrent pas en cave et ne sont ni pesés ni pressés chez vous." onClose={fermer}
@@ -23,7 +24,7 @@ function VenteRaisinsForm({ editId, preset, onClose, reprise }) {
           <Field label="Appellation" champ="appellationId"><SI plain value={f.appellationId || ''} onChange={(v) => set('appellationId', v)} options={[{ value: '', label: 'Non précisée' }, ...apps.map((a) => ({ value: a.id, label: a.label, donnee: true }))]} aria-label="Appellation des raisins vendus" /></Field>
           <Field label="Revendication"><SI value={f.qualifId} onChange={(v) => set('qualifId', v)} options={qualifOptions(db, f.qualifId)} aria-label="Revendication" /></Field></G>
         {alertes.map((m) => <Notice key={m} tone="warn">{m}</Notice>)}
-        <Field label="N° de bon (facultatif)" champ="ref"><TI value={f.ref} onChange={(v) => set('ref', v)} aria-label="N° de bon" maxLength={80} /></Field>
+        <Field label="N° de bon (facultatif)" champ="ref"><TI value={f.ref} onChange={(v) => set('ref', v)} aria-label="N° de bon" maxLength={80} /><BonDejaAvis db={db} id={editId} date={f.date} refBon={f.ref} vente={{ sousType: VENTE_RAISINS, venteRaisins: { acheteurId: f.acheteurId } }} /></Field>
         <OperateursPicker value={f.operateurs} onChange={(v) => set('operateurs', v)} />
         <Field label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} rows={2} /></Field>
       </fieldset>
@@ -35,7 +36,7 @@ function BonVenteRaisins({ id, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const o = db.ops.find((x) => x.id === id); const out = useReportOutput(ref, `bon-livraison-raisins-${o ? o.date : ''}`); if (!estVenteRaisins(o)) return null;
   const a = venteAcheteur(db, o); const app = venteAppellation(db, o); const cumul = sum(ventesRaisinsAnnee(db, yearOf(o.date)).filter((x) => x.venteRaisins.acheteurId === o.venteRaisins.acheteurId && (x.date < o.date || (x.date === o.date && num(x.seq) <= num(o.seq)))), venteRaisinsKg);
   const infos = [['Appellation', app ? lbl(db, 'appellations', app) : '—', !!app], ['N° de bon', o.ref || '—', true], ['Livré par', operateursNoms(db, o.operateurs) || '—', true]];
-  return (<Sheet wide title="Bon de livraison de raisins" sub="À remettre à l’acheteur" onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} /></>}>
+  return (<Sheet wide title="Bon de livraison de raisins" sub="À remettre à l’acheteur" onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><VenteTitreBtn o={o} apres={onClose} /><BoutonsSortie out={out} /></>}>
     <div ref={ref} className="report bon" data-bon-vente-raisins="">
       <div className="bon-tete"><div className="bon-bloc"><div className="bon-lbl">Vendeur</div><b translate="no">{(db.entreprise || {}).nom || '—'}</b>{(db.entreprise || {}).adresse ? <div style={{ whiteSpace: 'pre-line' }} translate="no">{db.entreprise.adresse}</div> : null}{entrepriseIdentTexte(db) ? <div className="muted" translate="no">{entrepriseIdentTexte(db)}</div> : null}</div>
         <div className="bon-bloc"><div className="bon-camp">{`Vendanges ${yearOf(o.date)}`}</div><div className="bon-lbl">Acheteur</div><b translate="no">{a ? a.nom : '—'}</b>{a && a.commune ? <div translate="no">{a.commune}</div> : null}{a && a.ident ? <div className="muted" translate="no">{a.ident}</div> : null}</div></div>
@@ -54,10 +55,16 @@ function VentesRaisinsSec({ annee }) {
   return (<div data-ventes-raisins={L.length}>
     {L.length ? <Sec title={`Raisins vendus ${annee}`} right={bouton}>
       <Tbl id="ventes-raisins" perso={false} rows={L} cols={[{ h: 'Date', r: (o) => <span className="num">{fmtDate(o.date)}</span> }, { h: 'Acheteur', r: (o) => <span translate="no">{venteAcheteurNom(db, o)}</span> }, { h: 'Origine', r: (o) => <span translate="no">{[o.cruId ? cruName(db, o.cruId) : '', o.parcelleId ? parcelleName(db, o.parcelleId) : ''].filter(Boolean).join(' · ')}</span> }, { h: 'Cépage', r: (o) => apportCepageTexte(db, o) }, { h: 'N° de bon', r: (o) => o.ref || '—' }, { h: 'Poids vendu', cls: 'r', r: (o) => <span className="num">{kgTxt(venteRaisinsKg(o))}</span> },
-        { h: '', r: (o) => <div className="flex flex-wrap items-center gap-1"><Btn size="sm" onClick={() => setBon(o.id)} data-vente-raisins-imprimer={o.id}>🖨 Bon</Btn>{droits.ecrit && !isLocked(db, o.date) ? <LigneActions supprLibre voir={!opModifierPermis(db, uid, o)} titre={venteAcheteurNom(db, o)} onModifier={() => setForm({ id: o.id })} onSupprimer={opSupprimerPermis(db, uid, o) ? () => del(o) : null} /> : null}</div> }]} />
+        { h: '', r: (o) => <div className="flex flex-wrap items-center gap-1"><Btn size="sm" onClick={() => setBon(o.id)} data-vente-raisins-imprimer={o.id}>🖨 Bon</Btn><VenteTitreBtn o={o} />{droits.ecrit && !isLocked(db, o.date) ? <LigneActions supprLibre voir={!opModifierPermis(db, uid, o)} titre={venteAcheteurNom(db, o)} onModifier={() => setForm({ id: o.id })} onSupprimer={opSupprimerPermis(db, uid, o) ? () => del(o) : null} /> : null}</div> }]} />
       <p className="help mt-2">{`Total vendu : ${kgTxt(sum(L, venteRaisinsKg))}, hors du registre des pesées et des raisins à presser ; compté dans le rendement des parcelles et la déclaration de récolte.`}</p>
     </Sec> : bouton ? <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-ink2"><span>Vous vendez une partie de vos raisins ?</span>{bouton}</div> : null}
     {form ? <ModuleDroits lectOp={{ type: 'apport', id: form.id }}><VenteRaisinsForm editId={form.id || null} onClose={() => setForm(null)} /></ModuleDroits> : null}
     {bon ? <BonVenteRaisins id={bon} onClose={() => setBon(null)} /> : null}
   </div>);
+}
+
+// 0.226 : titre de mouvement (MVV) des raisins vendus — seulement si le document expérimental est activé ; les ventes du même bon ensemble
+function VenteTitreBtn({ o, apres }) {
+  const { db, openTitre, uid } = useApp(); if (!docExpActif(db, 'titresMouvement') || !tmVenteRaisins(o)) return null; const t = tmDeOp(db, o.id); if (!t && moduleAutorise(db, uid, 'registres') !== true) return null;
+  return <Btn size={apres ? undefined : 'sm'} onClick={() => { if (apres) apres(); openTitre(t ? { id: t.id } : { opIds: tmVentesDuBon(db, o).map((x) => x.id) }); }} title={t ? `Titre de mouvement ${t.numero}` : 'Préparer le titre de mouvement (MVV) de ces raisins'} data-vente-titre={t ? t.id : ''}>{t ? `🚚 ${t.numero}` : '🚚 Titre (MVV)'}</Btn>;
 }

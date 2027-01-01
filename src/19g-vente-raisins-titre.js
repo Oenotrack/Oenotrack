@@ -17,3 +17,5 @@ function tmDepuisVentesRaisins(db, R, ops) {
 }
 // ventes sans titre, la plus récente d'abord
 const tmVentesSansTitre = (db, depuis) => ventesRaisins(db).filter((o) => tmVenteRaisins(o) && (!depuis || o.date >= depuis) && !tmDeOp(db, o.id)).reverse();
+// ventes à porter sur le même titre : même bon, même jour, même acheteur, pas encore de titre
+const tmVentesDuBon = (db, o) => { const k = bonCle(o.ref); const a = (o.venteRaisins || {}).acheteurId; return !k ? [o] : ventesRaisins(db).filter((x) => x.id === o.id || (tmVenteRaisins(x) && bonCle(x.ref) === k && x.date === o.date && (x.venteRaisins || {}).acheteurId === a && !tmDeOp(db, x.id))); };

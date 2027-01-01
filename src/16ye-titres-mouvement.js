@@ -403,7 +403,7 @@ function tmRouvrir(db, id, motif, uid, maintenant) {
 // ----- titre déposé confronté au journal (0.203.0-alpha.1, audit L5-08) -----
 // quantité d'une opération reliée : { q, u: 'L' | 'kg' | 'flacons' } ; ex = expédition visée d'une mise en carton
 function tmOpQuantite(op) {
-  if (!op) return null; if (op.type === 'apport') return { q: num(op.kg), u: 'kg' }; if (op.type === 'casse') return { q: num(op.nb), u: 'flacons' };
+  if (!op) return null; if (op.type === 'apport') return { q: estVenteRaisins(op) ? venteRaisinsKg(op) : num(op.kg), u: 'kg' }; if (op.type === 'casse') return { q: num(op.nb), u: 'flacons' };
   if (op.type === 'entree_mout') return { q: r2(sum(typeof moutLots === 'function' ? moutLots(op) : [], (l) => num(l.vol))), u: 'L' }; return { q: r2(num(op.volL)), u: 'L' };
 }
 const tmQteTexte = (x) => (x.u === 'kg' ? `${fmt(x.q, 0)} kg` : x.u === 'flacons' ? `${fmt(x.q, 0)} flacons` : `${fmt(x.q / 100, 2)} hL`);
