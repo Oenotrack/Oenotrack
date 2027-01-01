@@ -2143,7 +2143,6 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   /* 0.227.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
      bas de « Cuve S8 » ouvrait la barrique écrite dessous */
   .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
-  .notice-exemple{line-height:30px}.notice-exemple :is(button,a).linkish{padding-top:3px;padding-bottom:3px;margin-top:0;margin-bottom:0}
   .menu-lat .menu-lat-item{min-height:44px}
   .bande-defil>.bande-btn{width:44px}
   button.opr-chip{min-height:34px;padding-right:10px}
@@ -2168,6 +2167,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
 .liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
 /* 0.227.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
+.camp-fl{white-space:pre}
+@media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

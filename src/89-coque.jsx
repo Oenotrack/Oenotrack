@@ -45,7 +45,7 @@ function CampagneMenu({ camp, peutFiger, onFiger, onGerer }) {
   const choisir = (fn) => { setOuvert(false); fn(); };
   return (
     <span className="camp-menu" ref={ref}>
-      <button type="button" className={cx('chip', camp.figee ? 'chip-bad' : 'chip-ok')} aria-haspopup="menu" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} title="État de la campagne" aria-label={camp.figee ? 'Campagne figée' : 'Campagne ouverte'} data-camp-etat=""><span className="camp-ic" aria-hidden="true">{camp.figee ? '🔒' : '🔓'}</span><span className="camp-txt">{camp.figee ? 'Figée' : 'Ouverte'}</span> ▾</button>
+      <button type="button" className={cx('chip', camp.figee ? 'chip-bad' : 'chip-ok')} aria-haspopup="menu" aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)} title="État de la campagne" aria-label={camp.figee ? 'Campagne figée' : 'Campagne ouverte'} data-camp-etat=""><span className="camp-ic" aria-hidden="true">{camp.figee ? '🔒' : '🔓'}</span><span className="camp-txt">{camp.figee ? 'Figée' : 'Ouverte'}</span><span className="camp-fl" aria-hidden="true"> ▾</span></button>
       {ouvert ? (
         <div className="camp-pop" role="menu" aria-label="Campagne">
           {/* 0.219.0-alpha.1 (audit L6b-18) : à qui s'applique ce choix */}
@@ -128,10 +128,10 @@ function RechercheGlobale() {
     else if (e.key === 'Enter') { e.preventDefault(); if (sel < res.length) ouvrir(res[sel]); else if (trace) toutVoir(); }
     else if (e.key === 'Escape') { setOuvert(false); }
   };
-  const trace = voirTrace; const clavier = !useEtroit(1024); // 0.227.0-beta.1 : Ctrl+K annoncé au bureau seulement ; suit un téléphone qu'on tourne
+  const trace = voirTrace; const bureauG = !useEtroit(1240); // 0.227.0-beta.1 : Ctrl+K annoncé au bureau seulement ; suit un téléphone qu'on tourne
   return (
     <div className="recherche-g" ref={ref} data-recherche-globale="">
-      <input ref={champ} className="inp" type="search" value={q} placeholder={clavier ? 'Rechercher (Ctrl+K)' : 'Rechercher'} aria-label="Rechercher un lot, une cuve, une pesée, un réglage…" role="combobox" aria-expanded={ouvert && q.trim().length >= 2} aria-controls="recherche-g-liste" aria-autocomplete="list" aria-activedescendant={ouvert && q.trim().length >= 2 && (res.length || trace) ? `recherche-g-o${sel}` : undefined}
+      <input ref={champ} className="inp" type="search" value={q} placeholder={bureauG ? 'Rechercher (Ctrl+K)' : 'Rechercher'} aria-label="Rechercher un lot, une cuve, une pesée, un réglage…" role="combobox" aria-expanded={ouvert && q.trim().length >= 2} aria-controls="recherche-g-liste" aria-autocomplete="list" aria-activedescendant={ouvert && q.trim().length >= 2 && (res.length || trace) ? `recherche-g-o${sel}` : undefined}
         onChange={(e) => { setQ(e.target.value); setSel(0); setOuvert(true); }} onFocus={(e) => { if (!retourDeFenetre(e.target)) setOuvert(true); }} onMouseDown={() => setOuvert(true)} onKeyDown={clavier} />
       {ouvert && q.trim().length >= 2 ? (
         <div className="recherche-pop" id="recherche-g-liste" role="listbox" aria-label="Résultats">
