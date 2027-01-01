@@ -151,9 +151,10 @@ function PlanPrintDialog({ siteIds, zonesSel, onClose }) {
     await printPdf({ units, root: ref.current, filename: `plan-de-cave-${todayISO()}.pdf`, title: opt.titre || 'Plan de cave', author: (db.entreprise || {}).nom, toast });
     setBusy(false);
   };
+  const zone = () => (ref.current ? { racine: ref.current, els: Array.from(ref.current.querySelectorAll('.planpage')), o: { titre: opt.titre || 'Plan de cave', format: opt.page === 'A3' ? 'A3' : '' } } : null); useCtrlP(zone); // 0.226 : Ctrl+P comme « 🖨 Imprimer »
   const imprimer = async () => { // boîte d'impression de l'appareil (0.28.0-alpha.1) ; à défaut le PDF
     if (!ref.current) return;
-    const r = await imprimerZone(Array.from(ref.current.querySelectorAll('.planpage')), { titre: opt.titre || 'Plan de cave', format: opt.page === 'A3' ? 'A3' : '' });
+    const z = zone(); const r = await imprimerZone(z.els, z.o);
     if (r === 'bloque') await pdf();
   };
   return (

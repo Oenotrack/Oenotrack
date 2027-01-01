@@ -70,3 +70,22 @@ function VdlVente({ v }) {
       {l && hasNum(nb) && num(nb) > l.reste ? <p className="help text-warn w-full" data-vdl-depasse="">{`Plus que ce qu’il reste de ce lot à cette date (${fmt(l.reste)} flacons) : vérifiez le lot.`}</p> : null}</div>
       : <p className="help mt-2">Aucun lot fini de ce produit à cette date.</p>}</div>);
 }
+
+/* ---------- « Afficher ou cacher » : un registre caché contient des lignes ---------- */
+const SCR_P = { mode: 'tout', du: '', au: '' };
+// compté pendant les temps morts, toutes campagnes, et seulement pour qui peut ouvrir les Registres → { cle du registre: nombre de lignes }
+function useRegistresCachesPleins(A) {
+  const { db, R, uid, camp } = useApp(); const ok = moduleAutorise(db, uid, 'registres'); const k = scrCaches(A).map((x) => x.id).join('|');
+  const regs = useMemo(() => (ok && k ? k.split('|').map((id) => ({ id })) : []), [k, ok]); const nb = useRegistresNombres(db, R, camp, SCR_P, todayISO(), regs, regs.length > 0);
+  return scrPleins(scrCaches(A), regs.length ? nb : {});
+}
+function StCachesPleins({ L, onVoir }) {
+  if (!L.length) return null;
+  return (<div className="mb-3" data-structure-pleins={L.length}><Notice tone="info" title={`Registres cachés qui contiennent des lignes (${L.length})`}><div>Rien n’est perdu : ces registres ne sont plus proposés dans la page Registres, mais ils se remplissent toujours.</div>
+    <ul className="mt-1 flex flex-wrap gap-2">{L.map((x) => <li key={x.id}><Btn size="sm" onClick={() => onVoir(x)} data-structure-plein={x.id}><span>{x.label}</span><span className="num">{` · ${fmt(x.n)}`}</span></Btn></li>)}</ul></Notice></div>);
+}
+const StPleinChip = ({ n }) => (n ? <span data-structure-lignes={n}><Chip tone="info">{`contient ${fmt(n)} ligne(s)`}</Chip></span> : null);
+
+/* ---------- Ctrl+P avec une impression ouverte qui n'est pas un rapport (fiche d'enregistrement, plan de cave, histoire d'un lot) ----------
+   zone() → { racine, els, o } | null, lue au moment d'imprimer : même feuille que « 🖨 Imprimer » ; o.fait : ce que le bouton note aussi. */
+function useCtrlP(zone) { const z = useRef(null); z.current = zone; useEffect(() => rapportOuvrir(() => z.current()), []); }

@@ -400,7 +400,7 @@ function rapportOuvrir(fn) { RAPPORTS_OUVERTS.push(fn); return () => { const i =
 let _ctrlP = null;
 function rapportAvantImpression() {
   if (_impressionEnCours || _ctrlP || document.getElementById('zone-impression')) return;
-  for (let i = RAPPORTS_OUVERTS.length - 1; i >= 0; i -= 1) { let r = null; try { r = RAPPORTS_OUVERTS[i](); } catch (e) { r = null; } const L = r && r.racine.isConnected && r.racine.offsetParent !== null ? (Array.isArray(r.els) ? r.els : [r.els]).filter(Boolean) : []; if (L.length) { const titre0 = document.title; if (r.o.titre) document.title = r.o.titre; const Z = impressionPoser(L, r.o); _ctrlP = () => { Z.retirer(); document.title = titre0; }; return; } }
+  for (let i = RAPPORTS_OUVERTS.length - 1; i >= 0; i -= 1) { let r = null; try { r = RAPPORTS_OUVERTS[i](); } catch (e) { r = null; } const L = r && r.racine.isConnected && r.racine.offsetParent !== null ? (Array.isArray(r.els) ? r.els : [r.els]).filter(Boolean) : []; if (L.length) { const titre0 = document.title; if (r.o.titre) document.title = r.o.titre; const Z = impressionPoser(L, r.o); if (r.o.fait) setTimeout(r.o.fait, 0); /* 0.226 */ _ctrlP = () => { Z.retirer(); document.title = titre0; }; return; } }
 }
 function rapportApresImpression() { if (_ctrlP) { const f = _ctrlP; _ctrlP = null; f(); } }
 if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('beforeprint', rapportAvantImpression); window.addEventListener('afterprint', rapportApresImpression); }

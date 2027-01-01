@@ -75,3 +75,9 @@ function vdlSave(db, s, uid, maintenant) {
   const i = db.ventesDrmLots.findIndex((x) => x && x.id === id); if (i >= 0) db.ventesDrmLots[i] = o; else db.ventesDrmLots.push(o); return okr({ id, depasse: nb > f.reste + (cur ? cur.nb : 0) });
 }
 function vdlRetirer(db, id) { if (!vdlListe(db).some((x) => x.id === id)) return fail('Rattachement introuvable.'); db.ventesDrmLots = db.ventesDrmLots.filter((x) => !(x && x.id === id)); return okr(); }
+
+/* ---------- « Afficher ou cacher » : registres cachés qui contiennent des lignes ---------- */
+// registres cachés d'après l'arbre de la page (un registre « affiché dès qu'il contient des lignes » n'est pas caché) → [{ id, label, carte }]
+const scrCaches = (A) => structureArbreLignes(A).filter((l) => l.groupe === 'registres' && !l.montre).map((l) => ({ id: l.cle.slice(9), cle: l.cle, label: l.label, carte: l.carte }));
+// ceux qui ont des lignes, d'après les nombres déjà comptés { id: { n } }
+const scrPleins = (L, nb) => L.filter((x) => nb && nb[x.id] && nb[x.id].n > 0).map((x) => ({ ...x, n: nb[x.id].n }));
