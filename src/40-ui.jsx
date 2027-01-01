@@ -216,7 +216,8 @@ function SheetPiedTel({ footer, onClose }) {
   useRetourCouche(ouvert, () => setOuvert(false)); // 0.152.0-alpha.1
   useEffect(() => { if (!ouvert) return undefined; const k = (e) => { if (box.current && !box.current.contains(e.target)) setOuvert(false); }; document.addEventListener('pointerdown', k, true); return () => document.removeEventListener('pointerdown', k, true); }, [ouvert]);
   const L = filsPlats(footer); const estFiche = (c) => !!c && typeof FicheBrouillonBtn === 'function' && c.type === FicheBrouillonBtn; const estBtn = (c) => !!c && (c.type === Btn || c.type === 'button' || estFiche(c)); // 1.0.0-beta.1 : « 🖨 Fiche à remplir » range aussi ses voisins dans « ⋯ »
-  const prim = L.filter((c) => estBtn(c) && c.props.kind === 'primary'); const autres = L.filter((c) => !prim.includes(c));
+  const prim = L.filter((c) => estBtn(c) && (c.props.kind === 'primary' || c.props['data-pied-visible'] !== undefined)); // data-pied-visible : second bouton gardé hors de « ⋯ » (« ✓ Peser et suivante »)
+  const autres = L.filter((c) => !prim.includes(c));
   if (!prim.length || autres.length < 2 || !autres.every(estBtn)) return footer;
   const fin = autres.filter((c) => c.props.onClick === onClose); const menu = [...autres.filter((c) => !fin.includes(c)).reverse(), ...fin];
   return (<>

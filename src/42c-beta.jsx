@@ -22,7 +22,7 @@ function BetaExplication({ onClose, signaler }) {
       </div>
     </div>, document.body);
 }
-// court : « Bêta » jusqu'à 1 024 px (téléphone, tablette)
+// court : « Bêta » jusqu'à 1 240 px (téléphone, tablette, petit ordinateur)
 function BetaPastille({ className }) {
   const [ouvert, setOuvert] = useState(''); const etroit = useEtroit(1240); const essai = adrEssai(); if (!essai && !betaOuverte()) return null; const fermer = () => setOuvert('');
   // « Signaler un problème » : la fenêtre du signalement (68xa-signaler.jsx) ; sans elle, pas de bouton
