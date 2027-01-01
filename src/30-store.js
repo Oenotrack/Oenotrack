@@ -104,7 +104,7 @@ function normalizeDb(d) {
   if (!out.campagnes.find((c) => c.id === out.settings.campagneActive)) out.settings.campagneActive = out.campagnes[out.campagnes.length - 1].id;
   // 0.228.0 : base d'avant les plans de nettoyage — le suivi part de la dernière modification de la base (même date sur tous les appareils), pas du jour
   if (!isoOK((d.settings || {}).planHygieneDepuis)) { const m = d.meta || {}; const J = (x) => String(x || '').slice(0, 10); const der = (out.ops || []).reduce((a, o) => (o && isoOK(o.date) && o.date > a ? o.date : a), '');
-    const v = [J(m.modifLe), der, J(m.creeLe)].find((x) => isoOK(x)); if (v) out.settings.planHygieneDepuis = v; }
+    const v = [J(m.modifLe), der, J(m.creeLe)].find((x) => isoOK(x)); if (v) out.settings.planHygieneDepuis = v > '2026-11-21' ? v : '2026-11-21'; } // jamais avant la sortie de ces plans (0.26) : aucune alerte sur le passé
   // listes : types de contenants (forme) et matières (couleur, finition)
   const dl = DEFAULT_LISTS(); const mergeList = (key, extra) => {
     // 0.58.0-alpha.2 : liste illisible (texte, objet) → valeurs par défaut ; éléments vides ignorés
