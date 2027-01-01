@@ -4,8 +4,10 @@ import { createRequire } from 'module'; import fs from 'fs'; import path from 'p
 // seize essais échouaient au 1er janvier 2027. L'heure et les minuteries restent vraies, seul le jour est ramené, ici et dans la page.
 const JOUR = process.env.OENOTRACK_JOUR || '2026-12-30'; const JOUR_DECAL = JOUR === 'reel' ? 0 : Date.parse(`${JOUR}T00:00:00`) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
 const jourPoser = (decal) => {
-  if (!decal || globalThis.__jourDecal) return; globalThis.__jourDecal = decal; const Vraie = Date; const now = () => Vraie.now() + decal;
-  globalThis.Date = new Proxy(Vraie, { construct: (T, a, N) => (a.length ? Reflect.construct(T, a, N === globalThis.Date ? T : N) : new T(now())), apply: (T) => new T(now()).toString(), get: (T, c) => (c === 'now' ? now : T[c]) });
+  if (!decal || globalThis.__jourDecal) return; globalThis.__jourDecal = decal; const Vraie = Date; const vrai = Vraie.now.bind(Vraie); let now = () => vrai() + decal;
+  globalThis.Date = new Proxy(Vraie, { construct: (T, a, N) => (a.length ? Reflect.construct(T, a, N === globalThis.Date ? T : N) : new T(now())), apply: (T) => new T(now()).toString(), get: (T, c) => (c === 'now' ? now : T[c]),
+    /* un essai peut remplacer Date.now (horloge décalée, t232) */
+    set: (T, c, v) => { if (c === 'now') now = v; else T[c] = v; return true; } });
 };
 jourPoser(JOUR_DECAL);
 const require = createRequire(import.meta.url);
