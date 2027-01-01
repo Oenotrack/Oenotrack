@@ -2181,8 +2181,9 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .cont-tete-infos{min-width:0}
 .cont-tete-infos .kv dt{min-width:112px}
 .cont-second{margin-top:4px}
-/* plan réduit : le « ⋯ » ne couvre plus la cuve (il la cachait en entier à 42 %) — la toucher ouvre sa fiche ; 44 px dès que le dessin est assez grand */
-@media (pointer:coarse){.pitem .pdots{min-width:min(calc(44px / var(--plan-z,1)),62%);min-height:min(calc(44px / var(--plan-z,1)),46%)}}
+/* plan réduit (42 % au téléphone) : la zone du « ⋯ » couvrait toute la cuve, la toucher ouvrait le menu au lieu de sa fiche ;
+   elle n'occupe plus que le coin en haut à droite (quart de cercle), le dessin reste à toucher */
+@media (pointer:coarse){.pitem .pdots{--pd:max(0px,calc((.9 - var(--plan-z,1)) * 14px / var(--plan-z,1)));--pt:calc((44px - min(4px,var(--pd))) / var(--plan-z,1));min-width:var(--pt);min-height:var(--pt);top:calc(-1 * var(--pd));right:calc(-.7 * var(--pd));padding-top:calc(var(--pd) + 1px);padding-right:calc(.7 * var(--pd) + 3px);border-bottom-left-radius:100%}}
 .cuv-plans{display:flex;flex-direction:column}
 @media (max-width:1100px){
   .cuv-masques{order:2;margin:10px 0 0}

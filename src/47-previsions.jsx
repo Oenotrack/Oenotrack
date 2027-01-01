@@ -9,7 +9,7 @@ const PREV_STATUT = { prevue: { label: 'À réaliser', tone: 'info' }, realisee:
 const prevEtapeTexte = (p) => { const F = p.fictif || {}; const S = p.schema || {}; const r = F.n || p.ordre || S.rang || ''; const nb = F.total || S.nb || ''; return nb ? `Étape ${r} / ${nb}` : `Étape ${r}`; };
 function PrevisionsView() {
   const { db, act, confirm, openOp, openFiche, openGroupe, setTab, moi } = useApp(); const today = todayISO(); const sit = useSites(); /* 0.201.0-alpha.1 */ const D = useContext(DroitCtx); const saisie = D.ecrit(OPS_SAISIE_MODULES); // 0.206.0-alpha.1 (audit L6a-02)
-  const [statut, setStatut] = useState('prevue'); const [sel, setSel] = useState([]); const [q, setQ] = useState(''); const [oprF, setOprF] = useState(''); const [jour, setJour] = useState(false); const [relire, setRelire] = useState(null);
+  const tel = useTel(); const [statut, setStatut] = useState('prevue'); const [sel, setSel] = useState([]); const [q, setQ] = useState(''); const [oprF, setOprF] = useState(''); const [jour, setJour] = useState(false); const [relire, setRelire] = useState(null);
   const all = useMemo(() => (db.previsions || []).filter((p) => sit.vu('prevision', p)), [db, sit]); const quiDe = (p) => operateursValides(db, (p.f || {}).operateurs);
   // 0.211.0-alpha.1 : opération prévue sur un autre site — actions grisées, avec leur raison
   const horsLigne = (x) => (!sit.limite ? '' : x.g ? x.g.rows.map((p) => sit.raison('prevision', p)).find(Boolean) || '' : sit.raison('prevision', x.p));
@@ -49,7 +49,7 @@ function PrevisionsView() {
         {operateursTries(db, true).length ? <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 240 }} value={oprF} onChange={(e) => { setOprF(e.target.value); setSel([]); }} aria-label="Opérateur">
           <option value="">Tous les opérateurs</option>{moi ? <option value={moi}>Moi ({operateurNom(db, moi)})</option> : null}{operateursTries(db, true).filter((o) => o.id !== moi).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}{o.actif === false ? ' (archivé)' : ''}</option>)}<option value="-">— Non attribuées</option>
         </ListeSelect> : null}
-        <input className="inp" style={{ width: 'auto', flex: '1 1 200px' }} placeholder="Rechercher cuve, lot, n° de fiche, opérateur…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une opération à réaliser" data-previsions-recherche="" />
+        <input className="inp" style={{ width: 'auto', flex: '1 1 200px' }} placeholder={tel ? 'Rechercher…' : 'Rechercher cuve, lot, n° de fiche, opérateur…'} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une opération à réaliser" data-previsions-recherche="" />
         <Btn disabled={!sel.length} className={sel.length ? undefined : 'prev-sans-choix'} kind={sel.length ? 'primary' : undefined} onClick={() => openFiche(sel.map((id) => ({ kind: 'prev', id })))}>🖨 Fiche(s) pour la sélection ({sel.length})</Btn>
         <Btn onClick={() => setJour(true)} data-vg="fiche-jour" title="Une fiche multi-lignes par type d’opération et par jour : prévu et relevé, une ligne par cuve">🖨 Fiche du jour…</Btn>
         <IaBouton usage="ficheRelue" onClick={() => setRelire({ sel: sel.filter((id) => all.some((p) => p.id === id && p.statut === 'prevue')) })} data-ia-relire-fiche="">Relire une fiche remplie (photo)</IaBouton>
