@@ -11,6 +11,7 @@ function aideModulesPermis(db, niveau) {
   return Object.keys(MODULE_DEFS).filter((id) => id !== 'declass' && (id === 'params' || moduleActif(db, id)) && niveau(id) !== 'aucun');
 }
 function AssistantAide({ onClose, guide0: demande }) {
+  const tel = useTel();
   const guide0 = demande ? guideIdDe(demande) : null; // 0.220.0-alpha.1 : ancien identifiant d'un guide réuni
   const { db, setTab, niveau, montrerGuide, uid, nav } = useApp(); const [q, setQ] = useState(''); const [gid, setGid0] = useState(guide0); const [vue, setVue] = useState(AIDE_VUE.vue || ''); const [metier, setMetier] = useState(AIDE_VUE.metier || ''); const [papier, setPapier] = useState(null);
   const voir = (m) => niveau(m) !== 'aucun';
@@ -29,15 +30,17 @@ function AssistantAide({ onClose, guide0: demande }) {
   const ici = useMemo(() => guides.map((x, i) => ({ x, i, k: x.etapes.some((e) => e.module === nav.tab && e.sub && e.sub === nav.sub) ? 2 : (x.modules || []).includes(nav.tab) || (x.etapes.find((e) => e.module) || {}).module === nav.tab ? 1 : 0 })).filter((y) => y.k && nav.tab !== 'params' || y.k === 2).sort((a, b) => b.k - a.k || (a.x.theme === 'prise') - (b.x.theme === 'prise') || a.i - b.i).slice(0, 4).map((y) => y.x), [guides, nav.tab, nav.sub]);
   const nMontrer = g ? guideParcours(g).length : 0; const theme = GUIDES_THEMES.some((t) => t.id === vue && guides.some((x) => x.theme === t.id)) ? vue : '';
   const retour = theme ? guideTheme(theme).label : vue === 'metier' ? 'Mon parcours, dans l’ordre' : 'Tous les guides';
+  const gestes = g ? <><Btn size="sm" kind="ghost" onClick={() => setPapier({ id: g.id })} data-guide-imprimer="">🖨 Fiche à afficher</Btn>{nMontrer ? <Btn size="sm" kind="primary" onClick={() => montrer(0)} data-guide-montrer-tout="">{`▶ Me montrer tout le guide (${nMontrer})`}</Btn> : null}</> : null;
   if (papier) return <GuidesImprimerSheet guides={guides} choix={papier.id} onClose={() => setPapier(null)} />;
   return (<Sheet title="💬 Comment faire ?" sub="Posez votre question ou tapez un mot ; « Me montrer » désigne chaque élément à l’écran." onClose={onClose}
-    footer={<><SignalerBouton className="mr-auto" /><ProblemesBouton /><Btn onClick={onClose}>Fermer</Btn></>}>
+    footer={tel ? null : <><SignalerBouton className="mr-auto" /><ProblemesBouton /><Btn onClick={onClose}>Fermer</Btn></>}>
     <div data-comment-faire="" ref={haut} className="gd-haut">
       {g ? <div data-guide={g.id}>
-        <div className="mb-2 flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={() => setGid(null)} data-guide-retour=""><span aria-hidden="true">← </span><span>{retour}</span></Btn><span className="ml-auto" /><Btn size="sm" kind="ghost" onClick={() => setPapier({ id: g.id })} data-guide-imprimer="">🖨 Fiche à afficher</Btn>{nMontrer ? <Btn size="sm" kind="primary" onClick={() => montrer(0)} data-guide-montrer-tout="">{`▶ Me montrer tout le guide (${nMontrer})`}</Btn> : null}</div>
+        <div className="mb-2 flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={() => setGid(null)} data-guide-retour=""><span aria-hidden="true">← </span><span>{retour}</span></Btn><span className="ml-auto" />{tel ? null : gestes}</div>
         <div className="text-xs text-ink2"><span aria-hidden="true">{`${guideTheme(g.theme).icone} `}</span><span>{guideTheme(g.theme).label}</span></div>
         <h3 className="gd-titre" tabIndex={-1}>{g.titre}</h3>
         <p className="help mb-3">{g.resume}</p>
+        {tel ? <div className="mb-3 flex flex-wrap gap-2">{gestes}</div> : null}{/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, le titre du guide d'abord */}
         <GuideEtapes g={g} onAller={aller} onMontrer={montrer} />
       </div> : <>
         {gid ? <Notice tone="warn"><span data-guide-indisponible="">Ce guide parle d’une page qui n’est pas affichée ou pas permise pour vous.</span></Notice> : null}
@@ -48,6 +51,7 @@ function AssistantAide({ onClose, guide0: demande }) {
             : <GuidesAccueil guides={guides} ici={ici} tab={nav.tab} onGuide={setGid} onTheme={voirVue} onMetier={() => voirVue('metier')} onImprimer={() => setPapier({ id: '' })} />}
         {!vue && !q.trim() ? <SoutienCarte className="mt-4" /> : null}
       </>}
+      {tel ? <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4" data-aide-soucis=""><SignalerBouton /><ProblemesBouton /></div> : null}{/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, en bas du texte (avant : deux rangées fixes en bas de l'écran) */}
     </div>
   </Sheet>);
 }

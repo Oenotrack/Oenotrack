@@ -180,20 +180,22 @@ function SauvegardeView() {
     <div className="space-y-5">
       {/* 0.50.0-alpha.5 : état des données (avant dans Affichage & application) */}
       <AdresseCarte />{/* 0.221.0-beta.1 */}
+      <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', joursDepuis(der) > rappel && 'sauv-alerte')}>
+        <div><div className="lbl mb-0">Dernière sauvegarde</div><div className="text-lg font-semibold">{der ? `${fmtDate(der)} (${ilYa(der)})` : 'jamais'}</div></div>
+        <div><div className="lbl mb-0">Votre base</div><div className="text-sm">{resumeBase(db)}{tailleDocs ? ` (${fmtSize(tailleDocs)})` : ''}{db.entreprise && db.entreprise.logo ? ' · logo' : ''}</div></div>
+        {/* 0.227.0-beta.1 (audit d'ergonomie) : le geste à côté du constat (avant : quatre écrans plus bas au téléphone) */}
+        <Btn kind="primary" onClick={exporter} disabled={!!busy} data-sauvegarder-ici="">⬇ Sauvegarder maintenant</Btn>
+        <label className="ml-auto flex items-center gap-2 text-sm">Me rappeler de sauvegarder tous les
+          <ListeSelect className="inp" style={{ width: 'auto' }} value={rappel} onChange={(e) => act((d) => { d.settings.rappelSauvegardeJours = num(e.target.value); return okr(); })} aria-label="Fréquence du rappel de sauvegarde">{[1, 3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}</ListeSelect></label>
+        <p className="help w-full" data-conservation=""><span>{REG_CONSERVATION}</span> <span>Œnotrack n’efface ni registre ni opération, mais une année perdue ne se refait pas : à chaque clôture, exportez la base complète et rangez le fichier hors de cet ordinateur.</span></p>
+        <p className="help w-full">Chaque modification est déjà enregistrée automatiquement dans ce navigateur. Une sauvegarde protège en cas de changement d’ordinateur, de navigateur ou d’effacement des données du site.</p>
+      </div>
       <div className="card p-4" data-etat-donnees=""><h3 className="mb-2 font-semibold">État des données</h3>
         <dl className="kv"><dt>Enregistrement automatique</dt><dd>{storeOK ? <Chip tone="ok">actif (dans ce navigateur)</Chip> : <Chip tone="bad">indisponible</Chip>}</dd><dt>Taille de la base</dt><dd className="num">{kb} Ko (+ {fmtSize(tailleDocs)} de documents)</dd><dt>Version</dt><dd>Œnotrack {APP_VERSION} · base créée avec {versionAffichee(db.meta.creeAvec) || '—'}</dd>
           {stockage ? <><dt>Rangement sur cet appareil</dt><dd data-stockage-ou={stockage.ou}>{stockage.ou === 'indexeddb' ? 'base de données du navigateur (IndexedDB : base volumineuse)' : 'stockage local du navigateur'}</dd>
           <dt>Espace du navigateur utilisé</dt><dd data-stockage-pct={stockage.pct === null ? '' : stockage.pct}>{stockage.pct === null ? 'inconnu sur ce navigateur' : <span className={cx(stockage.alerte && 'text-bad font-semibold')}>{`${fmt(stockage.pct, 1)} % (${fmtSize(stockage.usage)} sur ${fmtSize(stockage.quota)})`}</span>}</dd>
           <dt>Conservation durable</dt><dd data-stockage-persiste={stockage.persiste === null ? 'inconnu' : stockage.persiste ? 'oui' : 'non'}>{stockage.persiste ? <Chip tone="ok">accordée par le navigateur</Chip> : stockage.persiste === false ? <span className="flex flex-wrap items-center gap-2"><Chip tone="warn">non accordée</Chip><Btn size="sm" onClick={async () => { const ok = await stockage.demander(); toast(ok ? 'Conservation durable accordée : le navigateur n’effacera pas ces données de lui-même.' : 'Le navigateur n’accorde pas la conservation durable pour l’instant : installez Œnotrack comme une application, ou visitez-le régulièrement, puis réessayez.', ok ? 'ok' : 'warn'); }} data-stockage-persister="">Demander la conservation</Btn></span> : 'inconnue sur ce navigateur'}</dd></> : null}</dl>
           {stockage && stockage.persiste === false ? <p className="help mt-2" data-stockage-aide="">Sans conservation durable, le navigateur peut effacer les données d’Œnotrack de lui-même (Safari : après 7 jours sans visite ; Chrome : quand le disque manque de place). Installer Œnotrack comme une application et garder une sauvegarde à jour protègent vos données.</p> : null}</div>
-      <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', joursDepuis(der) > rappel && 'sauv-alerte')}>
-        <div><div className="lbl mb-0">Dernière sauvegarde</div><div className="text-lg font-semibold">{der ? `${fmtDate(der)} (${ilYa(der)})` : 'jamais'}</div></div>
-        <div><div className="lbl mb-0">Votre base</div><div className="text-sm">{resumeBase(db)}{tailleDocs ? ` (${fmtSize(tailleDocs)})` : ''}{db.entreprise && db.entreprise.logo ? ' · logo' : ''}</div></div>
-        <label className="ml-auto flex items-center gap-2 text-sm">Me rappeler de sauvegarder tous les
-          <ListeSelect className="inp" style={{ width: 'auto' }} value={rappel} onChange={(e) => act((d) => { d.settings.rappelSauvegardeJours = num(e.target.value); return okr(); })} aria-label="Fréquence du rappel de sauvegarde">{[1, 3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}</ListeSelect></label>
-        <p className="help w-full" data-conservation=""><span>{REG_CONSERVATION}</span> <span>Œnotrack n’efface ni registre ni opération, mais une année perdue ne se refait pas : à chaque clôture, exportez la base complète et rangez le fichier hors de cet ordinateur.</span></p>
-        <p className="help w-full">Chaque modification est déjà enregistrée automatiquement dans ce navigateur. Une sauvegarde protège en cas de changement d’ordinateur, de navigateur ou d’effacement des données du site.</p>
-      </div>
 
       <SyncQuarantaineBandeau />
       <AccesRetiresBandeau />

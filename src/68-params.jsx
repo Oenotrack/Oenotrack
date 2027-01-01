@@ -31,7 +31,7 @@ function CampagnesView() {
         { h: 'Campagne', r: (c) => <span><b>{c.nom}</b>{c.id === camp.id ? <Chip tone="info" className="ml-2">active</Chip> : null}{c.anterieure ? <Chip className="ml-2" title="Créée avant les campagnes existantes : elle montre seulement ses propres lots et volumes">antérieure</Chip> : null}</span> }, { h: 'Période', r: (c) => <span className="num">{fmtDate(c.debut)} → {fmtDate(c.fin)}</span> },
         { h: 'Statut', r: (c) => (c.figee ? <Chip tone="bad">🔒 Figée le {fmtDate(c.figeLe)}</Chip> : <Chip tone="ok">Ouverte</Chip>) }, { h: 'Opérations', cls: 'r', r: (c) => <span className="num">{db.ops.filter((o) => o.date >= c.debut && o.date <= c.fin).length}</span> },
         { h: 'Stocks', r: (c) => <Btn size="sm" onClick={() => { setView(c.id); setPhase('ouverture'); }}>{c.figee ? 'Photo figée' : 'Voir (direct)'}</Btn> },
-        { h: '', r: (c) => <div className="flex flex-wrap gap-1"><SiEcrit><Btn size="sm" kind={c.figee ? undefined : 'primary'} onClick={() => toggle(c)}>{c.figee ? 'Rouvrir la campagne' : 'Figer la campagne'}</Btn></SiEcrit>{c.id !== camp.id ? <Btn size="sm" onClick={() => act((d) => { d.settings.campagneActive = c.id; return okr(); })}>Rendre active</Btn> : null}</div> }]} />
+        { h: '', r: (c) => <div className="flex flex-wrap gap-1"><SiEcrit><Btn size="sm" onClick={() => toggle(c)}>{c.figee ? 'Rouvrir la campagne' : 'Figer la campagne'}</Btn></SiEcrit>{c.id !== camp.id ? <Btn size="sm" onClick={() => act((d) => { d.settings.campagneActive = c.id; return okr(); })}>Rendre active</Btn> : null}</div> }]} />
         <p className="help mt-2">Figer verrouille les opérations, arrivages, analyses et entrées d’hygiène de la période et conserve une photo des stocks. Rouvrir est possible à tout moment (dans l’ordre inverse des campagnes).</p></Sec>
       {vc ? <Sec title={`Stocks — campagne ${vc.nom}`} right={<><SubNav value={phase} onChange={setPhase} items={[{ id: 'ouverture', label: `Ouverture (${fmtDate(addDays(vc.debut, -1))})` }, { id: 'cloture', label: `Clôture (${fmtDate(vc.fin)})` }]} /><Btn size="sm" onClick={() => setView(null)}>Fermer</Btn></>}>{vc.figee && phase === 'ouverture' && snap && !snap.veille && db.ops.some((o) => o.type === 'reprise' && o.date === vc.debut) ? <p className="help mb-2" data-camp-ouverture-avant="">Campagne figée avant la version 0.204 : les entrées de stock du premier jour sont comprises dans cette photo. Le bilan matière et la DRM les comptent dans les entrées.</p> : null}<SnapshotView snap={snap} live={!vc.figee} /></Sec> : null}
       <SiEcrit><Sec title="Créer une campagne"><div className="card p-3"><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}><Field label="Nom"><TI value={nf.nom} onChange={(v) => setNf({ ...nf, nom: v })} /></Field><Field label="Début"><DI value={nf.debut} onChange={(v) => setNf({ ...nf, debut: v })} /></Field><Field label="Fin"><DI value={nf.fin} onChange={(v) => setNf({ ...nf, fin: v })} /></Field><div className="flex items-end"><Btn kind="primary" onClick={() => act((d) => campCreate(d, nf.nom, nf.debut, nf.fin), anterieure ? `Campagne ${nf.nom} créée : antérieure aux campagnes existantes, elle démarre vide (aucun lot ni volume en cuve).` : `Campagne ${nf.nom} créée.`)}>＋ Créer la campagne</Btn></div></div>
@@ -85,7 +85,7 @@ function ListCarteCorps({ meta, q, replie, onBasculer }) {
 /* 0.48.0-alpha.1 : recherche dans toutes les listes et repli liste par liste (souvenir sur cet appareil : oenotrack-listes-replis, jamais
    dans la base) ; une recherche déplie les listes qui contiennent le texte et masque les autres. */
 const LISTES_REPLIS_KEY = 'oenotrack-listes-replis';
-const listesReplisLire = () => { try { const v = JSON.parse(window.localStorage.getItem(LISTES_REPLIS_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
+const listesReplisLire = () => { try { const v = JSON.parse(window.localStorage.getItem(LISTES_REPLIS_KEY) || (window.innerWidth <= 760 ? 'null' : '[]')); if (v === null) return null; /* 0.227.0-beta.1 : au téléphone, tout est replié la première fois (avant : seize écrans à faire défiler) */ return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
 const listesReplisEcrire = (L) => { try { window.localStorage.setItem(LISTES_REPLIS_KEY, JSON.stringify(L)); } catch (e) { /* ignoré */ } };
 function ListeTete({ id, titre, n, replie, onBasculer }) {
   return (<button type="button" className="liste-tete" aria-expanded={!replie} onClick={onBasculer} data-liste-basculer={id}><span className="liste-fleche" aria-hidden="true">{replie ? '▸' : '▾'}</span><span>{titre}</span>{n != null ? <span className="chip">{n}</span> : null}</button>);
@@ -103,8 +103,8 @@ function ListesView() {
     ...LIST_META.filter((m) => m.key !== 'appellations' && m.key !== 'locaux' /* 0.162.0-alpha.1 : Paramètres › Lieux */).map((m) => ({ id: m.key, titre: m.title, meta: m, labels: (db.lists[m.key] || []).map((x) => x.label) })),
   ], [db]);
   const trouve = (x) => !q || norm(x.titre).includes(q) || x.labels.some((l) => norm(l).includes(q));
-  const replie = (id) => !q && replis.includes(id);
-  const basculer = (id) => { const L = replis.includes(id) ? replis.filter((x) => x !== id) : [...replis, id]; setReplis(L); listesReplisEcrire(L); };
+  const plies = replis || sections.map((x) => x.id); const replie = (id) => !q && plies.includes(id);
+  const basculer = (id) => { const L = plies.includes(id) ? plies.filter((x) => x !== id) : [...plies, id]; setReplis(L); listesReplisEcrire(L); };
   const tous = (r) => { const L = r ? sections.map((x) => x.id) : []; setReplis(L); listesReplisEcrire(L); };
   const S = Object.fromEntries(sections.map((x) => [x.id, x])); const vis = sections.filter(trouve);
   const sec = (id, children, p) => (trouve(S[id]) ? <ListeSection id={id} titre={S[id].titre} n={S[id].labels.length} replie={replie(id)} onBasculer={() => basculer(id)} {...p}>{children}</ListeSection> : null);
@@ -149,23 +149,24 @@ function IconesReglage() {
     </div>
   );
 }
+// 0.227.0-beta.1 (audit d'ergonomie) : d'abord ce qu'on voit (langue, clair ou sombre, thème), l'installation, puis la version et l'origine de l'application
 function BaseView() {
   const { db, setTab } = useApp();
   return (
     <div className="space-y-6">
       <ConfigurationGuideeCard />
+      <Sec title="Langue de l’interface"><div className="card p-4" data-langue-params=""><LangueChoix /><p className="help mt-2">Réglage de cet appareil (chaque personne choisit la sienne). Français, English, Español, Italiano, Deutsch, Português : la traduction se fait par étapes ; ce qui n’est pas encore traduit reste en français. Les données saisies et les registres exportés ne sont pas traduits.</p><p className="help mt-2" data-langue-nombres="">Les nombres suivent la langue : virgule décimale en français, espagnol, italien, allemand et portugais, point décimal en anglais. Hors du français, un nombre qui peut se lire de deux façons (milliers ou décimales) est refusé sous le champ : écrivez-le sans séparateur de milliers.</p></div></Sec>
+      <Sec title="Mode d’affichage" data-mode-choix=""><ModePicker /></Sec>
+      <Sec title="Thème" data-charte-choix=""><ChartePicker /></Sec>
+      <Sec title="Animations"><AnimationsReglage /></Sec>
+      <Sec title="Icônes"><IconesReglage /></Sec>
+      <InstallerCard />
+      <Sec title="Dépôt des FT et FDS"><LectureFichesReglage aide /></Sec>
+      <Sec title="Signaler un problème, soutenir le projet"><RetoursCard /></Sec>
       {/* 0.50.0-alpha.5 : état des données déplacé en tête de Sauvegarde & Drive ; ici, la version seule */}
       <Sec title="Version"><div className="card space-y-2 p-4" data-version-app=""><p className="text-sm">Œnotrack {APP_VERSION} · base créée avec {versionAffichee(db.meta.creeAvec) || '—'}</p>
         <Btn size="sm" onClick={() => setTab('params', 'sauvegarde')}>💾 Sauvegarde & Drive…</Btn></div></Sec>
-      <Sec title="Langue de l’interface"><div className="card p-4" data-langue-params=""><LangueChoix /><p className="help mt-2">Réglage de cet appareil (chaque personne choisit la sienne). Français, English, Español, Italiano, Deutsch, Português : la traduction se fait par étapes ; ce qui n’est pas encore traduit reste en français. Les données saisies et les registres exportés ne sont pas traduits.</p><p className="help mt-2" data-langue-nombres="">Les nombres suivent la langue : virgule décimale en français, espagnol, italien, allemand et portugais, point décimal en anglais. Hors du français, un nombre qui peut se lire de deux façons (milliers ou décimales) est refusé sous le champ : écrivez-le sans séparateur de milliers.</p></div></Sec>
-      <InstallerCard />
       <Sec title="Qui a fait Œnotrack ?" data-fabrication-params=""><FabricationTexte className="card p-4 text-sm" /></Sec>
-      <Sec title="Thème" data-charte-choix=""><ChartePicker /></Sec>
-      <Sec title="Mode d’affichage" data-mode-choix=""><ModePicker /></Sec>
-      <Sec title="Animations"><AnimationsReglage /></Sec>
-      <Sec title="Icônes"><IconesReglage /></Sec>
-      <Sec title="Dépôt des FT et FDS"><LectureFichesReglage aide /></Sec>
-      <Sec title="Signaler un problème, soutenir le projet"><RetoursCard /></Sec>
       <Sec title="📊 Enregistreur de stabilité"><StabiliteCard /></Sec>
     </div>
   );

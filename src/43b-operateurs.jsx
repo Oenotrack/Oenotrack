@@ -135,7 +135,7 @@ function OperateurSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
 
 // Paramètres › Société & opérateurs
 function OperateursSection() {
-  const { db, camp, act, confirm, moi, setMoi, showOperateur } = useApp(); const [form, setForm] = useState(null); const [arch, setArch] = useState(false);
+  const tel = useTel(); const { db, camp, act, confirm, moi, setMoi, showOperateur } = useApp(); const [form, setForm] = useState(null); const [arch, setArch] = useState(false);
   const L = operateursTries(db, true); const nArch = L.filter((o) => o.actif === false).length; const vis = L.filter((o) => arch || o.actif !== false);
   const stat = (oid) => { const ops = db.ops.filter((x) => Array.isArray(x.operateurs) && x.operateurs.includes(oid)); const h = (db.hygiene || []).filter((x) => Array.isArray(x.operateurs) && x.operateurs.includes(oid)); return { camp: ops.filter((x) => x.date >= camp.debut && x.date <= camp.fin).length, tot: ops.length, last: [...ops, ...h].map((x) => x.date).sort().pop() }; };
   const del = async (o) => { if (await confirm({ title: `Supprimer ${operateurPlein(o)} ?`, body: 'Il disparaît de la liste des opérateurs.', ok: 'Supprimer', danger: true })) act((d) => operateurDelete(d, o.id), 'Opérateur supprimé.'); };
@@ -143,13 +143,13 @@ function OperateursSection() {
   return (
     <Sec title={`Opérateurs (${L.length - nArch}${nArch ? ` + ${nArch} archivé${nArch > 1 ? 's' : ''}` : ''})`} right={<Btn kind="primary" onClick={() => setForm({})}>＋ Opérateur</Btn>}>
       <div className="card space-y-4 p-4" data-section="operateurs">
-        <p className="text-sm text-ink2">Les personnes qui réalisent les opérations : salariés, saisonniers, apprentis, prestataires, conseillers… On les choisit dans chaque opération (<b>« Opérateur(s) »</b>), dans le journal d’hygiène et pour les décisions de déclassement. Cliquez sur une personne pour voir tout ce qu’elle a fait.</p>
+        <p className="text-sm text-ink2">Les personnes qui réalisent les opérations : salariés, saisonniers, apprentis, prestataires, conseillers… On les choisit dans chaque opération (<b>« Opérateur(s) »</b>), dans le journal d’hygiène et pour les décisions de déclassement. Touchez une personne pour voir tout ce qu’elle a fait.</p>
         {L.length ? <Tbl rows={vis} onRow={(o) => showOperateur(o.id)} cols={[
           { h: 'Opérateur', r: (o) => <span className="inline-flex items-center gap-2"><span className="opr-av" aria-hidden="true">{operateurInitiales(o)}</span><span><b>{operateurPlein(o)}</b>{o.id === moi ? <span className="opr-sub"> · cet appareil</span> : null}</span></span> },
-          { h: 'Fonction', r: (o) => o.fonction || '—' }, { h: 'Contact', cls: 'hm', r: (o) => <span className="text-sm">{o.contact || ''}</span> },
+          { h: 'Fonction', r: (o) => o.fonction || '—' }, ...(L.some((o) => o.contact) ? [{ h: 'Contact', cls: 'hm', r: (o) => <span className="text-sm">{o.contact || '—'}</span> }] : []),
           { h: `Opérations ${camp.nom}`, cls: 'r', r: (o) => <span className="num">{fmt(stat(o.id).camp)}</span> }, { h: 'Total', cls: 'r hm', r: (o) => <span className="num">{fmt(stat(o.id).tot)}</span> },
           { h: 'Dernière activité', cls: 'hm', r: (o) => { const d = stat(o.id).last; return d ? <span className="num">{fmtDate(d)}</span> : '—'; } },
-          { h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) },
+          ...(tel && !arch ? [] : [{ h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) }]), // 0.227.0-beta.1 : au téléphone, seulement avec les archivés (sinon « actif » sur chaque fiche)
           { h: '', r: (o) => <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
             <Btn size="sm" onClick={() => setForm({ id: o.id })}>Modifier</Btn>
             <SiEcrit>{o.actif === false ? <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, true), `${operateurPlein(o)} réactivé.`)}>Réactiver</Btn> : <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, false), `${operateurPlein(o)} archivé : son historique reste visible.`)} title="Ne plus le proposer dans les opérations (son historique est conservé)">Archiver</Btn>}</SiEcrit>

@@ -61,11 +61,14 @@ const ouvrirControle = async (page, code) => {
 { // ---------- 5. avec identifiants : écran de connexion, itérations, fin forcée → session verrouillée ; anglais au téléphone
   const { browser, page, errors } = await open({ https: true, viewport: { width: 1360, height: 900 } }); page.setDefaultTimeout(15000); const P = (ms) => page.waitForTimeout(ms); const ov = () => page.locator('.overlay').last();
   await page.click('#tab-params'); await P(300); await page.locator('[data-params-item="utilisateurs"]').click(); await P(500);
-  ok('5. avant l’activation : 600 000 itérations, plus « 120 000 »', /600 000 itérations/.test(await txt(page.locator('main'))) && !/120 000/.test(await txt(page.locator('main'))));
+  // 1.0.0-beta.1 (audit d'ergonomie) : le détail technique est replié (« Mots de passe et protection ») ; il s'ouvre d'un toucher
+  await page.locator('[data-aide="identifiants-securite"] > summary').click();
+  ok('5. avant l’activation : 600 000 itérations, plus « 120 000 »', /600 000 itérations/.test((await page.locator('main').innerText()).replace(/\s+/g, ' ')) && !/120 000/.test((await page.locator('main').innerText()).replace(/\s+/g, ' ')));
   const fa = page.locator('main [data-activation] form'); await fa.locator('input[aria-label="Identifiant"]').first().fill('admin'); await fa.locator('label').nth(1).locator('input').fill('Admin Essai');
   const mdps = fa.locator('input[type=password]'); await mdps.nth(0).fill(MDP); await mdps.nth(1).fill(MDP); await fa.locator('button[type=submit]').click(); await P(2500);
   await ov().locator('input[type=checkbox]').last().check(); await ov().locator('.sheet-f button').last().click(); await P(600);
-  ok('5. identifiants activés : « 600 000 itérations »', /600 000 itérations/.test(await txt(page.locator('main'))));
+  await page.locator('[data-aide="identifiants-securite"] > summary').click();
+  ok('5. identifiants activés : « 600 000 itérations »', /600 000 itérations/.test((await page.locator('main').innerText()).replace(/\s+/g, ' ')));
   await ouvrirControle(page, ''); await page.evaluate(() => localStorage.removeItem('oenotrack-controle')); await page.reload(); await P(4500); let d = await base(page);
   const J = (d.audit || []).filter((x) => x.type === 'controle'); ok('5. état effacé avec identifiants : session verrouillée, fin notée au journal des accès', (await page.locator('[data-verrou], [data-connexion]').count()) > 0 && J.length === 1 && /Contrôle sur place terminé sans mot de passe/.test(J[0].resume) && d.audits.some((a) => (a.surPlace || []).some((x) => x.fin === 'efface')), [J, await page.locator('[data-verrou]').count()]);
   const V = page.locator('[data-connexion] [data-vrai-site]').first(); ok('5. écran de connexion : rappel de l’adresse et « Reconnaître le vrai Œnotrack »', (await V.count()) === 1 && /oenotrack\.pages\.dev/.test(await txt(V)) && /Reconnaître le vrai Œnotrack/.test(await txt(V)));
