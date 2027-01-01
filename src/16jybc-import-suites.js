@@ -159,8 +159,8 @@ function impBaremes(C, D, lire, titres) {
     const b = { mesure: creux ? 'creux' : 'hauteur', points: o.pts, meta: {} }; const points = baremeNettoyer(b); if (points.length < 2) return { ...r, etat: 'refusee', raison: 'Moins de deux lignes lisibles (hauteur, volume).' };
     const dt = impDate(o.date); if (o.date && !dt) r.alertes.push(`Date illisible : « ${o.date} ».`); const meta = { ...(dt ? { date: dt } : {}), ...(o.org ? { organisme: o.org.slice(0, 80) } : {}) }; const nb = { ...b, points, meta };
     baremeControle(nb).filter((x) => x.niveau !== 'info').forEach((x) => r.alertes.push(x.msg)); const vMax = Math.max(...points.map((p) => p[1])); if (num(c.volMax) > 0 && Math.abs(vMax - num(c.volMax)) / num(c.volMax) > 0.1) r.alertes.push(`Volume le plus grand : ${fmtL(vMax)}, pour un contenant de ${fmtL(c.volMax)}. Vérifiez les unités.`);
-    const av = baremeDe(db, c.id); const meme = av && (av.mesure === 'creux') === creux && JSON.stringify(baremePts(av)) === JSON.stringify(points); r.sous = `${points.length} lignes`;
-    if (meme) return impFin(r, c, 'nom'); impPoser(r.champs, 'hauteur', av ? baremePlage(av) : '', `${baremePlage(nb)} (${points.length} lignes)`, { bareme: { contenantId: c.id, nom: c.nom, mesure: nb.mesure, points, meta } }, false);
+    const av = baremeDe(db, c.id); const meme = av && (av.mesure === 'creux') === creux && JSON.stringify(baremePts(av)) === JSON.stringify(points); r.infos.push(`${points.length} hauteurs lues.`);
+    if (meme) return impFin(r, c, 'nom'); impPoser(r.champs, 'hauteur', av ? baremePlage(av) : '', baremePlage(nb), { bareme: { contenantId: c.id, nom: c.nom, mesure: nb.mesure, points, meta } }, false);
     if (av) { r.infos.push('L’ancien barème est archivé, pas effacé.'); return impFin(r, c, 'nom'); } r.etat = 'nouvelle'; return r;
   });
 }
