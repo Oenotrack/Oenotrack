@@ -158,7 +158,7 @@ function VignobleAppellationsEtape() {
   const ajout = (<>
       <input className="inp" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher (nom, ancien nom, dénomination)…" aria-label="Rechercher une appellation" data-vignoble-recherche="" />
       {france && vdf ? <ul><VignobleRefLigne a={vdf} deja={dejaDe(vdf)} lect={lect} onAjouter={ajouter} /></ul> : null}
-      {parRegion.map(({ g, region }) => (<VignobleRegionBloc key={g} tel={tel} ouvert={!!nq} title={`Appellations de la région ${(profilRegionDef(g) || {}).nom || ''}`}>
+      {parRegion.map(({ g, region }) => (tel && nq && region.length && !region.some(({ a, dgc }) => filtre(a) || dgc.some(filtre)) ? null : <VignobleRegionBloc key={g} tel={tel} ouvert={!!nq} title={`Appellations de la région ${(profilRegionDef(g) || {}).nom || ''}`}>
         {!region.length ? <Empty>Aucune appellation de cette région dans le référentiel : recherchez-la ci-dessus ou saisissez-la à la main (« Appellation absente du référentiel »).</Empty> : (
           <ul className="space-y-1" data-vignoble-region-liste={g}>{region.filter(({ a, dgc }) => filtre(a) || dgc.some(filtre)).slice(0, tout || nq ? 9999 : 40).map(({ a, dgc }) => (
             <Fragment key={a.id}><VignobleRefLigne a={a} deja={dejaDe(a)} lect={lect} onAjouter={ajouter} />{dgc.filter((x) => !nq || filtre(x) || filtre(a)).map((x) => <VignobleRefLigne key={x.id} a={x} sous deja={dejaDe(x)} lect={lect} onAjouter={ajouter} />)}</Fragment>))}</ul>)}
