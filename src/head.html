@@ -2207,6 +2207,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 }
 :is([data-dg-form],[data-ft-editeur]) .check-l input{flex:none}
 [data-af-composition] .num{white-space:nowrap}
+/* lots en cave : les boutons de la ligne restent en vue quand le tableau dépasse */
+@media (min-width:768px){[data-vg="cave-bouteilles"] .tbl tr>:last-child{position:sticky;right:0;z-index:1;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(0,0,0,.25)}[data-vg="cave-bouteilles"] .tbl th:last-child{background:var(--surface2)}}
 /* en-tête d'un article : le bouton reste dans le coin, les pastilles passent à la ligne */
 .ux-entete{position:relative;padding-right:92px;min-height:44px;align-content:center}.ux-entete>.ux-coin{position:absolute;right:0;top:0}
 /* dégustation au téléphone : les deux fiches côte à côte, l'explication de celle choisie seulement ; grille aux noms sur deux lignes */
@@ -2215,7 +2217,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:600px){.ft-niveau{display:flex;gap:8px}.ft-niveau>.ft-niveau-btn{flex:1 1 0;min-width:0;padding:8px 10px}.ft-niveau>.ft-niveau-btn:not(.on){flex:0 1 38%}.ft-niveau-btn:not(.on) .ft-niveau-aide{display:none}}
 /* filtres d'une liste : côte à côte, jamais un par ligne */
 .ux-filtre{display:block;flex:1 1 150px;min-width:0}
-@media (min-width:768px){.ux-filtre{flex:0 1 190px;width:190px}[data-analyses-liste] .tbl td:last-child :is(.flex,[data-ligne-actions]){flex-wrap:nowrap}}
+@media (min-width:768px){.ux-filtre{flex:0 1 190px;width:190px}:is([data-analyses-liste],[data-vg="cave-mouvements"]) .tbl td:last-child :is(.flex,[data-ligne-actions]){flex-wrap:nowrap}.tbl td.tc-nom>b{white-space:nowrap}[data-cave-places]{min-width:150px}}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
