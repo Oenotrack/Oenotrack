@@ -2,12 +2,13 @@
 // demande du mot de passe (réglée par l'application) : (entete { sel, iter, cleId }, raison) → Promise<clé | null>
 let CHIFFRE_DEMANDER = null;
 // texte qui quitte l'appareil (sauvegarde, Drive, fichier de synchronisation) : chiffré si le réglage commun l'exige
-async function sauvTexteSortie(db, texte, interactif) {
-  const reg = chiffrementReglage(db); if (!reg) return texte;
+// 0.225.0-alpha.1 : compresser — envoi vers le dossier relié seulement (33m) ; au moindre doute, l'ancienne forme est rendue (33l)
+async function sauvTexteSortie(db, texte, interactif, compresser) {
+  const reg = chiffrementReglage(db); if (!reg) return compresser ? compresserTexte(texte) : texte;
   let k = await chiffrementCleAppareil(reg.cleId);
   if (!k && interactif && CHIFFRE_DEMANDER) k = await CHIFFRE_DEMANDER(reg, 'Le chiffrement est activé pour l’équipe : saisissez son mot de passe pour enregistrer le fichier chiffré.');
   if (!k) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' };
-  return chiffrerTexte(k, texte);
+  return compresser ? chiffrerTexteCompresse(k, texte) : chiffrerTexte(k, texte);
 }
 // texte reçu : déchiffré s'il est chiffré (clé de l'appareil, sinon mot de passe demandé si interactif)
 // 0.58.0-alpha.2 (audit A1) : dbExige (base de l'appareil) — fichier de synchronisation en clair refusé quand le chiffrement de l'équipe y est actif
