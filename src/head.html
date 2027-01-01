@@ -2195,9 +2195,9 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 /* le nombre qui compte juste sous le titre de la carte ; un nombre jamais coupé dans une pastille */
 @media (max-width:767px){.ux-hm{display:none!important}.tbl-cartes .tbl td.tc-nom{order:-2}.tbl-cartes .tbl tr:has(>td.tc-nom)>td.tc-coche{order:-3}.tbl-cartes .tbl td.tc-avant{order:-1}.tbl-cartes .tbl tr:has(>td.tc-avant)>td.tc-titre{order:-2}.tbl-cartes .tbl tr:has(>td.tc-avant)>td.tc-coche{order:-3}}
 .ech-selbar{position:sticky;bottom:72px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 14px rgba(0,0,0,.18)}
-.tbl-cartes .chip .num,.emp-arbre .chip .num{white-space:nowrap;flex:none}
+.tbl-cartes .chip .num,.emp-arbre .chip .num,[data-bt-stock] .chip .num{white-space:nowrap;flex:none;font-size:inherit}
 /* emplacements au téléphone : nom et flacons sur une ligne, type et lots dessous, actions à droite (plus de tableau à faire défiler) */
-.emp-tel,.ux-unite{display:none}@media (max-width:767px){.ux-unite{display:inline}.tbl-cartes .tbl :is(td.tc-nom,td.tc-titre)>label:first-child{margin-left:-11px}}
+.emp-tel,.ux-unite,.ux-tel{display:none}@media (max-width:767px){.ux-unite,.ux-tel{display:inline}.tbl-cartes .tbl td.tc-nom{font-weight:600}.tbl-cartes .tbl :is(td.tc-nom,td.tc-titre)>label:first-child{margin-left:-11px}}
 @media (max-width:767px){
   .emp-arbre{border:0;background:none;overflow:visible}.emp-arbre .tbl,.emp-arbre tbody{display:block}.emp-arbre thead,.emp-arbre .emp-cap{display:none}.emp-tel{display:inline}
   .emp-arbre tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
@@ -2206,6 +2206,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .emp-arbre .emp-lots{grid-column:1;grid-row:3}.emp-arbre .emp-act{grid-column:2;grid-row:2/span 2;justify-self:end}
 }
 :is([data-dg-form],[data-ft-editeur]) .check-l input{flex:none}
+[data-af-composition] .num{white-space:nowrap}
 /* en-tête d'un article : le bouton reste dans le coin, les pastilles passent à la ligne */
 .ux-entete{position:relative;padding-right:92px;min-height:44px;align-content:center}.ux-entete>.ux-coin{position:absolute;right:0;top:0}
 /* dégustation au téléphone : les deux fiches côte à côte, l'explication de celle choisie seulement ; grille aux noms sur deux lignes */
