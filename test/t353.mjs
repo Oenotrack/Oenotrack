@@ -1,6 +1,6 @@
 // 0.224.0-beta.1 : envois plus légers, première étape — base compressée lue partout où une base entre (dossier relié en clair et chiffré, copie
-// du dossier, sauvegarde importée, fichier de synchronisation, point de restauration), avec et sans la décompression du navigateur ; toujours
-// l'ancienne forme écrite ; fichier trop récent, coupé ou abîmé : dit, jamais remplacé ; appareils du dossier à mettre à jour ; anglais, téléphone.
+// du dossier, sauvegarde importée, fichier de synchronisation, point de restauration), avec et sans la décompression du navigateur ; (0.225)
+// écriture légère : t354 ; fichier trop récent, coupé ou abîmé : dit, jamais remplacé ; appareils du dossier à mettre à jour ; anglais, téléphone.
 // Données fictives.
 import { open } from './ui.mjs'; import { services } from './mocks-cloud.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
@@ -41,7 +41,7 @@ const fabriquer = (page, ancien, o) => page.evaluate(async ({ ancien, o }) => {
     ok('2. appareils du dossier : tous à jour', await page.locator('[data-appareils-prets="2"][data-appareils-pas-prets="0"]').count() === 1 && /tous à jour/.test(await txt(page.locator('[data-appareils-prets] summary')))); }
   // chiffrement de l'équipe
   await page.locator('[data-chiffrement] button', { hasText: 'Activer le chiffrement…' }).click(); await page.waitForTimeout(300); await top().locator('input[type=password]').nth(0).fill(MDP); await top().locator('input[type=password]').nth(1).fill(MDP); await top().locator('button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(6000);
-  ok('3. ensuite, une saisie d’ici repart sous l’ancienne forme chiffrée, jamais compressée', /^\{"format":"oenotrack-chiffre","formatVersion":1,/.test(lu()), lu().slice(0, 120));
+  ok('3. ensuite, un envoi d’ici repart chiffré, sous la forme compressée déjà vue dans le dossier (0.225)', /^\{"format":"oenotrack-chiffre","formatVersion":2,/.test(lu()), lu().slice(0, 120));
   { const b = await fabriquer(page, lu(), { forme: 'chiffre', note: 'reçu compressé et chiffré 353', le: '2027-06-21T09:40:00.000Z' }); deposer(b); await sync(); const d = await dbDe(page); ok('3. compressé puis chiffré : reçu', /"formatVersion":2,/.test(b.slice(0, 80)) && d.contenants[0].notes === 'reçu compressé et chiffré 353', [b.slice(0, 80), d.contenants[0].notes]); }
   // appareil en retard
   { const b = await fabriquer(page, lu(), { forme: 'chiffreAncien', note: 'reçu ancien 353', version: '0.223.0-beta.1', tag: 'vieux1', nom: 'Ordinateur du bureau', le: '2027-06-21T09:50:00.000Z' }); deposer(b); await sync();
