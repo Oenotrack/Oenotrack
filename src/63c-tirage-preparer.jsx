@@ -221,7 +221,7 @@ function TiragePreparer({ onForm }) {
 function TirageProfilCard() {
   const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const p0 = tirageProfil(db);
   const [p, setP] = useState(() => clone(p0)); const set = (k, v) => setP({ ...p, [k]: v }); const setE = (k, v) => setP({ ...p, etapes: { ...p.etapes, [k]: v } }); const setPr = (k, v) => setP({ ...p, propagation: { ...p.propagation, [k]: v } });
-  const F = (label, v, on, help) => <Field label={label} help={help}><NI value={v ?? ''} onChange={on} aria-label={label} /></Field>;
+  const F = (label, v, on, help) => <Field label={label} help={help}><NI value={typeof v === 'number' ? String(v).replace('.', ',') : v ?? ''} onChange={on} aria-label={label} /></Field>;
   const adj = p.adjuvants || []; const setA = (i, patch) => set('adjuvants', adj.map((a, k) => (k === i ? { ...a, ...patch } : a)));
   return (<div className="card p-4 grid gap-3" data-tirage-profil="">
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>

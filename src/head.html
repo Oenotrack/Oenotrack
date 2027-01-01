@@ -2170,7 +2170,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .camp-fl{white-space:pre}
 @media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
 /* UX227-d : Paramètres, présentation, configuration, visite, « Comment faire ? », « Ma journée » */
-[data-vignoble-etape="crus"] .tbl .chip,.visite-chap .text-xs{white-space:nowrap}
+.visite-chap .text-xs{white-space:nowrap}
+:is([data-vignoble-etape="crus"],[data-params-rubrique="apporteurs"]) td .chip{white-space:nowrap;flex:none}
 .doc-exp-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .doc-exp-ligne>:first-child{flex:1 1 260px;min-width:0}
 .adapt-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px}
@@ -2190,7 +2191,10 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .accueil-pli details[open]>summary::after{content:"▴"}
 .accueil-pli details>span{display:block;padding:0 14px 12px;font-size:14px;color:var(--ink2);line-height:1.45}
 .perso-app-liste{max-height:320px;overflow:auto}
+.legal-rapport .legal-doc :is(ul,ol){padding-left:20px;margin-left:0}
 @media (max-width:760px){
+  [data-params-rubrique] .aide>summary{flex-wrap:wrap}
+  [data-params-rubrique] .aide>summary>:last-child{flex:1 1 220px;min-width:0}
   .perso-app-liste{max-height:none;overflow:visible}
   .accueil-page{gap:20px;padding-top:24px}
   .accueil-grille{gap:8px}
@@ -2199,10 +2203,13 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   [data-journee-resume]>[data-journee-lieu]{flex:1 1 140px}
   [data-ia-usages] .tbl,[data-ia-usages] .tbl tbody{display:block}
   [data-ia-usages] .tbl thead{display:none}
-  [data-ia-usages] .tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  [data-ia-usages] .tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--line)}
   [data-ia-usages] .tbl td{display:block;border:0;padding:0;grid-column:1 / -1}
   [data-ia-usages] .tbl td:first-child{grid-column:1}
+  [data-ia-usages] .tbl td:nth-child(2){grid-column:2;grid-row:2;justify-self:end;align-self:start;padding-top:10px}
+  [data-ia-usages] .tbl td:nth-child(3){grid-column:1;grid-row:2}
   [data-ia-usages] .tbl td:last-child{grid-column:2;grid-row:1}
+  [data-params-rubrique="sites"] .tbl-cartes td:has([data-liste]){grid-column:1 / -1}
   .charte-grid{grid-template-columns:minmax(0,1fr)}
   .charte-pick{display:grid;grid-template-columns:132px minmax(0,1fr);gap:2px 12px;align-content:start}
   .charte-pick>.charte-mini{grid-row:1 / span 4}

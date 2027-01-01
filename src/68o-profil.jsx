@@ -92,9 +92,9 @@ function VignobleRegion({ onSuite }) {
       <div className="card p-3"><CarteVignobles value={RR} onChoisir={basculer} disabled={lect} /><p className="help mt-1">Carte schématique : touchez chaque bassin où vous produisez (toucher encore le retire).</p></div>
       <div className="space-y-3">
         <div data-vignoble-regions=""><div className="lbl">{`Vos vignobles (${RR.length})`}</div>
-          {RR.length ? <ul className="mt-1 space-y-1">{RR.map((g) => { const R = profilRegionDef(g); return (<li key={g} className="flex flex-wrap items-center gap-2 text-sm" data-vignoble-regions-item={g}><b translate="no">{R.nom}</b><VignobleDefautNote pv={pv} />
-            {R.enrichMax > 0 ? <span className="text-xs text-ink2">{`enrichissement maximal +${fmt(R.enrichMax, 1)} % vol`}</span> : null}
-            <span className="ml-auto" />{!lect && RR.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => basculer(g)} data-vignoble-region-retirer={g}>Retirer</Btn> : null}</li>); })}</ul> : <p className="help">Aucun vignoble choisi : touchez la carte.</p>}
+          {RR.length ? <ul className="mt-1 space-y-1">{RR.map((g) => { const R = profilRegionDef(g); return (<li key={g} className="adapt-ligne text-sm" data-vignoble-regions-item={g}><span className="flex min-w-0 flex-wrap items-center gap-x-2"><b translate="no">{R.nom}</b><VignobleDefautNote pv={pv} />
+            {R.enrichMax > 0 ? <span className="text-xs text-ink2">{`enrichissement maximal +${fmt(R.enrichMax, 1)} % vol`}</span> : null}</span>
+            {!lect && RR.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => basculer(g)} data-vignoble-region-retirer={g}>Retirer</Btn> : null}</li>); })}</ul> : <p className="help">Aucun vignoble choisi : touchez la carte.</p>}
           {RR.length > 1 ? <p className="help mt-1" data-vignoble-multi="">Plusieurs vignobles : le profil de pressurage d’un marc et l’enrichissement maximal d’un lot suivent l’origine de la vendange (appellation de la pesée ou de la parcelle) ; les appellations, cépages et communes de chaque vignoble sont proposés.</p> : null}
         </div>
         {!lect ? <Field label="Ajouter un vignoble">
