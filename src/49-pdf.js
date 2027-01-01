@@ -28,7 +28,8 @@ async function xlsxWorkerUrl() {
   }
   return URL.createObjectURL(new Blob([_xlsxWorkerSrc], { type: 'text/javascript' }));
 }
-async function xlsxClasseur(donnees, type) {
+// o.cases (0.228) : l'appelant ne lit que les cases présentes (impFeuille), la feuille lui est rendue telle quelle
+async function xlsxClasseur(donnees, type, o) {
   await loadXlsx(); let w = null; let url = '';
   try { url = await xlsxWorkerUrl(); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); throw new Error(XLSX_REFUS_A_PART); }
   try {
@@ -37,7 +38,7 @@ async function xlsxClasseur(donnees, type) {
       w.onmessage = (e) => { clearTimeout(h); oui(e.data); }; w.onerror = () => { clearTimeout(h); oui(null); }; w.postMessage({ d: donnees, t: type });
     });
     if (!r) throw new Error(XLSX_REFUS_A_PART);
-    if (!r.ok) throw new Error(r.m || 'classeur illisible'); return r.w;
+    if (!r.ok) throw new Error(r.m || 'classeur illisible'); return o && o.cases ? r.w : tabClasseurSur(r.w);
   } finally { w.terminate(); URL.revokeObjectURL(url); }
 }
 

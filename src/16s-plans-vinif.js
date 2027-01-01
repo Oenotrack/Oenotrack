@@ -132,7 +132,7 @@ function planVinifColonneDe(db, p, k, qualif) {
   if (!g) manque.push('cepage');
   const r = planVinifListe(p.revendications).find((x) => x.id === qualif) || null; if (!r) manque.push('revendication');
   let f = F.find((x) => k.fraction && (x.fractions || []).includes(k.fraction)) || null;
-  if (!f && k.fraction && typeof fracRole === 'function') { const role = fracRole(db, k.fraction); f = F.find((x) => (x.fractions || []).some((y) => fracRole(db, y) === role)) || null; }
+  if (!f && k.fraction && typeof fracRole === 'function') { const role = fracRole(db, k.fraction); f = F.find((x) => (Array.isArray(x.fractions) ? x.fractions : []).some((y) => fracRole(db, y) === role)) || null; }
   if (!f && F.length === 1) f = F[0]; if (!f) manque.push('fraction');
   const col = g && r && f ? planVinifColonnes(p).find((c) => c.g.id === g.id && c.r.id === r.id && c.f.id === f.id) || null : null;
   return { col, manque, criteres: k, groupe: g, revendication: r, fraction: f };
@@ -147,7 +147,8 @@ function planVinifPourLot(db, R, p, lotId, volL) {
 function planVinifDepuisFeuille(db, rows0, merges0, o) {
   const rows = (Array.isArray(rows0) ? rows0 : []).map((r) => (Array.isArray(r) ? r.map((v) => (v == null ? '' : String(typeof v === 'number' ? String(v).replace('.', ',') : v).replace(/\s*\n\s*/g, ' ').trim())) : []));
   const merges = (Array.isArray(merges0) ? merges0 : []).filter((m) => m && m.s && m.e);
-  const fus = (r, c) => merges.find((m) => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) || null;
+  const parLigne = new Map(); merges.forEach((m) => { for (let r = m.s.r; r <= Math.min(m.e.r, rows.length - 1); r += 1) { const L = parLigne.get(r); if (L) L.push(m); else parLigne.set(r, [m]); } }); // 0.228 : fusions rangées par ligne
+  const fus = (r, c) => (parLigne.get(r) || []).find((m) => c >= m.s.c && c <= m.e.c) || null;
   const cell = (r, c) => (rows[r] && rows[r][c]) || '';
   // valeur d'une cellule fusionnée : celle de son coin supérieur gauche
   const val = (r, c) => { const m = fus(r, c); return m ? cell(m.s.r, m.s.c) : cell(r, c); };

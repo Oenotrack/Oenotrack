@@ -274,7 +274,7 @@ function ftExporter(db, ids, maintenant) {
 }
 function ftLire(texte) {
   if (String(texte || '').length > FT_ECHANGE_MAX_OCTETS) return fail('Fichier trop volumineux pour des fiches de dégustation.');
-  let o; try { o = JSON.parse(texte); } catch (e) { return fail('Ce fichier ne contient pas de fiches de dégustation d’Œnotrack.'); }
+  const o = jsonSur(texte).valeur;
   if (!o || o.format !== FT_ECHANGE_FORMAT || !Array.isArray(o.fiches)) return fail('Ce fichier ne contient pas de fiches de dégustation d’Œnotrack.');
   if (num(o.version) > FT_ECHANGE_VERSION) return fail('Ces fiches ont été exportées par une version plus récente d’Œnotrack : mettez l’application à jour pour les importer.');
   return okr({ data: { ...o, fiches: o.fiches.filter((x) => x && typeof x === 'object') } });

@@ -84,6 +84,8 @@ function gardeChercher(b, motif, depuis) { const m0 = motif[0]; const L = motif.
 const gardeUtf16 = (s) => { const out = []; for (let i = 0; i < s.length; i += 1) { out.push(s.charCodeAt(i) & 0xff, s.charCodeAt(i) >> 8); } return out; };
 
 /* ---------- type réel d'après le contenu ---------- */
+// le texte commence-t-il par cette balise, commentaires de tête passés ? Une seule lecture, quel que soit le nombre de commentaires (0.228)
+const gardeDebute = (t, balise) => new RegExp(`^(?:${balise})`).test(t) || (t.startsWith('<!--') && new RegExp(`-->\\s*(?:${balise})`).test(t.slice(4)));
 function gardeSignature(b) {
   const A = (i, s) => gardeAscii(b, i, s.length) === s;
   if (!b || !b.length) return { famille: 'vide', nom: 'fichier vide' };
@@ -117,8 +119,8 @@ function gardeSignature(b) {
   for (let i = 0; i < n; i += 1) { const c = b[i]; if (c === 0) nul += 1; else if (c < 9 || (c > 13 && c < 32 && c !== 27)) ctrl += 1; }
   if (!utf16 && (nul > 0 || ctrl > n * 0.01)) return { famille: 'binaire', nom: 'fichier binaire inconnu' };
   const t = gardeDecoder(b.subarray(0, Math.min(b.length, 4096)), utf16).replace(/^﻿/, '').replace(/^\s+/, '').toLowerCase();
-  if (/^(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!doctype\s+svg|<svg[\s>])/.test(t)) return { famille: 'svg', type: 'image/svg+xml', nom: 'image SVG' };
-  if (/^(?:<!--[\s\S]*?-->\s*)*(?:<!doctype\s+html|<html[\s>]|<head[\s>]|<body[\s>]|<script[\s>]|<iframe[\s>]|<meta[\s>]|<object[\s>]|<embed[\s>]|<form[\s>]|<style[\s>])/.test(t) || /^<\?xml[^>]*>\s*<html[\s>]/.test(t)) return { famille: 'html', nom: 'page web (HTML)' };
+  if (gardeDebute(t.replace(/^<\?xml[^>]*>\s*/, ''), '<!doctype\\s+svg|<svg[\\s>]')) return { famille: 'svg', type: 'image/svg+xml', nom: 'image SVG' };
+  if (gardeDebute(t, '<!doctype\\s+html|<(?:html|head|body|script|iframe|meta|object|embed|form|style)[\\s>]') || /^<\?xml[^>]*>\s*<html[\s>]/.test(t)) return { famille: 'html', nom: 'page web (HTML)' };
   if (/^<\?xml|^<[a-z_][\w.:-]*[\s>/]/.test(t)) return { famille: 'xml', type: 'application/xml', nom: 'XML' };
   if (/^[{[]/.test(t)) return { famille: 'json', type: 'application/json', nom: 'données JSON' };
   return { famille: 'texte', type: 'text/plain', nom: 'texte', utf16 };
@@ -149,6 +151,8 @@ async function gardeZipLire(b, x, inflate) {
   if (x.meth === 0) return data; if (x.meth !== 8 || !inflate) return null;
   try { return await inflate(data, true, 8 * GARDE_MO); } catch (e) { return null; }
 }
+// une relation vers l'extérieur, d'un type chargé à l'ouverture : lue balise par balise (0.228)
+const gardeRelationExterne = (t) => t.split('>').some((x) => { const k = x.search(/Relationship/i); if (k < 0) return false; const r = x.slice(k + 12); return /TargetMode=["']External/i.test(r) && /attachedTemplate|oleObject|subDocument|frame/i.test(r); });
 async function gardeOffice(b, inflate) {
   const z = gardeZip(b); if (!z || !z.entrees.length) return { famille: 'archive', nom: 'archive ZIP illisible', raisons: [] };
   const L = z.entrees.map((x) => x.nom.toLowerCase()); const has = (re) => L.some((x) => re.test(x));
@@ -165,7 +169,7 @@ async function gardeOffice(b, inflate) {
   if (ooxml && inflate) {
     for (const x of z.entrees.filter((y) => /_rels\/[^/]+\.rels$/i.test(y.nom)).slice(0, 40)) {
       const o = await gardeZipLire(b, x, inflate); if (!o) continue; const t = gardeDecoder(o);
-      if (/Relationship[^>]+(?:attachedTemplate|oleObject|subDocument|frame)[^>]*TargetMode=["']External|Relationship[^>]+TargetMode=["']External[^>]*(?:attachedTemplate|oleObject|subDocument|frame)/i.test(t)) { raisons.push('modèle ou objet chargé depuis internet à l’ouverture'); break; }
+      if (gardeRelationExterne(t)) { raisons.push('modèle ou objet chargé depuis internet à l’ouverture'); break; }
     }
   }
   return { famille: 'office', type, nom, raisons };
@@ -222,15 +226,34 @@ function gardePdfNomsFlux(s, t, d) {
     const autour = s.slice(Math.max(0, m.index - 24), m.index + m[0].length + 24); const X = /^[\t\n\r\x20-\x7e]*$/.test(autour) ? t : d; X[nm] = (X[nm] || 0) + 1;
   }
 }
+// contenu d'un flux d'objets, d'après les codages de son dictionnaire (0.228 : aussi les codages en texte, et plusieurs à la suite) ; codage non lu : erreur
+async function gardePdfDecoder(octets, dn, inflate) {
+  const m = /\/Filter\s*(\[[^\]]*\]|\/[A-Za-z0-9]+)/.exec(dn); if ((dn.match(/\/Filter/g) || []).length !== (m ? 1 : 0) || /\/Predictor\s*(?:[2-9]|1\d)/.test(dn)) throw new Error('codage non lu');
+  let o = octets;
+  for (const f of m ? m[1].match(/[A-Za-z0-9]+/g) || [] : []) {
+    if (f === 'FlateDecode' || f === 'Fl') { if (!inflate) throw new Error('codage non lu'); o = await inflate(o, false, 64 * GARDE_MO); }
+    else if (f === 'ASCIIHexDecode' || f === 'AHx') {
+      const h = gardeLatin1(o).split('>')[0].replace(/[^0-9A-Fa-f]/g, ''); const r = new Uint8Array(Math.ceil(h.length / 2)); for (let i = 0; i < r.length; i += 1) r[i] = parseInt(h.slice(2 * i, 2 * i + 2).padEnd(2, '0'), 16); o = r;
+    } else if (f === 'ASCII85Decode' || f === 'A85') {
+      const t = gardeLatin1(o).replace(/^\s*<~/, '').split('~')[0].replace(/[^!-uz]/g, '').replace(/z/g, '!!!!!'); const r = new Uint8Array(Math.floor((t.length * 4) / 5)); let n = 0;
+      for (let i = 0; i < t.length; i += 5) { let v = 0; for (let k = 0; k < 5; k += 1) v = v * 85 + (i + k < t.length ? t.charCodeAt(i + k) - 33 : 84); for (let k = 3; k >= 0 && n < r.length; k -= 1) { r[n] = Math.floor(v / 256 ** k) & 255; n += 1; } }
+      o = r;
+    } else throw new Error('codage non lu');
+  }
+  return o;
+}
 // analyse d'un PDF : noms des dictionnaires (hors des données des flux), y compris ceux rangés dans les flux d'objets compressés (ObjStm)
-// → { actifs (certains), horsFlux (dans les dictionnaires), douteux (seulement au milieu de données binaires), chiffre, objStm, vus, illisibles }
+// → { actifs (certains), horsFlux (dans les dictionnaires), douteux (seulement au milieu de données binaires), chiffre, objStm, vus, illisibles,
+//     demesure (une partie dépasse le budget de lecture) }
 async function gardePdfAnalyser(b, inflate) {
-  const s = gardeLatin1(b); const c = {}; const t = {}; const d = {}; let vus = 0; let illisibles = 0; let total = 0; let objStm = 0; let pos = 0; let i = 0;
+  const s = gardeLatin1(b); const c = {}; const t = {}; const d = {}; let vus = 0; let illisibles = 0; let demesure = false; let lus = 0; let total = 0; let objStm = 0; let pos = 0; let i = 0;
   while ((i = s.indexOf('stream', i)) >= 0) {
     if (s.slice(i - 3, i) === 'end') { i += 6; continue; }
     const eol = /^stream(?:\r\n|\n|\r)/.exec(s.slice(i, i + 8));
     if (!eol || !/>>\s*$/.test(s.slice(Math.max(0, i - 64), i))) { i += 6; continue; } // pas un début de flux (après son dictionnaire)
-    const debutObj = s.lastIndexOf(' obj', i); const dict = debutObj >= 0 && i - debutObj < 4000 ? s.slice(debutObj, i) : s.slice(Math.max(0, i - 600), i);
+    // 0.228 : le dictionnaire est cherché dans les 4 000 caractères d'avant seulement, et la somme des dictionnaires lus est bornée
+    const avant = s.slice(Math.max(0, i - 3999), i); const debutObj = avant.lastIndexOf(' obj'); const dict = debutObj >= 0 ? avant.slice(debutObj) : avant.slice(-600);
+    lus += dict.length; if (lus > 128 * GARDE_MO) { illisibles += 1; demesure = true; break; }
     const dn = dict.replace(/#([0-9A-Fa-f]{2})/g, (x, h) => String.fromCharCode(parseInt(h, 16)));
     const d0 = i + eol[0].length; const lm = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dn); let f = lm ? d0 + parseInt(lm[1], 10) : -1;
     if (f < d0 || f > b.length || !/^\s*endstream/.test(s.slice(f, f + 40))) f = s.indexOf('endstream', d0);
@@ -238,15 +261,14 @@ async function gardePdfAnalyser(b, inflate) {
     gardePdfNoms(s.slice(pos, i), c); // dictionnaires et objets avant ce flux
     if (/\/Type\s*\/ObjStm/.test(dn)) {
       objStm += 1;
-      if (!inflate || !/\/FlateDecode/.test(dn) || /\/Filter\s*\[[^\]]*\/[A-Za-z0-9]+[^\]]*\/[A-Za-z0-9]+/.test(dn)) illisibles += 1;
-      else { try { const o = await inflate(b.subarray(d0, f), false, 64 * GARDE_MO); total += o.length; gardePdfNoms(gardeLatin1(o), c); vus += 1; } catch (e) { illisibles += 1; } }
+      try { const o = await gardePdfDecoder(b.subarray(d0, f), dn, inflate); total += o.length; gardePdfNoms(gardeLatin1(o), c); vus += 1; } catch (e) { illisibles += 1; if (/trop gros/.test((e && e.message) || '')) demesure = true; }
     } else gardePdfNomsFlux(s.slice(d0, f), t, d);
     pos = f; i = f + 9;
-    if (vus + illisibles >= 3000 || total > 256 * GARDE_MO) { illisibles += 1; break; }
+    if (vus + illisibles >= 3000 || total > 256 * GARDE_MO) { illisibles += 1; demesure = demesure || total > 256 * GARDE_MO; break; }
   }
   gardePdfNoms(s.slice(pos), c);
   const actifs = GARDE_PDF_ACTIFS.filter((k) => c[k] || t[k]);
-  return { noms: c, actifs, horsFlux: GARDE_PDF_ACTIFS.filter((k) => c[k]), douteux: GARDE_PDF_ACTIFS.filter((k) => d[k] && !actifs.includes(k)), chiffre: !!c.Encrypt, objStm, vus, illisibles };
+  return { noms: c, actifs, horsFlux: GARDE_PDF_ACTIFS.filter((k) => c[k]), douteux: GARDE_PDF_ACTIFS.filter((k) => d[k] && !actifs.includes(k)), chiffre: !!c.Encrypt, objStm, vus, illisibles, demesure };
 }
 // structure du document (pdf-lib) : contenu actif réellement présent dans ses objets — tranche les noms « douteux »
 async function pdfActifsStructure(b, PDFLib) {
@@ -342,10 +364,13 @@ async function gardeAnalyser(b, nom0, usage, outils) {
       // aussi, comme après un désarmement : sans cela un PDF déjà désarmé, revérifié, était de nouveau « à désarmer » sans rien à retirer
       if (await charger()) { try { actifs = await pdfActifsStructure(b, L); } catch (e) { /* illisible : les noms relevés restent, le désarmement tranchera */ } }
     }
+    // 0.228 : une partie reste illisible ici : la structure du document, lue par le module, dit s'il y a du contenu actif (le PDF est alors désarmé)
+    if (!actifs.length && a.illisibles && !a.chiffre && !a.demesure && (await charger())) { try { actifs = await pdfActifsStructure(b, L); } catch (e) { /* illisible aussi pour le module : avertissement plus bas */ } }
     v.pdf = { actifs, chiffre: a.chiffre, illisibles: a.illisibles };
     if (actifs.length) {
       const lib = gardePdfActifsLib(actifs).join(', ');
       if (a.chiffre) return refus(`PDF protégé contenant du contenu actif (${lib}) : impossible à désarmer`);
+      if (a.demesure) return refus(`PDF avec contenu actif (${lib}) : illisible, impossible à désarmer`); // trop gros une fois décompressé : jamais confié au module
       if (!(await charger())) { v.injoignable = true; return refus(`PDF avec contenu actif (${lib}) : le module de désarmement est injoignable (connexion internet ?)`); } // injoignable : rien n'a pu être vérifié à fond (0.131 : jamais pris pour un document dangereux)
       let r; try { r = await pdfDesarmer(b, L); } catch (e) { return refus(`PDF avec contenu actif (${lib}) : illisible, impossible à désarmer`); }
       // contre-vérification du document désarmé : rien dans ses dictionnaires, et sa structure (relue) sans contenu actif
@@ -371,7 +396,9 @@ function jsonSur(texte, opts) {
   const o = opts || {}; const max = o.max || 1024 * GARDE_MO; const t = String(texte == null ? '' : texte);
   if (t.length > max) return { ok: false, code: 'taille', msg: `Fichier trop volumineux (${gardeTaille(t.length)}, au plus ${gardeTaille(max)}).` };
   let retires = 0; let v;
-  try { v = JSON.parse(t.replace(/^﻿/, ''), (k, x) => { if (GARDE_CLES_PIEGE.has(k)) { retires += 1; return undefined; } return x; }); }
+  // 0.228 : sans nom piégé dans le texte (ni écriture échappée qui pourrait en cacher un), la lecture simple donne le même résultat, bien plus vite
+  const filtre = /__proto__|constructor|prototype|\\u/.test(t) ? (k, x) => { if (GARDE_CLES_PIEGE.has(k)) { retires += 1; return undefined; } return x; } : undefined;
+  try { v = JSON.parse(t.replace(/^﻿/, ''), filtre); }
   catch (e) { return { ok: false, code: 'json', msg: 'Fichier illisible : ce n’est pas un fichier de données JSON valide.' }; }
   const prof = o.profondeur || 64; const pile = [[v, 1]]; let noeuds = 0; const maxN = o.noeuds || 30e6;
   while (pile.length) {

@@ -104,7 +104,7 @@ function repriseAvantSupprimer(db, op) {
 // réparation à l'ouverture (corrections ou suppressions faites par une version antérieure) : une seule « première » par lot réparti,
 // lot recréé s'il manque ; rien n'est supprimé
 function repriseLotsReparer(db) {
-  const G = {}; (db.ops || []).forEach((o) => { if (o && o.type === 'reprise' && o.lotId && o.contenantId && num(o.volL) > 0) (G[o.lotId] = G[o.lotId] || []).push(o); });
+  const G = Object.create(null); (db.ops || []).forEach((o) => { if (o && o.type === 'reprise' && o.lotId && o.contenantId && num(o.volL) > 0) (G[o.lotId] = G[o.lotId] || []).push(o); });
   let n = 0;
   Object.keys(G).forEach((lotId) => {
     const L = G[lotId]; if (L.length < 2 && !L[0].lotPartage) return; // deux reprises du même lot = lot réparti (identifiants uniques)
