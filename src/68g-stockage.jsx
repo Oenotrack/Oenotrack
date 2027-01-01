@@ -143,10 +143,10 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     const ref = (e.docsDistants || {})[d.id]; if (ref) return ref;
     const R = await P.listerDocs(e.dossier); const noms = Object.keys(R).filter((n) => docIdDistant(n) === d.id); const n = noms.find((x) => /\.chiffre$/i.test(x)) || noms[0]; return n ? R[n] : null;
   };
-  const docLireDistant = async (id) => {
+  const docLireDistant = async (id, sansCache) => {
     const e = etatRef.current; const P = e.fournisseur ? CLOUD_FOURNISSEURS[e.fournisseur] : null; const d = docDe(id); const nom = (d && d.nom) || 'document';
     if (!P || !e.dossier || !d) throw { enLigne: true, message: `« ${nom} » n’est plus sur cet appareil et aucun dossier n’est relié : reliez de nouveau le dossier où il est gardé (Paramètres › Sauvegarde & Drive).` };
-    const c = docsCache.current.m.get(id); if (c) return c;
+    const c = sansCache ? null : docsCache.current.m.get(id); if (c) return c;
     try {
       const ref = await docRefDistante(P, e, d); const b = ref ? await P.lireDoc(e.dossier, ref) : null;
       if (!b) throw { enLigne: true, message: `« ${nom} » est introuvable dans le dossier « ${e.dossier.nom} » (${P.nom}).` };
@@ -161,7 +161,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       let v; try { v = await gardeAnalyser(u, nom, 'document', GARDE_OUTILS); } catch (erg) { v = { statut: 'refuse' }; }
       if (v.statut === 'refuse') throw { enLigne: true, message: `« ${nom} » a été refusé par la protection des importations.` };
       const blob = new Blob([v.octets || u], v.type ? { type: v.type } : (d.mime ? { type: d.mime } : {}));
-      const K = docsCache.current; if (blob.size <= DOC_DISTANT_CACHE_MAX / 4) { while (K.octets + blob.size > DOC_DISTANT_CACHE_MAX && K.m.size) { const k0 = K.m.keys().next().value; K.octets -= K.m.get(k0).size; K.m.delete(k0); } K.m.set(id, blob); K.octets += blob.size; }
+      const K = docsCache.current; if (!sansCache && blob.size <= DOC_DISTANT_CACHE_MAX / 4) { while (K.octets + blob.size > DOC_DISTANT_CACHE_MAX && K.m.size) { const k0 = K.m.keys().next().value; K.octets -= K.m.get(k0).size; K.m.delete(k0); } K.m.set(id, blob); K.octets += blob.size; }
       return blob;
     } catch (er0) {
       if (er0 && er0.enLigne) throw er0; if (er0 && er0.chiffre) throw { enLigne: true, message: er0.message };
@@ -180,7 +180,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (!L.length) return 0;
       const R = await P.listerDocs(e0.dossier); const la = new Set(Object.keys(R).map((n) => docIdDistant(n))); // présence vérifiée dans le dossier avant de retirer la copie locale
       const lib = {}; let n = 0; let oct = 0;
-      for (const x of L) { if (!la.has(x.id)) continue; try { await docLireDistant(x.id); /* 0.225 : copie du dossier relue et reconnue d'abord — échangée ou illisible, la bonne copie reste ici */ await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
+      for (const x of L) { if (!la.has(x.id)) continue; try { await docLireDistant(x.id, true); /* 0.225 : copie du dossier relue et reconnue d'abord — échangée ou illisible, la bonne copie reste ici */ await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
       if (n) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, docsLiberes: { ...(cur.docsLiberes || {}), ...lib } } : cur)); if (o.auto) { const msg = `Place libérée sur cet appareil : ${n} document(s) déjà dans ${P.nom} (${docTaille(oct)}) se téléchargeront à l’ouverture.`; setTimeout(() => toast(msg, 'warn'), 1800); } } // après le message de l'action en cours (un seul message à la fois)
       return n;
     } catch (er0) { if (o.auto) return 0; const er = cloudErreur(er0); throw { message: er.auth ? `Reconnectez-vous à ${P.nom} pour libérer de la place.` : er.reseau ? 'Une connexion est nécessaire pour vérifier les documents du dossier avant de libérer de la place.' : er.message || 'Libération impossible.' }; }
