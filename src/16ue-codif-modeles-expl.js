@@ -23,7 +23,7 @@ function codifFictifCepages(db) {
   const prop = L.filter((c) => surf[c.id] || duVignoble.includes(c.id)); return (prop.length ? prop : L).slice().sort((a, b) => rang(a) - rang(b));
 }
 function codifFictifDefaut(db, stade) {
-  const ceps = codifFictifCepages(db); const an = String(yearOf(todayISO()));
+  const ceps = codifFictifCepages(db); const an = String(futAnneeRef()); /* 0.225.0-beta.1 : dernière vendange (août), pas l'année civile */
   const frs = typeof fracPress === 'function' ? fracPress(db) : []; const frC = (frs.find((f) => fracRole(db, f.id) === 'cuvee') || frs[0] || {}).id || '';
   const q = (typeof qualifList === 'function' ? qualifList(db) : []).find((x) => x && !x.masque) || { id: 'conv' };
   const p = CODIF_FICTIF_PARENTS[stade];
