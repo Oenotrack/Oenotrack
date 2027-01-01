@@ -2,6 +2,32 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.226.0-beta.1 — 01/01/2027
+
+- Bêta ouverte : un bouton « Signaler » est toujours en haut de l’écran. Un souci, un mot mal choisi, une idée : quelques lignes suffisent.
+- Trois refus de suite en enregistrant : Œnotrack propose de le signaler, avec le message affiché. Rien ne part sans votre relecture.
+- « Soutenir le projet » devient une petite carte, sur la présentation, dans Paramètres et dans « Comment faire ? ». Œnotrack reste gratuit ; rien ne s’affiche tout seul.
+- Confidentialité : l’hébergeur compte les visites du site, par jour et par pays. Aucun cookie, aucun programme de suivi, et rien de ce que vous saisissez.
+- Sous-lot : le formulaire propose aussi de donner son propre n° de lot au vin traité quand vous corrigez une opération, ou quand elle touche plusieurs cuves d’un lot. Case décochée au départ.
+- Mise en carton : les termes d’étiquetage d’un vin muté, pétillant, gazéifié ou désalcoolisé sont rappelés, à vérifier, s’ils ne l’ont pas déjà été à l’habillage.
+- Paramètres : avec un profil en consultation, plus aucun bouton de modification n’est montré et les champs se lisent sans se changer.
+- Photo ou scan un peu de biais : Œnotrack redresse la page sur l’appareil avant de la lire. Au moindre doute, il lit l’image d’origine.
+- Pesées et marcs de janvier à juillet (vin de glace, raisins passerillés) : rangés dans les vendanges de leur campagne, avec le numéro suivant. Les numéros déjà donnés ne changent pas.
+- Plan de vinification : notez une étape faite à la main, avec la date et la personne, sans créer d’opération. Elle se décoche.
+- Registres à présenter : un ouillage fait avec un autre vin figure dans « Coupages » et « Manipulations ». Les raisins sont comptés au site où ils ont été pesés.
+- Assemblage, tirage ou mise en flacons du jour : un bouton propose de noter l’heure, demandée par les registres. Une opération déjà enregistrée n’est jamais changée.
+- Produits de maintenance : une correction ou une suppression d’un mouvement de stock est gardée au journal des corrections, avec son motif.
+- Dossier d’un client : cochez vos certificats à joindre, avec leur date de validité. Un certificat expiré est signalé, et les fichiers sont ajoutés à la fin du PDF.
+- Certificats des partenaires : ceux qui expirent sont rappelés dans « Ma journée » (rappel désactivable). Un certificat déposé est lu, puis enregistré avec votre accord.
+- Bilan par revendication : une vente saisie seulement dans la DRM peut être rattachée à un lot, si vous le choisissez. La DRM et les stocks ne changent pas.
+- « Afficher ou cacher » signale les registres cachés qui contiennent des lignes. Ctrl+P d’une fiche ou du plan de cave imprime comme « 🖨 Imprimer ».
+- Pesée : plusieurs parcelles sur un même bon. Donnez les kilos ou la part de chacune : chaque parcelle a sa pesée au registre, et un seul ticket s’imprime.
+- N° de bon de pesée proposé à la suite, à chaque campagne. Vous le changez si vous voulez ; un n° déjà pris est signalé, jamais refusé. Rien n’est proposé si vos bons ont déjà d’autres numéros.
+- Ticket de pesée sur imprimante à étiquettes : rouleau de 80 mm ou étiquette de 100 × 150 mm, au choix de chaque appareil. L’impression A4 ne change pas.
+- Registre des pesées et carnet de pressoir : export d’un seul site. Dans une cave coopérative, « Adhérent » remplace « Apporteur » à la pesée ; chez un négociant, « Vendeur ».
+- Vente de raisins : son titre de mouvement (MVV) se prépare d’un geste, si ce document est activé. Ce qui n’est pas connu reste à remplir.
+- Importer un tableur : vos choix de colonnes sont retenus sur l’appareil. Nouveau : fûts, compartiments, barèmes de jaugeage de plusieurs cuves, parts et engagement des associés d’une coopérative.
+
 ## 0.225.0-beta.1 — 01/01/2027
 
 - Envois légers : les fichiers envoyés dans votre dossier Drive ou réseau deviennent quatre à six fois plus petits. Œnotrack attend d’abord 14 jours, le temps de repérer chaque appareil ; rien à régler.
