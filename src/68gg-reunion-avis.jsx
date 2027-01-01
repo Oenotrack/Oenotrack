@@ -5,7 +5,7 @@ const LOTS_REMIS_VU = 'oenotrack-lots-remis-vu';
 const volumeManqueTexte = (M) => { const u = ['L', 'fl', 'cuve'].find((k) => suiteEcart(M, k) > 0); return u === 'L' ? `il manque ${fmtL(suiteEcart(M, u))}` : u === 'fl' ? `il manque ${fmt(suiteEcart(M, u))} flacon(s)` : 'sa cuve est vide à cette date'; };
 function ReunionOpBtn({ op, nom, date }) {
   const { openOp } = useApp();
-  return op ? <button type="button" className="linkish text-left" onClick={() => openOp(op.type, null, op.id)} data-reunion-ouvrir={op.id}>{opNom(op)}<span>{` · ${fmtDate(op.date)}`}</span></button> : <span>{nom}<span>{` · ${fmtDate(date)}`}</span></span>;
+  return op ? <button type="button" className="linkish text-left" onClick={() => openOp(op.type, null, op.id)} data-reunion-ouvrir={op.id}>{opNom(op)}<span>{` · ${fmtDate(op.date)}${op.volL ? ` · ${fmtL(op.volL)}` : ''}`}</span></button> : <span>{nom}<span>{` · ${fmtDate(date)}`}</span></span>;
 }
 function ReunionAvis() {
   const { db } = useApp(); const R = getR(db); const V = useMemo(() => volumesAVoir(db, R), [db]); const L = useMemo(() => lotsRemisListe(db), [db]); const cle = L.length ? lotsRemisCle(L) : '';
