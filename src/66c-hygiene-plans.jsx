@@ -115,19 +115,18 @@ function PlanNettoyageView() {
         <p>Plan de nettoyage et de désinfection (bonnes pratiques d’hygiène). Les tâches à faire et les alertes vont dans l’onglet À faire ; le rinçage est proposé dès qu’une cuve se vide. Les lignes « consigne » rappellent la bonne pratique sans alerte. Chaque ligne montre son état et sa prochaine échéance ; « 📅 Calendrier » montre les échéances à venir.</p>
       </Aide>
       <div className="my-3 flex flex-wrap items-center gap-2" data-plan-reglages="">
-        <Check checked={actif} disabled={lect} onChange={(v) => act((d) => planReglages(d, { actif: v }), v ? 'Plans d’hygiène actifs.' : 'Plans d’hygiène en pause.')} label="Plans actifs (tâches et alertes)" />
-        {P.length ? <PlanAlertesGroupe L={P} lect={lect} quoi="plan" /> : null}
-        <span className="inline-flex items-center gap-2 text-sm">mis en place le<DI value={planDepuis(db)} disabled={lect} onChange={(v) => act((d) => planReglages(d, { depuis: v }))} aria-label="Date de mise en place du plan" /></span>
-        {P.length ? <HygLieuFiltre value={lieu} onChange={setLieu} /> : null}
-        {tel ? <span className="ml-auto flex flex-wrap gap-2"><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn>
+        {tel ? <><Btn kind="primary" onClick={() => setEd({})}>＋ Ajouter une ligne</Btn><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn>
           <MenuDeroulant label="⋯" title="Autres actions" menuLabel="Plan de nettoyage" aria-label="Autres actions du plan" data-plan-plus="">{(fermer) => <>
             <MenuItem ic="🤖" onClick={() => { fermer(); setPropIa(true); }} data-plan-ia-ouvrir="">Proposer un plan</MenuItem>
             <MenuItem ic="🖨" onClick={() => { fermer(); setImp(true); }} data-plan-imprimer="">Imprimer le plan</MenuItem>
             <MenuItem ic="📋" onClick={() => { fermer(); charger(); }} data-plan-type-ouvrir="">Charger un plan type</MenuItem>
             <MenuItem ic="🧩" onClick={() => { fermer(); setRegles(true); }} data-regles-frequence-ouvrir="">{`Règles de fréquence${nR ? ` (${nR})` : ''}`}</MenuItem>
-            <MenuItem ic="🏖" onClick={() => { fermer(); setFerm(true); }} data-plan-fermetures-ouvrir="">{`Fermetures${nF ? ` (${nF})` : ''}`}</MenuItem></>}</MenuDeroulant>
-          <Btn kind="primary" onClick={() => setEd({})}>＋ Ajouter une ligne</Btn></span>
-        : <span className="ml-auto flex flex-wrap gap-2"><PlanNettoyageIaBouton onOuvrir={() => setPropIa(true)} /><Btn onClick={() => setImp(true)} data-plan-imprimer="">🖨 Imprimer le plan</Btn><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn><Btn onClick={charger} data-plan-type-ouvrir="">📋 Charger un plan type</Btn><Btn onClick={() => setRegles(true)} data-regles-frequence-ouvrir="" data-vg="regles-frequence">🧩 Règles de fréquence{nR ? ` (${nR})` : ''}</Btn><Btn onClick={() => setFerm(true)} data-plan-fermetures-ouvrir="">🏖 Fermetures{nF ? ` (${nF})` : ''}</Btn><Btn kind="primary" onClick={() => setEd({})}>＋ Ajouter une ligne</Btn></span>}
+            <MenuItem ic="🏖" onClick={() => { fermer(); setFerm(true); }} data-plan-fermetures-ouvrir="">{`Fermetures${nF ? ` (${nF})` : ''}`}</MenuItem></>}</MenuDeroulant>{P.length ? <HygLieuFiltre value={lieu} onChange={setLieu} /> : null}</> : null}
+        {/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, ce qu'on fait d'abord ; les réglages de tout le plan repliés (ouverts quand il est en pause) */}
+        <RepliTel titre="Alertes et mise en place du plan" ouvert={!actif} data-outils-tel=""><Check checked={actif} disabled={lect} onChange={(v) => act((d) => planReglages(d, { actif: v }), v ? 'Plans d’hygiène actifs.' : 'Plans d’hygiène en pause.')} label="Plans actifs (tâches et alertes)" />
+        {P.length ? <PlanAlertesGroupe L={P} lect={lect} quoi="plan" /> : null}
+        <span className="inline-flex items-center gap-2 text-sm"><span className="whitespace-nowrap">mis en place le</span><DI value={planDepuis(db)} disabled={lect} onChange={(v) => act((d) => planReglages(d, { depuis: v }))} aria-label="Date de mise en place du plan" /></span></RepliTel>
+        {tel ? null : <>{P.length ? <HygLieuFiltre value={lieu} onChange={setLieu} /> : null}<span className="ml-auto flex flex-wrap gap-2"><PlanNettoyageIaBouton onOuvrir={() => setPropIa(true)} /><Btn onClick={() => setImp(true)} data-plan-imprimer="">🖨 Imprimer le plan</Btn><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn><Btn onClick={charger} data-plan-type-ouvrir="">📋 Charger un plan type</Btn><Btn onClick={() => setRegles(true)} data-regles-frequence-ouvrir="" data-vg="regles-frequence">🧩 Règles de fréquence{nR ? ` (${nR})` : ''}</Btn><Btn onClick={() => setFerm(true)} data-plan-fermetures-ouvrir="">🏖 Fermetures{nF ? ` (${nF})` : ''}</Btn><Btn kind="primary" onClick={() => setEd({})}>＋ Ajouter une ligne</Btn></span></>}
       </div>
       {HYG_ZONES.map(([z, zl]) => { const L = P.filter((e) => (e.zone || 'autre') === z && hygPlanDansLieu(db, e, lieu)); if (!L.length) return null; return (
         <Sec key={z} title={`${zl} (${L.length})`} data-plan-section={z} right={<PlanAlertesGroupe L={L} lect={lect} quoi="section" cle={z} />}>

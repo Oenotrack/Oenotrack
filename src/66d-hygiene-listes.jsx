@@ -29,14 +29,14 @@ function HygListeCorps({ def }) {
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1" style={{ overflowWrap: 'anywhere' }}><span className="font-medium">{it.label}</span>{it.masque ? <Chip className="ml-1.5">masqué</Chip> : null}{n ? <Chip className="ml-1.5" title="Nombre d’utilisations">{`${n}×`}</Chip> : null}
                 {def.attendu && it.attendu ? <div className="text-xs text-ink2">{`attendu : ${it.attendu}`}</div> : null}</div>
-              {D.lect ? null : <div className="flex flex-none items-center">
-                <Btn size="sm" kind="ghost" disabled={i === 0} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, -1))} aria-label={`Monter ${it.label}`} title="Monter">▲</Btn>
-                <Btn size="sm" kind="ghost" disabled={i === items.length - 1} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, 1))} aria-label={`Descendre ${it.label}`} title="Descendre">▼</Btn></div>}
             </div>
             {D.lect ? null : <div className="mt-0.5 flex flex-wrap gap-1">
               <Btn size="sm" kind="ghost" onClick={() => setEd({ id: it.id, label: it.label, attendu: it.attendu || '' })}>Modifier</Btn>
               <Btn size="sm" kind="ghost" onClick={() => act((d) => hygListeModifier(d, def.key, it.id, { masque: !it.masque }), it.masque ? 'Élément de nouveau proposé.' : 'Élément masqué : il n’est plus proposé (l’historique le garde).')}>{it.masque ? 'Afficher' : 'Masquer'}</Btn>
               <Btn size="sm" kind="ghost" disabled={n > 0} title={n > 0 ? `Utilisé ${n} fois : masquez-le plutôt (l’historique le garde)` : 'Supprimer'} onClick={() => supprimer(it)} data-hyg-supprimer={it.id}>Supprimer</Btn>
+              <span className="ml-auto flex flex-none items-center">
+                <Btn size="sm" kind="ghost" disabled={i === 0} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, -1))} aria-label={`Monter ${it.label}`} title="Monter">▲</Btn>
+                <Btn size="sm" kind="ghost" disabled={i === items.length - 1} onClick={() => act((d) => hygListeDeplacer(d, def.key, it.id, 1))} aria-label={`Descendre ${it.label}`} title="Descendre">▼</Btn></span>
             </div>}
           </>}
         </li>); })}</ul>
@@ -54,8 +54,8 @@ function HygListesView({ groupes = ['hygiene', 'maintenance'] }) {
   const hyg = groupes.includes('hygiene');
   return (
     <div data-hyg-listes="">
-      {hyg ? <Notice tone="info" title="Listes de l’hygiène">Les choix proposés dans le journal, le plan de nettoyage, la maintenance et les produits d’hygiène se personnalisent ici : renommez, masquez, réordonnez, ajoutez vos propres éléments. Un élément déjà utilisé se masque (l’historique le garde) ; un élément jamais utilisé, même d’origine, se supprime.</Notice>
-        : <Notice tone="info" title="Listes des équipements">Catégories du parc, types et résultats des interventions de maintenance : renommez, masquez, réordonnez, ajoutez vos propres éléments. Un élément déjà utilisé se masque (l’historique le garde) ; un élément jamais utilisé, même d’origine, se supprime.</Notice>}
+      {hyg ? <Aide id="hygiene-listes" titre="ℹ Listes de l’hygiène" resume="Renommez, masquez, ordonnez ou ajoutez les choix proposés dans les formulaires.">Les choix proposés dans le journal, le plan de nettoyage, la maintenance et les produits d’hygiène se personnalisent ici : renommez, masquez, réordonnez, ajoutez vos propres éléments. Un élément déjà utilisé se masque (l’historique le garde) ; un élément jamais utilisé, même d’origine, se supprime.</Aide>
+        : <Aide id="equipements-listes" titre="ℹ Listes des équipements" resume="Renommez, masquez, ordonnez ou ajoutez les choix proposés dans les formulaires.">Catégories du parc, types et résultats des interventions de maintenance : renommez, masquez, réordonnez, ajoutez vos propres éléments. Un élément déjà utilisé se masque (l’historique le garde) ; un élément jamais utilisé, même d’origine, se supprime.</Aide>}
       <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,340px),1fr))' }}>
         {HYG_LISTES_DEF.filter((d) => groupes.includes(d.groupe || 'hygiene') && d.key !== 'hygZones' /* 0.162.0-alpha.1 : Paramètres › Lieux */).map((d) => <HygListeCarte key={d.key} def={d} />)}
         {hyg ? LIST_META.filter((m) => m.key === 'actionsHygiene').map((m) => <ListCard key={m.key} meta={m} />) : null}

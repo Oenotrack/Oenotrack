@@ -2169,6 +2169,23 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 /* 0.227.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
 .camp-fl{white-space:pre}
 @media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
+/* UX227-c — intrants, hygiène, équipements, traçabilité, registres */
+.barre-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.barre-outils-g,.barre-outils-d{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.barre-outils-g{flex:0 1 auto}.barre-outils-d{margin-left:auto;justify-content:flex-end}
+.barre-outils-tel{display:grid;gap:8px}
+.barre-outils-tel>.btn{justify-content:center;width:100%}
+.barre-outils-tel>.inp{width:100%!important;max-width:none!important}
+.depot-suite{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}.depot-suite>div{flex-basis:260px}.depot-suite>div>:first-child{margin-top:0}
+.regle-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.regle-ligne>.chip{min-width:104px;justify-content:center}.regle-ligne>div{flex:1 1 200px}
+[data-ref-avis]{white-space:normal;flex-wrap:wrap}
+.champs-ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:6px 10px;align-items:end;margin-top:6px}
+.champs-ligne>*{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px}.champs-ligne .inp{width:100%}
+.champs-ligne-l{display:block;font:600 12px var(--font-body);color:var(--ink2)}
+@media (max-width:767px){:is([data-drm],[data-equipements],[data-col-figee]) .tbl-cartes .tbl td:first-child{position:static;box-shadow:none}
+  [data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch){flex:0 0 44px}[data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch)+td{flex:1 1 calc(100% - 72px);align-self:center;font-weight:600}
+  [data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch)+td .tc-l{display:none}}
+button.chip[data-veille]{border-radius:8px}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
