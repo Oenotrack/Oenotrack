@@ -94,7 +94,6 @@ Rien en attente (fait en 0.178 à 0.180).
 |---|---|---|
 | Impressions, documents, recherche et audit (fait en 0.183) — laissé pour la suite : en-tête et pied répétés à l’impression directe sous Firefox et Safari (passer par le PDF) ; texte des documents scannés ; question sur plusieurs registres | 0.183 | S |
 | Contrôles et rappel (fait en 0.190) — laissé pour la suite : certificats de l’exploitation pour le courtier, le certificateur et les autres publics (clients et acheteurs : fait en 0.226) ; lecture d’un certificat de l’exploitation elle-même | 0.190 | S |
-| Bilan par revendication (fait en 0.192) — laissé pour la suite : ventes saisies seulement dans la DRM rattachées à un lot | 0.192 | S |
 
 ## 9. Synchronisation, sécurité, appareil
 
@@ -135,7 +134,6 @@ Rien en attente (fait en 0.178 à 0.180).
 | Reste des audits (contrôle du 31/12/2026, sur la 0.218 ; fait en 0.219 et 0.223) — laissé pour la suite : compte d’âge ; nombre d’interventions Demeter par cuvée (choix de périmètre) ; champ « note » long dans un formulaire | 0.219 | S |
 | Reste des audits, projet — mémoire du projet trop longue (proposition écrite) ; pauses fixes des essais d’écran ; site construit gardé dans la branche principale ; ménage de 56 traductions sans usage ; limites des services gratuits (hébergeur, Dropbox) à suivre selon le nombre d’utilisateurs | 0.219 | L |
 | Raisins pressés chez un tiers (faits en 0.218) — à vérifier auprès du Comité Champagne et de la douane : déclaration (eDR, récolte, production) de raisins achetés mais pressés chez un tiers ; lieu d’enlèvement d’un MVV quand le vendeur n’est pas au lieu de chargement — le reste est fait en 0.222 et 0.223 | 0.218 | M |
-| Plan de vinification en simple repère (fait en 0.217) — formulaires propres, contenants et produit approchant faits en 0.222 — laissé pour la suite : étape cochée à la main | 0.217 | M |
 | Paramètres d’analyse de chaque stade (fait en 0.217) — rappel dans « Ma journée », liste selon le vin, ordre propre et attendus de la réception faits en 0.222 — laissé pour la suite : délai (« pH tous les 30 jours ») | 0.217 | M |
 | Acheteurs, CAF individuelle, archives, réception de moûts à plusieurs apporteurs (faits en 0.216 ; restes faits en 0.222 et 0.223) | 0.216 | M |
 | Audit général, paquets « tenir dans la durée » et « débloquer l’usage » (faits en 0.206) — laissé pour la suite : adresse de contact dans les écrans d’erreur | 0.206 | M |
