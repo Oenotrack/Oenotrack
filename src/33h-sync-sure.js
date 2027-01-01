@@ -110,7 +110,9 @@ async function cloudReunir(h, e, res, x) {
   // 0.69.0-alpha.1 : base vide ou amputée d'un côté → fusion sans base commune (aucune suppression transmise)
   const protege = base ? syncBaseProtegee(base, L, R) : null; if (protege) res.protege = protege;
   const mL = cloudModifService(L, e, h); const mR = (sync && sync.modifService) || ((R.meta || {}).modifLe) || '';
-  const fu = syncFusion(protege ? null : base, L, R, { maintenant: cloudServiceMaintenant(h), baseLocale: protege ? null : baseLocale, incertaine: !!com.incertaine && !protege, fourche: !!com.fourche, croisees: base ? { ici: horsHistoire, bases: com.bases || [base] } : null, modifL: mL, modifR: mR, ecartL: cloudEcartDe(h), ecartR: num(sync && sync.ecart), versionR: x.version || (sync && sync.version) || '' });
+  const reunir = (plus) => syncFusion(protege ? null : base, L, R, { ...plus,  maintenant: cloudServiceMaintenant(h), baseLocale: protege ? null : baseLocale, incertaine: !!com.incertaine && !protege, fourche: !!com.fourche, croisees: base ? { ici: horsHistoire, bases: com.bases || [base] } : null, modifL: mL, modifR: mR, ecartL: cloudEcartDe(h), ecartR: num(sync && sync.ecart), versionR: x.version || (sync && sync.version) || '' });
+  // 0.228 : réunion sans version commune qui retirerait beaucoup de données de cet appareil — la personne choisit ; réunir exprès garde tout
+  let fu = reunir(); if (fu.marquesMassives) { if (!x.toutGarder) { res.attente = { motif: 'marques', ...fu.marquesMassives, par: (sync && sync.appareilNom) || '' }; return null; } fu = reunir({ marques: false }); }
   res.recu = fu.identique && res.recu ? res.recu : fu; if (!base) res.premier = true;
   if (!fu.identique) {
     const nd = normalizeDb(clone(fu.db)); const de = (sync && sync.appareilNom) || ''; let debord = [];
@@ -127,7 +129,7 @@ async function cloudReunir(h, e, res, x) {
  * ({ texte, ref, rev }). Une version déjà dans notre histoire n'apporte rien ; une autre base (jeu d'exemple, remise à zéro, import) n'est
  * jamais réunie d'office. → références des doubles traités
  */
-async function cloudAutresReunir(h, e, res, L) {
+async function cloudAutresReunir(h, e, res, L, o) {
   const faits = [];
   for (const x of L) {
     if (h.interrompu && h.interrompu()) break;
@@ -138,21 +140,21 @@ async function cloudAutresReunir(h, e, res, L) {
     const chaine = cloudChaine(idR, sync); const com = await cloudBaseCommune(h, e, sync, chaine, true);
     if (syncRemplacementInfo({ L: Lc, R, base: com.base, syncId: e.syncId || idR })) continue;
     if (h.interrompu && h.interrompu()) break;
-    if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version }))) break; await h.snapEcrire(idR, R, cloudSnapsGardes(e, idR)); cloudChaineNoter(e, idR, chaine);
+    if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version, toutGarder: o && o.toutGarder }))) break; await h.snapEcrire(idR, R, cloudSnapsGardes(e, idR)); cloudChaineNoter(e, idR, chaine);
     e.lignee = cloudUniques([idR, ...(e.lignee || []), ...chaine]); res.recuperes = (res.recuperes || 0) + 1; if (x.ref) faits.push(x);
   }
   return faits;
 }
 // fichiers en double (deux appareils ont créé le fichier en même temps dans un dossier vide) : lus une fois par version, réunis, puis mis à la
 // corbeille du service à une synchronisation suivante, quand notre version, qui les contient, est bien celle du dossier
-async function cloudDoubles(f, dossier, e, h, res, info, stable) {
+async function cloudDoubles(f, dossier, e, h, res, info, stable, o) {
   if (!info || !Array.isArray(info.doubles) || !info.doubles.length || !f.lireDouble) { if (e.doubles) e.doubles = null; return; }
   const vus = { ...(e.doubles || {}) }; const aLire = [];
   for (const d of info.doubles.slice(0, 5)) {
     if (vus[d.ref] === d.rev) { if (stable && f.jeterDouble) { try { if (await f.jeterDouble(dossier, d.ref, d.rev)) { delete vus[d.ref]; res.doublesRetires = (res.doublesRetires || 0) + 1; } } catch (er) { if (er && (er.auth || er.reseau)) throw er; } } continue; }
     const r = await f.lireDouble(dossier, d.ref); if (r) aLire.push({ ref: d.ref, rev: r.rev, texte: r.texte });
   }
-  if (aLire.length) (await cloudAutresReunir(h, e, res, aLire)).forEach((x) => { vus[x.ref] = x.rev; });
+  if (aLire.length) (await cloudAutresReunir(h, e, res, aLire, o)).forEach((x) => { vus[x.ref] = x.rev; });
   e.doubles = Object.keys(vus).length ? vus : null;
 }
 

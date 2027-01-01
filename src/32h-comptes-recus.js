@@ -100,3 +100,16 @@ function registreSansTrace(out, L, R, ctx) {
   V.forEach((o) => { const n = O.get(o.id); if (n === o || (n && canonEgal(resumeRegistre(n), resumeRegistre(o)))) return; if (!lignes) { const ici = new Set((L.journalPressoir || []).map((j) => j && j.id)); lignes = new Set((R.journalPressoir || []).filter((j) => j && !ici.has(j.id) && ['correction', 'annulation'].includes(j.action) && String(j.motif || '').trim()).map((j) => j.opId)); }
     if (!lignes.has(o.id)) ctx.conflit('ops', o.id, n || null, o, 'drive', 'registre'); });
 }
+
+/* ---------- retraits nombreux annoncés par un fichier reçu (sans version commune) ----------
+   Au-delà de SYNC_PERTE_MIN éléments et du quart de la base de cet appareil, ou du quart d'une de ses listes, rien n'est retiré sans que la
+   personne l'ait choisi. ici : { collection: nombre d'éléments de L retirés } → { n, quoi: { collection: nombre } } ou null */
+function marquesMassives(L, ici) {
+  const E = Object.entries(ici || {}).filter(([, n]) => n > 0); const n = E.reduce((a, [, x]) => a + x, 0); if (n <= SYNC_PERTE_MIN) return null;
+  const grand = n * 4 > syncElementsPar(L).size || E.some(([k, x]) => x > SYNC_PERTE_MIN && x * 4 > (L[k] || []).length);
+  return grand ? { n, quoi: Object.fromEntries(E) } : null;
+}
+// synchronisation par fichier : réunion demandée par la personne — des retraits trop nombreux ne sont pas faits (a.marquesMassives le dit)
+function syncFusionGarder(B, L, R, opts) {
+  const a = syncFusion(B, L, R, opts); return a.marquesMassives ? { ...syncFusion(B, L, R, { ...opts, marques: false }), marquesMassives: a.marquesMassives } : a;
+}

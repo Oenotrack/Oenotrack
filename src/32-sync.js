@@ -489,20 +489,21 @@ function syncMarquesSortie(prev, S, now) {
   const avecR = Object.keys(remis).length; if (!Object.keys(m).length && !avecR && !(S.meta || {}).supprimes && !(S.meta || {}).remis) return S;
   const meta = { ...(S.meta || {}) }; if (Object.keys(m).length) meta.supprimes = m; else delete meta.supprimes; if (avecR) meta.remis = remis; else delete meta.remis; return { ...S, meta };
 }
-// fusion sans version commune : éléments marqués retirés (voir plus haut) → { retires, gardes }
-function syncMarquesAppliquer(out, marques, ctx) {
-  let retires = 0; let gardes = 0; const n = syncMarquesNorm(marques);
+// fusion sans version commune : éléments marqués retirés (voir plus haut) → { retires, gardes, ici } ; ici : éléments de cet appareil
+// (L) retirés, par collection
+function syncMarquesAppliquer(out, marques, ctx, L) {
+  let retires = 0; let gardes = 0; const n = syncMarquesNorm(marques); const ici = {}; const presents = L ? syncElementsPar(L) : new Map();
   Object.keys(out).forEach((k) => {
     if (SYNC_MARQUES_HORS.includes(k) || !Array.isArray(out[k])) return;
     const reste = out[k].filter((x) => {
       if (!x || typeof x !== 'object' || typeof x.id !== 'string') return true; const m = n[`${k}|${x.id}`]; if (!m) return true;
       const d = syncDateElement(x, ctx.now);
-      if ((m.h && syncMarqueEmpreinte(x) === m.h) || (d && d <= m.le)) { retires += 1; return false; }
+      if ((m.h && syncMarqueEmpreinte(x) === m.h) || (d && d <= m.le)) { retires += 1; if (presents.has(`${k}|${x.id}`)) ici[k] = (ici[k] || 0) + 1; return false; }
       gardes += 1; ctx.conflit(k, x.id, x, null, 'appareil', 'suppression'); return true;
     });
     if (reste.length !== out[k].length) out[k] = reste;
   });
-  return { retires, gardes };
+  return { retires, gardes, ici };
 }
 // 0.203.0-alpha.1 (audit L2-01) : deux envois au même moment — un élément absent des versions communes n'est pas toujours un ajout. Présent
 // seulement dans le dossier : supprimé ici s'il était, identique, dans une version vue par cet appareil et dont celle du dossier ne vient
@@ -569,7 +570,7 @@ function syncFusion(B, L, R, opts) {
   if (!B || incertaine) [[L, (L.meta || {}).restaureLe], [R, (R.meta || {}).restaureLe]].forEach(([X, rl]) => { const d = syncDateOk(rl || '', now); if (!d) return; const ids = syncElementsPar(X); Object.keys(marques).forEach((k) => { if (ids.has(k) && marques[k].le < d) delete marques[k]; }); });
   // remis plus récemment que la marque : la marque ne vaut plus ; supprimé de nouveau depuis : la note « remis » est oubliée
   const remis = syncMarquesElaguer(syncMarquesReunir(ctx.remisL, ctx.remisR), now); Object.keys(remis).forEach((k) => { if (marques[k] && marques[k].le < remis[k].le && out[k.split('|')[0]] && syncElementsPar({ [k.split('|')[0]]: out[k.split('|')[0]] }).has(k)) delete marques[k]; else if (marques[k]) delete remis[k]; });
-  const parMarques = (B && !incertaine) || opts.marques === false ? { retires: 0, gardes: 0 } : syncMarquesAppliquer(out, marques, ctx); st.supprRecues += parMarques.retires;
+  const parMarques = (B && !incertaine) || opts.marques === false ? { retires: 0, gardes: 0 } : syncMarquesAppliquer(out, marques, ctx, L); st.supprRecues += parMarques.retires;
   st.supprRecues = Math.max(0, st.supprRecues - registresReunir(out, L, R, ctx)); registreSansTrace(out, L, R, ctx); // 0.228 : journal du pressoir et fiches imprimées réunis sans perte (32h)
   { const presents = syncElementsPar(out); Object.keys(marques).forEach((k) => { if (presents.has(k) || SYNC_MARQUES_HORS.includes(k.split('|')[0])) delete marques[k]; }); } // une marque ne décrit qu'un élément absent : élément gardé ou remis → marque oubliée
   if (typeof ecrSyncReunir === 'function') ecrSyncReunir(out, L, R); // 0.191.0-alpha.1 : corrections et écritures numérotées, en ajout seul
@@ -597,7 +598,7 @@ function syncFusion(B, L, R, opts) {
   const nb = (o) => Object.values(o).reduce((a, n) => a + n, 0);
   // 0.205.0-alpha.1 : jamais rendus appliqués pour autant — la valeur d'ici revient, l'attente reste (seul un nouveau changement reçu passe)
   if (Lici !== L) syncQuarantaineDe(Lici).forEach((q) => { if (SYNC_SENSIBLES.includes(q.cle) && canon(syncSensibleLire(out, q.cle)) === canon(syncSensibleLire(L, q.cle))) { const v = syncSensibleLire(Lici, q.cle); syncSensibleEcrire(out, q.cle, v === undefined ? undefined : clone(v)); } });
-  return { db: out, recus: st.recus, envoyes: st.envoyes, nRecus: nb(st.recus), nEnvoyes: nb(st.envoyes), supprEnvoyees: st.supprEnvoyees, supprRecues: st.supprRecues, conflits, gagnant, marquesRetirees: parMarques.retires, marquesGardees: parMarques.gardes, retenus: ctx.retenus, doublons, doublonsCodes: doubles.map((x) => ({ cle: x.cle, nom: x.nom, code: x.code })), dedoublonnes, identique: syncMemeContenu(out, R) && syncMemeContenu(out, L) };
+  return { db: out, recus: st.recus, envoyes: st.envoyes, nRecus: nb(st.recus), nEnvoyes: nb(st.envoyes), supprEnvoyees: st.supprEnvoyees, supprRecues: st.supprRecues, conflits, gagnant, marquesRetirees: parMarques.retires, marquesGardees: parMarques.gardes, marquesMassives: marquesMassives(L, parMarques.ici), retenus: ctx.retenus, doublons, doublonsCodes: doubles.map((x) => ({ cle: x.cle, nom: x.nom, code: x.code })), dedoublonnes, identique: syncMemeContenu(out, R) && syncMemeContenu(out, L) };
 }
 // journal des conflits : reprendre la version écartée d'un élément
 const k0Interdit = (c) => [c.cle, c.id].some((x) => /(^|\.)(__proto__|constructor|prototype)(\.|$)/.test(String(x)));

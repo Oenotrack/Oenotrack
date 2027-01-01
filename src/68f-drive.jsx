@@ -95,7 +95,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const protege = base ? syncBaseProtegee(base, L, s.db) : null; // 0.69.0-alpha.1 : base vide ou amputée → réunion sans suppression
     // 0.87.0-alpha.1 (audit F-C2) : sans version commune, le dernier instantané de cet appareil dit ce qui y a été supprimé depuis
     let baseLocale = null; if (!base && !protege && etatRef.current.syncId) { try { baseLocale = await snapLire(etatRef.current.syncId); } catch (er) { baseLocale = null; } }
-    const fusion = vide ? null : syncFusion(protege ? null : base, L, s.db, { baseLocale, versionR: (s.head && s.head.appVersion) || '' });
+    const fusion = vide ? null : syncFusionGarder(protege ? null : base, L, s.db, { baseLocale, versionR: (s.head && s.head.appVersion) || '' });
     // 0.126.0-alpha.2 (choix validé « jamais réunir ») : le fichier porte le jeu d'exemple et pas cet appareil → ni repris ni réuni
     return { s, sync, idF, chaine, base: !!base, baseDb: protege ? null : base, baseLocale, L, vide, fusion, remote: s.db, fichier, protege, exempleFichier: syncExempleDossier(L, s.db) };
   };
@@ -122,7 +122,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const docsR = new Set(((a.remote && a.remote.docs) || []).map((x) => x.id)); const fich = (a.s.fichiers || []).filter((x) => docsR.has(x.id));
     const rap = sauvRapport(); if (fich.length) await ecrireFichiers(fich, rap, { sauterPresents: choix === 'fusion' }); // chaque fichier vérifié (garde des importations) ; 0.85.0-alpha.1 : ceux déjà sur l'appareil sautés
     await snapEcrire(a.idF, a.remote);
-    const L = dbRef.current; if (choix === 'fusion' && a.fusion && a.L !== L) a.fusion = syncFusion(a.baseDb || null, L, a.remote, { baseLocale: a.baseDb ? null : a.baseLocale, versionR: (a.s.head && a.s.head.appVersion) || '' }); // saisie faite entre-temps : on refait la fusion
+    const L = dbRef.current; if (choix === 'fusion' && a.fusion && a.L !== L) a.fusion = syncFusionGarder(a.baseDb || null, L, a.remote, { baseLocale: a.baseDb ? null : a.baseLocale, versionR: (a.s.head && a.s.head.appVersion) || '' }); // saisie faite entre-temps : on refait la fusion
     // 0.58.0-alpha.2 (audit A2, A3) : base du Drive reprise par un non-administrateur → sécurité de l'appareil gardée ; fusion → changements de
     // sécurité reçus mis en attente (un administrateur décide)
     const fus = choix === 'fusion' && a.fusion; const admin = !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '');
@@ -363,6 +363,7 @@ function SyncSheet() {
         <AppareilsAnciens liste={r.sync ? { x: { nom: r.sync.appareilNom, version: (r.s.head && r.s.head.appVersion) || '', le: r.sync.ecritLe } } : null} />{/* 0.219.0-alpha.1 (contrôle L2-13) */}
         {remplace ? <div data-sync-fichier-remplace=""><Notice tone="warn" title="Le contenu de ce fichier a été remplacé">{remplace.par ? (remplace.quand ? `Le contenu de ce fichier a été remplacé par les données de l’appareil « ${remplace.par} » le ${remplace.quand}. Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.` : `Le contenu de ce fichier a été remplacé par les données de l’appareil « ${remplace.par} ». Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.`) : 'Le contenu de ce fichier a été remplacé depuis un autre appareil. Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.'}</Notice></div> : null}
         {r.auto && !r.exempleFichier ? <Notice tone="warn" title="Le fichier du Drive a changé">Œnotrack préfère vous demander avant de réunir : {!r.base ? 'aucune version commune n’est connue sur cet appareil' : 'beaucoup d’éléments seraient supprimés'}.</Notice> : null}
+        {f && f.marquesMassives ? <div data-sync-marques={f.marquesMassives.n}><Notice tone="warn" title="Beaucoup de suppressions annoncées par le fichier"><span className="block">{`D’après ce fichier, ${f.marquesMassives.n} éléments de cet appareil ont été supprimés ailleurs.`}</span><span className="block">Réunir les garde tous ; utiliser la base du Drive les retire.</span></Notice></div> : null}
         {r.exempleFichier ? (
           <div data-sync-fichier-exemple=""><Notice tone="warn" title="Ce fichier contient le jeu d’exemple">Ce fichier contient le jeu d’exemple d’Œnotrack (des données fictives), pas vos données : il n’est ni repris ni réuni avec cet appareil. Remplacez-le par les données de cet appareil, ou utilisez un autre fichier.</Notice></div>
         ) : r.vide ? (<>
