@@ -132,7 +132,6 @@
 .btn-primary,.chip-accent{--oei-accent:var(--oei-plein,#FFFFFF);--oei-doux:var(--oei-plein-doux,rgba(255,255,255,.28))}
 .report,.fiche,.report .btn-primary,.fiche .btn-primary{--oei-accent:var(--oei-papier-accent,#8C6E2F);--oei-doux:var(--oei-papier-doux,rgba(180,146,73,.36))}
 @media print{:root,html:root[data-charte][data-mode],.topbar{--oei-accent:var(--oei-papier-accent,#8C6E2F);--oei-doux:var(--oei-papier-doux,rgba(180,146,73,.36))}}
-.recherche-g-ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:var(--ink2);font-size:15px;line-height:1;z-index:1}
 /*ICONES-FIN*/
 .brand-lien{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px}.brand-lien:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .perso-choix{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;cursor:pointer;background:var(--card)}.perso-choix-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.perso-progres{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:.8rem}.perso-progres>div{height:100%;background:var(--accent);transition:width .25s}.perso-mode{cursor:pointer;border:1px solid var(--line)}.perso-mode:hover{border-color:var(--accent)}.visite{position:fixed;inset:0;z-index:2000;pointer-events:none}.visite-cible{position:fixed;border:2px solid var(--accent);border-radius:10px;box-shadow:0 0 0 9999px rgba(20,18,14,.55);transition:all .2s}.visite-voile{position:fixed;inset:0;background:rgba(20,18,14,.55)}.visite-bulle{position:fixed;z-index:2001;pointer-events:auto;padding:.8rem 1rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -452,7 +451,7 @@ span.jg-c-chiffre,span.jg-c-interpole,span.jg-c-douteux,span.jg-c-manuel{display
 /* 0.207.0-alpha.1 — thèmes : réglages d'un thème, logo de l'exploitation dans le bandeau ; un rapport garde la taille de texte du papier */
 .theme-couleur{width:56px;height:44px;padding:3px;border:1px solid var(--line);border-radius:var(--r-btn,8px);background:var(--surface);cursor:pointer}
 .theme-pastille{width:36px;height:36px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink2);cursor:pointer}
-.topbar :is(.liste-chevron,.combo-chevron){border-color:var(--bandInk2)}:root[data-band="light"] .topbar :is(.liste-chevron,.combo-chevron){border-color:var(--ink2)}.topbar .recherche-g-ic{color:var(--bandInk2)}:root[data-band="light"] .topbar .recherche-g-ic{color:var(--ink2)}
+.topbar :is(.liste-chevron,.combo-chevron){border-color:var(--bandInk2)}:root[data-band="light"] .topbar :is(.liste-chevron,.combo-chevron){border-color:var(--ink2)}
 .hdr-logo{display:inline-flex;align-items:center;flex:none;background:#fff;border-radius:6px;padding:3px 7px;max-width:128px}
 @media (max-width:480px){.hdr-logo{max-width:84px;padding:2px 5px}}
 :is(.report,.fiche){--txt:1}
@@ -1732,6 +1731,7 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
   .hdr-ligne .recherche-g .recherche-pop{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;width:auto}
 }
 @media (max-width:480px){.hdr-ligne .camp-menu .camp-ic{display:inline}.hdr-ligne .camp-menu .camp-txt{display:none}.hdr-ligne .camp-menu .chip{padding-left:8px;padding-right:8px}}
+@media (max-width:389px){.hdr-ligne .hdr-camp>label :is(select.inp,.liste-champ.inp){font-size:14px!important;padding-left:7px;padding-right:13px}.hdr-ligne .hdr-camp>label .liste-chevron{right:4px}}
 @media (max-width:359px){.hdr-ligne .hdr-signaler{display:none}.hdr-ligne .hdr-camp,.topbar>.wrap.hdr-ligne{gap:5px}}
 /* cartes du journal au téléphone : pied compact (opérateurs et actions sur une ligne) */
 .journal-carte-pied .op-acts{flex-wrap:nowrap}
@@ -2142,7 +2142,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
   /* 0.227.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
      bas de « Cuve S8 » ouvrait la barrique écrite dessous */
-  .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish,.notice-exemple :is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
+  .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
+  .notice-exemple{line-height:30px}.notice-exemple :is(button,a).linkish{padding-top:3px;padding-bottom:3px;margin-top:0;margin-bottom:0}
   .menu-lat .menu-lat-item{min-height:44px}
   .bande-defil>.bande-btn{width:44px}
   button.opr-chip{min-height:34px;padding-right:10px}
@@ -2166,6 +2167,8 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
 @media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
 .liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
+/* 0.227.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
+/* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

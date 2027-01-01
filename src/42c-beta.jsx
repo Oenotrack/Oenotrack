@@ -24,7 +24,7 @@ function BetaExplication({ onClose, signaler }) {
 }
 // court : « Bêta » jusqu'à 1 024 px (téléphone, tablette)
 function BetaPastille({ className }) {
-  const [ouvert, setOuvert] = useState(''); const etroit = useEtroit(1024); const essai = adrEssai(); if (!essai && !betaOuverte()) return null; const fermer = () => setOuvert('');
+  const [ouvert, setOuvert] = useState(''); const etroit = useEtroit(1240); const essai = adrEssai(); if (!essai && !betaOuverte()) return null; const fermer = () => setOuvert('');
   // « Signaler un problème » : la fenêtre du signalement (68xa-signaler.jsx) ; sans elle, pas de bouton
   const signale = typeof SignalerSheet === 'function';
   return <><button type="button" className={cx('beta-pastille no-print', className)} onClick={() => setOuvert('texte')} aria-haspopup="dialog" aria-label={essai ? 'Site de test : ce que cela veut dire' : 'Bêta ouverte : ce que cela veut dire'} data-beta={essai ? 'essai' : ''}><span>{essai ? (etroit ? 'Test' : 'Site de test') : etroit ? 'Bêta' : 'Bêta ouverte'}</span></button>{ouvert === 'texte' ? <BetaExplication onClose={fermer} signaler={signale ? () => setOuvert('signaler') : null} /> : null}{ouvert === 'signaler' ? ReactDOM.createPortal(<div style={{ position: 'relative', zIndex: 2100 }}><SignalerSheet onClose={fermer} /></div>, document.body) : null}</>;
