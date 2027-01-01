@@ -114,7 +114,7 @@ function cuveAutoPlanCuve(db, op, cid, E, o) {
   }
   const code = gMix && gMix.ok && gMix.code ? gMix.code : cuveAutoCodeDefaut(db, date, (o.reserves || []).map((r) => r.code), ex);
   const codif = gMix && gMix.ok && gMix.code === code ? codifTrace(gMix, code, ctx.choix) : null;
-  return { cid, sources: P, mode: sousLot ? 'sous_lot' : seul ? 'cuve' : 'nouveau', code, codif, gen: gMix && gMix.ok && gMix.code === code ? gMix : null, designation: code, millesime: mil || String(yearOf(date)), minoritePct, phase, ...(teinte ? { couleur: teinte } : {}) };
+  return { cid, sources: P, mode: sousLot ? 'sous_lot' : seul ? 'cuve' : 'nouveau', code, codif, gen: gMix && gMix.ok && gMix.code === code ? gMix : null, designation: code, millesime: mil || String(vendangeAn(date)), minoritePct, phase, ...(teinte ? { couleur: teinte } : {}) };
 }
 // 0.203.0-alpha.1 (audit L4-14) : rosé de saignée — jus tiré d'une cuve de lot rouge : sous-lot proposé d'office (saisie nouvelle), rosé ;
 // versé sur un autre vin, il y compte comme rosé

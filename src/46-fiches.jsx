@@ -474,9 +474,10 @@ function FicheDialog({ sources, onClose }) {
     const ok = await printPdf({ units, root: ref.current, filename: nomPdf(), title: groups.map((g) => g.tpl.titre).join(' · '), author: (db.entreprise || {}).nom, toast });
     setBusy(false); if (ok) log();
   };
+  const zoneO = () => ({ titre: groups.map((g) => g.tpl.titre).join(' · ') || 'Fiches d’enregistrement' }); useCtrlP(() => (ref.current ? { racine: ref.current, els: ref.current, o: { ...zoneO(), fait: log } } : null)); // 0.226 : Ctrl+P comme « 🖨 Imprimer », n° de fiche noté aussi
   const imprimer = async () => { // boîte d'impression de l'appareil (0.28.0-alpha.1) ; à défaut le PDF
     if (!ref.current) return; log();
-    const r = await imprimerZone(ref.current, { titre: groups.map((g) => g.tpl.titre).join(' · ') || 'Fiches d’enregistrement' });
+    const r = await imprimerZone(ref.current, zoneO());
     if (r === 'bloque') { setBusy(true); const units = Array.from(ref.current.querySelectorAll('.fiche')).map((el) => ({ el, orientation: el.classList.contains('portrait') ? 'portrait' : 'paysage', fit: 'page' })); await pdfRepli({ units, root: ref.current, filename: nomPdf(), title: groups.map((g) => g.tpl.titre).join(' · '), author: (db.entreprise || {}).nom, toast }); setBusy(false); }
   };
   const html = async () => { log(); const o = groups[0] ? groups[0].tpl.orientation : 'paysage'; const r = await saveFile(`fiches-${todayISO()}.html`, ficheHtml(ref.current, 'Fiches d’enregistrement', o), 'text/html'); if (r.ok) toast('Fiches enregistrées en HTML.'); else if (!r.declined) toast(failMsg(r), 'bad'); };

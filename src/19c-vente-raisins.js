@@ -10,7 +10,7 @@ const VENTE_RAISINS_KG_MAX = 1000000;
 const estVenteRaisins = (o) => !!(o && o.type === 'apport' && o.sousType === VENTE_RAISINS && o.venteRaisins && typeof o.venteRaisins === 'object');
 const venteRaisinsKg = (o) => (estVenteRaisins(o) ? num(o.venteRaisins.kg) : 0);
 const ventesRaisins = (db) => (db.ops || []).filter(estVenteRaisins).sort(byDate);
-const ventesRaisinsAnnee = (db, annee) => ventesRaisins(db).filter((o) => yearOf(o.date) === annee);
+const ventesRaisinsAnnee = (db, annee) => ventesRaisins(db).filter((o) => vendangeAn(o.date) === annee);
 const venteAcheteur = (db, o) => (db.apporteurs || []).find((a) => a && a.id === ((o && o.venteRaisins) || {}).acheteurId) || null;
 const venteAcheteurNom = (db, o) => (venteAcheteur(db, o) || {}).nom || '';
 // kilos vendus d'une parcelle (rendement) entre deux dates

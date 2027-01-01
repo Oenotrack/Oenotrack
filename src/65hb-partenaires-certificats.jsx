@@ -12,8 +12,8 @@ function VendeurBioNotice({ L, date }) {
 }
 // page Partenaires : ce qui est à renouveler, synthèse à imprimer
 function PartenairesCertificatsBarre({ onOuvrir }) {
-  const { db } = useApp(); const [synth, setSynth] = useState(false); const today = todayISO(); const A = useMemo(() => fdATraiter(db, 'partenaires', today), [db, today]); const lect = useFdLecture('partenaires'); if (!(db.apporteurs || []).length) return null;
-  const tout = <CbToutBouton domaines={['partenaires']} lect={lect} />; /* 0.215.0-alpha.1 */ if (!vbSuivi(db)) return lect ? null : <div className="mb-3">{tout}</div>;
+  const { db } = useApp(); const [synth, setSynth] = useState(false); const [depot, setDepot] = useState(false); const today = todayISO(); const A = useMemo(() => fdATraiter(db, 'partenaires', today), [db, today]); const lect = useFdLecture('partenaires'); if (!(db.apporteurs || []).length) return null;
+  const tout = <><CbToutBouton domaines={['partenaires']} lect={lect} />{lect ? null : <Btn onClick={() => setDepot(true)} data-partenaires-depot="">📥 Déposer des certificats</Btn>}{depot ? <FdDepotSheet domaine="partenaires" onClose={() => setDepot(false)} /> : null}</>; /* 0.215.0-alpha.1 */ if (!vbSuivi(db)) return lect ? null : <div className="mb-3 flex flex-wrap gap-2">{tout}</div>;
   return (<div className="mb-3" data-partenaires-certificats={A.length}>
     {A.length ? <Notice tone="warn" title={`Certificats des partenaires à renouveler (${A.length})`}><ul className="list-disc pl-5">{A.map(({ x }) => <li key={x.id}><button type="button" className="linkish" onClick={() => onOuvrir(x.fournisseurId)} data-partenaire-a-renouveler={x.fournisseurId}><span translate="no">{fdNomFournisseur(db, 'partenaires', x.fournisseurId)}</span></button>{' · '}<span>{fdTypeNom(x.type)}</span>{' '}<FdEtatChip x={x} date={today} /></li>)}</ul></Notice> : null}
     <div className="mt-2 flex flex-wrap gap-2"><Btn onClick={() => setSynth(true)} data-partenaires-synthese="">🖨 Synthèse des certificats</Btn>{tout}</div>

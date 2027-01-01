@@ -18,7 +18,7 @@
       Deux appareils qui prolongent la même chaîne : la plus longue l'emporte (puis la date, puis l'identifiant) — le même résultat partout ;
       les blocs de l'autre sont gardés, montrés comme écartés, et leurs écritures sont à inscrire de nouveau (ecrInscrire).
       0.199.0-alpha.1 — aussi suivis au journal des corrections, sans être numérotés avec leur mois (ECR_SUIVIS) : analyses, entrées d'hygiène,
-      interventions de maintenance, régularisations de stock, mouvements de produits d'hygiène, changements de code d'un lot ou d'un lot fini. Dans
+      interventions de maintenance, régularisations de stock, mouvements de produits d'hygiène et (0.226) de maintenance, changements de code d'un lot ou d'un lot fini. Dans
       un mois validé, leur correction est inscrite à la suite « S|<lettre>|id|empreinte|<correction> » (toujours « S » : une version antérieure ne
       la croit pas disparue ; correction ou suppression, c'est l'entrée du journal qui le dit).
       Une version antérieure garde les deux collections et ne demande rien : l'écart est détecté ici par l'empreinte du contenu. */
@@ -26,10 +26,10 @@ const ECR_KINDS = { op: 'o', hab: 'h', exp: 'e', arrivage: 'a' };
 const ECR_LETTRES = { o: 'op', h: 'hab', e: 'exp', a: 'arrivage' };
 const ECR_KIND_NOMS = { op: 'Opération', hab: 'Habillage ou mise en carton', exp: 'Expédition', arrivage: 'Arrivage d’intrant' };
 // 0.199.0-alpha.1 : corrections gardées seulement (jamais numérotées avec leur mois)
-const ECR_SUIVIS = { analyse: 'n', hygiene: 'y', maintenance: 'm', regul: 'r', mouvHyg: 'u', lot: 'l', fini: 'f', fiche: 'p' /* 0.216.0-alpha.1 : fiche archivée ou remise (31i) */ };
+const ECR_SUIVIS = { analyse: 'n', hygiene: 'y', maintenance: 'm', regul: 'r', mouvHyg: 'u', lot: 'l', fini: 'f', fiche: 'p' /* 0.216.0-alpha.1 : fiche archivée ou remise (31i) */, mouvMaint: 'v' /* 0.226 : mouvement de stock d'un produit de maintenance */ };
 Object.assign(ECR_LETTRES, Object.fromEntries(Object.entries(ECR_SUIVIS).map(([k, l]) => [l, k])));
-Object.assign(ECR_KIND_NOMS, { analyse: 'Analyse', hygiene: 'Entrée d’hygiène', maintenance: 'Intervention de maintenance', regul: 'Régularisation de stock', mouvHyg: 'Mouvement d’un produit d’hygiène', lot: 'Code d’un lot', fini: 'Code d’un lot fini', fiche: 'Fiche d’un partenaire ou d’un fournisseur' });
-const ECR_SUIVIS_COLL = { analyse: 'analyses', hygiene: 'hygiene', maintenance: 'maintenance', regul: 'regulStocks', mouvHyg: 'mouvementsHygiene' };
+Object.assign(ECR_KIND_NOMS, { analyse: 'Analyse', hygiene: 'Entrée d’hygiène', maintenance: 'Intervention de maintenance', regul: 'Régularisation de stock', mouvHyg: 'Mouvement d’un produit d’hygiène', lot: 'Code d’un lot', fini: 'Code d’un lot fini', fiche: 'Fiche d’un partenaire ou d’un fournisseur', mouvMaint: 'Mouvement d’un produit de maintenance' });
+const ECR_SUIVIS_COLL = { analyse: 'analyses', hygiene: 'hygiene', maintenance: 'maintenance', regul: 'regulStocks', mouvHyg: 'mouvementsHygiene', mouvMaint: 'mouvementsMaintenance' };
 // champs calculés ou résumés de ces saisies : jamais une correction
 const ECR_SUIVIS_IGNORES = ['revEcarts', 'lieuEcarts', 'ecarts', 'modifie', 'restantAvant', 'cibleType', 'docs', 'mouvementId'];
 const ecrLettre = (kind) => ECR_KINDS[kind] || ECR_SUIVIS[kind] || '';
@@ -137,7 +137,7 @@ function ecrDetail(db, kind, x, R) {
     else if (kind === 'analyse') { const l = (db.lots || []).find((y) => y.id === x.lotId); L.push(l ? l.code : x.prepId ? ((db.ops || []).find((y) => y && y.prepId === x.prepId && y.type === 'preparation') || {}).code || '' : essaiCible(x) ? essaiCibleTexte(db, essaiCible(x)) : '', x.contenantId ? contName(db, x.contenantId) : '', Object.keys(x.valeurs || {}).slice(0, 4).map((k) => `${ecrParamNom(db, k)} ${fmt(num(x.valeurs[k]), 3)}`).join(', ')); }
     else if (kind === 'hygiene') L.push(hygCiblesTexte(db, x), hygActionsTexte(db, x), x.produit || '');
     else if (kind === 'maintenance') { const m = (db.planMaintenance || []).find((y) => y && y.id === x.entreeId); L.push(x.equipementId ? lbl(db, 'equipements', x.equipementId) : m ? m.libelle : '', x.libelle || '', x.interventions || x.probleme || ''); }
-    else if (kind === 'regul' || kind === 'mouvHyg') { const p = ((kind === 'regul' ? db.produits : db.produitsHygiene) || []).find((y) => y && y.id === x.produitId); const a = (db.arrivages || []).find((y) => y && y.id === x.arrivageId); L.push(p ? p.nom : '', a ? a.numLot || '' : x.numLot || '', hasNum(x.qty) ? `${fmt(num(x.qty), 2)} ${(p && p.unite) || ''}`.trim() : ''); }
+    else if (kind === 'regul' || kind === 'mouvHyg' || kind === 'mouvMaint') { const p = ((kind === 'regul' ? db.produits : kind === 'mouvHyg' ? db.produitsHygiene : db.produitsMaintenance) || []).find((y) => y && y.id === x.produitId); const a = (db.arrivages || []).find((y) => y && y.id === x.arrivageId); L.push(p ? p.nom : '', a ? a.numLot || '' : x.numLot || '', hasNum(x.qty) ? `${fmt(num(x.qty), 2)} ${(p && p.unite) || ''}`.trim() : ''); }
     else if (kind === 'lot' || kind === 'fini') L.push(x.code || '');
     else L.push(x.code || '', num(x.nb) > 0 ? `${fmt(num(x.nb))} fl.` : '', x.destinataire || '', x.ref || '');
   } catch (e) { /* écriture de forme inattendue : sans détail */ }
@@ -164,7 +164,7 @@ const ecrSuiviNet = (x) => { if (!x) return null; const c = { ...x }; ECR_SUIVIS
 const ecrRecode = (a, b) => { if (!a || !b || a.code === b.code) return null; const P = b.codesPrecedents || []; const p = P[P.length - 1]; return p && !p.opId && P.length > (a.codesPrecedents || []).length ? p.motif || '' : null; };
 function ecrChangements(avant, apres) {
   const out = []; const id = (x, y) => (x || y).id;
-  Object.keys(ECR_SUIVIS_COLL).forEach((kind) => { const k = ECR_SUIVIS_COLL[kind]; if (avant[k] === apres[k]) return; ecrDiffListe(avant[k], apres[k], ecrEgal).forEach(([a, b]) => { if (!a) { out.push({ kind, id: b.id, a: null, b: ecrSuiviNet(b), suivi: 1 }); return; } const x = ecrSuiviNet(a); const y = ecrSuiviNet(b); if (!y || !ecrEgal(x, y)) out.push({ kind, id: a.id, a: x, b: y, suivi: 1 }); }); });
+  Object.keys(ECR_SUIVIS_COLL).forEach((kind) => { const k = ECR_SUIVIS_COLL[kind]; if (avant[k] === apres[k]) return; ecrDiffListe(avant[k], apres[k], ecrEgal).forEach(([a, b]) => { if (kind === 'mouvMaint' && (a || b).interventionId) return; /* 0.226 : sortie d'une intervention, déjà gardée avec elle */ if (!a) { out.push({ kind, id: b.id, a: null, b: ecrSuiviNet(b), suivi: 1 }); return; } const x = ecrSuiviNet(a); const y = ecrSuiviNet(b); if (!y || !ecrEgal(x, y)) out.push({ kind, id: a.id, a: x, b: y, suivi: 1 }); }); });
   [['lot', 'lots'], ['fini', 'lotsFinis']].forEach(([kind, k]) => { ecrDiffListe(avant[k], apres[k], (x, y) => x.code === y.code).forEach(([a, b]) => { const m = ecrRecode(a, b); if (m !== null) out.push({ kind, id: a.id, a: { id: a.id, date: a.date, code: a.code }, b: { id: a.id, date: a.date, code: b.code }, suivi: 1, recode: m }); }); });
   ecrDiffListe(avant.ops, apres.ops, ecrEgal).forEach(([a, b]) => out.push({ kind: 'op', id: id(a, b), a, b }));
   ecrDiffListe(avant.arrivages, apres.arrivages, ecrEgal).forEach(([a, b]) => out.push({ kind: 'arrivage', id: id(a, b), a, b }));

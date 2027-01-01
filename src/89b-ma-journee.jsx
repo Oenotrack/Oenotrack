@@ -149,6 +149,10 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         {!droit(l.cle) ? null : l.quoi === 'certificat' ? <Btn size="sm" kind="primary" onClick={() => voirModule('params', 'entreprise')} data-journee-action={l.cle}>Ouvrir la fiche</Btn> : <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'bio', domaine: l.domaine, id: l.ficheId })} data-journee-action={l.cle}>Vérifier</Btn>}
       </JourneeLigne>);
     }
+    if (l.sorte === 'certifpart') { // 0.226 : certificat d'un partenaire à renouveler
+      const t = journeeTextes(db, R, l);
+      return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate="no">{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>{droit(l.cle) ? <Btn size="sm" kind="primary" onClick={() => setAutre({ k: 'partenaire', id: l.ficheId })} data-journee-action={l.cle}>Ouvrir la fiche</Btn> : null}</JourneeLigne>);
+    }
     if (l.sorte === 'stock' || l.sorte === 'nsf') {
       const t = journeeTextes(db, R, l); const lect = l.sorte === 'stock' ? lectHyg : lectHyg && lectEq; const seul = l.perimes && l.perimes.length && !l.negatif && !l.bas;
       return (<JourneeLigne key={l.cle} l={l} coche={cocheDe(l)} onVu={vuDe(l)} titre={<span translate="no">{t.titre}</span>} detail={<JourneeDetail L={t.detail} />}>
@@ -158,7 +162,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     }
     return null;
   };
-  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'sechages' ? ['pressoir', 'sechages'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'sechages' ? ['pressoir', 'sechages'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'certifs' ? ['params', 'apporteurs'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -222,6 +226,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
       {autre && (autre.k === 'sortie' || autre.k === 'regul') ? <HygMouvForm produitId={autre.id} type={autre.k} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bio' ? <CbVerifierSheet domaine={autre.domaine} id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'bioTout' ? <CbToutSheet domaines={CB_DOMAINES} seulement={autre.cles} onClose={() => setAutre(null)} /> : null}
+      {autre && autre.k === 'partenaire' ? <ApporteurForm id={autre.id} onClose={() => setAutre(null)} /> : null}
       {hsvR.fiche}
       {autre && autre.k === 'sechage' ? <SechControleForm id={autre.id} onClose={() => setAutre(null)} /> : null}
       {autre && autre.k === 'action' ? <PlanActionForm id={autre.id} onClose={() => setAutre(null)} /> : null}

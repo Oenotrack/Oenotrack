@@ -46,6 +46,7 @@ function AssistantAide({ onClose, guide0: demande }) {
         {q.trim() ? (trouves.length ? <div className="mt-3" data-guides-resultats={trouves.length}><div className="lbl mb-1">Guides proches</div><div className="gd-liste">{trouves.map((x) => <GuideLigne key={x.id} g={x} onOuvrir={setGid} />)}</div></div> : null)
           : theme ? <GuidesTheme theme={theme} guides={guides} onGuide={setGid} /> : vue === 'metier' ? <GuidesMetier guides={guides} type={metier} setType={setMetier} onGuide={setGid} />
             : <GuidesAccueil guides={guides} ici={ici} tab={nav.tab} onGuide={setGid} onTheme={voirVue} onMetier={() => voirVue('metier')} onImprimer={() => setPapier({ id: '' })} />}
+        {!vue && !q.trim() ? <SoutienCarte className="mt-4" /> : null}
       </>}
     </div>
   </Sheet>);

@@ -152,13 +152,13 @@ function OperateursSection() {
           { h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) },
           { h: '', r: (o) => <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
             <Btn size="sm" onClick={() => setForm({ id: o.id })}>Modifier</Btn>
-            {o.actif === false ? <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, true), `${operateurPlein(o)} réactivé.`)}>Réactiver</Btn> : <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, false), `${operateurPlein(o)} archivé : son historique reste visible.`)} title="Ne plus le proposer dans les opérations (son historique est conservé)">Archiver</Btn>}
+            <SiEcrit>{o.actif === false ? <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, true), `${operateurPlein(o)} réactivé.`)}>Réactiver</Btn> : <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, false), `${operateurPlein(o)} archivé : son historique reste visible.`)} title="Ne plus le proposer dans les opérations (son historique est conservé)">Archiver</Btn>}</SiEcrit>
             {!operateurUsage(db, o.id).total ? <LigneActions titre={operateurPlein(o)} supprLibre onSupprimer={() => del(o)} /> : null}
           </div> }]} /> : <Empty>Aucun opérateur pour l’instant. Ajoutez les personnes de l’équipe avec « + Opérateur ».</Empty>}
         {nArch ? <Check checked={arch} onChange={setArch} label={`Afficher les opérateurs archivés (${nArch})`} /> : null}
         <div className="grid gap-4 border-t border-line pt-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))' }}>
           <Field label="Opérateur de cet appareil" help="Proposé d’office dans chaque nouvelle opération saisie sur cet appareil (téléphone du chai, ordinateur du bureau…). Réglage propre à cet appareil ; modifiable dans chaque opération.">
-            <SI plain value={moi || ''} onChange={(v) => setMoi(v)} options={[{ value: '', label: 'Personne : choisir à chaque opération' }, ...actifs.map((o) => ({ value: o.id, label: oprTitre(o) }))]} aria-label="Opérateur de cet appareil" />
+            <SI plain data-consultation-libre="" value={moi || ''} onChange={(v) => setMoi(v)} options={[{ value: '', label: 'Personne : choisir à chaque opération' }, ...actifs.map((o) => ({ value: o.id, label: oprTitre(o) }))]} aria-label="Opérateur de cet appareil" />
           </Field>
           <Group label="Règle de saisie"><Check checked={!!db.settings.operateurObligatoire} onChange={(v) => act((d) => { d.settings.operateurObligatoire = !!v; return okr(); }, v ? 'Opérateur obligatoire pour valider une opération.' : 'Opérateur facultatif.')} label="Exiger au moins un opérateur pour valider une opération" /><span className="help block">S’applique aux nouvelles opérations, aux entrées d’hygiène et aux décisions de déclassement, sur tous les appareils.</span></Group>
         </div>

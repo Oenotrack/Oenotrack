@@ -560,7 +560,7 @@ function BaremesView() {
     <div className="space-y-5" {...dep.props}>
       <div className="card space-y-3 p-4">
         <p className="text-sm">Les <b>tables d’épalement</b> (cahiers de jaugeage) donnent le volume d’une cuve pour chaque hauteur de liquide. Une fois importées, Œnotrack calcule le volume à partir des centimètres mesurés — ou, à l’inverse, la hauteur attendue — dans la fiche de chaque cuve, les transferts, les jaugeages et les entrées de moûts (creux des compartiments de citerne).</p>
-        <div className="flex flex-wrap gap-2"><Btn droit="technique" kind="primary" onClick={() => setImp({})}>⬆ Importer des barèmes…</Btn>{(db.baremes || []).length ? <Btn onClick={exporter}>⬇ Exporter les barèmes</Btn> : null}{(db.baremes || []).some((b) => b.archive) ? <Check checked={arch} onChange={setArch} label="Afficher les barèmes archivés" /> : null}</div>
+        <div className="flex flex-wrap gap-2"><Btn droit="technique" kind="primary" onClick={() => setImp({})}>⬆ Importer des barèmes…</Btn><ImportNombreBtn sorte="baremes" />{(db.baremes || []).length ? <Btn onClick={exporter}>⬇ Exporter les barèmes</Btn> : null}{(db.baremes || []).some((b) => b.archive) ? <Check checked={arch} onChange={setArch} label="Afficher les barèmes archivés" /> : null}</div>
       </div>
       <Sec title={`Cuves et contenants (${cuves.length})`}>
         <Tbl rows={cuves} onRow={(b) => setVue(b.id)} empty="Aucun barème : importez un cahier d’épalement (PDF, scan, Excel)." cols={[

@@ -84,6 +84,7 @@ function MaintMouvForm({ produitId, id, onClose }) {
       {f.type === 'entree' ? <Field label="À utiliser avant le" champ="peremption"><DI value={f.peremption} onChange={(v) => set('peremption', v)} aria-label="À utiliser avant le" /></Field> : null}
       <Field label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} rows={2} aria-label="Notes du mouvement" /></Field>
       <p className="text-sm" data-maint-stock-apercu=""><span>Stock calculé au</span> <span className="num">{fmtDate(f.date)}</span> : <b className="num" translate="no">{fmt(st, 2)} {p.unite || 'u'}</b></p>
+      {m ? <EcrSuivi kind="mouvMaint" id={m.id} date={m.date} /> : null}{/* 0.226 : correction gardée, motif */}
     </FormSheet>
   );
 }

@@ -40,7 +40,7 @@ jobs:
       - name: Construction
         run: node build.mjs --silencieux
       - name: Tests du moteur
-        run: node tools/tests-moteur.cjs -n 6 -j 2 -m 5000 # mêmes essais, en six programmes (un seul dépassait la mémoire de la machine)
+        run: node tools/tests-moteur.cjs -n 10 -j 2 -m 6500 # mêmes essais, en dix programmes (un seul dépassait la mémoire de la machine)
       - name: Navigateur de test
         run: |
           # dépôt Microsoft de la machine de GitHub parfois refusé (403) : il bloque apt et l'installation du navigateur

@@ -128,7 +128,7 @@ function sjAnnuler(db, avant, apres, ctx) {
   const Rav = ops.cree.length || ops.modif.length ? replay(db) : null; const q = { motif: SJ_MOTIF_ANNULER, par: c.par || '', maintenant: c.maintenant || new Date().toISOString() };
   // registre du pressoir : l'annulation y est inscrite, avec la copie de la saisie ; le numéro n'est jamais redonné
   for (const x of ops.cree) { const r = registreAvantSupprimer(db, x, q); if (!r.ok) return r; }
-  ops.modif.forEach((x) => { const objet = estPesee(x.apres) ? 'pesee' : estMarc(x.apres) ? 'marc' : ''; if (objet && (x.apres[objet] || {}).valide) journalAjouter(db, { quand: q.maintenant, objet, opId: x.apres.id, num: x.apres[objet].num, numero: regNum(x.apres), annee: yearOf(x.apres.date), action: 'correction', motif: q.motif, par: q.par, avant: resumeRegistre(x.apres), apres: resumeRegistre(x.avant) }); });
+  ops.modif.forEach((x) => { const objet = estPesee(x.apres) ? 'pesee' : estMarc(x.apres) ? 'marc' : ''; if (objet && (x.apres[objet] || {}).valide) journalAjouter(db, { quand: q.maintenant, objet, opId: x.apres.id, num: x.apres[objet].num, numero: regNum(x.apres), annee: regSerie(x.apres), action: 'correction', motif: q.motif, par: q.par, avant: resumeRegistre(x.apres), apres: resumeRegistre(x.avant) }); });
   D.forEach(([k, d]) => { const C = new Set(d.cree.map((x) => x.id)); const M = new Map(d.modif.map((x) => [x.apres.id, x.avant])); db[k] = [...(db[k] || []).filter((x) => !(x && C.has(x.id))).map((x) => (x && M.has(x.id) ? clone(M.get(x.id)) : x)), ...d.suppr.map(clone)]; });
   if (Rav && opDependantsCasses(db, Rav, replay(db), '').length) return fail(SJ_MSG_DEPUIS);
   ecrMotifPoser('*', SJ_MOTIF_ANNULER); return okr({ n: A.n });
