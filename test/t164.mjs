@@ -140,14 +140,14 @@ const chiffrer = async (page) => { const ov = page.locator('.overlay').last(); a
   await login('', 'faux-4');
   ok('5e essai manqué : « patientez 30 secondes », bouton en attente', /5 essais manqués : patientez 30 secondes\./.test(await erreur()) && /Patientez \d+ s/.test(await txt(page.locator('[data-connexion] button[type=submit]'))) && (await page.locator('[data-connexion] button[type=submit]').isDisabled()), `${await erreur()} · ${await txt(page.locator('[data-connexion] button[type=submit]'))}`);
   const e1 = await page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-essais') || 'null'));
-  ok('essais gardés sur l’appareil (nombre et fin du délai, jamais le mot de passe)', !!e1 && e1.n === 5 && e1.jusqua > Date.now() && Object.keys(e1).sort().join() === 'jusqua,le,n', JSON.stringify(e1));
+  ok('essais gardés sur l’appareil (nombre et fin du délai, jamais le mot de passe)', !!e1 && e1.n === 5 && e1.jusqua > Date.now() && Object.keys(e1).sort().join() === 'comptes,jusqua,le,n', JSON.stringify(e1));
   await page.reload(); await page.waitForTimeout(1500);
   ok('rechargement : le délai continue (plus de remise à zéro)', /Patientez \d+ s/.test(await txt(page.locator('[data-connexion] button[type=submit]'))) && (await page.locator('[data-connexion] button[type=submit]').isDisabled()), await txt(page.locator('[data-connexion] button[type=submit]')));
   // délai écoulé (simulé) → un essai de plus : 1 minute
-  await page.evaluate(() => { const e = JSON.parse(localStorage.getItem('oenotrack-essais')); e.jusqua = Date.now() - 1000; localStorage.setItem('oenotrack-essais', JSON.stringify(e)); }); await page.reload(); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const e = JSON.parse(localStorage.getItem('oenotrack-essais')); e.jusqua = Date.now() - 1000; Object.values(e.comptes || {}).forEach((c) => { c.jusqua = e.jusqua; }); localStorage.setItem('oenotrack-essais', JSON.stringify(e)); }); await page.reload(); await page.waitForTimeout(1500);
   await login('julien', 'faux-5');
   ok('6e essai manqué : délai croissant (1 minute)', /Nouvel essai manqué : patientez 1 minute\./.test(await erreur()), await erreur());
-  await page.evaluate(() => { const e = JSON.parse(localStorage.getItem('oenotrack-essais')); e.jusqua = Date.now() - 1000; localStorage.setItem('oenotrack-essais', JSON.stringify(e)); }); await page.reload(); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const e = JSON.parse(localStorage.getItem('oenotrack-essais')); e.jusqua = Date.now() - 1000; Object.values(e.comptes || {}).forEach((c) => { c.jusqua = e.jusqua; }); localStorage.setItem('oenotrack-essais', JSON.stringify(e)); }); await page.reload(); await page.waitForTimeout(1500);
   await login('julien', MDP_ADMIN);
   ok('bon mot de passe après le délai : connecté, compteur effacé', (await page.locator('[data-utilisateur]').count()) === 1 && (await page.evaluate(() => localStorage.getItem('oenotrack-essais'))) === null, await page.evaluate(() => localStorage.getItem('oenotrack-essais')));
   // session de plus de 30 jours : verrouillée (le mot de passe est redemandé)

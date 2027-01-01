@@ -82,7 +82,7 @@ function DegAccueil({ degId, onClose }) {
   const quitter = async () => { if (await confirm({ title: 'Quitter l’accueil des dégustateurs ?', body: secu ? 'Réservé à l’animateur : la session sera verrouillée et son mot de passe demandé.' : 'Réservé à l’animateur de la séance.', ok: 'Quitter' })) { onClose(); if (secu && verrouiller) verrouiller(false); } };
   const fermer = () => { if (qui || classer) { setQui(''); setClasser(''); return; } quitter(); };
   if (!d) return <Sheet title="Dégustation introuvable" onClose={onClose}><Empty>Cette dégustation n’existe plus.</Empty></Sheet>;
-  const entrer = () => { const g = degInviteParCode(d, code); if (!g) { setErr('Code inconnu : vérifiez-le auprès de l’animateur.'); return; } setErr(''); setCode(''); setMerci(''); setQui(g.id); };
+  const entrer = () => { const cle = `dg:${d.id}`; const at = essaisAttenteIci(cle); if (at) { setErr(essaisMessage(at) || `Patientez ${at} s`); return; } const g = degInviteParCode(d, code); if (!g) { const a = essaisEchecIci(cle); setErr(a ? essaisMessage(a) : 'Code inconnu : vérifiez-le auprès de l’animateur.'); return; } essaisReussiteIci(cle); setErr(''); setCode(''); setMerci(''); setQui(g.id); };
   const g = (d.degustateurs || []).find((x) => x.id === qui); const fait = (id) => (d.evaluations || []).filter((v) => v.degustateurId === id).length;
   return (<Sheet wide title={<span><span aria-hidden="true">👥 </span><span>Accueil des dégustateurs</span></span>} sub={`${d.numero} · ${degTitre(d)}`} onClose={fermer}
     footer={<><Btn onClick={quitter} data-dg-accueil-quitter="">Quitter l’accueil (animateur)</Btn>{qui ? <Btn onClick={() => setQui('')} data-dg-accueil-retour="">J’ai fini</Btn> : null}</>}>

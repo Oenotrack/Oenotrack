@@ -83,8 +83,9 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       if (info) {
         const r0 = await f.lireBase(dossier);
         if (r0) {
-          // 0.224.0-beta.1 (33l) : écrit par une version plus récente — jamais remplacé d'ici ; illisible pour une autre raison : remplaçable, comme avant
-          try { await h.lire(r0.texte); } catch (er) { if (er && er.tropRecent) throw er; }
+          // 0.224.0-beta.1 (33l) : annoncé par une version plus récente — remplacé seulement sur une seconde confirmation (0.228 : remplacerRecent),
+          // l'ancien contenu copié tel quel d'abord ; illisible pour une autre raison : remplaçable, comme avant
+          try { await h.lire(r0.texte); } catch (er) { if (er && er.tropRecent && !opts.remplacerRecent) throw er; }
           if (!f.ecrireHistorique) throw { autre: true, message: 'Copie de l’ancien contenu impossible dans ce dossier : rien n’a été remplacé.' };
           const nomCopie = cloudCopieNom(h.maintenant(), essai); try { await f.ecrireHistorique(dossier, nomCopie, r0.texte); } catch (er) { throw er && (er.auth || er.reseau) ? er : { autre: true, message: 'Copie de l’ancien contenu impossible dans le dossier : rien n’a été remplacé.' }; }
           res.copie = `historique/${nomCopie}`; info = { ...info, rev: r0.rev };
@@ -123,7 +124,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
           // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil (remise à zéro, import) ou jeu d'exemple sur cet appareil — jamais
           // réunis d'office : rien n'est reçu ni envoyé, la personne choisit (reprendre les données du dossier, ou réunir exprès)
           { const att = syncRemplacementInfo({ L, R, base, syncId: e.syncId, reunir: opts.reunir, adopter: opts.adopter }); if (att) { res.attente = { ...att, par: (sync && sync.appareilNom) || '' }; return res; } }
-          if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version }))) { res.interrompu = true; return res; }
+          if (!(await cloudReunir(h, e, res, { R, sync, idR, com, chaine, version, toutGarder: !!opts.reunir }))) { if (!res.attente) res.interrompu = true; return res; }
         }
         if (!ancienne) {
           e.lignee = res.adopte ? cloudUniques(chaine) : cloudUniques([idR, mien, ...chaine, ...(maLignee || [])]); e.syncId = idR;
@@ -152,8 +153,9 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     else if (e.syncId) cloudSolideSuivre(e, [e.syncId, ...(e.lignee || [])], h.maintenant()); // 0.203.0-alpha.1 : notre version est toujours celle du dossier
     // 0.203.0-alpha.1 (audit L2-01, L2-12) : versions recouvertes par notre envoi et fichiers en double réunis avant d'envoyer
     if (!opts.remplacer) {
-      if (autres.length) await cloudAutresReunir(h, e, res, autres.splice(0).map((texte) => ({ texte })));
-      await cloudDoubles(f, dossier, e, h, res, info, essai === 0 && !!info && info.rev === e.rev && !res.recu);
+      if (autres.length) await cloudAutresReunir(h, e, res, autres.splice(0).map((texte) => ({ texte })), { toutGarder: !!opts.reunir });
+      await cloudDoubles(f, dossier, e, h, res, info, essai === 0 && !!info && info.rev === e.rev && !res.recu, { toutGarder: !!opts.reunir });
+      if (res.attente) return res;
     }
     // 1 bis. 0.124.0-alpha.1 : documents du dossier rechiffrés après un changement du mot de passe de l'équipe (33f) — tout appareil qui a la
     // nouvelle clé renvoie, depuis sa copie, les documents qui restent (fichier « <id>.chiffre » réécrit à la même place) ; notés par lots

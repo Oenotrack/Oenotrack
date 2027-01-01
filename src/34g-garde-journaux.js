@@ -18,6 +18,7 @@ function gardeSecondRang(avant, apres, o) {
   const admin = !!(o && o.admin); const sp = (o && o.sp) || (() => admin); const attente = (cle) => (admin ? syncQuarantaineDe(avant).find((q) => q.cle === cle) : null);
   { const d = gardeAjoutSeul(avant.audit, apres.audit); const q = d.modifiees.length ? attente('audit') : null; const recus = q ? new Set((q.modif || []).map(canon)) : null; if (d.modifiees.some((p) => !(recus && recus.has(canon(p[1]))))) return 'une entrée du journal des accès ne se réécrit pas'; } // retrait : auditArchivesGarde (34d)
   { const d = gardeAjoutSeul(avant.fiches, apres.fiches); if (d.retirees.length || d.modifiees.length) return 'une fiche imprimée ne se retire ni ne se modifie'; }
+  { const d = gardeAjoutSeul(avant.journalPressoir, apres.journalPressoir); if (d.retirees.length || d.modifiees.length) return 'une ligne du journal du pressoir ne se retire ni ne se modifie'; } // 0.228
   for (const k of ['ecritures', 'ecrituresChaine', 'ecrituresAvant']) {
     const d = gardeAjoutSeul(avant[k], apres[k]); if (!d.retirees.length && !d.modifiees.length) continue; if (k === 'ecritures' && !d.retirees.length && d.modifiees.every(([x, y]) => y.court && ecrRaccourcie(x) === ecrRaccourcie(y))) continue;
     if (!(k === 'ecrituresChaine' && attente('ecrituresChaine'))) return k === 'ecritures' ? 'une correction gardée ne se retire ni ne se modifie' : k === 'ecrituresAvant' ? 'la piste d’avant un remplacement de la base ne se retire ni ne se modifie' : 'une écriture numérotée ne se retire ni ne se modifie';
@@ -26,6 +27,7 @@ function gardeSecondRang(avant, apres, o) {
   if (!admin) { const m = sjMarquesRefus(avant, apres) || sjElMarquesRefus(avant, apres) /* 0.212.0-alpha.1 */; if (m) return m; } // 0.206.0-alpha.1 : le droit de reprendre ses saisies du jour en dépend (34i)
   if (!admin) {
     const A = avant.meta || {}; const B = apres.meta || {}; if (['syncQuarantaine', ...ACCES_META_LOCALES].some((k) => A[k] !== undefined && canon(A[k]) !== canon(B[k] === undefined ? null : B[k]))) return 'seul un administrateur décide des changements de sécurité reçus';
+    if (['souche', 'restaureLe', 'versionMin'].some((k) => canon(A[k] === undefined ? null : A[k]) !== canon(B[k] === undefined ? null : B[k]))) return 'ces repères de la base ne se changent pas par une saisie'; // 0.228
     const S = A.supprimes || {}; const T = B.supprimes || {}; if (Object.keys(S).some((k) => !T[k])) return 'les marques de suppression ne se retirent pas';
   }
   return '';

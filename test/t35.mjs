@@ -13,7 +13,7 @@ const login = async (ident, mdp) => { const f = page.locator('[data-connexion] f
 ok('base avec identifiants : écran de connexion à l’ouverture, aucune donnée affichée', (await page.locator('[data-connexion]').count()) === 1 && !(await page.locator('body').innerText()).includes('Cuve 08'));
 // laboratoire : mot de passe provisoire puis droits « analyses »
 await login('labo', 'Provisoire-15');
-await sheet().locator('input[aria-label="Nouveau mot de passe"]').fill('Labo-Claire-2026'); await sheet().locator('input[aria-label="Confirmer le nouveau mot de passe"]').fill('Labo-Claire-2026'); await sheet().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(900);
+await sheet().locator('input[aria-label="Nouveau mot de passe"]').fill('tuile-Lampe-35'); await sheet().locator('input[aria-label="Confirmer le nouveau mot de passe"]').fill('tuile-Lampe-35'); await sheet().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(900);
 const o = await onglets();
 ok('laboratoire : pas de Registres ni de Paramètres', !o.includes('registres') && !o.includes('params') && o.includes('analyses'), o.join());
 await page.click('#tab-analyses'); await page.waitForTimeout(300);
