@@ -92,7 +92,7 @@ function peseeSuivante(neuve, f, garder) {
   const g = {}; [...QUAI_CLES.rien, ...(QUAI_CLES[garder] && garder !== 'rien' ? QUAI_CLES[garder] : [])].forEach((k) => { if (f[k] !== undefined) g[k] = Array.isArray(f[k]) ? [...f[k]] : f[k]; });
   return { ...neuve, ...g };
 }
-const quaiPrefsNorm = (x) => { const o = x && typeof x === 'object' ? x : {}; return { garder: QUAI_GARDER.some((g) => g[0] === o.garder) ? o.garder : 'rien', ticket: o.ticket !== false }; };
+const quaiPrefsNorm = (x) => { const o = x && typeof x === 'object' ? x : {}; return { garder: QUAI_GARDER.some((g) => g[0] === o.garder) ? o.garder : 'rien', ticket: o.ticket !== false, ...(ticketFormat(o.format).id !== 'a4' ? { format: o.format } : {}) /* 0.226 : papier du ticket */ }; };
 
 /* ---------- profils de droits prêts ---------- */
 function profilsQuai(tous) {

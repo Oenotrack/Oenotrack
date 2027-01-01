@@ -6664,7 +6664,7 @@ const u = base(); u.profils = Cc(L.PROFILS_DEFAUT()); u.utilisateurs = [{ id: 'a
       t('277b.4 — ancienne pesée sans site : reste modifiable ; pesée qui avait un site : il ne se retire pas', X('lect', {}, { pesee: {} }) === null && X('lect', {}, { pesee: { siteId: s1 } }).champ === 'siteId');
       const un = J(d0); un.sites = un.sites.slice(0, 1); t('277b.4 — une exploitation à un seul site : jamais exigé', L.peseeSiteExige(un, 'lect', {}) === null);
       t('277b.4 — rempli d’office : son seul site ; plusieurs sites : celui proposé s’il est permis, sinon à choisir', L.peseeSiteDepart(d0, 'lect', s2) === s1 && L.peseeSiteDepart(d0, 'lect', '') === s1 && L.peseeSiteDepart(d0, 'deux', s2) === s2 && L.peseeSiteDepart(d0, 'deux', (d0.sites[2] || {}).id) === '' && L.peseeSiteDepart(d0, 'deux', '') === '' && L.peseeSiteDepart(d0, 'tous', s2) === s2);
-      t('277b.4 — le formulaire de pesée (à l’unité et à la suite) appelle ces règles', /peseeSiteExige\(d, uid, f, o\) \|\| peseeSave/.test(src('60b-pressoir.jsx')) && /peseeSiteDepart\(db, uid,/.test(src('60b-pressoir.jsx'))); }
+      t('277b.4 — le formulaire de pesée (à l’unité et à la suite) appelle ces règles', /peseeSiteExige\(d, uid, f, o\) \|\| pesee(?:Bon)?Save/.test(src('60b-pressoir.jsx')) && /peseeSiteDepart\(db, uid,/.test(src('60b-pressoir.jsx'))); }
     // ---- 5. interface : règle des boutons, écrans branchés, consultation
     { const g40 = src('40g-sites-droits.jsx'), h40 = src('40h-consultation.jsx'); const re = (s, n) => { const m = new RegExp(`const ${n} = (/.*/[a-z]*);`).exec(s); return m ? new Function(`return ${m[1]};`)() : null; };
       const SG = re(g40, 'SITE_GESTES'), CG = re(h40, 'CONSULT_GESTES'), CM = re(h40, 'CONSULT_MENU'), CE = re(h40, 'CONSULT_ENREGISTRE');

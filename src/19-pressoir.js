@@ -206,7 +206,7 @@ function registreAvantSupprimer(db, op, opts) {
   if (!(estPesee(op) || estMarc(op))) return okr();
   const objet = op.type === 'apport' ? 'pesee' : 'marc'; const x = op[objet];
   if (x.valide && !String(opts.motif || '').trim()) return fail(`${objet === 'pesee' ? 'Pesée' : 'Marc'} n° ${regNum(op)} validé${objet === 'pesee' ? 'e' : ''} : annulez-l${objet === 'pesee' ? 'a' : 'e'} depuis l’onglet Pressoir, avec le motif de l’annulation (gardé au journal).`);
-  if (num(x.num) > 0) journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee: regSerie(op), action: 'annulation', motif: opts.motif || 'Saisie non validée supprimée', par: opts.par, avant: resumeRegistre(op) });
+  if (num(x.num) > 0) journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee: regSerie(op), action: 'annulation', motif: opts.motif || 'Saisie non validée supprimée', par: opts.par, avant: { ...resumeRegistre(op), ...(objet === 'pesee' && x.siteId ? { siteId: x.siteId } : {}) } }); // 0.226 : site d'une pesée annulée (registre d'un site)
   return okr();
 }
 
@@ -525,6 +525,7 @@ function bilanPressoir(db, annee, today) {
   const dts = p.dates[annee] || {};
   if (dts.remiseCarnets && auj > dts.remiseCarnets && marcs.some((o) => !(o.marc && o.marc.valide))) alertes.push({ niveau: 'alerte', msg: `Date de remise des carnets (${fmtDate(dts.remiseCarnets)}) passée : des marcs ne sont pas validés.` });
   [['pesee', 'Pesée'], ['marc', 'Marc']].forEach(([objet, nom]) => registreDoublons(db, objet, annee).forEach((x) => alertes.push({ niveau: 'alerte', msg: `${nom} n° ${x.num} en double (${x.ops.length} saisies, sans doute sur deux appareils) : donnez un nouveau numéro à l’une d’elles (bouton « Nouveau n° »).` })));
+  bonsDoublons(db, annee).forEach((x) => alertes.push({ niveau: 'alerte', msg: `Bon n° ${x.ref} donné à plusieurs livraisons : ${x.ops.map(bonOpTexte).join(', ')}.` })); // 0.226
   const ecarts = registreEcarts(db).filter((x) => vendangeAn(x.op.date) === annee);
   if (ecarts.length) alertes.push({ niveau: 'alerte', msg: `${ecarts.length} saisie(s) validée(s) modifiée(s) sans passer par le registre (version antérieure ou fichier modifié) : voir le journal.` });
   const nAlt = journalAlteres(db).length; if (nAlt) alertes.push({ niveau: 'bloquant', msg: `${nAlt} ligne(s) du journal du pressoir ne correspondent plus à leur empreinte : le fichier a été modifié hors d’Œnotrack.` });
