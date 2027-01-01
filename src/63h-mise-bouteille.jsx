@@ -82,7 +82,7 @@ function MiseForm({ id, preset, onClose, onSuivant, reprise }) {
     <FormCfgCtx.Provider value={FP.cfgv}>{FP.barre}{FP.debut}
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }} data-mise-form="">
       <CF k="date" label="Date"><DI value={f.date} onChange={(v) => upd({ date: v })} aria-label="Date de la mise" /></CF>
-      <CF k="heure" label="Heure"><TI value={f.heure} onChange={(v) => upd({ heure: v })} placeholder="08:00" aria-label="Heure de la mise" /></CF>
+      <CF k="heure" label="Heure"><TI value={f.heure} onChange={(v) => upd({ heure: v })} placeholder="08:00" aria-label="Heure de la mise" /><HeureProposee type="mise" f={f} upd={upd} old={old} />{/* 0.226 */}</CF>
       <CF k="chantierId" label="Chantier de mise"><SI plain value={f.chantierId} onChange={(v) => upd({ chantierId: v })} options={[{ value: '', label: 'Aucun' }, ...chantiersMise(db).map((c) => ({ value: c.id, label: `${c.numero}${c.nom ? ` · ${c.nom}` : ''}`, donnee: true }))]} aria-label="Chantier de mise" /></CF>
       <CF k="code" label="N° de lot"><TI value={f.code} onChange={(v) => upd({ code: v })} aria-label="N° de lot de la mise" /></CF>
       <CF k="designation" label="Désignation"><TI value={f.designation} onChange={(v) => upd({ designation: v })} placeholder="ex. Bourgogne blanc 2025" aria-label="Désignation du lot" /></CF>

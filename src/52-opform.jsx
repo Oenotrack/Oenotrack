@@ -782,6 +782,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
         {!lecture && (!secu || niveauModule(db, uid, 'technique') === 'ecriture') ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres champs">⚙ Personnaliser ce formulaire</button> : null}
       </div> : null}
       <ChampsPerso defs={persoD} tous={persoOp} f={f} upd={upd} type={type} planifier={planifOK} />
+      {ligne || estMulti ? null : <HeureProposee type={type} f={f} upd={upd} old={old} lecture={lecture} />}{/* 0.226 */}
       {OPS_AVEC_HEURE.includes(type) && !estMulti ? <CFLibre k="heure" rempli={!!f.heure}><OpHeureChamp f={f} upd={upd} lecture={lecture} /></CFLibre> : null}{/* 0.196.0-alpha.1 : heure d'une opération saisie seule */}
       {body()}
       <PcCompteCase type={type} f={f} upd={upd} old={old} lecture={lecture} />{/* 0.138.0-alpha.1 : compte du client */}
