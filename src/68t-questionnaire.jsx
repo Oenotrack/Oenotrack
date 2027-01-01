@@ -15,7 +15,7 @@ function PersoAppellations({ r, v, set }) {
     {L.length ? <p className="help" data-perso-app-n="">{`${L.length} appellation(s) cochée(s)`}</p> : null}
     {vdf && RR.some((g) => (profilRegionDef(g) || {}).pays === 'France') ? ligne(vdf) : null}
     {parR.map(({ g, items }) => { const I = items.filter((a) => !nq || norm(a.nom).includes(nq) || (a.alias || []).some((x) => norm(x).includes(nq)) || L.includes(a.id)); return I.length ? (<div key={g} className="grid gap-1"><div className="lbl" translate="no">{profilRegionDef(g).nom}</div>
-      <div className="grid gap-1" style={{ maxHeight: 320, overflow: 'auto' }}>{I.slice(0, nq ? 200 : 120).map(ligne)}</div></div>) : null; })}
+      <div className="perso-app-liste grid gap-1">{I.slice(0, nq ? 200 : 120).map(ligne)}</div></div>) : null; })}
   </div>);
 }
 function QuestionChamp({ q, v, set, err, r }) {
@@ -80,7 +80,7 @@ function PersoDescription({ onReponses }) {
 const visiteAttendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const visiteOnglets = () => [...document.querySelectorAll('main [role=tablist]')].find((x) => !x.closest('[data-onglet-groupe]') && x.getClientRects().length > 0) || null;
 // 0.158.0-alpha.1 : une liste de choix est mise en avant par son champ visible (la liste native, invisible, reste dans la page)
-const visiteCible1 = (sel) => { try { let el = sel === '@onglets' ? visiteOnglets() : document.querySelector(sel); if (el && el.classList && el.classList.contains('liste-natif') && el.parentElement) el = el.parentElement; return el && el.getClientRects().length > 0 ? el : null; } catch (x) { return null; } };
+const visiteCible1 = (sel) => { try { let el = sel === '@onglets' ? visiteOnglets() : document.querySelector(sel); if (el && el.classList && el.classList.contains('liste-natif') && el.parentElement) el = el.parentElement; const b = el && el.getClientRects()[0]; return b && (b.width > 3 || b.height > 3) ? el : null; } catch (x) { return null; } }; // 1.0.0-beta.1 : un élément réduit à un point (recherche de l'en-tête au téléphone) n'est pas une cible
 const visiteCible = (sel) => { for (const s of String(sel || '').split('||')) { const el = visiteCible1(s.trim()); if (el) return el; } return null; };
 const VISITE_MARGE = 12;
 // position de la bulle (largeur W, hauteur h) autour du rectangle r de la cible, dans un écran vw × vh
@@ -169,10 +169,10 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
         <div className="visite-corps">
           <h2 className="font-semibold">{fin ? 'Fin de la visite' : '❓ Visite guidée'}</h2>
           <p className="text-sm text-ink2" id="visite-texte">{fin ? 'Choisissez un autre chapitre, ou fermez la visite.' : 'Choisissez un chapitre (un module), ou faites tout le tour. Seuls les modules affichés sont présentés.'}</p>
-          {essentiel.length ? <button type="button" className="btn btn-sm mt-2 justify-between" style={{ width: '100%' }} onClick={() => lancer(essentiel)} data-visite-essentiel=""><span>★ L’essentiel</span><span className="text-xs text-ink2">{`${nE} étapes · ~${visiteDureeEtapes(essentiel)} min`}</span></button> : null}
-          <div className="my-2 grid gap-1" data-visite-chapitres="">{chapitres.map((c) => <button key={c.id} type="button" className="btn btn-sm justify-between" style={{ width: '100%' }} onClick={() => lancer([c])} data-visite-chapitre={c.id}><span>{c.titre}</span><span className="text-xs text-ink2">{`${c.etapes.length} étape(s)`}</span></button>)}</div>
+          {essentiel.length ? <button type="button" className="btn btn-primary visite-chap mt-2" onClick={() => lancer(essentiel)} data-visite-essentiel=""><span>★ L’essentiel</span><span className="text-xs">{`${nE} étapes · ~${visiteDureeEtapes(essentiel)} min`}</span></button> : null}
+          <div className="my-2 grid gap-1" data-visite-chapitres="">{chapitres.map((c) => <button key={c.id} type="button" className="btn btn-sm visite-chap" onClick={() => lancer([c])} data-visite-chapitre={c.id}><span>{c.titre}</span><span className="text-xs text-ink2">{`${c.etapes.length} étape(s)`}</span></button>)}</div>
         </div>
-        <div className="visite-pied flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Fermer</Btn><span className="ml-auto" /><Btn size="sm" kind="primary" onClick={() => lancer(chapitres)} data-visite-tout="">{`Tout voir · ${nTout} étapes · ~${visiteDureeEtapes(chapitres)} min →`}</Btn></div>
+        <div className="visite-pied flex flex-wrap items-center gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Fermer</Btn><span className="ml-auto" /><Btn size="sm" kind={essentiel.length ? undefined : 'primary'} onClick={() => lancer(chapitres)} data-visite-tout="">{`Tout voir · ${nTout} étapes · ~${visiteDureeEtapes(chapitres)} min →`}</Btn></div>
       </div>
     </div>, document.body);
   }
@@ -185,7 +185,7 @@ function VisiteGuidee({ onClose, parcours, demarrer, onFin, retour }) {
       <div className="text-xs text-ink2"><span>{ch.titre}</span>{` · étape ${rangE} / ${total}`}</div>
       <h2 className="font-semibold" id="visite-titre">{et.titre}</h2><p className="text-sm" id="visite-texte">{et.texteTel && vw <= 900 ? et.texteTel : et.texte}</p>
       {r ? null : <p className="mt-1 text-xs text-ink2" id="visite-absente">Rien à montrer pour l’instant : cet élément apparaît avec vos données, ou n’est pas affiché chez vous.</p>}
-      <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">{retour || 'Revenir au guide'}</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}<span className="ml-auto" />{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} aria-describedby={r ? 'visite-titre visite-texte' : 'visite-titre visite-texte visite-absente'} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></div>
+      <div className="visite-nav mt-2"><span className="visite-sortir"><Btn size="sm" kind="ghost" onClick={onClose} data-visite-passer="">Passer</Btn>{parcours ? (onFin ? <Btn size="sm" kind="ghost" onClick={onFin} data-visite-retour-guide="">{retour || 'Revenir au guide'}</Btn> : null) : <Btn size="sm" kind="ghost" onClick={sommaire} data-visite-retour="">Sommaire</Btn>}</span><span className="visite-pas">{rangE > 1 ? <Btn size="sm" onClick={() => deplacer(-1)}>← Précédent</Btn> : null}<Btn size="sm" kind="primary" onClick={() => deplacer(1)} aria-describedby={r ? 'visite-titre visite-texte' : 'visite-titre visite-texte visite-absente'} data-visite-suivant="">{dernier ? 'Terminer' : 'Suivant →'}</Btn></span></div>
     </div> : null}
   </div>, document.body);
 }

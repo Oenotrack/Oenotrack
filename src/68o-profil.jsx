@@ -12,18 +12,19 @@ const typeLabel = (t) => (PROFIL_TYPES.find((x) => x[0] === t) || [t, t])[1];
 const TYPES_COURTS = { blanc: 'blanc', rose: 'rosé', rouge: 'rouge', effervescent: 'effervescent', ancestrale: 'ancestrale', doux: 'doux' };
 
 function ProfilViticoleView({ etape }) {
-  const { db, nav } = useApp(); useLangue(); const pv = profilViticole(db);
+  const tel = useTel(); const { db, nav } = useApp(); useLangue(); const pv = profilViticole(db);
   const depart = etape || (nav && nav.sub === 'crus' ? (nav.sub2 === 'parcelles' ? 'parcelles' : 'crus') : (nav && VIGNOBLE_ETAPES.some((x) => x[0] === nav.sub2) ? nav.sub2 : 'region'));
   const [e, setE] = useState(depart); useEffect(() => { setE(depart); }, [depart]);
   const nApp = ((db.lists && db.lists.appellations) || []).length; const champ = champenois(db);
   const items = VIGNOBLE_ETAPES.map(([id, l]) => ({ id, label: id === 'crus' ? (champ ? '4. Crus (villages)' : l) : id === 'appellations' ? `${l} · ${nApp}` : id === 'parcelles' ? `${l} · ${(db.parcelles || []).length}` : l }));
   return (
     <div className="space-y-4" data-profil="" data-vignoble="">
-      <Aide id="vignoble" resume="Région, appellations, types de vins, communes et parcelles : Œnotrack s’adapte aussitôt.">
+      {/* 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, l'explication et le profil actuel à la première étape seulement (avant : un demi-écran répété aux six étapes) */}
+      {tel && e !== 'region' ? null : <><Aide id="vignoble" resume="Région, appellations, types de vins, communes et parcelles : Œnotrack s’adapte aussitôt.">
         <span>Choisissez votre région puis vos appellations : les types de vins en sont déduits, et Œnotrack affiche aussitôt les onglets, opérations et fractions qui vous concernent.</span>{' '}
         <span>Rien n’est supprimé : un élément masqué revient dès qu’il redevient utile, et chacun peut être forcé « toujours affiché » ou « toujours masqué » à l’étape des adaptations.</span>
       </Aide>
-      <VignobleResume />
+      <VignobleResume /></>}
       <div className="no-print"><SubNav value={e} onChange={setE} items={items} /></div>
       <div data-vignoble-etape={e}>
         {e === 'region' ? <VignobleRegion onSuite={() => setE('appellations')} /> : e === 'appellations' ? <VignobleAppellationsEtape /> : e === 'types' ? <VignobleTypes />
@@ -88,12 +89,12 @@ function VignobleRegion({ onSuite }) {
   const groupes = [['France', 'France'], ['Étranger', 'Étranger'], ['Autre', 'Autre']];
   return (
     <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-      <div className="card p-3"><CarteVignobles value={RR} onChoisir={basculer} disabled={lect} /><p className="help mt-1">Carte schématique : cliquez sur chaque bassin où vous produisez (un second clic le retire).</p></div>
+      <div className="card p-3"><CarteVignobles value={RR} onChoisir={basculer} disabled={lect} /><p className="help mt-1">Carte schématique : touchez chaque bassin où vous produisez (toucher encore le retire).</p></div>
       <div className="space-y-3">
         <div data-vignoble-regions=""><div className="lbl">{`Vos vignobles (${RR.length})`}</div>
-          {RR.length ? <ul className="mt-1 space-y-1">{RR.map((g) => { const R = profilRegionDef(g); return (<li key={g} className="flex flex-wrap items-center gap-2 text-sm" data-vignoble-regions-item={g}><b translate="no">{R.nom}</b><VignobleDefautNote pv={pv} />
-            {R.enrichMax > 0 ? <span className="text-xs text-ink2">{`enrichissement maximal +${fmt(R.enrichMax, 1)} % vol`}</span> : null}
-            <span className="ml-auto" />{!lect && RR.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => basculer(g)} data-vignoble-region-retirer={g}>Retirer</Btn> : null}</li>); })}</ul> : <p className="help">Aucun vignoble choisi : cliquez sur la carte.</p>}
+          {RR.length ? <ul className="mt-1 space-y-1">{RR.map((g) => { const R = profilRegionDef(g); return (<li key={g} className="adapt-ligne text-sm" data-vignoble-regions-item={g}><span className="flex min-w-0 flex-wrap items-center gap-x-2"><b translate="no">{R.nom}</b><VignobleDefautNote pv={pv} />
+            {R.enrichMax > 0 ? <span className="text-xs text-ink2">{`enrichissement maximal +${fmt(R.enrichMax, 1)} % vol`}</span> : null}</span>
+            {!lect && RR.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => basculer(g)} data-vignoble-region-retirer={g}>Retirer</Btn> : null}</li>); })}</ul> : <p className="help">Aucun vignoble choisi : touchez la carte.</p>}
           {RR.length > 1 ? <p className="help mt-1" data-vignoble-multi="">Plusieurs vignobles : le profil de pressurage d’un marc et l’enrichissement maximal d’un lot suivent l’origine de la vendange (appellation de la pesée ou de la parcelle) ; les appellations, cépages et communes de chaque vignoble sont proposés.</p> : null}
         </div>
         {!lect ? <Field label="Ajouter un vignoble">
@@ -125,8 +126,13 @@ function VignobleRefLigne({ a, sous, deja, lect, onAjouter }) {
     </li>);
 }
 /* ---------- 2. Appellations produites ---------- */
+// liste des appellations d'une région : repliée au téléphone, ouverte par son titre ou par une recherche
+function VignobleRegionBloc({ tel, ouvert, title, children }) {
+  if (!tel) return <Sec title={title}>{children}</Sec>;
+  return (<details key={ouvert ? 'o' : 'f'} open={ouvert || undefined} className="card p-3" data-vignoble-region-pli=""><summary className="cursor-pointer font-semibold">{title}</summary><div className="mt-2">{children}</div></details>);
+}
 function VignobleAppellationsEtape() {
-  const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
+  const tel = useTel(); const { db, act, uid } = useApp(); const lect = useLectureSeule('technique'); const pv = profilViticole(db);
   const [q, setQ] = useState(''); const [tout, setTout] = useState(false); const [cdcOuv, setCdcOuv] = useState(null);
   const mes = useMemo(() => vignobleAppellations(db), [db]); const pris = new Set(mes.filter((a) => a.ref).map((a) => a.ref.id)); const prisNom = new Set(mes.map((a) => norm(a.label)));
   const aRelier = useMemo(() => vignobleAReliers(db), [db]);
@@ -141,6 +147,25 @@ function VignobleAppellationsEtape() {
   const autres = useMemo(() => (q.trim() ? appChercher(q, { region: RR[0], limite: 20 }).filter((a) => !RR.includes(a.region)) : []), [q, cleR]);
   const dejaDe = (a) => pris.has(a.id) || prisNom.has(norm(a.nom));
   const vdf = appVinDeFrance(); const france = RR.some((g) => (profilRegionDef(g) || {}).pays === 'France');
+  // 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, la recherche d'une appellation suit aussitôt « Vos appellations » (avant : trois écrans plus bas), une région à la fois
+  const reglages = (<>
+      {RR.includes('champagne') ? <div className="card grid gap-1 p-3" data-champagne-rose="">{/* 0.63.0-alpha.1 */}
+        <Check checked={!!(db.settings.profilViticole || {}).champagneRose} disabled={lect} onChange={(v) => act((d) => champagneRoseSet(d, v, uid), v ? 'Champagne rosé : vinification en rouge proposée.' : 'Option Champagne rosé retirée.')} label="Champagne rosé (rosé d’assemblage et rosé de saignée)" />
+        <p className="help">Propose les opérations de vinification en rouge et du rosé (macération, saignée, pigeage, remontage, délestage, écoulage, pressurage des marcs…) et le sous-onglet Pressoir › « Encuvage & écoulage », sans ajouter les Coteaux champenois.</p></div> : null}
+      {lect ? null : <VignobleAppSaisie />}
+      {mes.length ? <Sec title="Échelle des crus et hiérarchie de chaque appellation"><VignobleEchelleCrus /><AppEchellesSec /></Sec> : null}
+  </>);
+  const ajout = (<>
+      <input className="inp" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher (nom, ancien nom, dénomination)…" aria-label="Rechercher une appellation" data-vignoble-recherche="" />
+      {france && vdf ? <ul><VignobleRefLigne a={vdf} deja={dejaDe(vdf)} lect={lect} onAjouter={ajouter} /></ul> : null}
+      {parRegion.map(({ g, region }) => (tel && nq && region.length && !region.some(({ a, dgc }) => filtre(a) || dgc.some(filtre)) ? null : <VignobleRegionBloc key={g} tel={tel} ouvert={!!nq} title={`Appellations de la région ${(profilRegionDef(g) || {}).nom || ''}`}>
+        {!region.length ? <Empty>Aucune appellation de cette région dans le référentiel : recherchez-la ci-dessus ou saisissez-la à la main (« Appellation absente du référentiel »).</Empty> : (
+          <ul className="space-y-1" data-vignoble-region-liste={g}>{region.filter(({ a, dgc }) => filtre(a) || dgc.some(filtre)).slice(0, tout || nq ? 9999 : 40).map(({ a, dgc }) => (
+            <Fragment key={a.id}><VignobleRefLigne a={a} deja={dejaDe(a)} lect={lect} onAjouter={ajouter} />{dgc.filter((x) => !nq || filtre(x) || filtre(a)).map((x) => <VignobleRefLigne key={x.id} a={x} sous deja={dejaDe(x)} lect={lect} onAjouter={ajouter} />)}</Fragment>))}</ul>)}
+        {!nq && region.length > 40 && !tout ? <Btn size="sm" className="mt-2" onClick={() => setTout(true)} data-vignoble-tout="">{`Voir les ${region.length} appellations`}</Btn> : null}
+      </VignobleRegionBloc>))}
+      {autres.length ? <Sec title="Autres régions"><ul className="space-y-1">{autres.map((a) => <VignobleRefLigne key={a.id} a={a} deja={dejaDe(a)} lect={lect} onAjouter={ajouter} />)}</ul></Sec> : null}
+  </>);
   return (
     <div className="space-y-4">
       <Sec title={`Vos appellations (${mes.length})`}>
@@ -154,20 +179,7 @@ function VignobleAppellationsEtape() {
             </li>))}</ul>)}
         {aRelier && !lect ? <div className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span>{`${aRelier} appellation(s) saisie(s) à la main portent le nom d’une appellation du référentiel.`}</span><Btn size="sm" onClick={() => act((d) => vignobleAppellationsRelier(d, uid), 'Appellations reliées au référentiel.')} data-vignoble-relier="">Relier au référentiel</Btn></div> : null}
       </Sec>
-      {RR.includes('champagne') ? <div className="card grid gap-1 p-3" data-champagne-rose="">{/* 0.63.0-alpha.1 */}
-        <Check checked={!!(db.settings.profilViticole || {}).champagneRose} disabled={lect} onChange={(v) => act((d) => champagneRoseSet(d, v, uid), v ? 'Champagne rosé : vinification en rouge proposée.' : 'Option Champagne rosé retirée.')} label="Champagne rosé (rosé d’assemblage et rosé de saignée)" />
-        <p className="help">Propose les opérations de vinification en rouge et du rosé (macération, saignée, pigeage, remontage, délestage, écoulage, pressurage des marcs…) et le sous-onglet Pressoir › « Encuvage & écoulage », sans ajouter les Coteaux champenois.</p></div> : null}
-      {lect ? null : <VignobleAppSaisie />}
-      {mes.length ? <Sec title="Échelle des crus et hiérarchie de chaque appellation"><VignobleEchelleCrus /><AppEchellesSec /></Sec> : null}
-      <input className="inp" value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher (nom, ancien nom, dénomination)…" aria-label="Rechercher une appellation" data-vignoble-recherche="" />
-      {france && vdf ? <ul><VignobleRefLigne a={vdf} deja={dejaDe(vdf)} lect={lect} onAjouter={ajouter} /></ul> : null}
-      {parRegion.map(({ g, region }) => (<Sec key={g} title={`Appellations de la région ${(profilRegionDef(g) || {}).nom || ''}`}>
-        {!region.length ? <Empty>Aucune appellation de cette région dans le référentiel : recherchez-la ci-dessus ou saisissez-la à la main (« Appellation absente du référentiel »).</Empty> : (
-          <ul className="space-y-1" data-vignoble-region-liste={g}>{region.filter(({ a, dgc }) => filtre(a) || dgc.some(filtre)).slice(0, tout || nq ? 9999 : 40).map(({ a, dgc }) => (
-            <Fragment key={a.id}><VignobleRefLigne a={a} deja={dejaDe(a)} lect={lect} onAjouter={ajouter} />{dgc.filter((x) => !nq || filtre(x) || filtre(a)).map((x) => <VignobleRefLigne key={x.id} a={x} sous deja={dejaDe(x)} lect={lect} onAjouter={ajouter} />)}</Fragment>))}</ul>)}
-        {!nq && region.length > 40 && !tout ? <Btn size="sm" className="mt-2" onClick={() => setTout(true)} data-vignoble-tout="">{`Voir les ${region.length} appellations`}</Btn> : null}
-      </Sec>))}
-      {autres.length ? <Sec title="Autres régions"><ul className="space-y-1">{autres.map((a) => <VignobleRefLigne key={a.id} a={a} deja={dejaDe(a)} lect={lect} onAjouter={ajouter} />)}</ul></Sec> : null}
+      {tel ? <>{ajout}{reglages}</> : <>{reglages}{ajout}</>}
       <p className="help">Référentiel officiel (INAO, registre de l’UE) complété des dénominations, mentions, couleurs et contenu technique lus dans les cahiers des charges en vigueur.</p>
       {cdcOuv ? <CdcSheet refId={cdcOuv.refId} appId={cdcOuv.appId} onClose={() => setCdcOuv(null)} /> : null}
     </div>
@@ -220,10 +232,9 @@ function VignobleAdaptations() {
       {PROFIL_CIBLE_GROUPES.filter(([g]) => C.some((x) => x.groupe === g)).map(([g, titre]) => (
         <div key={g} className="card p-3" data-profil-groupe={g}><h4 className="mb-2 font-semibold">{titre}</h4>
           <ul className="space-y-2">{C.filter((x) => x.groupe === g).map((x) => { const et = ADAPT_ETATS[g] || ADAPT_ETATS.onglets; return (
-            <li key={x.cle} className="flex flex-wrap items-center gap-2 text-sm" data-adaptation={x.cle}>
-              <b>{x.label}</b><Chip tone={x.effectif ? 'ok' : ''}>{x.effectif ? et[0] : et[1]}</Chip>
-              {x.force ? <Chip tone="warn">forcé</Chip> : x.main ? <Chip tone="info" title="Réglé à la main dans le catalogue : gardé tel quel.">réglé à la main</Chip> : x.pour.length ? <span className="text-xs text-ink2">{x.pour.map((p) => traduire(PROFIL_POUR[p] || p)).join(' · ')}</span> : null}
-              <span className="ml-auto" />
+            <li key={x.cle} className="adapt-ligne text-sm" data-adaptation={x.cle}>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><b>{x.label}</b><Chip tone={x.effectif ? 'ok' : ''}>{x.effectif ? et[0] : et[1]}</Chip>
+              {x.force ? <Chip tone="warn">forcé</Chip> : x.main ? <Chip tone="info" title="Réglé à la main dans le catalogue : gardé tel quel.">réglé à la main</Chip> : x.pour.length ? <span className="text-xs text-ink2">{x.pour.map((p) => traduire(PROFIL_POUR[p] || p)).join(' · ')}</span> : null}</span>
               <ListeSelect className="inp" style={{ width: 'auto' }} value={x.force} disabled={lect} onChange={(ev) => forcer(x.cle, ev.target.value)} aria-label={`Réglage : ${x.label}`} data-adaptation-force={x.cle}>
                 <option value="">Automatique</option><option value="affiche">Toujours affiché</option><option value="masque">Toujours masqué</option>
               </ListeSelect>

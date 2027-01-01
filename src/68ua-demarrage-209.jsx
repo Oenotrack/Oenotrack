@@ -84,7 +84,7 @@ function CoefReglage({ label, help, k }) {
 const accueilVus = () => { try { const v = JSON.parse(window.localStorage.getItem(ACCUEIL_PERSONNES_CLE) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
 const accueilVuNoter = (uid) => { try { window.localStorage.setItem(ACCUEIL_PERSONNES_CLE, JSON.stringify({ ...accueilVus(), [uid]: 1 })); } catch (e) { /* ignoré */ } };
 function AccueilPersonne({ cache }) {
-  const { db, uid, openVisite } = useApp(); const [n, setN] = useState(0); const montrer = useMemo(() => !cache && accueilAProposer(db, uid, accueilVus()), [db.audit, db.utilisateurs, uid, cache, n]); if (!montrer) return null;
+  const tel = useTel(); const { db, uid, openVisite } = useApp(); const [n, setN] = useState(0); const montrer = useMemo(() => !cache && accueilAProposer(db, uid, accueilVus()), [db.audit, db.utilisateurs, uid, cache, n]); if (!montrer) return null;
   const mods = modulesVisibles(db).filter((m) => structureVisible(db, uid, `module:${m}`)); const A = accueilRole(db, uid, mods); const fermer = () => { accueilVuNoter(uid); setN((x) => x + 1); };
   const liste = (L) => L.map((m, i) => <span key={m}>{i ? ', ' : ''}<span>{moduleNom((ONGLETS_GROUPES[ongletDe(m)] || []).length === 1 ? ongletDe(m) : m)}</span></span>);
   return (<div className="wrap pb-3" data-accueil-personne={uid}><Notice tone="info" title="Bienvenue dans Œnotrack">
@@ -92,5 +92,5 @@ function AccueilPersonne({ cache }) {
     {A.saisit.length ? <p data-accueil-saisit=""><span>Vous saisissez dans :</span>{' '}{liste(A.saisit)}</p> : null}
     {A.consulte.length ? <p data-accueil-consulte=""><span>Vous consultez :</span>{' '}{liste(A.consulte)}</p> : null}
     <div className="mt-2 flex flex-wrap gap-2"><Btn size="sm" kind="primary" onClick={() => { fermer(); openVisite({ demarrer: true }); }} data-accueil-essentiel="">★ Voir l’essentiel</Btn><Btn size="sm" kind="ghost" onClick={fermer} data-accueil-plus-tard="">Plus tard</Btn></div>
-    <p className="help">Plus tard, retrouvez-le par « Visite guidée », en haut de l’écran.</p></Notice></div>);
+    <p className="help">{tel ? 'Plus tard, retrouvez-le par « Menu », en bas de l’écran, puis « Visite guidée ».' : 'Plus tard, retrouvez-le par « Visite guidée », en haut de l’écran.'}</p></Notice></div>);
 }

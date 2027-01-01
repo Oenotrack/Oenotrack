@@ -147,7 +147,7 @@ function OpFamille({ titre, n, tel, children, ...p }) {
 function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoisir, onChoisirPreset, onFermer, figee }) {
   const { db, uid, setTab } = useApp();
   useRetourCouche(true, onFermer); // 0.152.0-alpha.1
-  const tel = useTel(); const [q, setQ] = useState(''); const [choix, setChoixS] = useState(opsChoixLire); const champ = useRef(null);
+  const tel = useTel(); const iaOps = useIaUsage(); const [q, setQ] = useState(''); const [choix, setChoixS] = useState(opsChoixLire); const champ = useRef(null);
   const montrees = useMemo(() => groupes.flatMap((g) => g.items), [groupes]); const tous = useMemo(() => [...montrees, ...(horsModules || []), ...(cachees || [])], [montrees, horsModules, cachees]); // 0.200.0-alpha.1 : la recherche trouve aussi les opérations cachées
   const setChoix = (f) => setChoixS((c) => { const n = f(c); opsChoixEcrire(n); return n; });
   const fav = (t) => setChoix((c) => ({ ...c, favoris: c.favoris.includes(t) ? c.favoris.filter((x) => x !== t) : [...c.favoris, t] }));
@@ -182,7 +182,7 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
       {tel && !nq ? blocFavoris : null}
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
-      {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div><IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></div> : null}
+      {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><RepliTel titre="🤖 Décrire l’opération en une phrase" ouvert={!iaOps.refus('saisie')} data-ia-saisie-repli="">{tel ? null : <div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div>}<IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></RepliTel></div> : null}
       {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">{couleur || couleursTrient(comptes) ? <OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c, couleurDite: 1 }))} comptes={comptes} /> : null}<OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
       {nq ? (<>
         {ailleursAvant ? blocAilleurs : null}

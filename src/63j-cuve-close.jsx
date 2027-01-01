@@ -47,8 +47,8 @@ function CuvesClosesSec({ onMise }) {
   if (!C.length && !(pv.types || []).includes('cuve_close')) return null;
   return (
     <Sec title="Cuves closes" data-cuves-closes="" right={lect || camp.figee ? null : <Btn onClick={() => setForm({ etape: 'prise' })} data-cuve-close-nouvelle="">＋ Prise de mousse en cuve close</Btn>}>
-      <Tbl site={['contenant', (x) => (x.portion ? x.portion.contenantId : '')]} rows={C} empty="Aucune cuve en prise de mousse." cols={[
-        { h: 'Cuve', r: (x) => <b translate="no">{x.portion ? contName(db, x.portion.contenantId) : '—'}</b> }, { h: 'Lot', r: (x) => <><span translate="no">{(x.lot || {}).code || ''}</span>{x.partiel ? <span className="block text-xs text-warn" data-cuve-close-partiel={x.lotId}>Ce n° de lot est aussi dans une autre cuve</span> : null}</> },
+      <Tbl site={['contenant', (x) => (x.portion ? x.portion.contenantId : '')]} rows={C} titreCol={1} empty="Aucune cuve en prise de mousse." cols={[
+        { h: 'Cuve', r: (x) => <b translate="no">{x.portion ? contName(db, x.portion.contenantId) : '—'}</b> }, { h: 'Lot', cls: 'tc-nom', r: (x) => <><span translate="no">{(x.lot || {}).code || ''}</span>{x.partiel ? <span className="block text-xs text-warn" data-cuve-close-partiel={x.lotId}>Ce n° de lot est aussi dans une autre cuve</span> : null}</> },
         { h: 'Prise de mousse', r: (x) => fmtDate(x.prise.date) }, { h: 'Pression', cls: 'r', r: (x) => (x.pression !== null ? <span className="num">{`${fmt(x.pression, 1)} bar`}</span> : '—') },
         { h: 'Visée', cls: 'r', r: (x) => (x.pressionVisee !== null ? <span className="num">{`${fmt(x.pressionVisee, 1)} bar`}</span> : '—') }, { h: 'État', r: (x) => (x.arretee ? <Chip tone="ok">arrêtée</Chip> : <Chip tone="info">en cours</Chip>) },
         { h: '', r: (x) => (lect || camp.figee || !x.portion ? null : <span className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setForm({ etape: 'suivi', portionId: x.portion.id })} data-cuve-close-releve={x.lotId}>Relevé…</Btn>

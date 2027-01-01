@@ -31,7 +31,7 @@ function PcCompteResume({ pid }) {
   const { db, setTab } = useApp(); const S = Object.values((pcComptes(db, { partenaireId: pid })[pid]) || {}).filter((s) => Math.abs(s.volL) > 0.005);
   if (!S.length) return null;
   return (<div className="rounded-md border border-line p-2 text-sm" data-pc-compte-resume={S.length}><div className="lbl">Compte du client</div>
-    <ul className="space-y-0.5">{S.map((s) => <li key={s.cle} className="flex justify-between gap-2"><PcCat c={s.cat} /><b className="num">{fmtL(s.volL)}{s.nb ? ` · ${fmt(s.nb)} fl.` : ''}</b></li>)}</ul>
+    <ul className="space-y-0.5">{S.map((s) => <li key={s.cle} className="flex justify-between gap-2"><PcCat c={s.cat} /><b className="num shrink-0 whitespace-nowrap">{fmtL(s.volL)}{s.nb ? ` · ${fmt(s.nb)} fl.` : ''}</b></li>)}</ul>
     <button type="button" className="linkish mt-1" onClick={() => setTab('registres', 'comptes')} data-pc-voir-compte="">Voir les comptes des partenaires ›</button></div>);
 }
 
@@ -246,7 +246,7 @@ function ComptesVue() {
       {clients.length ? <div className="grid gap-3 md:grid-cols-2" data-pc-clients="">{clients.map((p) => { const S = Object.values(C[p.id] || {}).filter((s) => Math.abs(s.volL) > 0.005); const nA = pcAttributionsDe(db, p.id).length;
         return (<div key={p.id} className="card p-3" data-pc-client-carte={p.id}>
           <div className="flex flex-wrap items-center gap-2"><b className="mr-auto">{p.nom}</b>{pcTaux(db, p.id) ? <Chip>{`${fmt(pcTaux(db, p.id), 2)} % / an`}</Chip> : null}</div>
-          {S.length ? <ul className="mt-1 text-sm">{S.map((s) => <li key={s.cle} className="flex justify-between gap-2" data-pc-solde={s.cle}><PcCat c={s.cat} /><b className="num">{fmtL(s.volL)}{s.nb ? ` · ${fmt(s.nb)} fl.` : ''}</b></li>)}</ul> : <div className="text-sm text-ink2">Compte vide.</div>}
+          {S.length ? <ul className="mt-1 text-sm">{S.map((s) => <li key={s.cle} className="flex justify-between gap-2" data-pc-solde={s.cle}><PcCat c={s.cat} /><b className="num shrink-0 whitespace-nowrap">{fmtL(s.volL)}{s.nb ? ` · ${fmt(s.nb)} fl.` : ''}</b></li>)}</ul> : <div className="text-sm text-ink2">Compte vide.</div>}
           <div className="mt-2 flex flex-wrap gap-1">{lect ? null : <Btn size="sm" onClick={() => setForm({ preset: { date: defaultDate, partenaireId: p.id } })} data-pc-client-mouv={p.id}>＋ Mouvement</Btn>}
             <Btn size="sm" onClick={() => setAttr(p.id)} data-pc-client-lots={p.id}>{`Lots attribués (${nA})`}</Btn><Btn size="sm" onClick={() => setRel(p.id)} data-pc-client-releve={p.id}>🖨 Relevé</Btn></div>
         </div>); })}</div> : <Empty>Aucun client : cochez « Client : confie des vins » dans la fiche d’un partenaire (Paramètres › Partenaires).</Empty>}
@@ -273,7 +273,7 @@ function ComptesVue() {
 function PcDrmVue({ d1, d2 }) {
   const { db } = useApp(); const V = useMemo(() => (pcActif(db) && d1 && d2 ? pcDrmVue(db, d1, d2) : []), [db, d1, d2]);
   if (!V.length) return null;
-  return (<Sec title="Vue par client (vins confiés)" data-pc-drm={V.length}>
+  return (<Sec title="Vue par client (vins confiés)" className="mt-5" data-pc-drm={V.length}>
     <p className="help mb-2"><span>Le vin des clients est compté dans cette DRM avec le vôtre : voici la part de chacun.</span> <span>{PC_MENTION}</span></p>
     <Tbl rows={V.flatMap((x) => x.lignes.map((l) => ({ ...l, x })))} cols={[{ h: 'Client', r: (l) => l.x.partenaire.nom }, { h: 'Catégorie', r: (l) => <PcCat c={l.cat} /> },
       { h: 'Début', cls: 'r', r: (l) => <span className="num">{fmtL(l.ouverture)}</span> }, { h: 'Entrées', cls: 'r', r: (l) => <span className="num">{fmtL(l.entrees)}</span> }, { h: 'Sorties', cls: 'r', r: (l) => <span className="num">{fmtL(l.sorties)}</span> }, { h: 'Fin', cls: 'r', r: (l) => <span className="num">{fmtL(l.cloture)}</span> }]} />

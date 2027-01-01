@@ -7,7 +7,7 @@ GUIDES.push(
     { titre: 'Partir d’une question', texte: '« D’où vient ce flacon ? », « Où est parti ce lot ? », « Qu’a-t-on fait à ce lot ? » : choisissez la question, puis écrivez le repère.', module: 'trace', sub: 'chercher', cible: '[data-chercher-questions]' },
     { titre: 'Stock à une date', texte: '« Que contenait la cave le… ? » : vin en cuve et flacons par produit, puis chaque cuve, au jour choisi. La page s’imprime.', module: 'trace', sub: 'stock', cible: '[data-chercher-stock]' },
     { titre: 'Trouver un registre', texte: 'Registres : chaque carte dit le nombre de lignes et ce qui reste à compléter. « Chercher un registre » trouve aussi les autres documents à imprimer.', module: 'registres', sub: 'registres', cible: '[data-reg-recherche]' },
-    { titre: 'Retrouver un bon, un DAE ou un marc', texte: 'Tapez son n° dans la recherche de l’en-tête : le résultat montre toute sa chaîne ; « ✎ » ouvre la saisie.', module: 'registres', cible: '[data-recherche-globale]' },
+    { titre: 'Retrouver un bon, un DAE ou un marc', texte: 'Tapez son n° dans la recherche de l’en-tête : le résultat montre toute sa chaîne ; « ✎ » ouvre la saisie.', module: 'registres', cible: '[data-recherche-globale] || [data-barre-basse-item="recherche"]' },
     { titre: 'Suivre les déclarations', texte: 'Registres › Déclarations : celles que vous avez activées, dans l’ordre des dates, avec leur état. Elles sont expérimentales : tout est à vérifier.', module: 'registres', sub: 'declarations', cible: '[data-page-registres="declarations"]' },
     ] },
   { id: 'registres-imprimer', theme: 'registres', modules: ['registres'], titre: 'Imprimer ou exporter un registre', resume: 'Page de garde, totaux et pages numérotées ; Excel ou CSV ; situation à une date passée.',

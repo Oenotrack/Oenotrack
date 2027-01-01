@@ -48,7 +48,7 @@ const fCsv = SC + '/catalogue-test.csv'; fs.writeFileSync(fCsv, Buffer.from(csv,
   // import d'un catalogue CSV (fictif) : relecture, validation
   await page.locator('main button', { hasText: '📥 Importer un catalogue…' }).click(); await page.waitForTimeout(400);
   await ov().locator('input[placeholder="ex. Fournisseur œnologique"]').fill('Œnologie Test');
-  await ov().locator('label', { hasText: '📄 Lire le fichier (script)' }).locator('input[type=file]').setInputFiles(fCsv); await page.waitForTimeout(1200);
+  await ov().locator('label', { hasText: '📄 Lire le fichier sur cet appareil' }).locator('input[type=file]').setInputFiles(fCsv); await page.waitForTimeout(1200);
   const lu = await txt(ov());
   ok('import CSV (Windows-1252) : 3 produits reconnus, accents lus, à vérifier', /3 produit\(s\) reconnu\(s\)/.test(lu) && /COLLE TEST VÉGÉTALE/.test(lu) && /Levures/.test(lu), lu.slice(0, 500));
   await ov().locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(800);

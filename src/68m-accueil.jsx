@@ -18,6 +18,7 @@ const ACCUEIL_FONCTIONS = [
   ['🧭', 'Prise en main guidée', 'Quelques questions configurent Œnotrack pour votre exploitation ; une visite guidée présente chaque module et des guides pas à pas « Comment faire ? » répondent aux questions courantes. En six langues.'],
 ];
 function AccueilPage({ revoir, onOuvrir, onLegal }) {
+  const tel = useTel(); // 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, une ligne par fonction, le détail au toucher
   let hote = ''; try { hote = window.location.hostname; } catch (e) { /* ignoré */ }
   const ouvrir = (cls) => <Btn kind="primary" className={cls} onClick={onOuvrir} data-accueil-ouvrir="">{revoir ? 'Revenir à Œnotrack' : 'Ouvrir Œnotrack'}</Btn>;
   return (
@@ -35,7 +36,7 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
         <p className="accueil-installable" data-accueil-installable=""><span aria-hidden="true">📲 </span><span>S’installe comme une application sur Windows, macOS, iPhone et iPad, Android et Linux — gratuit, sans magasin d’applications.</span> <button type="button" className="linkish" onClick={() => { try { document.getElementById('accueil-installer').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignoré */ } }} data-accueil-installer-lien="">Comment l’installer ?</button></p>{/* 0.66.0-alpha.1 */}
         <BetaEncadre />
         <section aria-labelledby="accueil-fonctions"><h2 id="accueil-fonctions" className="accueil-h2">Ce que fait Œnotrack</h2>
-          <ul className="accueil-grille">{ACCUEIL_FONCTIONS.map(([ic, t, d]) => <li key={t} className="accueil-carte"><span className="accueil-ic" aria-hidden="true">{ic}</span><b>{t}</b><span>{d}</span></li>)}</ul>
+          <ul className="accueil-grille">{ACCUEIL_FONCTIONS.map(([ic, t, d]) => (tel ? <li key={t} className="accueil-carte accueil-pli"><details><summary><span className="accueil-ic" aria-hidden="true">{ic}</span><b>{t}</b></summary><span>{d}</span></details></li> : <li key={t} className="accueil-carte"><span className="accueil-ic" aria-hidden="true">{ic}</span><b>{t}</b><span>{d}</span></li>))}</ul>
         </section>
         <section aria-labelledby="accueil-comment"><h2 id="accueil-comment" className="accueil-h2">Comment ça marche</h2>
           <ol className="accueil-etapes">

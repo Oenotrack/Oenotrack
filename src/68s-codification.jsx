@@ -553,7 +553,7 @@ function CodificationView() {
   const nav = useMemo(() => ({ allerTables: () => setVue('tables') }), []);
   const ouvrir = (id) => { setStade(id); setVue('regles'); };
   return (<CodifNav.Provider value={nav}><div data-codification="">
-    <Sec className="codif-sec" title="🏷 Codification des lots" right={<CodifImportExport lect={lect} />}>
+    <Sec className="codif-sec" title="🏷 Codification des lots">
       <Aide id="codification-059" resume="Composez le code de vos lots, stade par stade ; sans règle, le code d’Œnotrack reste.">
         <p>Un code se compose d’éléments mis bout à bout : texte fixe, séparateur, date (chiffres, code champenois, lettres ou table), millésime, compteur, donnée du lot (cépage, cru, n° interne du partenaire…), choix fait à la saisie, reprise du code de l’étape précédente, et « Selon… » pour écrire autre chose selon une condition.</p>
         <p>Pour commencer : l’assistant (quelques questions), un modèle, ou élément par élément dans l’atelier. Une règle vaut à partir de sa date : les lots déjà codés ne changent jamais. À la saisie, le code proposé reste modifiable pour ce lot seulement.</p>
@@ -571,6 +571,7 @@ function CodificationView() {
           </div> : <CodifNavStades db={db} stade={stade} setStade={setStade} etat={etat} perso={perso} opsPerso={opsPerso} lect={lect} />}
           <div className="min-w-0 flex-1"><CodifStadeEditeur key={stade} stade={stade} lect={lect} /></div>
         </div>)}
+      <div className="mt-6 border-t border-line pt-4"><CodifImportExport lect={lect} /></div>{/* 1.0.0-beta.1 (audit d'ergonomie) : après les règles (avant : en tête de la page) */}
     </Sec>
   </div></CodifNav.Provider>);
 }
