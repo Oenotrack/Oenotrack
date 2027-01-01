@@ -245,7 +245,7 @@ function App() {
   }, [toast, confirm]);
   const actRef = useRef(null); actRef.current = act;
   const applyDb = useCallback((nd) => { dbRef.current = nd; setDb(nd); }, []); // remplacement en douceur (synchronisation) : les fiches ouvertes restent
-  const sync = useDriveSync({ db, dbRef, applyDb, toast, uidRef: sessionRef });
+  const sync = useDriveSync({ db, dbRef, applyDb, toast, uidRef: sessionRef, avantRemplacer: (d, m) => retourPret(d, m) });
   const cloud = useCloud({ db, dbRef, applyDb, toast, uidRef: sessionRef }); // 0.58.0-alpha.2 : qui est connecté (adoption d'un dossier par un non-administrateur) // stockage dans un dossier Google Drive / OneDrive / Dropbox / de l'ordinateur
   // 0.100.0-alpha.1 : le navigateur signale que la place manque et un dossier est relié → copies locales de documents déjà envoyés libérées d'office
   const liberationAuto = useRef(0);
@@ -460,13 +460,15 @@ function App() {
   // 0.198.0-alpha.1 (audit S-03) : des mois d'écritures sont validés → seul un administrateur remplace toute la base
   const adminIci = () => !securiteActive(dbRef.current) || estAdmin(dbRef.current, sessionRef.current);
   const remplacementPermis = () => { if (!autoriseBase()) return false; if (!ecrRemplacementReserve(dbRef.current, adminIci())) return true; toast('Des mois d’écritures sont validés : seul un administrateur peut remplacer toute la base.', 'bad'); return false; };
+  // 0.228.0 (44da) : copie de retour écrite avant tout remplacement ; impossible → arrêt expliqué, copie proposée, seconde confirmation
+  const retourPret = (d, motif) => sansRetourControler({ db: d, motif, confirm, toast, peutCopier: !securiteActive(d) || peut(d, sessionRef.current, 'sauvegarde') });
   const resetEmpty = async () => {
     if (!remplacementPermis()) return;
     // 0.209.0-alpha.1 (audit L6b-01) : les réponses du questionnaire peuvent être gardées sur l'appareil, au choix (rien n'est appliqué)
     const gardees = configBrouillonDeBase(dbRef.current); const garder = { current: false }; const sans = { current: false }; const corps = 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Le journal des corrections, les mois validés et les déclarations déposées restent lisibles dans Registres › Écritures et corrections. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.';
     const ok = await confirm({ title: 'Réinitialiser à vide ?', body: <><p>{corps}</p>{gardees ? <ReinitGarderReponses garder={garder} /> : null}<ReinitSansRetour sans={sans} /></>, ok: 'Tout effacer', danger: true });
     if (!ok) return;
-    const av = dbRef.current; await pointRetourEcrire(av, 'Remise à zéro de la base');
+    const av = dbRef.current; if (!sans.current && !(await retourPret(av, 'Remise à zéro de la base'))) return;
     const d = baseReinitialisee(av, { uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), admin: adminIci() });
     loadDbDebloquer(); dbRef.current = d; setDb(d); setStack([]); setMoi(''); cloud.delier(); await sync.delier(true);
     await logoOccupation(() => appareilReinitialiser(d)); if (gardees && garder.current) configBrouillonEcrire(gardees);
@@ -476,14 +478,14 @@ function App() {
   const loadSample = async () => {
     if (!remplacementPermis()) return;
     const ok = await confirm({ title: 'Recharger le jeu d’exemple ?', body: 'Les données actuelles seront remplacées par le jeu de démonstration : une maison fictive à deux vignobles (Champagne et Val de Loire), trois sites, des vendanges aux flacons expédiés.', ok: 'Recharger l’exemple', danger: true });
-    if (ok) { pointRetourEcrire(dbRef.current, 'Chargement du jeu d’exemple'); const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
+    if (ok && (loadDbIllisible() || (await retourPret(dbRef.current, 'Chargement du jeu d’exemple')))) { const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
   };
   // point de restauration (0.27.0-alpha.1) : la base de l'appareil est gardée avant d'être remplacée (Paramètres › Sécurité des importations)
-  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée', motif === 'Retour à un point de restauration')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
+  ctx.replaceDb = async (nd0, msg, motif) => { if (!autoriseBase() || !(await retourPret(dbRef.current, motif || 'Base remplacée'))) return false; loadDbDebloquer(); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée', motif === 'Retour à un point de restauration')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
   // 0.82.0-alpha.1 (choix validé « remplacement total ») : import d'une sauvegarde — tout vient du fichier (données, réglages, journaux) ;
   // exceptions de sécurité dans baseImportee ; documents de l'ancienne base et instantanés de synchronisation effacés, dossier délié
   ctx.importerBase = async (nd0, msg, o) => {
-    if (!remplacementPermis()) return false; const av = dbRef.current; loadDbDebloquer(); await pointRetourEcrire(av, 'Import d’une sauvegarde (toute la base remplacée)');
+    if (!remplacementPermis()) return false; const av = dbRef.current; if (!(await retourPret(av, 'Import d’une sauvegarde (toute la base remplacée)'))) return false; loadDbDebloquer();
     const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), fichier: o && o.fichier });
     nd.meta = { ...(nd.meta || {}), restaureLe: new Date().toISOString() }; // 0.87.0-alpha.1 : les marques de suppression plus anciennes ne retirent pas ses éléments
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
