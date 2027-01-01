@@ -35,7 +35,9 @@ function rejouer(db, upTo, opts) {
   syncConfig(db);
   const R = { upTo: upTo || null, volTraite: {}, fusions: {}, alias: {}, lots: {}, portions: {}, pinfo: {}, contVol: {}, preps: {}, tir: {}, raisins: {}, arrUsed: {}, apps: [], warn: {}, flows: [], prepUse: [], opsByLot: {}, capOver: {}, stadeHist: {},
     conc: {}, concDir: {}, concPrep: {}, tirVol: {}, so2Ev: {}, depass: {}, arrRegul: {}, mises: {}, etapeConts: {}, finiVol: {},
-    concP: {}, prepLots: {}, liensAmont: {}, ouillages: {}, prises: {}, prepEntrees: {}, prepDans: [], manques: {}, liesApports: {}, liesJus: {}, finisRemis: {}, btEtapes: {}, enrichis: {}, volAjouts: {}, titres: {}, sortieFerm: {}, catOps: 0 }; // 0.88.0-alpha.1 (audit, lot 4) : intrants par portion, lots d'origine des préparations, liens, ouillages, volumes réellement prélevés
+    concP: {}, prepLots: {}, liensAmont: {}, ouillages: {}, prises: {}, prepEntrees: {}, prepDans: [], liesApports: {}, liesJus: {}, finisRemis: {}, btEtapes: {}, enrichis: {}, volAjouts: {}, titres: {}, sortieFerm: {}, catOps: 0 }; // 0.88.0-alpha.1 (audit, lot 4) : intrants par portion, lots d'origine des préparations, liens, ouillages, volumes réellement prélevés
+  // 0.228.0 : ce qui manque à chaque opération (21b) — information à côté de l'état : jamais parcourue ni copiée avec lui
+  Object.defineProperty(R, 'manques', { value: {} });
   const IX = rejeuIndex(R); // 0.206.0-alpha.1 : portions par cuve et par lot (20a)
   // 0.228.0 : opts.apresOp reçoit ce qui a pu changer (cuves, lots, pesées) — le journal des registres exigés ne relit que cela
   const SV = opts && opts.apresOp ? { cuves: new Set(), lots: new Set(), pesees: new Set(), deCuve: IX.deCuve, rang: IX.rang } : null; if (SV) IX.suivre(SV.cuves);
