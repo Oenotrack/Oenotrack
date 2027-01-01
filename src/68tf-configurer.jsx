@@ -63,8 +63,8 @@ function Questionnaire({ premiere, reprendre, sujet: sujet0, onClose: fermer, on
       if (plan.baseVide) { const nd = normalizeDb(emptyDb()); syncConfig(nd); const r = tout(nd); if (!r.ok) { toast(r.msg, 'bad'); return; } if (!app.replaceDb(nd, null, 'Configuration guidée : base vide')) return; }
       else { const r = act(tout); if (!r || !r.ok) return; }
       if (c) {
-        const r = act((d) => { const r1 = securiteActiver(d, { identifiant: c.identifiant, nom: c.nom, mdp: h, secours: hs }); if (r1.ok) { if (plan.verrouMin != null && plan.verrouMin !== securiteReglages(d).verrouMin) securiteRegler(d, { verrouMin: plan.verrouMin }); auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés (configuration guidée)' }]); } return r1; }, null, { systeme: true });
-        if (r && r.ok) { nb += 1; dernierIdentEcrire(String(c.identifiant).trim()); connecter(r.id, false, { rester: true }); } else code = '';
+        const r = act((d) => { const r1 = securiteActiver(d, { identifiant: c.identifiant, nom: c.nom, mdp: h, secours: hs, garder: c.garder }); if (r1.ok) { if (plan.verrouMin != null && plan.verrouMin !== securiteReglages(d).verrouMin) securiteRegler(d, { verrouMin: plan.verrouMin }); auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés (configuration guidée)' }]); } return r1; }, null, { systeme: true });
+        if (r && r.ok) { nb += 1; dernierIdentEcrire(String(c.identifiant).trim()); connecter(r.id, false, { rester: true }); comptesDesactivesDit(r, toast); } else code = '';
       }
       setTouche(false); configBrouillonEcrire(configBrouillonSansPremiers(configBrouillonLire())); setExtras(null); setPlus([]); setProposees([]); setFin({ n: (rien ? 0 : nb) + nExtras, code, vide: baseNbDonnees(db) === 0 || !!plan.baseVide, exemple: !!(db.meta && db.meta.exemple) && !plan.baseVide }); setEtape('fin');
     } finally { setBusy(false); }
