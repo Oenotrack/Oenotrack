@@ -48,10 +48,10 @@ function OpAutres({ db, Rd, type, f, setF, lignesB, sim, perso, onDetail, lectur
   const perteNom = (id) => ((db.lists.typesPerte || []).find((x) => x.id === id) || {}).label || 'Pertes';
   const totaux = produits.map((x) => ({ x, q: num(x.l.qty) + sum(lignesB, (y) => num(((y.g.lignes || [])[x.k] || {}).qty)) }));
   const nb = L.filter((a) => a.portionId).length;
-  return (
+  return (<SaisieReplieTel k="multi" label="Autres contenants" n={L.length}>
     <div className="grid gap-2" data-op-autres={nb} data-champ="multi">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="lbl" style={{ margin: 0 }}>Autres contenants{nb ? <span className="num"> ({nb})</span> : null}</span>
+        <span className="lbl saisie-titre" style={{ margin: 0 }}>Autres contenants{nb ? <span className="num"> ({nb})</span> : null}</span>
         {lecture ? null : <Btn size="sm" onClick={() => ajouter(null)} data-op-autre-ajouter="">＋ Autre contenant</Btn>}
         {!lecture && memeLot.length ? <Btn size="sm" onClick={() => ajouter(memeLot)} data-op-autres-lot={memeLot.length} title="Ajoute une ligne pour chaque autre contenant qui contient ce lot">{`＋ Tous les contenants de ce lot (${memeLot.length})`}</Btn> : null}
         {lecture ? null : <Btn size="sm" kind="ghost" aria-expanded={par} onClick={() => setPar(!par)} data-op-autres-par="">＋ Par zone, stade ou type…</Btn>}
@@ -114,7 +114,7 @@ function OpAutres({ db, Rd, type, f, setF, lignesB, sim, perso, onDetail, lectur
       {L.length && v0 <= 0 && produits.length ? <p className="help">Choisissez d’abord le premier contenant et sa quantité : les quantités des autres en sont déduites.</p> : null}
       {L.length ? <p className="help">Une opération est enregistrée par contenant, avec les mêmes contrôles qu’une saisie contenant par contenant ; elles restent reliées (correction, annulation et fiche à imprimer en une fois). Les documents sont joints à l’opération du premier contenant ; 📎 sur une ligne : au sien.</p> : null}
       {docs ? <OpAutreDocs a={L.find((x) => x.cle === docs)} Rd={Rd} pieces={pieces} setPieces={setPieces} lecture={lecture} onClose={() => setDocs(null)} /> : null}
-    </div>
+    </div></SaisieReplieTel>
   );
 }
 // 0.181.0-alpha.1 : hauteur (ou creux) lue au barème de la cuve, sur la ligne du tableau

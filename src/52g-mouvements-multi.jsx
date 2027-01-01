@@ -50,10 +50,10 @@ function MouvsAutres({ db, Rd, type, ouillage, f, setF, lignesB, sim, lecture, p
   const restes = useMemo(() => { const m = {}; const der = {}; L.forEach((l) => { if (!l.portionId) return; m[l.portionId] = (m[l.portionId] || 0) + Math.max(0, num(l.volL)); const d = l.i < 0 ? f.date : ligneDate(f, M[l.i]); if (!der[l.portionId] || d > der[l.portionId]) der[l.portionId] = d; }); return Object.keys(m).map((pid) => { const p = (RdDe ? RdDe(der[pid]) : Rd).portions[pid]; return p ? { pid, nom: contName(db, p.contenantId), reste: p.vol - m[pid] } : null; }).filter(Boolean); }, [f, Rd, RdDe]); // eslint-disable-line react-hooks/exhaustive-deps
   const dejaDests = [f.destId, ...M.map((m) => mouvDest(f, m))].filter(Boolean); const dejaSrc = [f.portionId, ...M.map((m) => mouvSrc(f, m))].filter(Boolean);
   const totRepris = sum(L, (l) => Math.max(0, num(l.volL))); const totRecu = sum(L, (l) => Math.max(0, num(l.volL) - l.pertesL));
-  return (
+  return (<SaisieReplieTel k="mouvs" label="Autres mouvements" n={M.length}>
     <div className="grid gap-2" data-mouvs={nb} data-champ="mouvs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="lbl" style={{ margin: 0 }}>Autres mouvements{nb ? <span className="num"> ({nb})</span> : null}</span>
+        <span className="lbl saisie-titre" style={{ margin: 0 }}>Autres mouvements{nb ? <span className="num"> ({nb})</span> : null}</span>
         {lecture ? null : <>
           <Btn size="sm" onClick={() => ajouter('source')} title="La même source vers un autre contenant (mise en fût, relogement, ouillage de plusieurs fûts)" data-mouv-ajouter="source">＋ Autre destination</Btn>
           <Btn size="sm" onClick={() => ajouter('dest')} title="Un autre contenant vidé vers la même destination (plusieurs fûts vers une cuve)" data-mouv-ajouter="dest">＋ Autre source</Btn>
@@ -99,7 +99,7 @@ function MouvsAutres({ db, Rd, type, ouillage, f, setF, lignesB, sim, lecture, p
       {M.length ? <p className="help">Un mouvement est enregistré par ligne, dans l’ordre, avec les mêmes contrôles qu’une saisie mouvement par mouvement ; ils restent reliés (correction, annulation et fiche à imprimer en une fois). Les intrants saisis plus bas sont ajoutés dans chaque contenant de destination à la même dose.</p> : null}
       {choix ? <MouvContsSheet db={db} Rd={Rd} mode={choix} ouillage={ouillage} exclus={choix === 'vers' ? [...dejaDests, (Rd.portions[f.portionId] || {}).contenantId].filter(Boolean) : dejaSrc} onClose={() => setChoix(null)}
         onOk={(ids) => { if (choix === 'vers') ajouter('source', ids.map((cid) => ({ destId: cid }))); else ajouter('dest', ids.map((pid) => ({ portionId: pid, volL: Rd.portions[pid] ? String(r2(Rd.portions[pid].vol)) : '' }))); }} /> : null}
-    </div>
+    </div></SaisieReplieTel>
   );
 }
 

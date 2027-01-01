@@ -21,7 +21,7 @@ function StudioView() {
               <div className="min-w-0 flex-1 space-y-1">
                 <input className="inp" defaultValue={t.label} aria-label="Libellé du type" onBlur={(e) => { if (e.target.value.trim() !== t.label) act((d) => typeCont(d, 'edit', t.id, { label: e.target.value }), 'Type renommé.'); }} />
                 <SI value={typeFormeDe(t)} onChange={(v) => act((d) => typeCont(d, 'edit', t.id, { forme: v }))} options={FORMES.map((f) => ({ value: f.id, label: f.label }))} aria-label="Forme" />
-                <div className="flex items-center justify-between text-xs text-ink2"><span>{usageMemo(db, 'typesContenant', t.id)} contenant(s)</span><SiEcrit><button type="button" className="linkish text-bad" onClick={() => suppr(`Supprimer « ${t.label} » ?`, (d) => typeCont(d, 'del', t.id), 'Type supprimé.')}>Supprimer…</button></SiEcrit></div>
+                <div className="type-pied flex items-center justify-between text-xs text-ink2"><span>{usageMemo(db, 'typesContenant', t.id)} contenant(s)</span><SiEcrit><button type="button" className="linkish text-bad" onClick={() => suppr(`Supprimer « ${t.label} » ?`, (d) => typeCont(d, 'del', t.id), 'Type supprimé.')}>Supprimer…</button></SiEcrit></div>
               </div>
             </div>))}
           <SiEcrit><div className="card space-y-2 p-3"><div className="lbl">Nouveau type</div><TI value={nt.label} onChange={(v) => setNt({ ...nt, label: v })} placeholder="ex. Cuve tronconique" aria-label="Libellé du nouveau type" /><SI value={nt.forme} onChange={(v) => setNt({ ...nt, forme: v })} options={FORMES.map((f) => ({ value: f.id, label: f.label }))} aria-label="Forme du nouveau type" /><Btn kind="primary" size="sm" onClick={() => { const r = act((d) => typeCont(d, 'add', null, nt), 'Type ajouté.'); if (r.ok) setNt({ label: '', forme: 'cuve' }); }}>＋ Ajouter</Btn></div></SiEcrit>
@@ -35,7 +35,7 @@ function StudioView() {
               <div className="min-w-0 flex-1 space-y-1">
                 <input className="inp" defaultValue={m.label} aria-label="Libellé de la matière" onBlur={(e) => { if (e.target.value.trim() !== m.label) act((d) => matiereCont(d, 'edit', m.id, { label: e.target.value }), 'Matière renommée.'); }} />
                 <div className="flex items-center gap-2"><ColorInp label="Couleur" value={m.couleur} onChange={(v) => act((d) => matiereCont(d, 'edit', m.id, { couleur: v }))} /><SI value={m.finition} onChange={(v) => act((d) => matiereCont(d, 'edit', m.id, { finition: v }))} options={FINITIONS.map((f) => ({ value: f.id, label: f.label }))} aria-label="Finition" /></div>
-                <div className="flex items-center justify-between text-xs text-ink2"><span>{usageMemo(db, 'matieres', m.id)} contenant(s)</span><SiEcrit><button type="button" className="linkish text-bad" onClick={() => suppr(`Supprimer « ${m.label} » ?`, (d) => matiereCont(d, 'del', m.id), 'Matière supprimée.')}>Supprimer…</button></SiEcrit></div>
+                <div className="type-pied flex items-center justify-between text-xs text-ink2"><span>{usageMemo(db, 'matieres', m.id)} contenant(s)</span><SiEcrit><button type="button" className="linkish text-bad" onClick={() => suppr(`Supprimer « ${m.label} » ?`, (d) => matiereCont(d, 'del', m.id), 'Matière supprimée.')}>Supprimer…</button></SiEcrit></div>
               </div>
             </div>))}
           <SiEcrit><div className="card space-y-2 p-3"><div className="lbl">Nouvelle matière</div><TI value={nm.label} onChange={(v) => setNm({ ...nm, label: v })} placeholder="ex. Polyéthylène" aria-label="Libellé de la nouvelle matière" /><div className="flex gap-2"><ColorInp label="Couleur" value={nm.couleur} onChange={(v) => setNm({ ...nm, couleur: v })} /><SI value={nm.finition} onChange={(v) => setNm({ ...nm, finition: v })} options={FINITIONS.map((f) => ({ value: f.id, label: f.label }))} aria-label="Finition de la nouvelle matière" /></div><Btn kind="primary" size="sm" onClick={() => { const r = act((d) => matiereCont(d, 'add', null, nm), 'Matière ajoutée.'); if (r.ok) setNm({ label: '', couleur: '#B9C4CC', finition: 'lisse' }); }}>＋ Ajouter</Btn></div></SiEcrit>
@@ -124,6 +124,7 @@ function CrusCorps() {
 // Parcelles : chacune reliée à un cru (village) ; sert aux apports et entrées de moûts, à la composition et à la traçabilité
 function ParcellesView() { return <ParamsZone droit="params"><ParcellesCorps /></ParamsZone>; }
 function ParcellesCorps() {
+  const tel = useTel();
   const Dr = useContext(DroitCtx);
   const { db, R, act, toast } = useApp(); const [q, setQ] = useState(''); const [cru, setCru] = useState(''); const [form, setForm] = useState(null); const [cible, setCible] = useState(null); const suppr = useSupprimer();
   const P = db.parcelles || [];
@@ -139,7 +140,7 @@ function ParcellesCorps() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input className="inp" style={{ width: 'auto', flex: '1 1 220px' }} placeholder="Rechercher une parcelle, un lieu-dit, un cadastre…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une parcelle" data-consultation-libre="" />
         <div style={{ width: 240 }} data-consultation-libre=""><CruSelect value={cru} onChange={setCru} allowAdd={false} placeholder="Tous les crus" includeHidden /></div>{cru ? <Btn size="sm" kind="ghost" onClick={() => setCru('')}>Tous les crus</Btn> : null}
-        <ImportNombreBtn sorte="parcelles" /><Btn kind="primary" onClick={() => setForm({ preset: cru ? { cruId: cru } : {} })}>＋ Nouvelle parcelle</Btn>
+        <ImportNombreBtn sorte="parcelles" /><Btn kind="primary" onClick={() => setForm({ preset: cru ? { cruId: cru } : {} })}>＋ Nouvelle parcelle</Btn>{tel && P.length > 3 ? <Btn kind="ghost" onClick={() => { const e = document.getElementById('carte-cadastre'); if (e) e.scrollIntoView({ block: 'start' }); }} data-parcelles-vers-carte="">🗺 Carte du cadastre</Btn> : null}
       </div>
       <Tbl rows={rows} onRow={(p) => { viser(p, false); setForm({ id: p.id }); }} empty={P.length ? 'Aucune parcelle ne correspond.' : 'Aucune parcelle : « ＋ Nouvelle parcelle » (nom, cru, lieu-dit, cadastre, surface, cépage). Vous pourrez ensuite la choisir dans un apport de vendange.'} cols={[
         { h: 'Parcelle', r: (p) => <b>{p.nom}</b> }, { h: 'Cru (village)', r: (p) => <span className="inline-flex flex-wrap items-center gap-1">{cruName(db, p.cruId)} <EChip id={cruEchelle(db, p.cruId)} compact /></span> },
@@ -184,10 +185,6 @@ function ApporteursCorps() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2"><p className="mr-auto text-sm text-ink2">Viticulteurs, coopératives ou négociants : <b>apporteurs</b> de raisins ou de moûts (apports, entrées de moûts, plusieurs par compartiment) et <b>vendeurs de vins</b> (entrées de vin), <b>acheteurs</b> de moûts, de vins clairs ou de flacons. Des crus par défaut peuvent être proposés à la saisie.</p><ImportNombreBtn sorte="partenaires" /><Btn kind="primary" onClick={() => setForm({})} data-partenaire-nouveau="">＋ Partenaire</Btn></div>
-      {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent */}
-      {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
-      {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
-      <PartenairesNumBarre />
       <PartenairesCertificatsBarre onOuvrir={(id) => setForm({ id })} />
       <div className="mb-2"><ArchivesBascule domaine="partenaires" voir={arch} setVoir={setArch} /></div>{/* 0.216.0-alpha.1 (43f) */}
       <Tbl rows={archivesRangees(db.apporteurs, arch)} onRow={(a) => setForm({ id: a.id })} empty={<VideAction data="partenaires" titre="Aucun partenaire" texte="Ajoutez vos apporteurs de raisins ou de moûts, vos vendeurs de vins, vos acheteurs et vos clients." action="＋ Partenaire" onAction={() => setForm({})} />} cols={[
@@ -198,6 +195,12 @@ function ApporteursCorps() {
         { h: 'Crus livrés', cls: 'hm', r: (a) => <span className="flex flex-wrap gap-1">{stat(a.id).crus.map((c) => <CruBadge key={c} id={c} />)}</span> },
         { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')}>{lectP ? null : (fermer) => <ArchiveMenuItem domaine="partenaires" f={a} fermer={fermer} />}</LigneActions> }]} />
       <div className="mt-4"><CentresSec /></div>{/* 0.218.0-alpha.1 (43g) */}
+      {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent.
+          1.0.0-beta.1 (audit d'ergonomie) : après la liste (avant : au-dessus, la liste commençait au deuxième écran du téléphone) */}
+      <Sec className="mt-6" title="Réglages des partenaires" data-partenaires-reglages="">
+        {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
+        {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
+        <PartenairesNumBarre /></Sec>
       {form ? <ApporteurForm id={form.id} onClose={() => setForm(null)} /> : null}
     </div>
   );
@@ -251,9 +254,9 @@ function MotifsEditeur() {
         <SiEcrit><Btn size="sm" kind="ghost" className="ml-auto" onClick={reset}>Motifs par défaut</Btn></SiEcrit></div>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,230px),1fr))' }}>
         {vals.map((v) => { const m = motifDe(db, crit, v); return (
-          <label key={v} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm" data-valeur={v}>
+          <label key={v} className="motif-ligne flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm" data-valeur={v}>
             <MotifSwatch color={crit === 'fraction' || crit === 'cepage' ? valColor(db, crit, v) : '#CFC6B4'} motif={m} size={22} />
-            <span className="min-w-0 flex-1 truncate">{valLabel(db, crit, v)}</span>
+            <span className="min-w-0 flex-1">{valLabel(db, crit, v)}</span>
             <ListeSelect className="inp" style={{ width: 'auto', minHeight: 32, paddingTop: 2, paddingBottom: 2 }} value={m} onChange={(e) => setMotif(v, e.target.value)} aria-label={`Motif pour ${valLabel(db, crit, v)}`}>{MOTIFS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</ListeSelect>
           </label>); })}
       </div>

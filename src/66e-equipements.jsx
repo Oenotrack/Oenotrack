@@ -108,11 +108,12 @@ function EquipParc() {
         <Kpi label="Maintenance en retard" value={fmt(nRetard)} tone={nRetard ? 'bad' : nBientot ? 'warn' : undefined} sub={nBientot ? `${nBientot} à prévoir sous un mois` : 'rien à prévoir sous un mois'} />
         <Kpi label="Vérifications" value={fmt(nVerif)} tone={nVerif ? 'warn' : undefined} sub="échues, proches ou à dater" />
       </div>
-      <Sec title={`Parc de matériel (${vus.length})`} right={<><input className="inp" style={{ width: 180 }} value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher…" aria-label="Rechercher un équipement" />
-        <SI plain value={cat} onChange={setCat} style={{ width: 'auto' }} options={[{ value: '', label: 'Toutes catégories' }, ...hygOpts(EQUIP_CATEGORIES, cat)]} aria-label="Catégorie" />
+      <Sec title={`Parc de matériel (${vus.length})`}>
+        <BarreOutils filtresActifs={(cat ? 1 : 0) + (site ? 1 : 0) + (etat ? 1 : 0)} chercher={<input className="inp" style={{ width: 180 }} value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Rechercher…" aria-label="Rechercher un équipement" />}
+        filtres={<><SI plain value={cat} onChange={setCat} style={{ width: 'auto' }} options={[{ value: '', label: 'Toutes catégories' }, ...hygOpts(EQUIP_CATEGORIES, cat)]} aria-label="Catégorie" />
         {(db.sites || []).length > 1 ? <SI plain value={site} onChange={setSite} style={{ width: 'auto' }} options={[{ value: '', label: 'Tous les sites' }, ...db.sites.filter((s) => sit.siteVu(s.id)).map((s) => ({ value: s.id, label: s.nom }))]} aria-label="Site" /> : null}
-        <SI plain value={etat} onChange={setEtat} style={{ width: 'auto' }} options={[{ value: '', label: 'En usage' }, ...Object.keys(EQUIP_ETAT_TXT).map((k) => ({ value: k, label: EQUIP_ETAT_TXT[k] }))]} aria-label="État" />
-        <Btn kind="primary" onClick={() => setNouveau(true)} data-equip-nouveau="">＋ Nouvel équipement</Btn></>}>
+        <SI plain value={etat} onChange={setEtat} style={{ width: 'auto' }} options={[{ value: '', label: 'En usage' }, ...Object.keys(EQUIP_ETAT_TXT).map((k) => ({ value: k, label: EQUIP_ETAT_TXT[k] }))]} aria-label="État" /></>}
+        principal={<Btn kind="primary" onClick={() => setNouveau(true)} data-equip-nouveau="">＋ Nouvel équipement</Btn>} />
         {!vus.length ? <Empty>{L.length ? 'Aucun équipement pour ces critères.' : 'Aucun équipement : « + Nouvel équipement ».'}</Empty> : null}
         <div className="space-y-4" data-equip-parc="">{cats.map(([c, cl]) => (
           <div key={c}><div className="lbl mb-1.5">{`${cl} (${vus.filter((x) => x.cat === c).length})`}</div>
@@ -141,7 +142,7 @@ function EquipVerifications() {
   const autres = equipementsListe(db, t).filter((x) => sit.vu('equipement', x.e) && x.k !== 'reforme' && x.verif.k === 'aucune' && ['mesure', 'securite', 'levage'].includes(x.cat));
   return (
     <div>
-      <Notice tone="info" title="Vérifications périodiques">Bascules et balances (vérification par un organisme agréé : vignette), instruments de mesure (étalonnage), extincteurs, appareils de levage… Indiquez sur la fiche la périodicité et la date de validité : les échéances apparaissent dans « À faire » un mois avant.</Notice>
+      <Aide id="equipements-verifications" titre="ℹ Vérifications périodiques" resume="Bascules, balances, instruments, extincteurs, levage : la date de validité se note sur la fiche, le rappel vient un mois avant.">Bascules et balances (vérification par un organisme agréé : vignette), instruments de mesure (étalonnage), extincteurs, appareils de levage… Indiquez sur la fiche la périodicité et la date de validité : les échéances apparaissent dans « À faire » un mois avant.</Aide>
       <Sec title={`Matériel vérifié (${L.length})`}>
         <Tbl site={['equipement', (x) => x.e]} rows={L} empty="Aucune vérification suivie : renseignez-la sur la fiche du matériel." cols={[
           { h: 'Matériel', r: (x) => <b>{x.e.label}</b> }, { h: 'Périodicité', cls: 'hm', r: (x) => (x.verif.periodeMois ? `${x.verif.periodeMois} mois` : '—') },

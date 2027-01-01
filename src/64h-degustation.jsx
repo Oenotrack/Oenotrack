@@ -80,6 +80,7 @@ function DegFicheSaisie({ degId, ech0, dg0, voir, seul, onClose, niveau0, f0 }) 
   const aller = (e, g) => { if (sale && !lect && !enregistrer()) return; charge.current = ''; setEchId(e); setDgId(g); };
   const suivant = () => { const i = E.findIndex((x) => x.id === ech.id); const nx = E.slice(i + 1).find((x) => !fait(x.id, dg.id)) || E.find((x) => x.id !== ech.id && !fait(x.id, dg.id)); return nx || null; };
   const nx = suivant(); const intens = niveau === 'expert' && def.intensiteDescripteurs;
+  const tel = useTel(); // 1.0.0-beta.1 : au téléphone, « passer au suivant » est le bouton principal tant qu'il reste un vin
   const lab = (c) => `${c.label}${c.obligatoire ? ' *' : ''}`;
   const rub = (r) => r.criteres.map((c) => {
     if (c.type === 'aromes') return <Group key={c.id} label={lab(c)} className="dg-large" champ="aromes"><DgDescripteurs nom="aromes" familles={ftAromes(db, def)} value={f.aromes} lect={lect} onChange={(v) => set({ aromes: v })} vide="Cochez les arômes perçus, famille par famille." exemple="Chercher (citron, brioche…)" />{intens && f.aromes.length ? <DgIntensites value={f.aromesIntensite} aromes={f.aromes} lect={lect} onChange={(v) => set({ aromesIntensite: v })} /> : null}{c.aide ? <p className="help">{c.aide}</p> : null}</Group>;
@@ -91,7 +92,7 @@ function DegFicheSaisie({ degId, ech0, dg0, voir, seul, onClose, niveau0, f0 }) 
   });
   const titreFiche = ftEstType(d.ficheTypeId) && d.ficheType ? d.ficheType.nom : DG_FICHES[d.fiche] ? DG_FICHES[d.fiche].label : '';
   return (<Sheet wide title={<span><span>Dégustation · </span><span translate="no">{degEchNom(d, ech, voir)}</span></span>} sub={`${degEtape(d.etape).label} · ${fmtDate(d.date)} · ${titreFiche} · ${B.label}`} onClose={onClose}
-    footer={lect ? <Btn onClick={onClose}>Fermer</Btn> : <><Btn onClick={onClose}>Fermer</Btn>{nx ? <Btn onClick={() => { if (enregistrer()) aller(nx.id, dg.id); }} data-dg-suivant="">Enregistrer et passer au suivant →</Btn> : null}<Btn kind="primary" onClick={enregistrer} data-dg-enregistrer="">✓ Enregistrer la fiche</Btn></>}>
+    footer={lect ? <Btn onClick={onClose}>Fermer</Btn> : <><Btn onClick={onClose}>Fermer</Btn>{nx ? <Btn kind={tel ? 'primary' : undefined} onClick={() => { if (enregistrer()) aller(nx.id, dg.id); }} data-dg-suivant="">Enregistrer et passer au suivant →</Btn> : null}<Btn kind={tel && nx ? undefined : 'primary'} onClick={enregistrer} data-dg-enregistrer="">✓ Enregistrer la fiche</Btn></>}>
     <div data-dg-fiche={`${ech.id}:${dg.id}`} data-dg-fiche-niveau={niveau}>
       <FtNiveauChoix niveau={niveau} onChange={setNiveau} lect={lect} />
       <div className="dg-qui no-print">
@@ -196,7 +197,8 @@ function DegForm({ id, preset, onClose, onFait }) {
         </div>
         <div className="mt-2 flex flex-wrap items-end gap-2"><Field label="Autre dégustateur (invité, client, conseiller)" help={secuF ? 'Un invité sans compte déguste sur l’appareil de l’animateur, avec un code de séance.' : undefined}><input className="inp" value={nomLibre} onChange={(e) => setNomLibre(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterNom(); } }} placeholder="Nom" aria-label="Autre dégustateur" data-dg-invite="" /></Field><Btn size="sm" onClick={ajouterNom} data-dg-invite-ajouter="">＋ Ajouter</Btn></div>
       </Sec>
-      {f.genre === 'fiche' ? (<div className="mt-3 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+      {f.genre === 'fiche' ? <div className="mt-3"><RepliTel titre="Fiche, notation et questions" data-dg-form-plus=""><div className="w-full">{/* 1.0.0-beta.1 : au téléphone, les choix déjà proposés d’office sont repliés */}
+      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
         <Field label="Fiche" champ="fiche" help={ftEstType(f.fiche) ? (ftDe(db, f.fiche) || {}).description || 'Fiche de l’exploitation (Dégustation › Réglages).' : 'Fiche rapide : arômes, acidité, altérations, note. Fiche complète : œil, nez, bouche.'}><ListeSelect className="inp" value={f.fiche} onChange={(e) => { const v = e.target.value; const t = ftDe(db, v); set({ fiche: v, ficheMain: true, ...(t ? { niveauDefaut: t.niveauDefaut || 'simple' } : {}) }); }} data-dg-modele="">
           <optgroup label="Fiches d’origine">{Object.keys(DG_FICHES).map((k) => <option key={k} value={k}>{DG_FICHES[k].label}</option>)}</optgroup>
           {fichesDegustation(db).length || (ftEstType(f.fiche) && !ftDe(db, f.fiche)) ? <optgroup label="Fiches de l’exploitation">{fichesDegustation(db).map((x) => <option key={x.id} value={x.id} translate="no">{x.nom}</option>)}{ftEstType(f.fiche) && !ftDe(db, f.fiche) && d0 && d0.ficheType ? <option value={f.fiche} translate="no">{d0.ficheType.nom}</option> : null}</optgroup> : null}</ListeSelect></Field>
@@ -204,8 +206,9 @@ function DegForm({ id, preset, onClose, onFait }) {
         {ftEstType(f.fiche) ? <Field label="Notation"><div className="inp" style={{ background: 'var(--surface2)' }} data-dg-bareme-fiche="">{ftBareme(ftDe(db, f.fiche) || (d0 && d0.ficheType) || {}).label}</div></Field>
           : <Field label="Notation" champ="bareme"><ListeSelect className="inp" value={f.bareme} onChange={(e) => set({ bareme: e.target.value })} data-dg-bareme=""><option value="">Selon la fiche</option>{Object.keys(DG_BAREMES).map((k) => <option key={k} value={k}>{DG_BAREMES[k].label}</option>)}</ListeSelect></Field>}
         <Field label="Fiche proposée aux dégustateurs" help="Chacun peut changer en ouvrant sa fiche ; son choix est retenu sur l’appareil."><ListeSelect className="inp" value={f.niveauDefaut || 'simple'} onChange={(e) => set({ niveauDefaut: e.target.value })} data-dg-niveau-defaut="">{FT_NIVEAUX.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect></Field>
-      </div>) : null}
-      {f.genre === 'fiche' ? <DegQuestionsChamps f={f} set={set} /> : null}{/* 0.180.0-alpha.1 */}
+      </div>
+      <DegQuestionsChamps f={f} set={set} />{/* 0.180.0-alpha.1 */}
+      </div></RepliTel></div> : null}
       <div className="mt-3"><Field label="Conditions, remarques (facultatif)"><TA rows={2} value={f.notes} onChange={(v) => set({ notes: v })} placeholder="Température de service, verres, lieu, objectif de la dégustation…" /></Field></div>
     </div>
     {fictifForm ? <FictifForm onClose={() => setFictifForm(false)} onFait={ajouterFictif} /> : null}

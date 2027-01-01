@@ -118,8 +118,9 @@ const hl = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.')) * 100; 
   await ouvrirOp(page, 'soutirage'); let f = ov();
   await choisir(page, f.locator('[data-champ="portionId"] input').first(), 'Cuve 03');
   await choisir(page, f.locator('[data-champ="destId"] input').first(), 'Fût 02');
+  await f.locator('details[data-cf-tel="mouvs"] > summary').click(); // 1.0.0-beta.1 : replié au téléphone tant qu'il est vide
   await f.locator('[data-mouv-ajouter="source"]').click(); await page.waitForTimeout(400);
-  const t = await txt(f.locator('[data-mouvs]'));
+  const t = await txt(f.locator('details[data-cf-tel="mouvs"]'));
   ok('6 : anglais au téléphone — « Other movements », « ＋ Other destination », « ＋ Other source », aucun mot français', /Other movements/i.test(t) && /Other destination/i.test(t) && /Other source/i.test(t) && !/Autres mouvements|Autre destination|même source|Plusieurs|chaque contenant|mouvement/i.test(t), t.slice(0, 700));
   ok('6 : … « 2 movements will be recorded », page sans défilement horizontal', /2 movements will be (recorded|saved)/i.test(await txt(f)) && (await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)), (await txt(f)).slice(-500));
   await page.screenshot({ path: SC + '/shots/t175-6-anglais.png' });

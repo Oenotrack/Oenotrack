@@ -167,7 +167,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
             {verrou && u0 && mode === 'connexion' ? <button type="button" className="linkish" onClick={onChanger} data-changer-utilisateur="">Changer d’utilisateur</button> : mode === 'connexion' && uEmp ? <button type="button" className="linkish" onClick={changerIci} data-changer-utilisateur="">Changer d’utilisateur</button> : null}
           </div>
         </>}
-        <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte (PBKDF2) est conservée.</p>
+        <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte est gardée.</p>
         <VsRappel />
       </form>
     </div>
@@ -248,6 +248,10 @@ function CompteSheet({ onClose }) {
 }
 
 /* ---------- Paramètres › Utilisateurs & droits ---------- */
+// 1.0.0-beta.1 (audit d'ergonomie) : le détail technique, à la demande
+function IdentifiantsProtection() {
+  return (<Aide id="identifiants-securite" replie titre="Mots de passe et protection" resume="Ce qu’Œnotrack garde, et ce que ces droits ne protègent pas."> Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive). </Aide>);
+}
 function UtilisateursView() {
   const { db, uid, secu, droit, toast } = useApp(); const [code, setCode] = useState(''); // code de secours à montrer juste après l'activation
   const codeSheet = code ? <CodeSecoursSheet code={code} onClose={() => { setCode(''); toast('Identifiants activés : créez maintenant les comptes de l’équipe.'); }} /> : null;
@@ -256,7 +260,8 @@ function UtilisateursView() {
   return (
     <div className="space-y-6" data-utilisateurs="">
       {codeSheet}
-      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 600 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous.</Notice>
+      <IdentifiantsProtection />
       <AccesRetiresBandeau />
       <UtilisateursListe />
       <AppareilsAcceptes />
@@ -301,9 +306,9 @@ function ActivationView({ onCode }) {
   return (
     <div className="space-y-5" data-activation="">
       <Notice tone="info" title="Identifiants et droits (comme un logiciel de traçabilité)">
-        Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur.
-        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive).
+        Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur. Les mots de passe ne sont <b>jamais enregistrés</b>.
       </Notice>
+      <IdentifiantsProtection />
       {anciens.length ? <div className="flex flex-wrap gap-2"><Btn size="sm" kind={mode === 'reactiver' ? 'primary' : undefined} onClick={() => setMode('reactiver')}>Réactiver avec les comptes existants</Btn><Btn size="sm" kind={mode === 'nouveau' ? 'primary' : undefined} onClick={() => setMode('nouveau')}>Nouvel administrateur</Btn></div> : null}
       <form className="card grid max-w-xl gap-3 p-4" onSubmit={(e) => { e.preventDefault(); activer(); }}>
         <h3 className="text-lg font-semibold">{mode === 'reactiver' ? 'Réactiver les identifiants' : 'Créer le compte administrateur'}</h3>

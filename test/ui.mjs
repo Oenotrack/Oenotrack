@@ -126,7 +126,7 @@ export function vinification(page) {
 async function sortirMenu(page) { const v = page.viewportSize() || { width: 1280, height: 900 }; await page.mouse.move(v.width - 40, Math.round(v.height / 2)); }
 // 0.76.0-alpha.1 : sauvegarde, stockage, thème, visite guidée sont dans « ⋯ » de l'en-tête — un test qui clique l'un d'eux l'ouvre d'abord
 // 0.199.0-alpha.1 : au téléphone, « Filtres et outils » et « ＋ Saisir une opération » sont repliés — un test qui vise un bouton rangé dedans déplie d'abord
-const REPLIS_TEL = ['[data-cuverie-outils]', '[data-saisir-tel]', '[data-analyses-filtres]'].map((x) => `details${x}:not([open])`).join(',');
+const REPLIS_TEL = ['[data-cuverie-outils]', '[data-saisir-tel]', '[data-analyses-filtres]', '[data-outils-tel]'].map((x) => `details${x}:not([open])`).join(',');
 async function hdrOuvrir(page, loc) {
   const replie = await loc.first().evaluate((el, R) => { const d = el.closest(R); if (!d || el.closest('summary') === d.querySelector('summary')) return false; const s = d.querySelector('summary'); s.click(); return true; }, REPLIS_TEL, { timeout: 1500 }).catch(() => false);
   if (replie) await page.waitForTimeout(200);

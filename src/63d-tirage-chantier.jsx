@@ -7,9 +7,9 @@ function FormatsEditor({ formats, onChange, label = 'Cols tirés par format', mi
   const { db } = useApp(); // 0.104.0-alpha.1 : à la mise, conditionnements non masqués (bouteilles, bag-in-box, fûts, ceux de l'exploitation)
   const F = formats && formats.length ? formats : [{ format: 'bouteille', nb: '' }]; const set = (i, p) => onChange(F.map((x, k) => (k === i ? { ...x, ...p } : x)));
   return (<Group label={label}><div className="grid gap-2" data-formats="">
-    {F.map((x, i) => <div key={i} className="flex flex-wrap items-end gap-2">
-      <SI plain value={x.format} onChange={(v) => set(i, { format: v })} options={(mise ? conditionnementsOptions(db, x.format) : TIRAGE_FORMATS.filter((t) => !t.mise || t.id === x.format)).map((t) => ({ value: t.id, label: t.label, ...(t.perso ? { donnee: true } : {}) }))} aria-label={`Format ${i + 1}`} />
-      <NI entier value={x.nb} onChange={(v) => set(i, { nb: v })} placeholder="cols" aria-label={`Cols format ${i + 1}`} />
+    {F.map((x, i) => <div key={i} className="flex items-center gap-2">
+      <span className="min-w-0 flex-1" style={{ maxWidth: 420 }}><SI plain value={x.format} onChange={(v) => set(i, { format: v })} options={(mise ? conditionnementsOptions(db, x.format) : TIRAGE_FORMATS.filter((t) => !t.mise || t.id === x.format)).map((t) => ({ value: t.id, label: t.label, ...(t.perso ? { donnee: true } : {}) }))} aria-label={`Format ${i + 1}`} /></span>
+      <span className="w-24 flex-none"><NI entier value={x.nb} onChange={(v) => set(i, { nb: v })} aria-label={`Cols format ${i + 1}`} /></span><span className="text-sm text-ink2">cols</span>
       {F.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => onChange(F.filter((y, k) => k !== i))} aria-label="Retirer le format">✕</Btn> : null}</div>)}
     <div className="flex flex-wrap items-center gap-2"><Btn size="sm" onClick={() => onChange([...F, { format: (mise ? conditionnementsOptions(db).find((t) => !F.some((y) => y.format === t.id)) || { id: 'magnum' } : { id: 'magnum' }).id, nb: '' }])}>{mise ? '＋ Format ou conditionnement' : '＋ Format'}</Btn><span className="text-sm text-ink2">{`${fmt(sum(F, (x) => x.nb))} cols · ${fmt(tirageEqBouteilles(F.map((x) => ({ ...x, L: (tirageFormat(x.format) || {}).L }))), 0)} équivalent bouteilles · ${fmtL(tirageVolFormats(F))}`}</span></div>
   </div></Group>);
@@ -70,7 +70,7 @@ function ChantierForm({ id, onClose }) {
       <Field label="Réalisation"><SI plain value={c.realisation} onChange={(v) => set({ realisation: v })} options={[{ value: 'interne', label: 'Interne (matériel de la maison)' }, { value: 'prestataire', label: 'Prestataire externe sur site' }]} aria-label="Réalisation" /></Field>
       {c.realisation === 'prestataire' ? <Field label="Prestataire" champ="prestataireId" help={P.length ? undefined : 'Aucun prestataire : Intrants › Fournisseurs, cochez « Prestataire de tirage ».'}><SI plain value={c.prestataireId} onChange={(v) => set({ prestataireId: v })} options={[{ value: '', label: 'Prestataire…' }, ...P.map((x) => ({ value: x.id, label: archNom(x), donnee: true }))]} aria-label="Prestataire" /></Field> : null}
     </div>
-    <Group label="Composition de la ligne"><div className="flex flex-wrap gap-4">{TIRAGE_LIGNE.filter(([k]) => k !== 'marquage').map(([k, l]) => <Check key={k} checked={!!(c.ligne || {})[k]} onChange={(v) => setL({ [k]: v })} label={l} />)}</div>
+    <Group label="Composition de la ligne"><div className="flex flex-wrap gap-x-4 gap-y-1">{TIRAGE_LIGNE.filter(([k]) => k !== 'marquage').map(([k, l]) => <Check key={k} checked={!!(c.ligne || {})[k]} onChange={(v) => setL({ [k]: v })} label={l} />)}</div>
       <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>
         <Field label="Becs de la tireuse"><NI value={(c.ligne || {}).nbBecs ?? ''} onChange={(v) => setL({ nbBecs: v })} aria-label="Becs de la tireuse" /></Field>
         <Field label="Marquage"><SI plain value={(c.ligne || {}).marquage || ''} onChange={(v) => setL({ marquage: v })} options={[{ value: '', label: 'Aucun' }, { value: 'laser', label: 'Laser' }, { value: 'jet', label: 'Jet d’encre' }]} aria-label="Marquage" /></Field>
@@ -80,13 +80,13 @@ function ChantierForm({ id, onClose }) {
   </FormSheet>);
 }
 function ChantierSheet({ id, onClose, onForm }) {
-  const { db, R, act, confirm, camp } = useApp(); const lect = useLectureSeule('tirage'); const c = chantierTirage(db, id); const [ed, setEd] = useState(false); const [imp, setImp] = useState(null); const [decl, setDecl] = useState(null); const [declOuv, setDeclOuv] = useState(null); /* 0.44.0-alpha.1 : déclaration enregistrée depuis le chantier ouverte aussitôt */
+  const { db, R, act, confirm, camp } = useApp(); const tel = useTel(); const lect = useLectureSeule('tirage'); const c = chantierTirage(db, id); const [ed, setEd] = useState(false); const [imp, setImp] = useState(null); const [decl, setDecl] = useState(null); const [declOuv, setDeclOuv] = useState(null); /* 0.44.0-alpha.1 : déclaration enregistrée depuis le chantier ouverte aussitôt */
   if (!c) return <Sheet title="Chantier introuvable" onClose={onClose}><Empty>Ce chantier n’existe plus.</Empty></Sheet>;
   const b = chantierBilan(db, R, id); const pr = (db.fournisseurs || []).find((f) => f.id === c.prestataireId);
   const mix = Object.values(R.portions).filter((p) => p.vol > 0.5 && lotEstMixtion(db, R, p.lotId));
   const suppr = async () => { if (await confirm({ title: `Supprimer le chantier ${c.numero} ?`, body: 'Ses documents sont retirés avec lui.', ok: 'Supprimer', danger: true })) { const r = act((d) => chantierTirageDelete(d, id), 'Chantier supprimé.'); if (r && r.ok) onClose(); } };
   return (<Sheet wide title={<span>🏭 Chantier <span translate="no">{c.numero}</span>{c.nom ? <span className="font-normal text-ink2"> — <span translate="no">{c.nom}</span></span> : null}</span>} sub={`${fmtDate(c.dateDebut)}${c.dateFin ? ` → ${fmtDate(c.dateFin)}` : ''} · ${c.realisation === 'prestataire' ? `prestataire ${pr ? pr.nom : '?'}` : 'interne'}`} onClose={onClose}
-    footer={<><Btn onClick={() => setImp('ordre')}>🖨 Ordre de tirage</Btn>{lect ? null : <><Btn onClick={() => setDecl('prealable')}>＋ Déclaration préalable</Btn><Btn onClick={() => setDecl('finale')}>＋ Déclaration de fin de tirage</Btn><Btn onClick={() => setEd(true)}>Modifier</Btn><Btn kind="ghost" onClick={suppr}>Supprimer</Btn></>}<Btn onClick={onClose}>Fermer</Btn></>}>
+    footer={<><Btn kind={tel ? 'primary' : undefined} onClick={() => setImp('ordre')}>🖨 Ordre de tirage</Btn>{lect ? null : <><Btn onClick={() => setDecl('prealable')}>＋ Déclaration préalable</Btn><Btn onClick={() => setDecl('finale')}>＋ Déclaration de fin de tirage</Btn><Btn onClick={() => setEd(true)}>Modifier</Btn><Btn kind="ghost" onClick={suppr}>Supprimer</Btn></>}<Btn onClick={onClose}>Fermer</Btn></>}>
     <div data-chantier={id}>
       <div className="mb-4 flex flex-wrap gap-2">{TIRAGE_LIGNE.filter(([k]) => (c.ligne || {})[k]).map(([k, l]) => <Chip key={k}>{k === 'marquage' ? `${l} : ${c.ligne.marquage === 'laser' ? 'laser' : 'jet d’encre'}` : l}</Chip>)}{(c.ligne || {}).nbBecs ? <Chip>{`${fmt(c.ligne.nbBecs)} becs`}</Chip> : null}</div>
       <CuveesSec ch={c} lect={lect || camp.figee} onForm={onForm} />

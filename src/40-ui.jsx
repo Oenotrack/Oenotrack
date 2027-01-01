@@ -215,14 +215,14 @@ function SheetPiedTel({ footer, onClose }) {
   const [ouvert, setOuvert] = useState(false); const box = useRef(null);
   useRetourCouche(ouvert, () => setOuvert(false)); // 0.152.0-alpha.1
   useEffect(() => { if (!ouvert) return undefined; const k = (e) => { if (box.current && !box.current.contains(e.target)) setOuvert(false); }; document.addEventListener('pointerdown', k, true); return () => document.removeEventListener('pointerdown', k, true); }, [ouvert]);
-  const L = filsPlats(footer); const estBtn = (c) => !!c && (c.type === Btn || c.type === 'button');
+  const L = filsPlats(footer); const estFiche = (c) => !!c && typeof FicheBrouillonBtn === 'function' && c.type === FicheBrouillonBtn; const estBtn = (c) => !!c && (c.type === Btn || c.type === 'button' || estFiche(c)); // 1.0.0-beta.1 : « 🖨 Fiche à remplir » range aussi ses voisins dans « ⋯ »
   const prim = L.filter((c) => estBtn(c) && c.props.kind === 'primary'); const autres = L.filter((c) => !prim.includes(c));
   if (!prim.length || autres.length < 2 || !autres.every(estBtn)) return footer;
   const fin = autres.filter((c) => c.props.onClick === onClose); const menu = [...autres.filter((c) => !fin.includes(c)).reverse(), ...fin];
   return (<>
     <div className="sheet-plus mr-auto" ref={box} onKeyDown={(e) => { if (e.key === 'Escape' && ouvert) { e.preventDefault(); e.stopPropagation(); setOuvert(false); } }}>
       <Btn className="sheet-plus-btn" aria-haspopup="menu" aria-expanded={ouvert} aria-label="Autres actions" title="Autres actions" onClick={() => setOuvert(!ouvert)} data-sheet-plus="">⋯</Btn>
-      {ouvert ? <div className="sheet-plus-menu" role="menu" data-sheet-plus-menu="">{menu.map((c, i) => React.cloneElement(c, { key: c.key || `m${i}`, role: 'menuitem', className: cx(String(c.props.className || '').replace(/\bmr-auto\b/g, '').trim(), 'sheet-plus-item'), onClick: (e) => { setOuvert(false); if (c.props.onClick) c.props.onClick(e); } }))}</div> : null}
+      {ouvert ? <div className="sheet-plus-menu" role="menu" data-sheet-plus-menu="">{menu.map((c, i) => estFiche(c) ? <div key={c.key || `m${i}`} className="sheet-plus-fiche" onClick={() => setOuvert(false)}>{React.cloneElement(c, { className: 'sheet-plus-item' })}</div> : React.cloneElement(c, { key: c.key || `m${i}`, role: 'menuitem', className: cx(String(c.props.className || '').replace(/\bmr-auto\b/g, '').trim(), 'sheet-plus-item'), onClick: (e) => { setOuvert(false); if (c.props.onClick) c.props.onClick(e); } }))}</div> : null}
     </div>
     {prim}
   </>);
@@ -248,6 +248,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
   const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
   useEffect(() => { if (consult.on) consultFigerChamps(ov.current); });
+  useEffect(() => { try { window.dispatchEvent(new Event('oenotrack-fiche-ouverte')); } catch (e) { /* ancien navigateur : le message reste */ } }, []);
   const [err, setErr] = useState(null); const [subVu, setSubVu] = useState(false); const tel = useTel(); const errId = `fe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   me.current.raccourci = !!raccourci && !consult.on;
   me.current.erreur = (r) => setErr(r ? { msg: r.msg, champ: r.champ || '', n: Date.now() } : null);
@@ -367,6 +368,6 @@ const lotCode = (db, R, id) => ((R && R.lots[id]) || lotById(db, id) || {}).code
 // prodOf : déplacé dans 25-trace.js (0.86.0-alpha.3, utilisé par le moteur)
 const arrOf = (db, id) => db.arrivages.find((a) => a.id === id) || {};
 const prepOf = (R, id) => (R && R.preps[id]) || {};
-function LotLink({ id }) { const { db, R, showLot } = useApp(); return <><button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); showLot(id); }}>{lotCode(db, R, id)}</button><LotEtapeCote id={id} /></>; } // 0.171.0-alpha.1 : étape quand deux lots portent ce n°
+function LotLink({ id }) { const { db, R, showLot } = useApp(); const code = lotCode(db, R, id); return <><button type="button" className={cx('linkish', String(code || '').length <= 18 && 'code-lot')} onClick={(e) => { e.stopPropagation(); showLot(id); }}>{code}</button><LotEtapeCote id={id} /></>; } // 0.171.0-alpha.1 : étape quand deux lots portent ce n°
 function ContLink({ id }) { const { db, showCont, uid } = useApp(); if (siteFicheRefus(db, uid, 'contenant', id)) return <span data-cont-site-masque="" title="Contenant d’un site masqué pour votre compte">{contName(db, id)}</span>; /* 0.201.0-alpha.1 : nom sans lien */ return <button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); showCont(id); }}>{contName(db, id)}</button>; }
 const WarnChip = ({ n, verified }) => (n ? <Chip tone={verified ? '' : 'warn'} title="Avertissements non bloquants">{verified ? '✓ vérifié' : `⚠ à vérifier${n > 1 ? ` (${n})` : ''}`}</Chip> : null);
