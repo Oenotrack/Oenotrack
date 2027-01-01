@@ -509,11 +509,12 @@ function tmTypePropose(db, R, op) {
 // lot d'une sortie d'après les flux rejoués (la cuve peut avoir été vidée par la sortie)
 function tmLotDeOp(db, R, op) { const f = ((R && R.flows) || []).find((x) => x && x.opId === op.id && x.lotId); return f ? f.lotId : op.lotId || ''; }
 const TM_OPS_TITRE = ['sortie', 'entree_mout', 'casse', 'apport'];
-const tmOpTitrable = (op) => !!op && (op.type !== 'apport' || tmPeseeTitrable(op)) && TM_OPS_TITRE.includes(op.type) && (op.type !== 'casse' || (op.sortie && op.sortie.nature === 'vente'));
+const tmOpTitrable = (op) => !!op && (op.type !== 'apport' || tmPeseeTitrable(op) || tmVenteRaisins(op)) && TM_OPS_TITRE.includes(op.type) && (op.type !== 'casse' || (op.sortie && op.sortie.nature === 'vente'));
 // brouillon proposé d'après une ou plusieurs opérations (jamais enregistré ici) → okr({ titre })
 function tmDepuisOps(db, R, opIds, type0) {
   const ops = uniq(opIds || []).map((id) => (db.ops || []).find((o) => o && o.id === id)).filter(tmOpTitrable); if (!ops.length) return fail('Aucune sortie de cave, entrée de moûts ni pesée à reprendre.');
   const deja = ops.map((o) => tmDeOp(db, o.id)).find(Boolean); if (deja) return fail(`Cette opération a déjà son titre de mouvement (${deja.numero}).`, { titreId: deja.id });
+  if (ops.some(tmVenteRaisins)) return ops.every(tmVenteRaisins) ? tmDepuisVentesRaisins(db, R, ops) : fail('Des raisins vendus se reprennent seuls dans un titre.'); // 0.226
   const o0 = ops[0]; const rais = o0.type === 'apport'; const type = rais ? 'mvv' : tmType(type0) ? type0 : tmTypePropose(db, R, o0); const enl = rais || o0.type === 'entree_mout';
   if (ops.some((o) => (o.type === 'apport') !== rais)) return fail('Des raisins ne se mêlent pas à d’autres produits dans un titre préparé depuis les pesées.');
   if (enl && ops.some((o) => o.type !== o0.type)) return fail('Une entrée de moûts se reprend seule dans un titre d’enlèvement.');

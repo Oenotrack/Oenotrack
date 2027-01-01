@@ -368,6 +368,8 @@ function syncCodesDoubles(db) {
   // 0.127.0-alpha.1 : lots — le même n° à deux étapes différentes est accepté ; seuls deux lots nés à la même étape sont signalés
   codeDoublesEtape(db).forEach((g) => { const k = `lots|${g.etape}|${g.code}`; out.push({ k, cle: 'lots', nom: 'lot', code: g.code }, { k, cle: 'lots', nom: 'lot', code: g.code }); });
   (Array.isArray(db.ops) ? db.ops : []).forEach((o) => { if (o && o.type === 'entree_mout' && Array.isArray(o.entrees)) o.entrees.forEach((e) => { if (e && e.numLot) voir('mouts', 'moût reçu', e.numLot); }); });
+  // 0.226 : n° de bon de pesée donné à deux livraisons (deux appareils hors ligne)
+  if (Array.isArray(db.ops)) bonsDoublons(db).forEach((x) => { const e = { k: `bons|${x.annee}|${bonCle(x.ref)}`, cle: 'ops', nom: 'bon de pesée', code: x.ref }; out.push(e, { ...e }); });
   const n = {}; out.forEach((x) => { n[x.k] = (n[x.k] || 0) + 1; }); const vus = new Set();
   return out.filter((x) => n[x.k] > 1 && !vus.has(x.k) && vus.add(x.k));
 }

@@ -60,7 +60,7 @@ const IMP_CHAMPS = {
     { id: 'notes', label: 'Notes', ex: '', mots: 'note|notes|remarque|remarques|commentaire|commentaires|observation|observations|comments' },
   ],
 };
-const impChampDef = (sorte, id) => (IMP_CHAMPS[sorte] || []).find((c) => c.id === id) || null;
+const impChampDef = (sorte, id) => (IMP_CHAMPS[sorte] || []).find((c) => c.id === id) || (sorte === 'partenaires' ? IMP_CHAMPS_COOP.find((c) => c.id === id) : null) || null; // 0.226 (16jybc)
 
 /* ---------- lecture des cellules ---------- */
 const IMP_MOIS_RE = /jan|f[ée]v|feb|mar|avr|apr|mai|may|jui|jun|jul|ao[uû]|aug|sep|oct|nov|d[ée]c/i;
@@ -76,15 +76,15 @@ function impCellule(c) {
   const n = String(Number(c.v.toPrecision(14))); const u = w.match(/(ha|ares?|a|hl|m[²2³3]|l|litres?)$/i); return u && !/e/i.test(n) ? `${n} ${u[1]}` : n;
 }
 // feuille SheetJS → { lignes: [[texte]], tronque } : seules les cellules présentes sont lues (une feuille mise en forme jusqu'en bas reste légère)
-function impFeuille(ws) {
-  const M = []; let tronque = false;
+function impFeuille(ws, max0) { // max0 (0.226) : lignes lues au plus, pour cette sorte de fiches
+  const M = []; let tronque = false; const max = (max0 || IMP_LIGNES_MAX) + 60;
   Object.keys(ws || {}).forEach((k) => { const m = k.match(/^([A-Z]{1,3})(\d+)$/); if (!m) return; const r = Number(m[2]) - 1; let c = 0; for (const x of m[1]) c = c * 26 + x.charCodeAt(0) - 64; c -= 1;
-    const t = impCellule(ws[k]); if (!t) return; if (r > IMP_LIGNES_MAX + 60 || c >= IMP_COLS_MAX) { if (r > IMP_LIGNES_MAX + 60) tronque = true; return; } (M[r] || (M[r] = []))[c] = t; });
+    const t = impCellule(ws[k]); if (!t) return; if (r > max || c >= IMP_COLS_MAX) { if (r > max) tronque = true; return; } (M[r] || (M[r] = []))[c] = t; });
   return { lignes: impRegulier(M), tronque };
 }
 function impRegulier(M) { let n = 0; for (let i = 0; i < M.length; i += 1) n = Math.max(n, (M[i] || []).length); return Array.from({ length: M.length }, (_, i) => Array.from({ length: n }, (_x, j) => (M[i] && M[i][j]) || '')); }
 // texte d'un CSV ou de cellules collées : séparateur reconnu (tabulation, point-virgule, virgule, barre), guillemets
-function impCsv(texte) {
+function impCsv(texte, max0) {
   const T = String(texte || '').replace(/^\ufeff/, '').replace(/\r\n?/g, '\n'); const tete = T.split('\n').filter((l) => l.trim()).slice(0, 12);
   const compte = (s) => tete.map((l) => l.replace(/"[^"]*"/g, '').split(s).length - 1); const note = (s) => { const L = compte(s); return L.filter((x) => x > 0).length * 1000 + Math.min(...(L.length ? L : [0])) * 10 + sum(L, (x) => x); };
   const sep = ['\t', ';', '|', ','].map((s) => ({ s, k: note(s) })).sort((a, b) => b.k - a.k)[0]; const S = sep.k > 0 ? sep.s : '\t';
@@ -92,7 +92,7 @@ function impCsv(texte) {
   const cel = () => { if (l.length < IMP_COLS_MAX) l.push(v.replace(/[\u00a0\u202f]/g, ' ').trim()); v = ''; };
   for (let i = 0; i < T.length; i += 1) { const ch = T[i];
     if (g) { if (ch === '"') { if (T[i + 1] === '"') { v += '"'; i += 1; } else g = false; } else v += ch; continue; }
-    if (ch === '"' && !v.trim()) { g = true; v = ''; } else if (ch === S) cel(); else if (ch === '\n') { cel(); M.push(l); l = []; if (M.length > IMP_LIGNES_MAX + 60) { tronque = true; break; } } else v += ch; }
+    if (ch === '"' && !v.trim()) { g = true; v = ''; } else if (ch === S) cel(); else if (ch === '\n') { cel(); M.push(l); l = []; if (M.length > (max0 || IMP_LIGNES_MAX) + 60) { tronque = true; break; } } else v += ch; }
   if (!tronque && (v || l.length)) { cel(); M.push(l); }
   return { lignes: impRegulier(M), tronque, sep: S };
 }
@@ -106,22 +106,22 @@ const IMP_UNITES_MOTS = new Set('ha hectare hectares are ares a hl hectolitre he
 const impTitre = (t) => { const M = impMots(t); const S = M.filter((x) => !IMP_UNITES_MOTS.has(x)); return (S.length ? S : M).join(' '); };
 const impUnite = (t) => { const x = ` ${impSimple(t).replace(/[^a-z0-9²]+/g, ' ')} `; if (/ (ha|hectares?) /.test(x)) return 'ha'; if (/ (a|ares?) /.test(x)) return 'a'; if (/ (hl|hectolitres?) /.test(x)) return 'hL'; if (/ (l|litres?) /.test(x)) return 'L'; if (/ m(2|²) /.test(x)) return 'm2'; return ''; };
 const _impSyn = {};
-const impSynonymes = (sorte) => _impSyn[sorte] || (_impSyn[sorte] = IMP_CHAMPS[sorte].map((c) => ({ id: c.id, S: uniq([impTitre(c.label), ...c.mots.split('|').map(impTitre)]) })));
+const impSynonymes = (sorte, db) => { const k = `${sorte}${impCoop(sorte, db) ? '+' : ''}`; return _impSyn[k] || (_impSyn[k] = impChamps(sorte, db).map((c) => ({ id: c.id, S: uniq([impTitre(c.label), ...c.mots.split('|').map(impTitre)]) }))); };
 function impNoteTitre(titre, syn) {
   if (!titre) return 0; if (syn.includes(titre)) return 100; let n = 0; const T = ` ${titre} `; const nt = titre.split(' ').length;
   syn.forEach((s) => { if (s.length < 3) return; const ns = s.split(' ').length; if (T.includes(` ${s} `)) n = Math.max(n, 50 + ns * 8 - (nt - ns) * 5); else if (nt === ns && s.length > 4 && (`${titre}s` === s || titre === `${s}s`)) n = Math.max(n, 90); });
   return n > 30 ? n : 0;
 }
 // titres → { champ: rang } : meilleur accord d'abord, une colonne sert une fois
-function impColonnes(titres, sorte) {
+function impColonnes(titres, sorte, db) { // db (0.226) : champs propres à une option active
   const T = (titres || []).map(impTitre); const P = [];
-  impSynonymes(sorte).forEach((c, k) => T.forEach((t, i) => { const n = impNoteTitre(t, c.S); if (n) P.push({ id: c.id, i, n, k }); }));
+  impSynonymes(sorte, db).forEach((c, k) => T.forEach((t, i) => { const n = impNoteTitre(t, c.S); if (n) P.push({ id: c.id, i, n, k }); }));
   P.sort((a, b) => b.n - a.n || a.k - b.k || a.i - b.i); const cols = {}; const pris = new Set();
   P.forEach((p) => { if (cols[p.id] !== undefined || pris.has(p.i)) return; cols[p.id] = p.i; pris.add(p.i); }); return cols;
 }
 // ligne des titres : celle des quinze premières où le plus de colonnes sont reconnues ; sinon la première ligne remplie
-function impEntete(lignes, sorte) {
-  let best = -1; let n = 0; (lignes || []).slice(0, 15).forEach((l, i) => { const k = Object.keys(impColonnes(l, sorte)).length; if (k > n) { n = k; best = i; } });
+function impEntete(lignes, sorte, db) {
+  let best = -1; let n = 0; (lignes || []).slice(0, 15).forEach((l, i) => { const k = Object.keys(impColonnes(l, sorte, db)).length; if (k > n) { n = k; best = i; } });
   if (best >= 0) return best; const p = (lignes || []).findIndex((l) => l.some(Boolean)); return Math.max(0, p);
 }
 const impDonnees = (lignes, entete) => (lignes || []).slice(entete + 1).map((v, i) => ({ v, i: entete + 1 + i, n: entete + 2 + i })).filter((x) => x.v.some(Boolean));
@@ -261,6 +261,7 @@ function impPartenaires(C, D, lire) {
       if (a && a !== ex) r.alertes.push(`N° d’associé « ${o.ass} » déjà donné à « ${a.nom} » : non repris.`); else if (!adh) { r.alertes.push('Date d’adhésion absente : n° d’associé non repris.'); r.sansAdhesion = true; }
       else impPoser(P, 'associeNum', as ? as.numero : '', o.ass, { associe: { ...(as || {}), actif: true, numero: o.ass, adhesion: adh } }, as && impNum(as.numero) === impNum(o.ass)); }
     if (ad && (as || o.ass)) { if (!as) { if (P.some((x) => x.k === 'associeNum')) P.push({ k: 'adhesion', avant: '', apres: fmtDate(ad), type: 'ajout', patch: {}, avec: 'associeNum' }); } else impPoser(P, 'adhesion', as.adhesion ? fmtDate(as.adhesion) : '', fmtDate(ad), { associeAdhesion: ad }, as.adhesion === ad); }
+    if (impCoop('partenaires', db)) impAssocies(db, g, P, r, as, P.some((x) => x.k === 'associeNum')); // 0.226
     const st = g('statutPro'); if (st) { const k = impCle(st); const s = PARTENAIRE_STATUTS.find((x) => x.id === k || impCle(x.court || '') === k || impCle(x.label) === k || impCle(x.label.replace(/\s*\([^)]*\)/, '')) === k); if (!s) r.alertes.push(`Statut non reconnu : « ${st} ».`); else impPoser(P, 'statutPro', partenaireStatutLabel(ex), s.label, { statutPro: s.id }, e.statutPro === s.id); }
     impPoser(P, 'ident', e.ident, g('ident'), { ident: g('ident') }, impCle(e.ident).replace(/ /g, '') === impCle(g('ident')).replace(/ /g, ''));
     if (o.siret) { const er = siretErreur(o.siret); if (er) r.alertes.push(er, 'Ce n° n’est pas repris.'); else impPoser(P, 'siret', partenaireSiret(ex), siretTexte(o.siret), { siret: o.siret }, siretChiffres(e.siret) === o.siret); }
@@ -326,7 +327,8 @@ function impContenants(C, D, lire) {
     if (!nom) return { ...r, etat: 'refusee', raison: 'Nom vide.' }; if (nom.length > CONT_NOM_MAX) return { ...r, etat: 'refusee', raison: 'Nom trop long.' };
     const k = impNomPris(nom); if (vus.has(k)) return { ...r, etat: 'refusee', raison: `En double avec la ligne ${vus.get(k)}.` }; vus.set(k, d.n);
     const ex = parNom.get(k) || null; const e = ex || {}; const P = r.champs; const comp = ex && compEst(ex); const cadre = ex && contEstCadre(db, ex);
-    let cap = null; if (g('capacite')) { cap = impLitres(g('capacite'), U); if (cap !== null) cap = Math.round(cap * 100) / 100; if (!(cap > 0)) { if (!ex) return { ...r, etat: 'refusee', raison: `Capacité illisible : « ${g('capacite')} ».` }; r.alertes.push(`Capacité illisible : « ${g('capacite')} ».`); cap = null; } } else if (!ex) return { ...r, etat: 'refusee', raison: 'Capacité absente.' };
+    const CP = g('comps') ? impCompsLire(g('comps'), U) : null; if (g('comps') && !CP) r.alertes.push(`Compartiments illisibles : « ${g('comps')} ».`); const sC = CP ? r2(sum(CP, (x) => x.volMax)) : 0; // 0.226 : compartiments — la capacité est leur somme
+    let cap = null; if (sC > 0 && !ex) { cap = sC; if (g('capacite') && Math.abs(num(impLitres(g('capacite'), U)) - sC) > Math.max(1, sC * 0.005)) r.alertes.push(`Capacité retenue : ${fmtL(sC)}, la somme des compartiments.`); } else if (g('capacite')) { cap = impLitres(g('capacite'), U); if (cap !== null) cap = Math.round(cap * 100) / 100; if (!(cap > 0)) { if (!ex) return { ...r, etat: 'refusee', raison: `Capacité illisible : « ${g('capacite')} ».` }; r.alertes.push(`Capacité illisible : « ${g('capacite')} ».`); cap = null; } } else if (!ex) return { ...r, etat: 'refusee', raison: 'Capacité absente.' };
     if (!ex) P.push({ k: 'nom', avant: '', apres: nom, type: 'ajout', patch: { nom } });
     const tT = g('type'); const ty = tT ? ref('type', tT, d.n) : { id: '' }; if (ty.vide) r.alertes.push(`Type inconnu : « ${ty.texte} », valeur d’origine reprise.`); let mT = g('matiere'); if (!mT && tT) { const m = impListeDe(db, 'matieres', tT, IMP_MATIERES_SYN); if (m) mT = lbl(db, 'matieres', m); }
     const ma = mT ? ref('matiere', mT, d.n) : { id: '' }; if (ma.vide) r.alertes.push(`Matière inconnue : « ${ma.texte} », valeur d’origine reprise.`);
@@ -336,7 +338,7 @@ function impContenants(C, D, lire) {
     let sId = ex ? e.siteId : site0; if (!comp) { const s = g('site') ? ref('site', g('site'), d.n) : { id: '' }; if (s.vide) r.alertes.push(`Site inconnu : « ${s.texte} ».`); if (s.id || !ex) { const v = s.id || site0; impPoser(P, 'site', ex ? siteName(db, e.siteId) : '', s.neuf ? s.texte : siteName(db, v), { siteId: v }, e.siteId === v); sId = v; }
       if (g('zone')) { const z = ref('zone', g('zone'), d.n, sId); if (z.vide) r.alertes.push(`Zone inconnue : « ${z.texte} », laissée vide.`); else { const zA = ex ? contZoneId(db, ex) : ''; const nz = (id) => (((db.sites.find((x) => x.id === (ex || {}).siteId) || {}).zones || []).find((x) => x.id === id) || {}).label || ''; impPoser(P, 'zone', nz(zA), z.neuf ? z.texte : impZoneNom(db, sId, z.id), { zoneId: z.id }, zA === z.id); } } }
     const an = (g('annee').match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || ''; if (g('annee') && !an) r.alertes.push(`Année illisible : « ${g('annee')} ».`); impPoser(P, 'annee', e.annee || '', an, { annee: an }, String(e.annee || '') === an);
-    impPoser(P, 'fabricant', e.fabricant, g('fabricant'), { fabricant: g('fabricant') }, impCle(e.fabricant) === impCle(g('fabricant'))); impSuite(P, 'notes', e.notes, g('notes'), '\n');
+    impPoser(P, 'fabricant', e.fabricant, g('fabricant'), { fabricant: g('fabricant') }, impCle(e.fabricant) === impCle(g('fabricant'))); impContPlus(db, g, P, r, { ex, typeId: tId && tId[0] !== '@' ? tId : '', matiereId: mId && mId[0] !== '@' ? mId : '', typeTexte: tT, comps: CP }); impSuite(P, 'notes', e.notes, g('notes'), '\n');
     return impFin(r, ex, 'nom');
   });
 }
@@ -345,18 +347,18 @@ const impZoneNom = (db, siteId, id) => (((db.sites.find((x) => x.id === siteId) 
 /* ---------- analyse ---------- */
 // → { sorte, lignes [{ i, n (ligne du tableur), etat, nom, exNom?, par?, champs [{ k, avant, apres, type }], alertes (à vérifier), infos (nom complété), raison? }], inconnus, comptes, trop }
 function impAnalyser(db, sorte, lignes, corr) {
-  const K = { cols: {}, unites: {}, defauts: {}, choix: {}, ...(corr || {}) }; const entete = K.entete === undefined ? impEntete(lignes, sorte) : K.entete; if (!corr || !corr.cols) K.cols = impColonnes((lignes || [])[entete] || [], sorte);
-  if (!corr || !corr.unites) { const u = impUniteColonne(sorte, lignes, { ...K, entete }); if (u) K.unites = { [u.quoi]: u.unite }; }
-  const tout = impDonnees(lignes, entete); const D = tout.slice(0, IMP_LIGNES_MAX); const lire = (d, k) => { const c = K.cols[k]; return c === undefined || c < 0 || c === '' ? '' : String(d.v[c] || '').trim(); }; const C = impContexte(db, K);
+  const K = { cols: {}, unites: {}, defauts: {}, choix: {}, ...(corr || {}) }; const entete = K.entete === undefined ? impEntete(lignes, sorte, db) : K.entete; if (!corr || !corr.cols) K.cols = impColonnes((lignes || [])[entete] || [], sorte, db);
+  if (sorte === 'baremes') { if (!corr || !corr.unites) K.unites = impUnitesBareme(lignes, { ...K, entete }).unites; } else if (!corr || !corr.unites) { const u = impUniteColonne(sorte, lignes, { ...K, entete }); if (u) K.unites = { [u.quoi]: u.unite }; }
+  const tout = impDonnees(lignes, entete); const D = tout.slice(0, impLignesMax(sorte)); const lire = (d, k) => { const c = K.cols[k]; return c === undefined || c < 0 || c === '' ? '' : String(d.v[c] || '').trim(); }; const C = impContexte(db, K);
   // ligne d'exemple du modèle laissée dans le fichier : jamais reprise
   const estEx = (d) => IMP_CHAMPS[sorte].every((c) => c.id === 'site' || (K.cols[c.id] === undefined || K.cols[c.id] < 0 ? !c.ex : lire(d, c.id) === c.ex)); const exL = D.filter(estEx).map((d) => ({ i: d.i, n: d.n, nom: lire(d, 'nom'), champs: [], alertes: [], infos: [], etat: 'refusee', raison: 'Ligne d’exemple du modèle.' })); const D1 = exL.length ? D.filter((d) => !exL.some((x) => x.i === d.i)) : D;
-  const L = (sorte === 'partenaires' ? impPartenaires : sorte === 'parcelles' ? impParcelles : sorte === 'centres' ? impCentres : impContenants)(C, D1, lire).concat(exL).sort((a, b) => a.i - b.i);
+  const L = (sorte === 'partenaires' ? impPartenaires : sorte === 'parcelles' ? impParcelles : sorte === 'centres' ? impCentres : sorte === 'baremes' ? impBaremes : impContenants)(C, D1, lire, (lignes || [])[entete] || []).concat(exL).sort((a, b) => a.i - b.i);
   const comptes = { nouvelle: 0, complete: 0, identique: 0, refusee: 0 }; L.forEach((l) => { comptes[l.etat] += 1; });
   return { sorte, lignes: L, inconnus: [...C.inconnus.values()], comptes, trop: Math.max(0, tout.length - D.length), sansAdhesion: L.filter((l) => l.sansAdhesion).length };
 }
 // réglages de départ d'une feuille : titres, colonnes, unités, valeurs d'origine
 function impDepart(db, sorte, lignes, entete0) {
-  const entete = entete0 === undefined ? impEntete(lignes, sorte) : entete0; const cols = impColonnes((lignes || [])[entete] || [], sorte); const u = impUniteColonne(sorte, lignes, { entete, cols });
+  const entete = entete0 === undefined ? impEntete(lignes, sorte, db) : entete0; const cols = impColonnes((lignes || [])[entete] || [], sorte, db); if (sorte === 'baremes') { const b = impUnitesBareme(lignes, { entete, cols }); return { entete, cols, unites: b.unites, uniteSure: b.sure, choix: {}, defauts: {} }; } const u = impUniteColonne(sorte, lignes, { entete, cols });
   return { entete, cols, unites: u ? { [u.quoi]: u.unite } : {}, uniteSure: !u || u.sure, choix: {},
     defauts: sorte === 'partenaires' ? { roles: 'apporteur', adhesion: '' } : sorte === 'parcelles' ? { cruId: '' } : sorte === 'centres' ? {} : { siteId: (db.sites[0] || {}).id || '', type: (db.lists.typesContenant[0] || {}).id || '', matiere: (db.lists.matieres[0] || {}).id || '' } };
 }
@@ -388,17 +390,18 @@ function impCreer(db, x, uid) {
 const IMP_ORDRE_CREER = ['site', 'type', 'matiere', 'cepage', 'appellation', 'cru', 'partenaire'];
 function impEcrire(db, sorte, l, S, uid) {
   const p = Object.assign({}, ...S.map((x) => x.patch)); if (!p) return okr(); if (sorte === 'centres') return impEcrireCentre(db, l, p, uid); // 0.223.0-alpha.1 (16jybb)
+  if (sorte === 'baremes') return impEcrireBareme(db, p); // 0.226 (16jybc)
   if (sorte === 'partenaires') {
     const ex = l.exId ? db.apporteurs.find((a) => a.id === l.exId) : null; const { adr, associeAdhesion, remettre, ...q } = p; if (remettre && estArchive(ex)) { const m = archiveRemettre(db, 'partenaires', ex.id, {}); if (!m.ok) return m; } if (associeAdhesion && ex && ex.associe) q.associe = { ...(q.associe || ex.associe), adhesion: associeAdhesion };
-    const b = ex ? { nom: ex.nom, commune: ex.commune, contact: ex.contact, notes: ex.notes, apporteur: ex.apporteur, vendeur: ex.vendeur, crusDefaut: ex.crusDefaut, cruAuto: ex.cruAuto } : { cruAuto: true }; const r = apporteurSave(db, { ...b, ...q }, ex ? ex.id : undefined); if (!r.ok || !adr) return r;
+    const b = ex ? { nom: ex.nom, commune: ex.commune, contact: ex.contact, notes: ex.notes, apporteur: ex.apporteur, vendeur: ex.vendeur, crusDefaut: ex.crusDefaut, cruAuto: ex.cruAuto } : { cruAuto: true }; const r = apporteurSave(db, { ...b, ...impAssociePatch(ex, q) }, ex ? ex.id : undefined); if (!r.ok || !adr) return r;
     const a = db.apporteurs.find((x) => x.id === r.id); a.titre = { ...(a.titre || {}), ...adr }; return r;
   }
   if (sorte === 'parcelles') { const ex = l.exId ? db.parcelles.find((x) => x.id === l.exId) : null; const r = parcelleSave(db, { ...(ex || {}), ...p }, ex ? ex.id : undefined); return r.ok && ex && p.cadastre !== undefined && parcelleCadastreRefs(ex).length ? parcelleCadastreSynchroniser(db, ex.id, p.cadastre, null, {}) : r; }
-  const ex = l.exId ? db.contenants.find((x) => x.id === l.exId) : null; const b = ex ? { nom: ex.nom, type: ex.type, matiere: ex.matiere, annee: ex.annee, volMax: ex.volMax, statut: ex.statut, notes: ex.notes, siteId: ex.siteId } : { statut: 'actif' }; return contSave(db, { ...b, ...p }, ex ? ex.id : null);
+  const ex = l.exId ? db.contenants.find((x) => x.id === l.exId) : null; const b = ex ? { nom: ex.nom, type: ex.type, matiere: ex.matiere, annee: ex.annee, volMax: ex.volMax, statut: ex.statut, notes: ex.notes, siteId: ex.siteId } : { statut: 'actif' }; return contSave(db, { ...b, ...impContPatch(db, ex, p) }, ex ? ex.id : null);
 }
 function impEnregistrer(db, sorte, lignes, corr, coches, uid) {
   if (!IMP_SORTES.includes(sorte)) return fail('Sorte de fiches inconnue.');
-  const cles = ['apporteurs', 'centresPressurage', 'parcelles', 'contenants', 'crus', 'lists', 'sites', 'settings', 'meta']; const avant = {}; cles.forEach((k) => { avant[k] = db[k] === undefined ? undefined : JSON.stringify(db[k]); }); if (!Array.isArray(db.parcelles)) db.parcelles = [];
+  const cles = ['apporteurs', 'centresPressurage', 'parcelles', 'contenants', 'crus', 'lists', 'sites', 'baremes', 'settings', 'meta']; const avant = {}; cles.forEach((k) => { avant[k] = db[k] === undefined ? undefined : JSON.stringify(db[k]); }); if (!Array.isArray(db.parcelles)) db.parcelles = [];
   const refus = (r, l) => { cles.forEach((k) => { if (avant[k] === undefined) delete db[k]; else db[k] = JSON.parse(avant[k]); }); syncConfig(db); return fail(l ? `Ligne ${l.n} (${l.nom}) : ${r.msg}` : r.msg, l ? { ligne: l.n } : undefined); };
   let A = impAnalyser(db, sorte, lignes, corr); const B = impBilan(A, coches); if (!B.total) return fail('Rien à enregistrer : cochez au moins une ligne.');
   const voulus = new Set(A.lignes.filter((l) => impCochee(l, coches)).flatMap((l) => impChampsChoisis(l, coches).map((x) => JSON.stringify(x.patch)))); const texteVoulu = [...voulus].join('\n'); const utile = (x) => texteVoulu.includes(JSON.stringify(`@${x.cle}`)) || (x.genre === 'site' && texteVoulu.includes(JSON.stringify(`@zone|@${x.cle}|`).slice(1, -1)));
@@ -414,4 +417,4 @@ function impEnregistrer(db, sorte, lignes, corr, coches, uid) {
 }
 
 /* ---------- modèle de tableur ---------- */
-const impModele = (sorte, db) => ({ titres: IMP_CHAMPS[sorte].map((c) => c.label), exemple: IMP_CHAMPS[sorte].map((c) => (c.id === 'site' && db && (db.sites || [])[0] ? db.sites[0].nom : c.ex)) });
+const impModele = (sorte, db) => ({ titres: impChamps(sorte, db).map((c) => c.label), exemple: impChamps(sorte, db).map((c) => (c.id === 'site' && db && (db.sites || [])[0] ? db.sites[0].nom : c.ex)) });
