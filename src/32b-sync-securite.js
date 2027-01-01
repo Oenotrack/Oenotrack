@@ -167,14 +167,14 @@ function syncReunirCle(cle, avant, cur, recu) {
 function syncQuarantaineDecider(db, id, uid, accepter) {
   if (securiteActive(db) && !estAdmin(db, uid)) return fail('Seul un administrateur connecté peut décider d’un changement de sécurité reçu par synchronisation.');
   const Q = syncQuarantaineDe(db); const q = Q.find((x) => x.id === id); if (!q) return fail('Changement en attente introuvable (déjà traité sur cet appareil ?).');
+  const detail = syncComptesDetail(db, q); // 0.228 : compte par compte, avant d'appliquer (32h)
   const seuils = q.cle === CONF_CLE ? confDecider(db, q, accepter) : []; // 0.205.0-alpha.1
   if (accepter) {
     if (q.cle === CONF_CLE) { /* déjà appliqué */ }
     else if (q.cle === 'ecrituresChaine') ecrDivergenceDecider(db, q.recu, true); // 0.199.0-alpha.1
     else if (q.cle === 'audit') { (q.modif || []).forEach((x) => { const i = (db.audit || []).findIndex((y) => y && y.id === x.id); if (i >= 0) db.audit[i] = clone(x); }); } // retraits : jamais appliqués
     else {
-      const cur = syncSensibleLire(db, q.cle); const recu = q.absent ? undefined : q.recu;
-      const v = canon(cur) === canon(q.avant === null ? undefined : q.avant) || canon(cur) === canon(q.avant) ? (recu === undefined ? undefined : clone(recu)) : syncReunirCle(q.cle, q.avant, cur, recu);
+      const v = syncQuarantaineApres(db, q); // 32h
       syncSensibleEcrire(db, q.cle, v === undefined ? undefined : clone(v));
       if (q.cle === 'auditArchives' && typeof auditArchivesAppliquer === 'function') auditArchivesAppliquer(db); // 0.86.0-alpha.1 : entrées archivées ailleurs retirées d'ici
     }
@@ -184,6 +184,7 @@ function syncQuarantaineDecider(db, id, uid, accepter) {
   if (!accepter && q.cle === 'utilisateurs') (db.utilisateurs || []).forEach((u) => { if (u && u.profilPlafond) delete u.profilPlafond; });
   db.meta = db.meta || {}; const reste = Q.filter((x) => x.id !== id); if (reste.length) db.meta.syncQuarantaine = reste; else delete db.meta.syncQuarantaine;
   auditAjouter(db, { uid: uid || '', action: 'securite', type: 'synchronisation', cibleId: q.cle, resume: `Changement reçu par synchronisation ${accepter ? 'accepté' : 'refusé'} : ${syncSensibleNom(q.cle)}${q.cle === 'settings.qr' ? ` (${qrAdresseTexte(q.avant)} → ${qrAdresseTexte(q.recu)})` : ''}${q.source ? ` (${q.source})` : ''}` });
+  if (detail.length) auditAjouter(db, syncComptesJournal(detail, accepter, { uid, cle: q.cle }));
   seuils.slice(0, 20).forEach((resume) => auditAjouter(db, { uid: uid || '', action: 'modification', type: 'conformite', resume: `${accepter ? 'Accepté' : 'Refusé'} : ${resume}` }));
   return okr({ cle: q.cle });
 }
@@ -202,7 +203,7 @@ function syncQuarantaineResume(q) {
   }
   if (q.cle === 'auditArchives') { const A = new Set((Array.isArray(q.avant) ? q.avant : []).map((x) => x && x.id)); const nv = (Array.isArray(q.recu) ? q.recu : []).filter((x) => x && !A.has(x.id)); return nv.length ? nv.map((x) => `archivage : ${num(x.n)} entrée(s) du ${fmtDate(x.du)} au ${fmtDate(x.au)}`) : ['registre modifié']; }
   if (q.cle === 'settings.chiffrement') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation du chiffrement de l’équipe' : !a && r ? 'activation du chiffrement de l’équipe' : 'mot de passe de l’équipe changé']; }
-  if (q.cle === 'settings.securite') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation des identifiants' : 'réglages de sécurité modifiés']; }
+  if (q.cle === 'settings.securite') { const a = (q.avant || {}).actif; const r = (q.recu || {}).actif; return [a && !r ? 'désactivation des identifiants' : !a && r ? 'activation des identifiants' : 'réglages de sécurité modifiés']; }
   if (q.cle === 'settings.qr') return [`adresse d’avant : ${qrAdresseTexte(q.avant)}`, `adresse reçue : ${qrAdresseTexte(q.recu)}`]; // 0.203.0-alpha.1
   if (q.cle === 'settings.dossierReseau') { const a = q.avant || {}; const r = q.recu || {}; const v = (x) => String(x || '').slice(0, 300) || '—'; const out = [v(a.chemin) !== v(r.chemin) ? `chemin : ${v(a.chemin)} → ${v(r.chemin)}` : '', v(a.consigne) !== v(r.consigne) ? `consigne reçue : ${v(r.consigne)}` : ''].filter(Boolean); return out.length ? out : ['réglage modifié']; } // 0.219.0-alpha.1
   // 0.205.0-alpha.1 (audit L3b-07) : ce qui change est dit

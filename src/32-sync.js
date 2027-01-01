@@ -346,7 +346,7 @@ function syncConflitsGarder(liste) { return syncConflitsBorner(liste).garde; }
 const syncConflitCle = (c) => `${c.cle}|${c.id}|${c.date || ''}|${c.nature || ''}`;
 // 0.198.0-alpha.1 (audit S-02) : comptes, profils, sécurité, chiffrement, assistant IA commun, journaux — jamais repris depuis le journal des
 // conflits (ils passent par la mise en attente) ; un conflit de ce genre écrit dans le fichier du dossier est écarté à la réception
-const SYNC_CONFLIT_RESERVES = ['utilisateurs', 'profils', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant', 'meta', 'gardeJournal'];
+const SYNC_CONFLIT_RESERVES = ['utilisateurs', 'profils', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant', 'meta', 'gardeJournal', 'journalPressoir', 'fiches'];
 function syncConflitReserve(c) {
   const cle = String((c && c.cle) || ''); if (SYNC_CONFLIT_RESERVES.includes(cle.split('.')[0])) return true; const ch = `${cle}.${(c && c.id) || ''}`;
   return SYNC_SENSIBLES.some((s) => cle === s || ch === s || cle.startsWith(`${s}.`) || ch.startsWith(`${s}.`));
@@ -438,7 +438,7 @@ function syncBaseProtegee(B, L, R) {
 // version commune (appareil resté longtemps sans synchroniser, chaîne des versions perdue) retire l'élément marqué s'il est resté tel
 // qu'il était au moment de la suppression (même empreinte) ou s'il n'a pas changé depuis (date propre ≤ marque) ; modifié depuis : gardé,
 // et noté au journal des conflits (rien n'est perdu). Une fusion avec une version commune n'est pas changée.
-const SYNC_MARQUES_MOIS = 36; const SYNC_MARQUES_MAX = 40000; const SYNC_MARQUES_HORS = ['meta', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'];
+const SYNC_MARQUES_MOIS = 36; const SYNC_MARQUES_MAX = 40000; const SYNC_MARQUES_HORS = ['meta', 'audit', 'auditArchives', 'ecritures', 'ecrituresChaine', 'ecrituresAvant', 'journalPressoir', 'fiches']; // 0.228 : registres en ajout seul (32h)
 const syncMarqueEmpreinte = (x) => hash36(canon(x));
 function syncElementsPar(db) {
   const m = new Map(); if (!db || typeof db !== 'object') return m;
@@ -570,7 +570,8 @@ function syncFusion(B, L, R, opts) {
   // remis plus récemment que la marque : la marque ne vaut plus ; supprimé de nouveau depuis : la note « remis » est oubliée
   const remis = syncMarquesElaguer(syncMarquesReunir(ctx.remisL, ctx.remisR), now); Object.keys(remis).forEach((k) => { if (marques[k] && marques[k].le < remis[k].le && out[k.split('|')[0]] && syncElementsPar({ [k.split('|')[0]]: out[k.split('|')[0]] }).has(k)) delete marques[k]; else if (marques[k]) delete remis[k]; });
   const parMarques = (B && !incertaine) || opts.marques === false ? { retires: 0, gardes: 0 } : syncMarquesAppliquer(out, marques, ctx); st.supprRecues += parMarques.retires;
-  { const presents = syncElementsPar(out); Object.keys(marques).forEach((k) => { if (presents.has(k)) delete marques[k]; }); } // une marque ne décrit qu'un élément absent : élément gardé ou remis → marque oubliée
+  st.supprRecues = Math.max(0, st.supprRecues - registresReunir(out, L, R, ctx)); registreSansTrace(out, L, R, ctx); // 0.228 : journal du pressoir et fiches imprimées réunis sans perte (32h)
+  { const presents = syncElementsPar(out); Object.keys(marques).forEach((k) => { if (presents.has(k) || SYNC_MARQUES_HORS.includes(k.split('|')[0])) delete marques[k]; }); } // une marque ne décrit qu'un élément absent : élément gardé ou remis → marque oubliée
   if (typeof ecrSyncReunir === 'function') ecrSyncReunir(out, L, R); // 0.191.0-alpha.1 : corrections et écritures numérotées, en ajout seul
   syncListesRemettre(out, B, L, R, ctx); const dedoublonnes = syncDedoublonner(out);
   const ml = L.meta || {}; const mr = R.meta || {};
