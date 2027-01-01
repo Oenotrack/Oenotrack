@@ -184,10 +184,6 @@ function ApporteursCorps() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2"><p className="mr-auto text-sm text-ink2">Viticulteurs, coopératives ou négociants : <b>apporteurs</b> de raisins ou de moûts (apports, entrées de moûts, plusieurs par compartiment) et <b>vendeurs de vins</b> (entrées de vin), <b>acheteurs</b> de moûts, de vins clairs ou de flacons. Des crus par défaut peuvent être proposés à la saisie.</p><ImportNombreBtn sorte="partenaires" /><Btn kind="primary" onClick={() => setForm({})} data-partenaire-nouveau="">＋ Partenaire</Btn></div>
-      {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent */}
-      {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
-      {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
-      <PartenairesNumBarre />
       <PartenairesCertificatsBarre onOuvrir={(id) => setForm({ id })} />
       <div className="mb-2"><ArchivesBascule domaine="partenaires" voir={arch} setVoir={setArch} /></div>{/* 0.216.0-alpha.1 (43f) */}
       <Tbl rows={archivesRangees(db.apporteurs, arch)} onRow={(a) => setForm({ id: a.id })} empty={<VideAction data="partenaires" titre="Aucun partenaire" texte="Ajoutez vos apporteurs de raisins ou de moûts, vos vendeurs de vins, vos acheteurs et vos clients." action="＋ Partenaire" onAction={() => setForm({})} />} cols={[
@@ -198,6 +194,12 @@ function ApporteursCorps() {
         { h: 'Crus livrés', cls: 'hm', r: (a) => <span className="flex flex-wrap gap-1">{stat(a.id).crus.map((c) => <CruBadge key={c} id={c} />)}</span> },
         { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')}>{lectP ? null : (fermer) => <ArchiveMenuItem domaine="partenaires" f={a} fermer={fermer} />}</LigneActions> }]} />
       <div className="mt-4"><CentresSec /></div>{/* 0.218.0-alpha.1 (43g) */}
+      {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent.
+          0.227.0-beta.1 (audit d'ergonomie) : après la liste (avant : au-dessus, la liste commençait au deuxième écran du téléphone) */}
+      <Sec className="mt-6" title="Réglages des partenaires" data-partenaires-reglages="">
+        {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
+        {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}
+        <PartenairesNumBarre /></Sec>
       {form ? <ApporteurForm id={form.id} onClose={() => setForm(null)} /> : null}
     </div>
   );
@@ -251,9 +253,9 @@ function MotifsEditeur() {
         <SiEcrit><Btn size="sm" kind="ghost" className="ml-auto" onClick={reset}>Motifs par défaut</Btn></SiEcrit></div>
       <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,230px),1fr))' }}>
         {vals.map((v) => { const m = motifDe(db, crit, v); return (
-          <label key={v} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm" data-valeur={v}>
+          <label key={v} className="motif-ligne flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm" data-valeur={v}>
             <MotifSwatch color={crit === 'fraction' || crit === 'cepage' ? valColor(db, crit, v) : '#CFC6B4'} motif={m} size={22} />
-            <span className="min-w-0 flex-1 truncate">{valLabel(db, crit, v)}</span>
+            <span className="min-w-0 flex-1">{valLabel(db, crit, v)}</span>
             <ListeSelect className="inp" style={{ width: 'auto', minHeight: 32, paddingTop: 2, paddingBottom: 2 }} value={m} onChange={(e) => setMotif(v, e.target.value)} aria-label={`Motif pour ${valLabel(db, crit, v)}`}>{MOTIFS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</ListeSelect>
           </label>); })}
       </div>

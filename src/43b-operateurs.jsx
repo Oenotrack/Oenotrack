@@ -143,10 +143,10 @@ function OperateursSection() {
   return (
     <Sec title={`Opérateurs (${L.length - nArch}${nArch ? ` + ${nArch} archivé${nArch > 1 ? 's' : ''}` : ''})`} right={<Btn kind="primary" onClick={() => setForm({})}>＋ Opérateur</Btn>}>
       <div className="card space-y-4 p-4" data-section="operateurs">
-        <p className="text-sm text-ink2">Les personnes qui réalisent les opérations : salariés, saisonniers, apprentis, prestataires, conseillers… On les choisit dans chaque opération (<b>« Opérateur(s) »</b>), dans le journal d’hygiène et pour les décisions de déclassement. Cliquez sur une personne pour voir tout ce qu’elle a fait.</p>
+        <p className="text-sm text-ink2">Les personnes qui réalisent les opérations : salariés, saisonniers, apprentis, prestataires, conseillers… On les choisit dans chaque opération (<b>« Opérateur(s) »</b>), dans le journal d’hygiène et pour les décisions de déclassement. Touchez une personne pour voir tout ce qu’elle a fait.</p>
         {L.length ? <Tbl rows={vis} onRow={(o) => showOperateur(o.id)} cols={[
           { h: 'Opérateur', r: (o) => <span className="inline-flex items-center gap-2"><span className="opr-av" aria-hidden="true">{operateurInitiales(o)}</span><span><b>{operateurPlein(o)}</b>{o.id === moi ? <span className="opr-sub"> · cet appareil</span> : null}</span></span> },
-          { h: 'Fonction', r: (o) => o.fonction || '—' }, { h: 'Contact', cls: 'hm', r: (o) => <span className="text-sm">{o.contact || ''}</span> },
+          { h: 'Fonction', r: (o) => o.fonction || '—' }, ...(L.some((o) => o.contact) ? [{ h: 'Contact', cls: 'hm', r: (o) => <span className="text-sm">{o.contact || '—'}</span> }] : []),
           { h: `Opérations ${camp.nom}`, cls: 'r', r: (o) => <span className="num">{fmt(stat(o.id).camp)}</span> }, { h: 'Total', cls: 'r hm', r: (o) => <span className="num">{fmt(stat(o.id).tot)}</span> },
           { h: 'Dernière activité', cls: 'hm', r: (o) => { const d = stat(o.id).last; return d ? <span className="num">{fmtDate(d)}</span> : '—'; } },
           { h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) },

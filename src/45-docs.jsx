@@ -360,15 +360,15 @@ function EntrepriseView() {
           <div>
             <span className="lbl">Logo</span>
             <div {...depLogo.props} className={cx('logo-depot flex min-h-[96px] items-center justify-center rounded-md border border-dashed border-line p-3', e.logo || depLogo.sur ? 'bg-white' : 'bg-surface2', depLogo.sur && 'sur')} data-zone-depot="logo">{depLogo.sur ? <span className="text-sm font-semibold" style={{ color: '#333' }}>Lâchez l’image pour en faire le logo</span> : e.logo ? <img src={e.logo} alt="Logo de l’entreprise" style={{ maxHeight: 90, maxWidth: '100%', objectFit: 'contain' }} /> : <span className="text-sm text-ink2">Aucun logo — glissez-déposez une image ici</span>}</div>
-            <SiEcrit><div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" onClick={() => ref.current && ref.current.click()}>{e.logo ? 'Changer le logo' : 'Télécharger le logo'}</Btn>{e.logo ? <Btn kind="danger" onClick={() => suppr('Retirer le logo ?', (d) => entrepriseSet(d, { logo: '', logoW: 0, logoH: 0 }), 'Logo retiré.', { ok: 'Retirer', corps: 'Il ne sera plus imprimé sur les rapports et les fiches.' })}>Retirer…</Btn> : null}</div></SiEcrit>
+            <SiEcrit><div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" onClick={() => ref.current && ref.current.click()}>{e.logo ? 'Changer le logo' : 'Choisir un logo…'}</Btn>{e.logo ? <Btn kind="danger" onClick={() => suppr('Retirer le logo ?', (d) => entrepriseSet(d, { logo: '', logoW: 0, logoH: 0 }), 'Logo retiré.', { ok: 'Retirer', corps: 'Il ne sera plus imprimé sur les rapports et les fiches.' })}>Retirer…</Btn> : null}</div></SiEcrit>
             <input ref={ref} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden onChange={onLogo} aria-label="Fichier du logo" />
             <p className="help">PNG, JPG ou SVG. Le logo est redimensionné automatiquement (600 × 240 px maximum) puis ajusté à la case d’en-tête de chaque fiche et rapport.{e.logoW ? ` Taille actuelle : ${e.logoW} × ${e.logoH} px.` : ''}</p>
           </div>
         </div>
       </Sec>
-      <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
+      <OperateursSection />{/* 0.227.0-beta.1 (audit d'ergonomie) : ajouter une personne est ce qu'on vient faire le plus souvent ici */}
       <Sec title="Région et types de vins"><div className="card p-4" data-region-societe=""><ProfilResume /></div></Sec>
-      <OperateursSection />
+      <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
     </div>
   );
 }

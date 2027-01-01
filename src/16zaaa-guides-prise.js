@@ -21,9 +21,9 @@ GUIDES.push(
     ] },
   { id: 'naviguer', theme: 'prise', modules: [], titre: 'Trouver un écran et une information', resume: 'La recherche de l’en-tête, le menu et la page ouverte au démarrage.',
     mots: 'navigation recherche onglet ctrl+k démarrage dernière page', etapes: [
-    { titre: 'Chercher partout', texte: 'Dans la recherche de l’en-tête (Ctrl+K), tapez un code de lot, une cuve, une pesée ou le nom d’un document : la fiche s’ouvre directement.', cible: '[data-recherche-globale]' },
+    { titre: 'Chercher partout', texte: 'Dans la recherche de l’en-tête (Ctrl+K), tapez un code de lot, une cuve, une pesée ou le nom d’un document : la fiche s’ouvre directement.', cible: '[data-recherche-globale] || [data-barre-basse-item="recherche"]' },
     { titre: 'Le menu', texte: 'Chaque module a sa ligne dans le menu de gauche ; « Vinification » réunit la Cuverie, les Opérations, « À réaliser » et le plan. Au téléphone, touchez « Menu » en bas de l’écran.', cible: '#tab-vinification || [data-lieu-tel] || [role=tablist]' },
-    { titre: 'Trouver un réglage ou un écran caché', texte: 'Tapez ce que vous cherchez : « changer la couleur », « ajouter un utilisateur »… Le réglage s’ouvre au bon endroit. Une page cachée est trouvée aussi, avec l’endroit où la réafficher.', cible: '[data-recherche-globale]' },
+    { titre: 'Trouver un réglage ou un écran caché', texte: 'Tapez ce que vous cherchez : « changer la couleur », « ajouter un utilisateur »… Le réglage s’ouvre au bon endroit. Une page cachée est trouvée aussi, avec l’endroit où la réafficher.', cible: '[data-recherche-globale] || [data-barre-basse-item="recherche"]' },
     { titre: 'Page ouverte au démarrage', texte: 'Paramètres › Modules : choisissez la page ouverte au démarrage, à la connexion et au déverrouillage. Par exemple, la dernière page visitée.', module: 'params', sub: 'modules', cible: '[data-onglet-defaut] || [data-params-rubrique="modules"] .params-retour' },
     ] },
   { id: 'structure', theme: 'prise', modules: [], titre: 'Montrer moins d’écrans, ou retrouver une page cachée', resume: 'Votre activité et le niveau Essentiel ou Complet règlent ce qui est affiché. Chaque page se réaffiche au même endroit.',
