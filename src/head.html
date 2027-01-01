@@ -2169,6 +2169,14 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 /* 0.227.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
 .camp-fl{white-space:pre}
 @media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
+/* avis posés sous l'en-tête : fond clair de l'avis, donc les couleurs de la page et non celles du bandeau foncé (« Plus tard » y était illisible) */
+:root .topbar .notice-c .btn:not(.btn-primary){background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root .topbar .notice-c .btn:not(.btn-primary):hover{background:var(--surface2);border-color:var(--ink2)}
+:root .topbar .notice-c .btn.btn-primary{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+:root .topbar .notice-c .btn.btn-danger{color:var(--bad);border-color:var(--bad)}
+:root .topbar .notice-c .text-ink2{color:inherit}
+:root .topbar .notice-c .linkish{color:inherit;text-decoration:underline}
+:root .topbar .notice-c .chip:not(.chip-ok):not(.chip-bad){background:var(--surface);color:var(--ink2);border-color:var(--line)}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
