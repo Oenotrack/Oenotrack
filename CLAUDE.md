@@ -3457,9 +3457,9 @@ python3 tools/depot-github.py <dépôt>        # copie publique (sans fichiers p
 ```
 
 - **Versions** `X.Y.Z-étiquette.N` :
-  - MAJEURE seulement en cas de rupture profonde (jamais pour une fonctionnalité ou un changement graphique) ;
-  - mineure pour une nouvelle fonctionnalité ; correctif pour une correction ;
-  - une nouveauté repart à `-alpha.1` ; une correction de la version en test passe à `-alpha.N+1` ;
+  - **depuis la bêta ouverte (décision de l'exploitation du 01/01/2027) : `1.0.0-beta.N`**, N + 1 à chaque version de la bêta, quel que soit son contenu ; la sortie finale sera `1.0.0` ; les versions d'avant gardent leur numéro (la dernière : 0.226.0-beta.1) ; `versionNum` les classe dans l'ordre ;
+  - après la 1.0.0 : MAJEURE seulement en cas de rupture profonde (jamais pour une fonctionnalité ou un changement graphique), mineure pour une nouvelle fonctionnalité, correctif pour une correction ;
+  - `COMPR_LIT_DEPUIS` (0.224.0-beta.1, première version qui lit les envois compressés) ne suit pas ce changement ;
   - chaque réponse de livraison annonce « ancienne → nouvelle version » et une justification courte.
 - **Style de code** :
   - JS sans modules ni import : fonctions et constantes globales, uniques dans tout `src/` (préfixer : `drm*`, `profil*`, `schema*`…) ;
