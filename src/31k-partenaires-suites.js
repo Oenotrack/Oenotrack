@@ -54,7 +54,7 @@ function cafiReunions(db, R, specs) {
     else if (s.type === 'tirage') out.push({ quoi: 'saisie', cid: '', L: (s.sources || []).map((x) => x && de(x.portionId)).filter(Boolean) });
     else if (s.type === 'pressurage') {
       const A = (s.charges || []).map((c) => ({ c, a: opDe(db, c && c.apportId) })).filter((x) => x.a && num(x.c.kg) > 0).map(({ c, a }) => ({ cle: `a:${a.id}`, code: `pesée n° ${regNum(a) || '?'}`, w: num(c.kg), p: { [cafiPesee(db, a) ? a.apporteurId : '']: 1 } }));
-      out.push({ quoi: 'marc', cid: '', L: A }); if (A.length) { const m = { cle: `m:${i}`, code: 'ce marc', p: cafiPondere(A) }; (s.fractions || []).forEach((f) => { if (f && num(f.volL) > 0) verser(f.contenantId, [m]); }); }
+      const enc = s.sousType === 'encuvage'; out.push({ quoi: enc ? 'vendange' : 'marc', cid: '', L: A }); if (A.length) { const m = { cle: `m:${i}`, code: enc ? 'cette vendange' : 'ce marc', p: cafiPondere(A) }; (s.fractions || []).forEach((f) => { if (f && num(f.volL) > 0) verser(f.contenantId, [m]); }); }
     } else if (s.type === 'entree_mout') (s.entrees || []).forEach((e, k) => { if (!e) return; const p = cafiPondere(ligneApporteurs(e, s).map((a) => ({ p: { [a.id && cafiLivraison(db, a.id, s) ? a.id : '']: 1 }, w: a.part }))); (e.dests || []).forEach((d) => { if (d && num(d.volL) > 0) verser(d.contenantId, [{ cle: `e:${i}:${k}`, code: e.numLot || `moût n° ${k + 1}`, p }]); }); });
     else if (s.type === 'reprise' && num(s.volL) > 0) verser(s.contenantId, [{ cle: `r:${i}`, code: (s.lotSpec || {}).code || 'ce vin', p: { '': 1 } }]);
   });
@@ -73,14 +73,15 @@ function cafiMelanges(db, R, specs) {
 }
 
 /* ---------- 3. compte de vins confiés depuis un pressurage ---------- */
-const cafiMarcOk = (o) => !!(o && o.type === 'pressurage' && o.sousType !== 'encuvage');
+// 0.224 : l'encuvage compris — sa vendange en cuve entre au compte à son volume estimé
+const cafiMarcOk = (o) => !!(o && o.type === 'pressurage');
 const CAFI_FRACTIONS = ['cuvee', 'taille'];
 // kilos chargés en CAF individuelle, par partenaire : { tot, par: { [partenaire]: kg } }
 function cafiMarcKg(db, o) {
   const par = {}; let tot = 0; if (!cafiMarcOk(o)) return { tot, par };
   (o.charges || []).forEach((c) => { const kg = num(c && c.kg); if (!(kg > 0)) return; tot += kg; const a = opDe(db, c.apportId); if (cafiPesee(db, a)) par[a.apporteurId] = (par[a.apporteurId] || 0) + kg; }); return { tot, par };
 }
-const cafiMarcVolumes = (db, o) => (cafiMarcOk(o) ? (o.fractions || []).filter((f) => f && num(f.volL) > 0 && CAFI_FRACTIONS.includes(fracRole(db, f.fractionId))) : []);
+const cafiMarcVolumes = (db, o) => (cafiMarcOk(o) ? (o.fractions || []).filter((f) => f && num(f.volL) > 0 && (o.sousType === 'encuvage' ? f.fractionId === 'vendange' : CAFI_FRACTIONS.includes(fracRole(db, f.fractionId)))) : []);
 // livraison notée « vendue à la maison » malgré la CAF individuelle : jamais mise au compte
 const cafiAchetee = (db, pid, opId) => { const a = opId && apporteurDe(db, pid); return !!(cafiDe(a) && Array.isArray(a.cafiAchetees) && a.cafiAchetees.includes(opId)); };
 // lot où se trouve le moût d'une fraction après la réunion automatique en lot de cuve
@@ -89,7 +90,7 @@ function cafiMarcEffets(db, R, o, clients, mv, attrs) {
   const K = cafiMarcKg(db, o); const parLot = new Map(); if (!(K.tot > 0)) return;
   cafiMarcVolumes(db, o).forEach((f) => { const e = f.lotId && pcLotEtat(db, R, f.lotId); if (!e) return; const cible = cafiLotSuivi(db, R, o, f.lotId);
     clients.forEach((pid) => { const v = pcRond(num(f.volL) * num(K.par[pid]) / K.tot); if (!(v > 0.005)) return; const k = `${pid}|${cible}`; parLot.set(k, { pid, cible, volL: (parLot.get(k) || { volL: 0 }).volL + v });
-      mv({ partenaireId: pid, type: 'confie', cat: { ...e.cat, nature: 'mout' }, volL: v, rang: `frac:${f.fractionId}`, lotIds: [f.lotId], motif: `${pcOpMotif(o)}${regNum(o) ? ` — marc n° ${regNum(o)}` : ''} — ${fracLabel(db, f.fractionId)}, ${fmt(Math.round(K.par[pid]))} kg` }); }); });
+      mv({ partenaireId: pid, type: 'confie', cat: o.sousType === 'encuvage' ? e.cat : { ...e.cat, nature: 'mout' }, volL: v, rang: `frac:${f.fractionId}`, lotIds: [f.lotId], motif: `${pcOpMotif(o)}${regNum(o) ? ` — marc n° ${regNum(o)}` : ''} — ${fracLabel(db, f.fractionId)}, ${fmt(Math.round(K.par[pid]))} kg` }); }); });
   parLot.forEach((x) => { const e = pcLotEtat(db, R, x.cible); attrs.push({ partenaireId: x.pid, kind: 'lot', id: x.cible, ...(e && x.volL < e.volL - PC_TOLERANCE_L ? { volL: pcRond(x.volL) } : {}) }); });
 }
 // moûts en CAF individuelle pressés chez un tiers : kilos et centre dits dans le mouvement ('' : rien de noté)

@@ -43,8 +43,8 @@ function planRepLigneChoisie(db, R, a, produitId) {
 }
 
 /* ---------- formulaires propres ---------- */
-const PLANF_GENRES = { mise_bouteille: 'sources', tirage: 'sources', mutage: 'cuve', ecoulage: 'cuve', pressurage_marcs: 'cuve', prise_mousse_cuve: 'cuve', suivi_cuve_close: 'cuve', arret_cuve_close: 'cuve', alimentation: 'levain', encuvage: 'encuvage' };
-const PLANF_AVEC_LIGNES = ['tirage', 'alimentation']; // formulaires propres qui montrent des intrants à la ligne (les autres : seulement leurs propres champs)
+const PLANF_GENRES = { mise_bouteille: 'sources', tirage: 'sources', mixtion: 'sources', entree_mout: 'mouts', mutage: 'cuve', ecoulage: 'cuve', pressurage_marcs: 'cuve', prise_mousse_cuve: 'cuve', suivi_cuve_close: 'cuve', arret_cuve_close: 'cuve', alimentation: 'levain', encuvage: 'encuvage' };
+const PLANF_AVEC_LIGNES = ['tirage', 'alimentation', 'mixtion']; // formulaires propres qui montrent des intrants à la ligne (les autres : seulement leurs propres champs)
 // vendange pas encore encuvée : colonne d'après les pesées choisies (cépage au poids, revendication la plus basse, fraction « vendange »)
 function planFormeEncuvage(db, R, f) {
   const P = planRepActifs(db).filter((p) => !planRepExemple(p)); if (!P.length) return null; const C = Object.entries((f && f.charges) || {}).map(([id, kg]) => ({ r: (R.raisins || {})[id], apportId: id, kg: num(kg) })).filter((x) => x.r && x.kg > 0); if (!C.length) return null;
@@ -62,6 +62,7 @@ const planFormeNette = (db, catId, x) => (PLANF_AVEC_LIGNES.includes(catId) ? { 
 const planFormePropre = (db, catId, f, R) => planFormePropre0(db, catId, f, R).map((x) => planFormeNette(db, catId, x));
 function planFormePropre0(db, catId, f, R) {
   const g = PLANF_GENRES[catId]; if (!g || !f || !R) return []; const net = (L) => L.filter(Boolean);
+  if (g === 'mouts') return planFormeMouts(db, R, f); // 0.224 (16sf)
   if (g === 'encuvage') return net([planFormeEncuvage(db, R, f)]);
   if (g === 'cuve') { const p = (R.portions || {})[f.portionId]; return net([p ? planRepFormeLot(db, catId, p.lotId, num(p.vol), R) : null]); }
   if (g === 'levain') { // vin de base de l'étape saisie, sinon les vins déjà dans le levain ; quantités pour tout le levain
@@ -69,7 +70,7 @@ function planFormePropre0(db, catId, f, R) {
     for (const id of uniq([p ? p.lotId : '', ...((R.prepLots || {})[f.prepId] || [])].filter(Boolean))) { const x = planRepFormeLot(db, catId, id, vol, R); if (x) return [x]; } return [];
   }
   const V = new Map(); (Array.isArray(f.sources) ? f.sources : []).forEach((s) => { const p = s && (R.portions || {})[s.portionId]; if (p) V.set(p.lotId, (V.get(p.lotId) || 0) + (num(s.volL) > 0 ? num(s.volL) : num(p.vol))); });
-  return net([...V].map(([id, vol]) => planRepFormeLot(db, catId, id, vol, R)));
+  return net([...V].map(([id, vol]) => { if (catId === 'mixtion') return planfMixtion(db, id, vol, R); const x = planRepFormeLot(db, catId, id, vol, R); return x && catId === 'tirage' ? planfSansMixtion(db, R, x) : x; }));
 }
 // intrants de plusieurs lots réunis : un même produit, quantités additionnées
 function planFormeLignes(P) {
@@ -80,7 +81,7 @@ const planFormeNombre = (P, re) => { const V = uniq(P.flatMap((p) => p.etapes.ma
 function planFormeReprise(db, catId, f, P) {
   if (!P.length) return null; const o = {}; const t = (v) => String(v).replace('.', ',');
   if (PLANF_AVEC_LIGNES.includes(catId)) { const L = planFormeLignes(P); if (L.length) o.lignes = planRepReprendre(f.lignes, L); }
-  if (catId === 'tirage' || catId === 'prise_mousse_cuve') { const v = planFormeNombre(P, /(\d+(?:[.,]\d+)?)\s*g\s*\/\s*l\b/i); if (v !== null && v > 0) o.pointGL = t(v); }
+  if (['tirage', 'mixtion', 'prise_mousse_cuve'].includes(catId)) { const v = planFormeNombre(P, /(\d+(?:[.,]\d+)?)\s*g\s*\/\s*l\b/i); if (v !== null && v > 0) o.pointGL = t(v); }
   if (catId === 'prise_mousse_cuve') { const v = planFormeNombre(P, /(\d+(?:[.,]\d+)?)\s*bars?\b/i); if (v !== null && v > 0) o.pressionVisee = t(v); }
   if (catId === 'mutage') {
     const L = planFormeLignes(P); const l = L.length === 1 ? L[0] : null; const pr = l ? mutageProduits(db).find((p) => p.id === l.produitId) : null; if (pr) { o.produitId = pr.id; o.arrivageId = l.arrivageId; }

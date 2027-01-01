@@ -305,7 +305,6 @@ function formulairePersoNorm(type, liste) {
     const opts = uniq((p.options || []).map((o) => String(o || '').trim()).filter(Boolean)).slice(0, 60);
     if (['liste', 'multi'].includes(p.type) && !opts.length) return { msg: `« ${label} » : ajoutez au moins un choix.` };
     if (hasNum(p.min) && hasNum(p.max) && num(p.min) > num(p.max)) return { msg: `« ${label} » : le minimum dépasse le maximum.` };
-    if (p.type === 'photo' && CP_PHOTO_SANS.includes(type)) return { msg: `« ${label} » : pas de photo dans ce formulaire.` };
     const duree = p.type === 'duree';
     const it = { id, code, label, type: p.type, position: p.position === 'debut' ? 'debut' : 'fin', ...(p.obligatoire && p.type !== 'calcul' ? { obligatoire: true } : {}), ...(p.journal === false ? { journal: false } : {}), ...(type === 'pesee' && typeof p.siAltere === 'boolean' ? { siAltere: p.siAltere } : {}),
       ...(String(p.aide || '').trim() ? { aide: String(p.aide).trim().slice(0, 300) } : {}), ...(!duree && String(p.unite || '').trim() && CP_NUM.concat(['texte']).includes(p.type) ? { unite: String(p.unite).trim().slice(0, 16) } : {}),

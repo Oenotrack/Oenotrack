@@ -89,7 +89,7 @@ function hslPropositions(db, sujet, lu, f, init) {
   const add = (k, v, o) => { if (vide(v) || String(f[k] || '') === String(v)) return; const n = nom[k] || String; out.push({ k, champ: k, label: HSL_LIBELLES[k], v, texte: n(v), trad: ['conforme', 'type'].includes(k), avant: vide(f[k]) ? '' : n(f[k]), coche: intact(k) && k !== 'conforme' && !(o && o.calcule), ...(o || {}) }); };
   if (sujet === 'eau') {
     ['date', 'pointId', 'laboratoire', 'reference', 'conforme'].forEach((k) => add(k, lu[k])); const P = f.parametres || [];
-    (lu.parametres || []).forEach((x) => { const y = P.find((z) => hslMots(z.nom) === hslMots(x.nom)); if (y && String(y.valeur || '') === x.valeur) return; out.push({ k: `p:${x.nom}`, champ: 'parametres', label: x.nom, mesure: true, v: x, texte: x.valeur, avant: y ? y.valeur || '' : '', coche: !y || !y.valeur }); }); return out;
+    (lu.parametres || []).forEach((x) => { const y = P.find((z) => hslMots(z.nom) === hslMots(x.nom)); if (y && String(y.valeur || '') === x.valeur) return; out.push({ k: `p:${x.nom}`, champ: 'parametres', label: x.nom, mesure: true, v: x, texte: x.valeur, avant: y ? y.valeur || '' : '', coche: !lu.ocr /* 0.224 : photo ou scan */ && (!y || !y.valeur) }); }); return out;
   }
   const O = f.operateurs || []; (lu.operateurs || []).filter((id) => !O.includes(id)).forEach((id) => out.push({ k: `o:${id}`, champ: 'operateurs', label: HSL_LIBELLES.operateurs, v: id, texte: operateurNom(db, id), avant: O.map((x) => operateurNom(db, x)).join(', '), coche: !O.length && lu.operateurs.length === 1 }));
   ['type', 'date', 'organisme', 'fin'].forEach((k) => add(k, lu[k])); if (!lu.fin && lu.finCalc) add('fin', lu.finCalc, { calcule: true }); return out;
@@ -125,4 +125,4 @@ function hslReunir(a, b) {
   const r = { ...(a || {}) }; Object.keys(b || {}).forEach((k) => { if (k === 'parametres') { const P = r.parametres || []; r.parametres = [...P, ...(b.parametres || []).filter((x) => !P.some((y) => hslMots(y.nom) === hslMots(x.nom)))].slice(0, 30); } else if (k === 'operateurs') { if (!(r.operateurs || []).length) r.operateurs = b.operateurs; } else if (!r[k]) r[k] = b[k]; });
   if (a && b && a.conforme && b.conforme && a.conforme !== b.conforme) r.conforme = ''; if (a && a.citation && !a.conforme) r.conforme = ''; if (r.fin) r.finCalc = ''; return r;
 }
-const hslVide = (lu) => !lu || !Object.keys(lu).some((k) => (Array.isArray(lu[k]) ? lu[k].length : !!lu[k]));
+const hslVide = (lu) => !lu || !Object.keys(lu).some((k) => k !== 'ocr' && (Array.isArray(lu[k]) ? lu[k].length : !!lu[k]));

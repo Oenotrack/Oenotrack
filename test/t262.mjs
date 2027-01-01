@@ -8,7 +8,7 @@ const txt = async (l) => ((await l.count()) ? (await l.first().innerText()).repl
 const db = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
 const dep = await open({ jeu: 'complet', viewport: { width: 1400, height: 1300 } }); await dep.page.waitForTimeout(800);
 // deux mises en carton entamées du même habillage (4 et 3 flacons à l'unité), une cuve de plus avec du vin et un barème de jaugeage fictif
-const base = await dep.page.evaluate(() => { const d = normalizeDb(exempleDonnees()); const src = { type: 'habillage', id: 'hab547' }; const f = [];
+const base = await dep.page.evaluate(() => { const d = normalizeDb(exempleDonnees()); d.plansLieux = []; /* 0.224 : le jeu d'exemple a ses propres plans */ const src = { type: 'habillage', id: 'hab547' }; const f = [];
   for (const [nb, code, date] of [[202, 'ENT-262-A', '2026-12-09'], [201, 'ENT-262-B', '2026-12-10']]) { const r = habillageSave(d, { type: 'carton', date, source: src, nb, code, parCarton: 6 }, null, { par: '' }); if (!r.ok) f.push(r.msg); }
   return f.length ? f.join() : JSON.stringify(d); });
 ok('0. base du test prête', base.startsWith('{'), base.slice(0, 200)); await dep.browser.close();

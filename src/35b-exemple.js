@@ -623,6 +623,29 @@ function exempleEnrichir(base) {
     must(apporteurSave(db, { nom: 'Cave des Halles (client fictif)', apporteur: false, achats: ['flacons'], commune: 'Saumur', contact: '02 00 00 00 01', numInterne: 'AC-01', notes: 'Acheteur de flacons (exemple fictif)' }), 'acheteur de flacons');
     destRefPoser(db, trouve(db.habillages, (x) => x.ref === 'BL-S-2611-014', 'carton BL-S-2611-014'), null); }
 
+  // 0.224 (chantier b) : postes contre les nuisibles posés sur le plan de deux bâtiments (le poste 3, à Vertus, reste à poser) et plan d'action
+  // de l'audit bio — bâtiments et personnes fictifs
+  { const q = '2026-02-10T11:00:00.000Z'; const poste = (n) => trouve(db.nuisiblesPostes, (x) => x.numero === n, `poste ${n}`).id;
+    const plan = (nom, siteId, murs, lieux, postes) => { const id = must(planLieuxSave(db, { nom, siteId, ratio: 2 }, null, '', q), `plan ${nom}`).id;
+      murs.forEach(([x1, y1, x2, y2]) => must(planElementSave(db, id, 'murs', { x1, y1, x2, y2 }, '', q), `mur du plan ${nom}`)); lieux.forEach(([cle, x, y, w, h]) => must(planFormeSave(db, id, { cle, x, y, w, h }, '', q), `lieu du plan ${nom}`)); postes.forEach(([n, x, y]) => must(hspPoser(db, id, poste(n), [x, y], '', q), `poste ${n} sur le plan`)); };
+    const lieu = (n) => hsvDe(db, 'nuisiblesPostes', poste(n)).lieu; const saumur = hsvDe(db, 'nuisiblesPostes', poste('4')).siteId;
+    const inox = trouve(lieuxDessinables(db, saumur), (x) => x.nom === 'Cuverie inox', 'cuverie inox').cle; const cadre = [[0.04, 0.08, 0.96, 0.08], [0.96, 0.08, 0.96, 0.92], [0.96, 0.92, 0.04, 0.92], [0.04, 0.92, 0.04, 0.08]];
+    plan('Caves', hsvDe(db, 'nuisiblesPostes', poste('1')).siteId, [...cadre, [0.04, 0.5, 0.8, 0.5]], [[lieu('1'), 0.04, 0.08, 0.92, 0.42], [lieu('2'), 0.04, 0.5, 0.92, 0.42]], [['1', 0.12, 0.2], ['2', 0.86, 0.8]]);
+    plan('Rez-de-chaussée', saumur, [...cadre, [0.58, 0.08, 0.58, 0.92]], [[inox, 0.04, 0.08, 0.54, 0.84], [lieu('4'), 0.58, 0.08, 0.38, 0.84]], [['4', 0.9, 0.18]]);
+    const au = trouve(db.audits, (x) => x.modeleId === 'bio' && x.date === '2026-12-14', 'audit bio').id; const action = (s) => must(paSave(db, au, s, null, '', '2026-12-14T17:00:00.000Z'), 'action après l’audit');
+    action({ pointId: 'p5', ecart: 'Un sachet d’enzymes noté sans son n° de lot', action: 'Compléter la réception et rappeler la consigne à l’équipe', responsable: 'Julien Morel', echeance: '2026-12-15', faitLe: '2026-12-15' });
+    action({ pointId: 'p6', ecart: 'Nettoyage avant passage en bio non noté pour une pompe', action: 'Afficher la consigne près des pompes et noter chaque nettoyage', responsable: 'Julien Morel', echeance: '2027-01-15' });
+    action({ pointId: 'p9', ecart: 'Organisme peu lisible sur une contre-étiquette', action: 'Corriger le modèle avant la prochaine impression', echeance: '2027-03-31' }); }
+  // 0.224 (chantier a) : un essai de vin de paille en Vin de France — raisins sur claies au grenier, trois contrôles, encore à presser (tout est fictif)
+  { const vdf = appVinDeFrance().id; must(vignobleAppellationAjouter(db, vdf, ''), 'appellation Vin de France'); db.settings.profilViticole.le = EXEMPLE_JOUR; const APV = trouve(db.lists.appellations, (a) => ((a.ref || {}).id || '') === vdf, 'Vin de France').id;
+    const PC = must(parcelleSave(db, { nom: 'Le Petit Clos', cruId: cru('Saumur'), lieuDit: 'Le Petit Clos', surface: 9, cepageId: 'chenin', annee: '1988', apporteurId: TUF, appellationId: APV }), 'parcelle de l’essai de vin de paille').id;
+    const pz = must(peseeSave(db, { date: '2026-10-08', heure: '15:10', brutKg: 420, tareKg: 40, caisses: 38, cepageId: 'chenin', etat: 'sain', balanceId: EQ.bascule, qualifId: 'conv', cruId: cru('Saumur'), apporteurId: TUF, parcelleId: PC, appellationId: APV, tap: 12.6, operateurs: [OPR.jm] }, null, { maintenant: '2026-10-08T15:20:00.000Z' }), 'pesée mise à sécher').op.id;
+    const site = trouve(db.sites, (x) => /Saumur/.test(x.nom), 'site de Saumur').id; const q = (d) => `${d}T10:00:00.000Z`;
+    const SE = must(sechSave(db, { date: '2026-10-08', lieu: 'Grenier du chai (exemple fictif)', siteId: site, support: 'claies', nbSupports: '40', charges: [{ apportId: pz, kg: '380' }], notes: 'Essai de vin de paille : à presser en janvier.' }, null, '', q('2026-10-08')), 'raisins mis à sécher').id;
+    [['2026-10-22', { kg: '330', sucres: '228' }], ['2026-11-12', { kg: '262', sucres: '284', triKg: '6', note: 'Grappes tournées, quelques baies moisies retirées' }], ['2026-12-02', { kg: '221', sucres: '331' }]].forEach(([date, x]) => must(sechControleSave(db, SE, { date, ...x }, null, '', q(date)), `contrôle du séchage du ${date}`));
+    // déclaration de récolte : ce produit n'a pas encore de volume (code et zone de la douane, motif dit) ; le brouillon reste sans manque
+    const DR = trouve(db.declarationsRecolte, (x) => x.numero === 'DR-2026', 'déclaration de récolte').id; const cleP = drCle(APV, 'blanc'); [['code', '4B999'], ['zone', 'B'], ['motif', 'autre'], ['motifTexte', 'Raisins mis à sécher, pas encore pressés (exemple fictif)']].forEach(([k, v]) => must(drDeclValeur(db, DR, cleP, k, v, ''), `déclaration de récolte, ${k}`)); figeTout(drDeclDe(db, DR)); }
+
   Object.keys(db).forEach((k) => { base[k] = db[k]; });
   return base;
 }

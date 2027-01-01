@@ -57,5 +57,5 @@ function journeeRappelsCoupes(db, R, opts) {
   const r = suiviRappels(db); const off = JOURNEE_RAPPELS.filter((k) => r[k] === false); if (!off.length) return null;
   const st = (db && db.settings) || {}; const sans = { ...db, settings: { ...st, suiviSeuils: { ...(st.suiviSeuils || {}), rappels: undefined } } };
   const J = maJournee(sans, R, opts); const n = J.sections.filter((s) => off.includes(s.id)).reduce((a, s) => a + s.n, 0);
-  return { off, tous: off.length === JOURNEE_RAPPELS.length, n };
+  return { off, tous: journeeRappelsCles(db).every((k) => r[k] === false) /* 0.224 : seulement ceux que cette cave voit */, n };
 }

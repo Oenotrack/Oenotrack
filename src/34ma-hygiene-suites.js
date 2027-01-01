@@ -41,15 +41,20 @@ const hspConstats = (db, id) => hsvParDate(hsvTous(db, 'nuisiblesPassages')).fla
 // couleur et signe d'un constat : jamais la couleur seule ; '' = aucun constat
 const HSP_ETATS = { rien: ['#3E8E4E', '✓'], consomme: ['#C07A2C', '−'], capture: ['#B3372F', '!'], abime: ['#8454B3', '×'], nonvu: ['#77808A', '?'], '': ['#77808A', ''] };
 const HSP_SANS = 'Aucun constat';
-// postes d'un plan : [{ f, x, c: [x, y], etat, date }] ; o.postes = ceux à montrer (sinon ceux en place), o.etats = { poste: constat en cours de saisie }
+// postes d'un plan : [{ f, x, c: [x, y], etat, date }] ; o.postes = ceux à montrer (sinon ceux en place), o.etats = { poste: constat en cours de saisie }, o.fin = constats jusqu'à cette date
 function hspPlan(db, p, o) {
   const V = (o && o.postes) || hsvPostes(db); const E = o && o.etats;
-  return planListe(p, 'formes').filter((f) => f && planPoseType(f.cle) === 'poste').map((f) => { const x = V.find((y) => y && y.id === planPoseId(f.cle)); if (!x) return null; const k = E ? null : hspConstats(db, x.id)[0]; return { f, x, c: planFormeCentre(f), etat: E ? E[x.id] || '' : k ? k.etat : '', date: k ? k.date : '' }; }).filter(Boolean).sort((a, b) => frCompareNum(String(a.x.numero), String(b.x.numero)));
+  return planListe(p, 'formes').filter((f) => f && planPoseType(f.cle) === 'poste').map((f) => { const x = V.find((y) => y && y.id === planPoseId(f.cle)); if (!x) return null; const k = E ? null : hspConstats(db, x.id).find((y) => !o || !o.fin || y.date <= o.fin); return { f, x, c: planFormeCentre(f), etat: E ? E[x.id] || '' : k ? k.etat : '', date: k ? k.date : '' }; }).filter(Boolean).sort((a, b) => frCompareNum(String(a.x.numero), String(b.x.numero)));
 }
 // plans où montrer des postes : ceux des sites visés, les plus garnis d'abord ; o.poses = seulement ceux qui en ont
 function hspPlans(db, o) {
   const V = (o && o.postes) || hsvPostes(db); const S = new Set(V.map((x) => x.siteId).filter(Boolean)); const tous = !V.length || V.some((x) => !x.siteId); const n = (p) => hspPlan(db, p, { postes: V, etats: {} }).length;
   return plansLieux(db).filter((p) => (tous || S.has(p.siteId)) && (!(o && o.vu) || o.vu(p))).map((p) => ({ p, n: n(p) })).filter((y) => y.n || !(o && o.poses)).sort((a, b) => b.n - a.n);
+}
+// 0.224 — dossier de contrôle : plans qui portent des postes en place à la fin de la période, avec leur dernier constat à cette date
+function hspDossier(db, o) {
+  const j = (o && o.jour) || todayISO(); const fin = o && o.fin && o.fin < j ? o.fin : j; const postes = hsvPostes(db, true).filter((x) => (!x.poseLe || x.poseLe <= fin) && (!x.retireLe || x.retireLe > fin));
+  return hspPlans(db, { postes, poses: true }).map(({ p }) => ({ p, fin, marques: hspPlan(db, p, { postes, fin }) }));
 }
 // légende comptée
 const hspLegende = (M) => [...HSV_ETATS, ['', HSP_SANS]].map(([id, label]) => ({ id, label, couleur: HSP_ETATS[id][0], signe: HSP_ETATS[id][1], n: M.filter((m) => m.etat === id).length })).filter((e) => e.n);

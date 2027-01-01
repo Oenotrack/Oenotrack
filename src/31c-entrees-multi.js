@@ -83,7 +83,7 @@ function repriseMultiSave(db, spec, autres, parContenant, opts) {
   const r1 = opSave(db, { ...(x1 ? repriseRattacherSpec(db, spec, x1) : spec), groupe: { action, id: gid, rang: 1, nb } }, null, opts); if (!r1.ok) return r1;
   const ids = [r1.op.id]; const sp0 = r1.op.lotSpec || {};
   for (let i = 0; i < autres.length; i += 1) {
-    const a = autres[i]; const s = { ...spec, ...(a.date && a.date !== spec.date ? { date: a.date, heure: '' } : {}), contenantId: a.contenantId, volL: num(a.volL), groupe: { action, id: gid, rang: i + 2, nb } }; delete s.portionId; delete s.lotId;
+    const a = autres[i]; const s = { ...spec, ...(a.date && a.date !== spec.date ? { date: a.date, heure: '' } : {}), contenantId: a.contenantId, volL: num(a.volL), ...(spec.jaugeTemp ? jaugeTempAutre(spec.jaugeTemp, a.volL) : {}) /* 0.224 */, groupe: { action, id: gid, rang: i + 2, nb } }; delete s.portionId; delete s.lotId;
     let s2 = s;
     if (parContenant) { const code = String(a.code).trim(); const ls = { ...sp0, code, designation: sp0.designation && sp0.designation !== sp0.code ? sp0.designation : code }; delete ls.codif; s.lotSpec = ls;
       const x = repriseLotRattachable(db, code, s.date, stadeR); if (x) s2 = repriseRattacherSpec(db, s, x); } // 0.74.0-alpha.1

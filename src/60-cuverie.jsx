@@ -582,6 +582,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
         <div className="ml-auto flex flex-wrap gap-1 self-start no-print">{lit('analyses', 'intrants', 'ops') ? <Btn size="sm" onClick={() => setCalc('so2')} disabled={!ps.length} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}<Btn size="sm" onClick={() => setPerso(true)} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn></div>
       </div>
       <RubriquesRendu dispo={dispo} blocs={blocs} paires={[['hygiene', 'analyses']]} />
+      {lit('ops', 'trace') ? <CiteParBloc type="contenant" id={id} /> : null}{/* 0.224 */}
       {perso ? <FicheRubriquesSheet kind="cont" onClose={() => setPerso(false)} /> : null}
       {calc ? <CalculsSheet contId={id} onglet={calc} onClose={() => setCalc(null)} /> : null}
       {etiq ? <EtiquettesSheet contIds={[id]} onClose={() => setEtiq(false)} /> : null}

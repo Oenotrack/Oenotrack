@@ -15,9 +15,9 @@ function CafiReleveNote({ c }) {
 /* ---------- mélange avec du vin d'un autre propriétaire : un avertissement, jamais un refus ---------- */
 function CafiMelangeAvis({ specs, R }) {
   const { db } = useApp(); const L = useMemo(() => { try { return cafiMelanges(db, R, specs); } catch (e) { return []; } }, [db, R, ...(specs || [])]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!L.length) return null; const Codes = ({ L: C }) => <b translate="no">{C.slice(0, 6).map((k) => (/^(pesée n° .+|ce marc|ce vin|moût n° \d+)$/.test(k) ? hygTr(k) : k)).join(', ')}{C.length > 6 ? '…' : ''}</b>;
+  if (!L.length) return null; const Codes = ({ L: C }) => <b translate="no">{C.slice(0, 6).map((k) => (/^(pesée n° .+|ce marc|cette vendange|ce vin|moût n° \d+)$/.test(k) ? hygTr(k) : k)).join(', ')}{C.length > 6 ? '…' : ''}</b>;
   return (<div data-cafi-melange={L.length}><Notice tone="warn" title="CAF individuelle : mélange avec du vin d’un autre propriétaire">
-    <ul className="list-disc pl-5">{L.map((g) => <li key={`${g.quoi}${g.cid}`} data-cafi-melange-quoi={g.quoi}>{g.quoi === 'cuve' ? <><b translate="no">{contName(db, g.cid)}</b>{' : '}</> : g.quoi === 'marc' ? <><span>Dans ce marc</span>{' : '}</> : null}
+    <ul className="list-disc pl-5">{L.map((g) => <li key={`${g.quoi}${g.cid}`} data-cafi-melange-quoi={g.quoi}>{g.quoi === 'cuve' ? <><b translate="no">{contName(db, g.cid)}</b>{' : '}</> : g.quoi === 'marc' ? <><span>Dans ce marc</span>{' : '}</> : g.quoi === 'vendange' ? <><span>Dans cette vendange</span>{' : '}</> : null}
       {g.clients.map((c, i) => <React.Fragment key={c.pid}>{i ? ' ; ' : ''}<span>ce qui appartient à</span> <b translate="no">{c.nom}</b>{c.siens.length ? <>{' ('}<Codes L={c.siens} />{')'}</> : null}</React.Fragment>)}{g.clients.length < 2 && g.autres.length ? <> <span>rejoint</span> <Codes L={g.autres} /></> : null}</li>)}</ul>
     <div className="mt-1">Ces vins ne pourront plus être séparés. Assurez-vous de son accord, et notez ce qui revient à chacun (Registres › Vins de vos clients).</div>
     <div className="help">L’enregistrement reste possible.</div></Notice></div>);
@@ -31,13 +31,13 @@ function CafiSansCompte({ L }) {
   if (!L.length) return null;
   return <p className="help" data-cafi-sans-compte={L.length}><span translate="no">{L.map((x) => x.nom).join(', ')}</span> : <span>en CAF individuelle, sans compte de vins confiés. Pour le tenir, ouvrez-le depuis sa fiche (Paramètres › Partenaires).</span></p>;
 }
-function CafiCompteCase({ type, f, upd, old, lecture }) {
+function CafiCompteCase({ type, f, upd, old, lecture, encuvage }) {
   const { db } = useApp(); const P = useMemo(() => (pcActif(db) ? cafiPartenairesSaisie(db, type, f, type === 'entree_mout' ? moutOnglets(f) : []) : []), [db, type, f.charges, f.pressages, f.partenaires, f.apporteurId, f.date]); // eslint-disable-line react-hooks/exhaustive-deps
   const sans = P.filter((x) => !x.client); const C = P.filter((x) => x.client); if (type !== 'pressurage') return <CafiSansCompte L={sans} />; if (!P.length) return null;
   const coche = pcCaseCochee(f, old); const AC = old && !old.compte ? pcApresMouvs(db, 'op', old.id) : []; if (AC.length) return null; // relié après coup : dit par PcCompteCase
   return (<>{C.length ? <div className="rounded-md border border-line p-2" data-champ="compte" data-pc-op-compte={coche ? 'oui' : 'non'}>
     <Check checked={coche} disabled={!!lecture} onChange={(v) => upd({ compte: { actif: v } })} label={<span data-pc-op-compte-case=""><span>Mettre au compte de</span> <b translate="no">{C.map((p) => p.nom).join(', ')}</b></span>} />
-    <span className="help block">Ses moûts de cuvée et de taille entrent à son compte (« Confié »), d’après les kilos chargés ; rebêches, lies et bourbes n’y entrent pas. Le mouvement suit ce marc : corrigé ou retiré avec lui.</span>
+    {encuvage ? <span className="help block" data-pc-encuvage="">Sa vendange entre à son compte (« Confié ») au volume estimé de la cuve, d’après les kilos mis en cuve. Après l’écoulage et le pressurage des marcs, le report au vin de goutte et de presse vous est proposé dans Registres › Vins de vos clients ; un écart avec le volume estimé s’y corrige par un ajustement.</span> : <span className="help block">Ses moûts de cuvée et de taille entrent à son compte (« Confié »), d’après les kilos chargés ; rebêches, lies et bourbes n’y entrent pas. Le mouvement suit ce marc : corrigé ou retiré avec lui.</span>}
   </div> : null}<CafiSansCompte L={sans} /></>);
 }
 

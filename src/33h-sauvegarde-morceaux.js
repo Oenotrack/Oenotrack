@@ -71,11 +71,11 @@ async function chiffreBlobEntete(blob) {
   return { ...e, debut: new TextEncoder().encode(t.slice(0, i + 12)).length, fin: blob.size - 2 };
 }
 async function dechiffrerBlob(k, blob, e) {
-  if (num(e.formatVersion) > CHIFFRE_VERSION) throw { chiffre: true, message: 'Fichier chiffré par une version plus récente d’Œnotrack : mettez à jour cet appareil.' };
+  if (enteteTropRecent(e)) throw comprErreur('recent');
   if (e.chiffrement.cleId && k.cleId !== e.chiffrement.cleId) throw { chiffre: true, autreCle: true, message: 'Fichier chiffré avec un autre mot de passe (changé depuis ?) : saisissez le mot de passe actuel de l’équipe.' };
   const n = e.fin - e.debut; const q = await blob.slice(e.fin - 2, e.fin).text(); const taille = (n / 4) * 3 - (q === '==' ? 2 : q[1] === '=' ? 1 : 0);
-  const u = await sauvB64Octets(blob, e.debut, e.fin, taille); const d = await chAes(k.cle, chDeB64(e.iv), u, 'dechiffrer', new TextEncoder().encode(`${CHIFFRE_FORMAT}|${e.chiffrement.cleId || k.cleId}`));
-  return new Blob([d], { type: 'application/json' });
+  const u = await sauvB64Octets(blob, e.debut, e.fin, taille); const d = await chAes(k.cle, comprDeB64(e.iv), u, 'dechiffrer', chAad(e.chiffrement.cleId || k.cleId, num(e.formatVersion)));
+  return new Blob([await chOctetsClairs(e, d)], { type: 'application/json' });
 }
 // cause d'un échec, dite juste : mémoire ou place de l'appareil, sinon le détail
 function sauvErreurMessage(e, octets) {

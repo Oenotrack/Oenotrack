@@ -181,7 +181,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     } catch (er) {
       if (er && er.name === 'NotAllowedError') setLien({ ...l, perm: 'prompt' });
       else if (er && er.name === 'NotFoundError') { setLien({ ...l, perm: 'introuvable' }); setEtat({ erreur: 'Fichier introuvable (déplacé ou supprimé) : déposez-le à nouveau.' }); }
-      else if (er && er.clair) setEtat({ erreur: er.message }); // 0.58.0-alpha.2 : fichier en clair refusé (chiffrement de l'équipe actif)
+      else if (er && (er.clair || er.tropRecent || er.abime)) setEtat({ erreur: er.message }); // 0.224.0-beta.1 : aussi trop récent, coupé ou abîmé (33l) — 0.58.0-alpha.2 : fichier en clair refusé (chiffrement de l'équipe actif)
     } finally { busy.current = false; }
   };
   const pousser = async () => {

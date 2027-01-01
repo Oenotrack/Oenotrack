@@ -22,7 +22,11 @@ function syncQuand(iso) {
 // saisies à envoyer. → mêmes champs, plus panne (motif) et texte.
 const SYNC_PANNE_MS = 60 * 60000;
 function syncPanneInfo(o) {
-  const x = o && o.echec; if (!x || !x.motif || !o.lie || o.suspendu || !o.aEnvoyer) return null; const plein = x.motif === 'plein'; const t = Date.parse(x.depuis || ''); const age = (Number(o.maintenant) || Date.now()) - t;
+  const x = o && o.echec; if (!x || !x.motif || !o.lie || o.suspendu) return null;
+  // 0.224.0-beta.1 (33l) : fichier du dossier écrit par une version plus récente — dit tout de suite, même sans saisie à envoyer
+  if (x.motif === 'recent') return { titre: 'Mettez cet appareil à jour', nom: String(o.nom || 'Drive'), local: !!o.local, envoi: !!o.aEnvoyer, recu: true, panne: 'recent', texte: 'Le dossier partagé vient d’une version plus récente d’Œnotrack : cet appareil ne peut plus le lire. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion : il se met à jour. Rien n’a été modifié dans le dossier.',
+    aJour: o.derniereSync && syncQuand(o.derniereSync) ? `Dernière synchronisation réussie le ${syncQuand(o.derniereSync)}` : 'Cet appareil n’a encore jamais été synchronisé.', bouton: 'Réessayer', ouverture: '' };
+  if (!o.aEnvoyer) return null; const plein = x.motif === 'plein'; const t = Date.parse(x.depuis || ''); const age = (Number(o.maintenant) || Date.now()) - t;
   if (!plein && !(age >= SYNC_PANNE_MS)) return null; const nom = String(o.nom || 'Drive'); const local = !!o.local;
   const texte = plein ? (local ? 'Il n’y a plus de place sur le disque ou le dossier partagé : faites de la place, puis réessayez.' : `Il n’y a plus de place dans votre espace ${nom} : faites de la place, videz sa corbeille, puis réessayez.`)
     : x.motif === 'reseau' ? 'Pas de réseau, ou le service ne répond pas.' : String(x.message || 'Le dernier envoi a échoué.');

@@ -240,13 +240,15 @@ function idsSeqPlancher(db) {
 const LOAD_SANS_NULS = (o) => { if (o && typeof o === 'object' && !Array.isArray(o)) Object.keys(o).forEach((k) => { if (Array.isArray(o[k]) && o[k].some((x) => x == null)) o[k] = o[k].filter((x) => x != null); }); return o; };
 let _loadIllisible = false; // base présente mais illisible : la sauvegarde automatique est suspendue (rien n'est écrasé)
 const loadDbIllisible = () => _loadIllisible;
+let _loadRecente = false; const loadDbRecente = () => _loadRecente; // 0.224.0-beta.1 : … parce qu'elle demande une version plus récente
 const loadDbDebloquer = () => { _loadIllisible = false; }; // base remplacée volontairement (sauvegarde restaurée)
 function loadDb() {
   let raw = null;
   try {
     raw = coffreLire(STORAGE_KEY);
     if (raw) {
-      const j = JSON.parse(raw); const repares = baseReparations(j); /* 0.203.0-alpha.1 : dites à l'ouverture */ let db; try { db = normalizeDb(j); } catch (e) { db = normalizeDb(LOAD_SANS_NULS(j)); } // élément vide (null) dans une collection
+      const j = JSON.parse(raw); if (baseTropRecente(j)) { _loadIllisible = true; _loadRecente = true; return { db: null, fromStorage: false, illisible: true }; } // 0.224.0-beta.1 (33l) : gardée telle quelle
+      const repares = baseReparations(j); /* 0.203.0-alpha.1 : dites à l'ouverture */ let db; try { db = normalizeDb(j); } catch (e) { db = normalizeDb(LOAD_SANS_NULS(j)); } // élément vide (null) dans une collection
       profils200Migrer(db); // 0.200.0-alpha.1 : profils « Quai / pesées », « Administratif » et « Qualité » (une fois, settings.profils200)
       const anc = _coffre.ancien;
       if (anc) {
@@ -277,6 +279,7 @@ function importJSON(text) {
 // 0.82.0-alpha.1 : opts.sansModeles (import d'une sauvegarde, remplacement total) — une sauvegarde d'avant les plans d'hygiène (0.26) ou
 // d'avant la liste des locaux ne reçoit ni plan de nettoyage ou de maintenance modèle, ni équipements ou locaux types : seules ses données
 function importObj(d, opts) {
+  if (baseTropRecente(d)) throw comprErreur('recent'); // 0.224.0-beta.1 : base qui demande une version plus récente (33l)
   if (!d || typeof d !== 'object' || !Array.isArray(d.ops) || !Array.isArray(d.lots) || !Array.isArray(d.contenants)) throw new Error('Ce fichier ne ressemble pas à une sauvegarde Œnotrack (opérations, lots ou contenants manquants).');
   if (d.app && d.app !== APP_ID && d.app !== 'cuverie-champenoise') throw new Error('Ce fichier provient d’une autre application.');
   if (opts && opts.sansModeles && (d.schema || 1) >= 2) {
