@@ -13,14 +13,14 @@ function planCoches(R, plan, M) {
 }
 // s : { date, opr } ; refus sous date
 function planEtapeCocher(db, lotId, ligneId, s, uid, maintenant) {
-  const l = (db.lots || []).find((x) => x && x.id === lotId); if (!l) return fail('Lot introuvable.'); const x = planRepLot(db, lotId, getR(db)); const e = x && x.col ? x.etapes.find((y) => y.cle === ligneId) : null; if (!e) return fail('Cette étape n’est plus dans le plan du lot.');
+  const l = (db.lots || []).find((x) => x && x.id === lotId); if (!l) return fail('Lot introuvable.'); const x = planRepLot(db, lotId, getR({ ...db })); /* copie : l'état gardé pour cette base serait celui d'avant la note */ const e = x && x.col ? x.etapes.find((y) => y.cle === ligneId) : null; if (!e) return fail('Cette étape n’est plus dans le plan du lot.');
   if (e.fait && !e.fait.main) return fail('Cette étape est déjà relevée par une opération.'); const o = s || {}; const date = String(o.date || ''); const jour = maintenant ? String(maintenant).slice(0, 10) : todayISO();
   if (!isoValide(date)) return fail('Indiquez la date où l’étape a été faite.', { champ: 'date' }); if (date > jour) return fail('Cette date n’est pas encore passée : une étape se note une fois faite.', { champ: 'date' });
   const id = planCocheId(x.plan.id, ligneId); const avant = Array.isArray(l.planFaits) ? l.planFaits : []; const a = avant.find((y) => y && y.id === id) || {}; const n = { ...a, id, planId: x.plan.id, ligneId, date, par: uid || '', le: maintenant || new Date().toISOString() };
   if (o.opr && (db.operateurs || []).some((y) => y && y.id === o.opr)) n.opr = o.opr; else delete n.opr; l.planFaits = [...avant.filter((y) => !y || y.id !== id), n]; return okr({ etape: e.etape });
 }
 function planEtapeDecocher(db, lotId, ligneId) {
-  const l = (db.lots || []).find((x) => x && x.id === lotId); const L = l && Array.isArray(l.planFaits) ? l.planFaits : []; const x = l ? planRepColonne(db, getR(db), lotId) : null; const id = x && x.plan ? planCocheId(x.plan.id, ligneId) : ''; if (!id || !L.some((y) => y && y.id === id)) return fail('Cette étape n’est pas notée faite à la main pour ce lot.');
+  const l = (db.lots || []).find((x) => x && x.id === lotId); const L = l && Array.isArray(l.planFaits) ? l.planFaits : []; const x = l ? planRepColonne(db, getR({ ...db }), lotId) : null; const id = x && x.plan ? planCocheId(x.plan.id, ligneId) : ''; if (!id || !L.some((y) => y && y.id === id)) return fail('Cette étape n’est pas notée faite à la main pour ce lot.');
   const r = L.filter((y) => !y || y.id !== id); if (r.length) l.planFaits = r; else delete l.planFaits; return okr();
 }
 // personne dite avec l'étape : opérateur choisi, sinon compte qui l'a notée
