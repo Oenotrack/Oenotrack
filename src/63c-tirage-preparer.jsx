@@ -17,14 +17,14 @@ function TirageCalculateur({ onPreparer }) {
   const [sur, setSur] = useState({}); const p = useMemo(() => tirageFusion(base, sur), [base, sur]);
   const r = useMemo(() => tirageCalcul(mode === 'vin' ? { mode: 'vin', vinL } : { mode: 'cols', formats }, p), [mode, vinL, formats, p]);
   const saisi = mode === 'vin' ? String(vinL || '').trim() !== '' : formats.some((x) => String(x.nb || '').trim() !== ''); // U13 : pas de reproche avant la saisie
-  const S = (k, label, help) => <Field label={label} help={help}><NI value={sur[k] ?? p[k] ?? ''} onChange={(v) => setSur({ ...sur, [k]: v })} aria-label={label} placeholder={k === 'pointGL' ? 'ex. 24' : undefined} /></Field>;
+  const S = (k, label, help) => <Field label={label} help={help} className={k === 'pointGL' ? 'ux-large' : undefined}><NI value={sur[k] ?? p[k] ?? ''} onChange={(v) => setSur({ ...sur, [k]: v })} aria-label={label} placeholder={k === 'pointGL' ? 'ex. 24' : undefined} /></Field>;
   return (<div className="card p-4 grid gap-3" data-tirage-calcul="">
     <div className="flex flex-wrap items-center gap-2"><b>🧮 Calculateur de tirage</b>
       <SubNav value={mode} onChange={setMode} items={[{ id: 'cols', label: 'Je veux tirer x cols' }, { id: 'vin', label: 'J’ai x hL de vin' }]} /></div>
     {mode === 'vin' ? <Field label="Vin de base disponible (hL)"><VI value={vinL} onChange={setVinL} aria-label="Vin de base disponible" /></Field> : (
-      <div className="grid gap-2">{formats.map((x, i) => (<div key={i} className="flex flex-wrap items-end gap-2">
-        <Field label="Format"><SI plain value={x.format} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, format: v } : y)))} options={TIRAGE_FORMATS.filter((t) => !t.mise).map((t) => ({ value: t.id, label: t.label }))} aria-label="Format" /></Field>
-        <Field label="Cols"><NI entier value={x.nb} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, nb: v } : y)))} aria-label={`Cols ${i + 1}`} /></Field>
+      <div className="grid gap-2">{formats.map((x, i) => (<div key={i} className="flex items-end gap-2">
+        <Field label="Format" className="flex-1"><SI plain value={x.format} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, format: v } : y)))} options={TIRAGE_FORMATS.filter((t) => !t.mise).map((t) => ({ value: t.id, label: t.label }))} aria-label="Format" /></Field>
+        <Field label="Cols" className="w-28 flex-none"><NI entier value={x.nb} onChange={(v) => setFormats(formats.map((y, k) => (k === i ? { ...y, nb: v } : y)))} aria-label={`Cols ${i + 1}`} /></Field>
         {formats.length > 1 ? <Btn size="sm" kind="ghost" onClick={() => setFormats(formats.filter((y, k) => k !== i))} aria-label="Retirer le format">✕</Btn> : null}</div>))}
         <div><Btn size="sm" libre onClick={() => setFormats([...formats, { format: 'magnum', nb: '' }])}>＋ Format</Btn></div></div>)}
     <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>

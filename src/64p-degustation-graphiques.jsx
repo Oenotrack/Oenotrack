@@ -5,17 +5,19 @@
 const DG_NIVEAUX_VUE = [['tous', 'Toutes les fiches'], ['simple', 'Fiches simplifiées'], ['expert', 'Fiches expert'], ['comparer', 'Comparer les deux']];
 // axe de notes : graduations régulières (au plus 5 intervalles)
 const dgGraduations = (max) => { const pas = max <= 10 ? 2 : max <= 20 ? 5 : max <= 50 ? 10 : 25; const out = []; for (let v = 0; v <= max + 1e-9; v += pas) out.push(v); if (out[out.length - 1] < max) out.push(max); return out; };
+// 0.227 : dessin à la largeur réelle de l'écran — au téléphone, un dessin de 560 réduit de moitié écrivait les noms en 7 px
+function useDgLargeur() { const ref = useRef(null); const l = useLargeurParent(ref, true); return [ref, l ? Math.max(300, Math.min(560, l)) : 560]; }
 /* ---------- dispersion des notes du jury : une ligne par vin, un repère par dégustateur, la moyenne en trait ---------- */
 function DgDispersion({ E, B, nom, nomD, imprime }) {
-  const lignes = E.filter((e) => (e.notesDetail || []).length); if (!lignes.length) return null;
-  const W = 560; const G = 150; const D = 24; const H = 34; const haut = 26 + lignes.length * H; const x = (v) => G + ((W - G - D) * Math.max(0, Math.min(B.total, v))) / (B.total || 20);
+  const [ref, W] = useDgLargeur(); const lignes = E.filter((e) => (e.notesDetail || []).length); if (!lignes.length) return null;
+  const G = W < 460 ? 118 : 150; const nMax = W < 460 ? 17 : 22; const D = 24; const H = 34; const haut = 26 + lignes.length * H; const x = (v) => G + ((W - G - D) * Math.max(0, Math.min(B.total, v))) / (B.total || 20);
   const simples = lignes.some((e) => e.notesDetail.some((n) => n.niveau === 'simple'));
-  return (<figure className="dg-viz" data-dg-dispersion={lignes.length}>
+  return (<figure ref={ref} className="dg-viz" data-dg-dispersion={lignes.length}>
     <svg viewBox={`0 0 ${W} ${haut}`} role="img" aria-label="Note de chaque dégustateur pour chaque vin, et la moyenne" className="dg-disp">
       {dgGraduations(B.total).map((v) => <g key={v}><line x1={x(v)} y1={4} x2={x(v)} y2={haut - 22} className="dg-grille" /><text x={x(v)} y={haut - 8} textAnchor="middle" className="dg-axe">{fmt(v)}</text></g>)}
       {lignes.map((e, k) => { const y = 16 + k * H; const vus = {};
         return (<g key={e.id} data-dg-disp-ligne={e.id}>
-          <text x={G - 8} y={y} textAnchor="end" dominantBaseline="middle" className="dg-axe" translate="no">{nom(e).length > 22 ? `${nom(e).slice(0, 21)}…` : nom(e)}</text>
+          <text x={G - 8} y={y} textAnchor="end" dominantBaseline="middle" className="dg-axe" translate="no">{nom(e).length > nMax ? `${nom(e).slice(0, nMax - 1)}…` : nom(e)}</text>
           {e.note != null ? <line x1={x(e.note)} y1={y - 11} x2={x(e.note)} y2={y + 11} className="dg-disp-moy" data-dg-disp-moy={fmt(e.note, 1)}><title>{`Moyenne : ${fmt(e.note, 1)} / ${B.total}`}</title></line> : null}
           {e.notesDetail.map((n, i) => { const c = (vus[n.note] = (vus[n.note] || 0) + 1) - 1; const dy = c ? (c % 2 ? -1 : 1) * Math.ceil(c / 2) * 6 : 0; const cx0 = x(n.note);
             return <g key={i} data-dg-disp-point={n.note}>{n.niveau === 'simple' ? <rect x={cx0 - 4.5} y={y + dy - 4.5} width="9" height="9" fill="var(--dg-s2)" stroke="var(--surface)" strokeWidth="1.5" /> : <circle cx={cx0} cy={y + dy} r="5" fill="var(--dg-s1)" stroke="var(--surface)" strokeWidth="1.5" />}
@@ -45,11 +47,11 @@ function DgCites({ E, nom }) {
 }
 /* ---------- courbe d'un vin d'une séance à l'autre (fiche du lot) ---------- */
 function DgCourbe({ points, valeur, yMax, yLab, titre, data, unite }) {
-  const P = points.filter((p) => valeur(p) != null); if (P.length < 2) return null;
-  const W = 560; const G = yLab ? 104 : 40; const D = 16; const H = 190; const bas = H - 30; const t0 = new Date(P[0].date).getTime(); const t1 = new Date(P[P.length - 1].date).getTime();
+  const [ref, W] = useDgLargeur(); const P = points.filter((p) => valeur(p) != null); if (P.length < 2) return null;
+  const G = yLab ? 104 : 40; const D = 16; const H = 190; const bas = H - 30; const t0 = new Date(P[0].date).getTime(); const t1 = new Date(P[P.length - 1].date).getTime();
   const x = (p) => (t1 === t0 ? (G + W - D) / 2 : G + ((W - G - D) * (new Date(p.date).getTime() - t0)) / (t1 - t0)); const y = (v) => bas - ((bas - 12) * v) / (yMax || 1);
   const ticks = yLab ? yLab.map((_, i) => i) : dgGraduations(yMax); const dates = P.length > 2 ? [P[0], P[Math.floor((P.length - 1) / 2)], P[P.length - 1]] : [P[0], P[P.length - 1]];
-  return (<figure className="dg-viz" {...data}>
+  return (<figure ref={ref} className="dg-viz" {...data}>
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={titre} className="dg-courbe">
       {ticks.map((v) => <g key={v}><line x1={G} y1={y(v)} x2={W - D} y2={y(v)} className="dg-grille" /><text x={G - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="dg-axe">{yLab ? (yLab[v].length > 14 ? `${yLab[v].slice(0, 13)}…` : yLab[v]) : fmt(v)}</text></g>)}
       {dates.map((p, i) => <text key={i} x={x(p)} y={H - 10} textAnchor={i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle'} className="dg-axe num">{fmtDate(p.date)}</text>)}

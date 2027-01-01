@@ -57,7 +57,7 @@ function RemiseCercleForm({ editId, preset, onClose, reprise }) {
                 <td className="tc-titre" style={{ minWidth: 240 }}><span className="tc-l">Lot de flacons</span><span data-champ={`sources.${i}.lotId`}><SI value={remiseCle(s)} onChange={(v) => choisir(s.cle, v)} placeholder="Lot sur lattes, sur pointes ou dégorgé…" disabled={lect} aria-label={`Lot de flacons, ligne ${i + 1}`} data-remise-lot={i}
                   options={blocOptions(db, lots.map((l) => ({ value: `${l.kind === 'fini' ? 'f' : 't'}:${l.id}`, label: `${l.code} · ${fmt(l.nb)} ${l.kind === 'fini' ? 'flacons dégorgés' : 'flacons sur lattes ou sur pointes'}` })), (v) => [v[0] === 'f' ? 'fini' : 'lot', v.slice(2)])} /></span></td>
                 <td style={{ minWidth: 110 }}><span className="tc-l">Flacons</span><span data-champ={`sources.${i}.nb`}><NI entier value={s.nb} onChange={(v) => majL(s.cle, { nb: v })} disabled={lect} aria-label={`Nombre de flacons, ligne ${i + 1}`} data-remise-nb={i} /></span></td>
-                <td style={{ minWidth: 200 }}><span className="tc-l">Flacons concernés</span><span className="grid gap-1">
+                <td style={{ minWidth: 200 }} className={s.lotId || s.finiId ? undefined : 'ux-hm'}><span className="tc-l">Flacons concernés</span><span className="grid gap-1">
                   {t ? <BtStock db={db} t={t} court /> : s.kind === 'fini' && s.finiId ? <Chip>dégorgés, non habillés</Chip> : null}
                   {nF > 1 ? <span data-champ={`sources.${i}.format`}><SI plain value={s.format || ''} onChange={(v) => majL(s.cle, { format: v })} options={[{ value: '', label: 'Format…' }, ...btOptionsFormat(t)]} disabled={lect} aria-label={`Format, ligne ${i + 1}`} /></span> : null}
                   {nS > 1 ? <SI plain value={s.deStade || ''} onChange={(v) => majL(s.cle, { deStade: v })} options={btOptionsStade(db, t, 'État : indifférent')} disabled={lect} aria-label={`État des flacons, ligne ${i + 1}`} /> : null}
@@ -67,7 +67,7 @@ function RemiseCercleForm({ editId, preset, onClose, reprise }) {
                 <td className="r num"><span className="tc-l">Contenu (hL)</span>{(s.lotId || s.finiId) && num(s.nb) > 0 ? fmt(num(s.nb) * remiseSourceL(db, R0, s) / 100, 2) : '—'}</td>
                 <td className="tc-actions">{lect || f.sources.length < 2 ? null : <Btn size="sm" kind="ghost" onClick={() => setF((x) => ({ ...x, sources: x.sources.filter((y) => y.cle !== s.cle) }))} aria-label={`Retirer la ligne ${i + 1}`} data-remise-ligne-retirer={i}>✕</Btn>}</td>
               </tr>); })}</tbody>
-            <tfoot><tr><td colSpan={3} className="r"><b>Contenu des flacons</b></td><td className="r num" data-remise-bouteilles=""><b>{fmt(btL / 100, 2)}</b></td><td /></tr></tfoot>
+            <tfoot><tr><td colSpan={3} className="r"><b>Contenu des flacons</b></td><td className="r num" data-remise-bouteilles=""><b>{fmt(btL / 100, 2)}</b><span className="ux-unite"> hL</span></td><td /></tr></tfoot>
           </table></div>
         </div>
         <G><Field label="Cuve qui reçoit le vin" champ="contenantId"><SI value={f.contenantId} onChange={(v) => set('contenantId', v)} placeholder="Contenant…" options={contOptions(db)} disabled={lect} aria-label="Cuve qui reçoit le vin" data-remise-cuve="" /></Field>
@@ -184,8 +184,8 @@ function RemisesSec({ onForm }) {
       Les flacons sur lattes, sur pointes ou dégorgés sont vidés et le vin est remis en cuve : Œnotrack sort les flacons de leurs lots et crée un nouveau lot, relié à ses lots d’origine (traçabilité, composition, intrants). Selon le cahier des charges de l’appellation, une déclaration préalable est à transmettre à l’organisme de contrôle avant l’opération.
     </Aide>
     <Sec title="Remises en cercle" right={lect || camp.figee ? null : <Btn kind="primary" onClick={() => onForm({ type: 'remise_cercle' })} data-remise-nouvelle="">＋ Remise en cercle</Btn>}>
-      <TblCartes rows={ops} id="remises-cercle" dates={(o) => o.date} empty="Aucune remise en cercle enregistrée." cols={[
-        { h: 'Date', r: (o) => <span className="num whitespace-nowrap">{fmtDate(o.date)}</span> }, { h: 'Nouveau lot', r: (o) => <LotLink id={o.lotId} /> }, { h: 'Cuve', r: (o) => <ContLink id={o.contenantId} /> },
+      <TblCartes titreCol={1} rows={ops} id="remises-cercle" dates={(o) => o.date} empty="Aucune remise en cercle enregistrée." cols={[
+        { h: 'Date', r: (o) => <span className="num whitespace-nowrap">{fmtDate(o.date)}</span> }, { h: 'Nouveau lot', cls: 'tc-nom', r: (o) => <LotLink id={o.lotId} /> }, { h: 'Cuve', r: (o) => <ContLink id={o.contenantId} /> },
         { h: 'Flacons', r: (o) => <span className="text-sm">{remiseSources(o).map((s, i) => <span key={i} className="block whitespace-nowrap"><span className="num">{fmt(s.nb)}</span>{' × '}<span translate="no">{s.kind === 'fini' ? ((db.lotsFinis || []).find((x) => x.id === s.finiId) || {}).code || '' : lotCode(db, R, s.lotId)}</span>{s.kind === 'fini' ? <span className="text-ink2"> (dégorgés)</span> : null}</span>)}</span> },
         { h: 'Volume obtenu (hL)', cls: 'r', r: (o) => <span className="num">{fmt(num(o.volL) / 100, 2)}</span> },
         { h: 'Déclaration', r: (o) => { const d = declRemises(db).find((x) => x.opId === o.id || (o.remise && o.remise.declarationId === x.id)); return d ? <button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); setOuv(d.id); }}>{d.numero}</button> : <span className="text-ink2">—</span>; } },

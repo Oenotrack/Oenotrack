@@ -21,10 +21,8 @@ function EchantillonForm({ id, preset, onClose }) {
   };
   return (
     <FormSheet title={e ? `Échantillon ${e.code}` : 'Prélever des échantillons'} sub="Un code par échantillon : écrit sur l’étiquette et repris par le laboratoire" onClose={onClose} onSave={save} saveLabel={e ? 'Enregistrer' : `✓ Prélever (${f.lignes.length})`} wide>
-      <div data-ech-form="">
-        <G n={3}><Field label="Date du prélèvement" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field><Field label="Heure (facultative)" champ="heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" data-ech-heure="" /></Field>
-          <Field label="Laboratoire"><TI value={f.labo} onChange={(v) => set('labo', v)} placeholder="Nom du laboratoire" data-ech-labo="" /></Field></G>
-        <Field label="Analyses demandées" help={propose && !f.demandesEcrites ? 'Proposées d’après le stade du vin ; reprises sur l’étiquette et la feuille d’envoi.' : 'Reprises sur l’étiquette et la feuille d’envoi.'}><TI value={demandes} onChange={(v) => setF((x) => ({ ...x, demandes: v, demandesEcrites: true }))} placeholder="ex. SO₂ libre et total, AV, pH" data-ech-demandes="" /></Field>
+      <div data-ech-form="" className="space-y-4">{/* 0.227 : la cuve d’abord, le laboratoire ensuite */}
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }}><Field label="Date du prélèvement" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field><Field label="Heure (facultative)" champ="heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" data-ech-heure="" /></Field></div>
         <Group label={e ? 'Prélevé dans' : 'Prélevés dans'} champ="lignes">
           <div className="space-y-2" data-ech-lignes={f.lignes.length}>
             {f.lignes.map((l, i) => (
@@ -36,6 +34,8 @@ function EchantillonForm({ id, preset, onClose }) {
             {!e ? <Btn size="sm" onClick={() => setF((x) => ({ ...x, lignes: [...x.lignes, { k: Date.now(), v: '' }] }))} data-ech-ajouter="">＋ Autre cuve ou préparation</Btn> : null}
           </div>
         </Group>
+        <G><Field label="Laboratoire"><TI value={f.labo} onChange={(v) => set('labo', v)} placeholder="Nom du laboratoire" data-ech-labo="" /></Field>
+          <Field label="Analyses demandées" help={propose && !f.demandesEcrites ? 'Proposées d’après le stade du vin ; reprises sur l’étiquette et la feuille d’envoi.' : 'Reprises sur l’étiquette et la feuille d’envoi.'}><TI value={demandes} onChange={(v) => setF((x) => ({ ...x, demandes: v, demandesEcrites: true }))} placeholder="ex. SO₂ libre et total, AV, pH" data-ech-demandes="" /></Field></G>
         <Field label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} /></Field>
       </div>
     </FormSheet>
@@ -62,7 +62,7 @@ function EchEtiquettesSheet({ ids, onClose }) {
 
 const ECH_FILTRES = [['attente', 'En attente'], ['recu', 'Résultats reçus'], ['annule', 'Annulés'], ['tous', 'Tous']];
 function EchantillonsVue() {
-  const { db, R, act, confirm, camp, uid, openEchFiche } = useApp(); const lecture = useLectureSeule('analyses') || camp.figee; const [scan, setScan] = useState(false); // 0.174.0-alpha.1
+  const { db, R, act, confirm, camp, uid, openEchFiche } = useApp(); const lecture = useLectureSeule('analyses') || camp.figee; const [scan, setScan] = useState(false); const tel = useTel(); // 0.174.0-alpha.1
   const [filtre, setFiltre] = useState('attente'); const [sel, setSel] = useState([]); const [form, setForm] = useState(null); const [etiq, setEtiq] = useState(null); const [q, setQ] = useState(''); const [envoiS, setEnvoiS] = useState(null); // 0.178.0-alpha.1 : recherche, envoi avec son n° de commande
   const sit = useSites(); /* 0.211.0-alpha.1 */ const tous = useMemo(() => echantillons(db).filter((e) => sit.vu('echantillon', e)).map((e) => ({ ...e, st: echStatut(db, e) })).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : frCompareNum(b.code, a.code))), [db, sit]);
   const trouves = useMemo(() => (norm(q).trim().length >= 2 ? new Set(echChercher(db, R, q).map((e) => e.id)) : null), [db, R, q]);
@@ -74,6 +74,8 @@ function EchantillonsVue() {
   const suppr = async (e) => { const ok = await confirm({ title: `Supprimer l’échantillon ${e.code} ?`, body: 'Son code ne sera plus reconnu à l’import du fichier du laboratoire.', ok: 'Supprimer', danger: true }); if (ok) act((d) => echantillonDelete(d, e.id), 'Échantillon supprimé.'); };
   const envoi = () => { const ids = choix.length ? choix : rows.map((e) => e.id); return [{ head: echEnvoiEntetes(db, ids), rows: echEnvoiTable(db, R, ids) }]; };
   const cmdes = uniq((choix.length ? rows.filter((e) => choix.includes(e.id)) : rows).map((e) => e.commande || '').filter(Boolean));
+  // 0.227 : au téléphone, les boutons de la sélection suivent au bas de l'écran (en haut, ils étaient hors de vue dès la deuxième carte)
+  const actionsSel = <>{lecture ? null : <Btn size="sm" site={sit.limite ? choix.map((id) => sit.raison('echantillon', echDe(db, id))).find(Boolean) || '' : ''} disabled={!choix.length} onClick={() => setEnvoiS(choix)} data-ech-envoyer="">{`📤 Marquer envoyés (${choix.length})`}</Btn>}<Btn size="sm" disabled={!choix.length} onClick={() => setEtiq(choix)} data-ech-etiquettes-ouvrir="">{`🖨 Étiquettes (${choix.length})`}</Btn></>;
   return (
     <div data-echantillons={tous.length}>
       <Aide id="echantillons" resume="Un code par échantillon, repris par le laboratoire : les résultats retrouvent seuls leur cuve.">
@@ -83,24 +85,25 @@ function EchantillonsVue() {
         <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Échantillons affichés">
           {ECH_FILTRES.map(([k, l]) => <Btn key={k} size="sm" kind={filtre === k ? 'primary' : undefined} aria-pressed={filtre === k} onClick={() => { setFiltre(k); setSel([]); }} data-ech-filtre={k}>{k === 'attente' ? `${l} (${nAtt})` : l}</Btn>)}
           <span className="ml-auto flex flex-wrap gap-2">
-            {!lecture ? <Btn size="sm" site={sit.limite ? choix.map((id) => sit.raison('echantillon', echDe(db, id))).find(Boolean) || '' : ''} disabled={!choix.length} onClick={() => setEnvoiS(choix)} data-ech-envoyer="">{`📤 Marquer envoyés (${choix.length})`}</Btn> : null}
-            <Btn size="sm" disabled={!choix.length} onClick={() => setEtiq(choix)} data-ech-etiquettes-ouvrir="">{`🖨 Étiquettes (${choix.length})`}</Btn>
+            {tel && !choix.length && rows.length ? <span className="help basis-full">Cochez des échantillons pour imprimer leurs étiquettes ou noter leur envoi.</span> : null}
+            {tel ? null : actionsSel}
             <ImprimerListe nom="envoi-echantillons" titre="Feuille d’envoi au laboratoire" sub={`${choix.length || rows.length} échantillon(s)${cmdes.length === 1 ? ` · commande n° ${cmdes[0]}` : ''}`} sections={envoi} orientation="portrait" label="🖨 Feuille d’envoi" />
           </span>
         </div>
         {tous.length ? <div className="mb-3" style={{ maxWidth: 420 }}><TI value={q} onChange={setQ} placeholder="Code, n° de commande, cuve, lot…" aria-label="Rechercher un échantillon" data-ech-recherche="" /></div> : null}
-        <TblCartes site="echantillon" rows={rows} id="echantillons" dates={(e) => e.date} empty={tous.length ? 'Aucun échantillon pour ce filtre.' : <VideAction data="echantillons" titre="Aucun échantillon prélevé" texte="Prélevez un échantillon : son code, repris par le laboratoire, rattache seul les résultats importés à la bonne cuve." action={lecture ? null : '＋ Prélever des échantillons'} onAction={() => setForm({})} />} data-ech-liste="" cols={[
-          { h: '', r: (e) => <input type="checkbox" checked={sel.includes(e.id)} onChange={() => basculer(e.id)} aria-label={`Choisir ${e.code}`} data-ech-choisir={e.code} /> },
+        <TblCartes titreCol={1} site="echantillon" rows={rows} id="echantillons" dates={(e) => e.date} empty={tous.length ? 'Aucun échantillon pour ce filtre.' : <VideAction data="echantillons" titre="Aucun échantillon prélevé" texte="Prélevez un échantillon : son code, repris par le laboratoire, rattache seul les résultats importés à la bonne cuve." action={lecture ? null : '＋ Prélever des échantillons'} onAction={() => setForm({})} />} data-ech-liste="" cols={[
+          { h: '', cls: 'tc-coche', r: (e) => <label className="case-touch"><input type="checkbox" checked={sel.includes(e.id)} onChange={() => basculer(e.id)} aria-label={`Choisir ${e.code}`} data-ech-choisir={e.code} /></label> },
           { h: 'Code', r: (e) => <button type="button" className="linkish" onClick={() => openEchFiche(e.id)} aria-label={`Fiche de l’échantillon ${e.code}`}><b translate="no" data-ech-ligne-code={e.code}>{e.code}</b></button> },
           { h: 'Prélevé le', r: (e) => <span className="num">{fmtDate(e.date)}{e.heure ? ` ${e.heure}` : ''}</span> },
-          { h: 'Cuve, lot ou préparation', r: (e) => <span translate="no">{echCibleTexte(db, R, e)}</span> },
-          { h: 'Analyses demandées', r: (e) => <span translate="no">{e.demandes || '—'}</span> },
-          { h: 'Statut', r: (e) => { const s = echStatutDef(e.st); return <span className="inline-flex flex-wrap items-center gap-1"><Chip tone={s[2] === 'neutre' ? undefined : s[2]} data-ech-statut={e.st}>{s[1]}</Chip>{e.commande ? <Chip title="N° de commande du laboratoire"><span translate="no" data-ech-commande={e.commande}>{`cde ${e.commande}`}</span></Chip> : null}{e.numeroLabo ? <Chip title="N° de l’échantillon au laboratoire"><span translate="no">{`n° ${e.numeroLabo}`}</span></Chip> : null}{e.st === 'recu' ? <span className="text-xs text-ink2">{`${echAnalyses(db, e.id).length} analyse(s)`}</span> : null}</span>; } },
+          { h: 'Cuve, lot ou préparation', cls: 'tc-large', r: (e) => <span translate="no">{echCibleTexte(db, R, e)}</span> },
+          { h: 'Analyses demandées', cls: 'tc-large', r: (e) => <span translate="no">{e.demandes || '—'}</span> },
+          { h: 'Statut', cls: 'tc-avant', r: (e) => { const s = echStatutDef(e.st); return <span className="inline-flex flex-wrap items-center gap-1"><Chip tone={s[2] === 'neutre' ? undefined : s[2]} data-ech-statut={e.st}>{s[1]}</Chip>{e.commande ? <Chip title="N° de commande du laboratoire"><span translate="no" data-ech-commande={e.commande}>{`cde ${e.commande}`}</span></Chip> : null}{e.numeroLabo ? <Chip title="N° de l’échantillon au laboratoire"><span translate="no">{`n° ${e.numeroLabo}`}</span></Chip> : null}{e.st === 'recu' ? <span className="text-xs text-ink2">{`${echAnalyses(db, e.id).length} analyse(s)`}</span> : null}</span>; } },
           { h: '', r: (e) => (lecture ? null : <LigneActions titre={e.code} onModifier={e.st === 'recu' ? undefined : () => setForm({ id: e.id })} onSupprimer={() => suppr(e)} jour={['echantillons', e]}>
             {(fermer) => <>{e.st !== 'annule' && e.st !== 'recu' ? <MenuItem ic="✕" onClick={() => { fermer(); statut([e.id], 'annule', 'Échantillon annulé.'); }} data-ech-annuler={e.code}>Annuler l’échantillon</MenuItem> : null}
               {e.st === 'envoye' ? <MenuItem ic="✎" onClick={() => { fermer(); setEnvoiS([e.id]); }} data-ech-envoi-modifier={e.code}>Modifier l’envoi</MenuItem> : null}
               {e.st === 'annule' || e.st === 'envoye' ? <MenuItem ic="↺" onClick={() => { fermer(); statut([e.id], 'preleve', 'Échantillon remis à « prélevé ».'); }} data-ech-reprendre={e.code}>Remettre à « prélevé »</MenuItem> : null}</>}
           </LigneActions>) }]} />
+        {tel && choix.length ? <div className="ech-selbar" data-ech-selbar={choix.length}>{actionsSel}</div> : null}
       </Sec>
       {form ? <EchantillonForm id={form.id} onClose={(r) => { setForm(null); if (r && r.ids && r.ids.length) setSel(r.ids); }} /> : null}
       {envoiS ? <EchEnvoiSheet ids={envoiS} onClose={() => setEnvoiS(null)} /> : null}
