@@ -21,7 +21,7 @@ const depLienTexte = (x) => <><span>{OP_LIEN_NOMS[x.type] || x.type}</span>{x.no
 let SUITE_ACCORD = null; const SUITE_ACCORD_MS = 120000;
 const suiteAccordIds = () => (SUITE_ACCORD && Date.now() < SUITE_ACCORD.jusqua ? SUITE_ACCORD.ids : []);
 async function depConfirmerModif(confirm, dependants) {
-  const vol = dependants.some((x) => x.manque); const L = dependants.map(depOpTexte);
+  const vol = dependants.every((x) => x.manque); const L = dependants.map(depOpTexte);
   const ok = await confirm(vol ? { title: 'Enregistrer quand même ?', danger: true, ok: 'Enregistrer quand même', cancel: 'Revenir à la saisie',
     body: <div data-suite-manques={dependants.length}><DependantsListe intro="Une opération déjà enregistrée à une date suivante n’aurait plus assez de vin :" items={L} /><p className="mt-2">Rien n’est encore enregistré. Si vous continuez, corrigez ensuite cette opération : le stock et la DRM en dépendent.</p></div> }
     : { title: 'Modifier quand même ?', danger: true, ok: 'Enregistrer quand même',
@@ -47,7 +47,7 @@ function useActDependants() {
     if (edition) {
       let r0 = null; try { r0 = fn(clone(db), {}); } catch (e) { r0 = null; }
       if (r0 && r0.ok === false && r0.confirmer && Array.isArray(r0.dependants) && r0.dependants.length) {
-        let D = r0.dependants; try { const d2 = clone(db); const r2 = fn(d2, { forcer: true }); if (r2 && r2.ok !== false) { const S = suiteManques(db, d2); D = [...D.filter((x) => !S.some((y) => y.id === x.id)), ...S].sort(byDate); } } catch (e) { /* première liste gardée */ }
+        let D = r0.dependants; try { const d2 = clone(db); const r2 = fn(d2, { forcer: true }); if (r2 && r2.ok !== false) { const S = suiteManques(db, d2); D = [...D, ...S.filter((x) => !D.some((y) => y.id === x.id))].sort(byDate); } } catch (e) { /* première liste gardée */ }
         if (!(await depConfirmerModif(confirm, D))) return r0;
         return act((d) => fn(d, { forcer: true }), msg);
       }

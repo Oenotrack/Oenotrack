@@ -662,7 +662,7 @@ function previewOp(db, spec, editingId, ctx) {
   // 0.228.0 : aussi pour une nouvelle saisie — opérations enregistrées ensuite qui n'auraient plus assez de vin (21b)
   const suite = suiteAControler(db, r.op, old0); const Rav = suite || (old0 && opCreeQuelqueChose(old0)) ? (ctx && ctx.Ravant) || replay(db) : null;
   const dependants = old0 && opCreeQuelqueChose(old0) ? opDependantsCasses(d, Rav, R, r.op.id) : [];
-  if (suite) { const S = suiteCompare(db, Rav, d, R).filter((x) => x.id !== r.op.id); S.forEach((x) => { const i = dependants.findIndex((y) => y.id === x.id); if (i >= 0) dependants[i] = x; else dependants.push(x); }); dependants.sort(byDate); }
+  if (suite) { const S = suiteCompare(db, Rav, d, R).filter((x) => x.id !== r.op.id); S.forEach((x) => { if (!dependants.some((y) => y.id === x.id)) dependants.push(x); }); dependants.sort(byDate); }
   const reunion = typeof reunionCandidats === 'function' && cuveAutoTypeOk(r.op) ? reunionCandidats(d, r.op) : []; // 0.70.0-alpha.1
   if (typeof liesDe === 'function' && typeof reunionCandidats === 'function') liesDe(d, r.op.id).filter((x) => x.type === 'transfert').forEach((x) => { try { reunionCandidats(d, x).forEach((c) => { if (!reunion.some((y) => y.cid === c.cid)) reunion.push(c); }); } catch (e) { /* aperçu seulement */ } }); // 0.102.0-alpha.1 : transferts liés
   return { ok: true, dependants, cuveAuto: r.cuveAuto || null, reunion, lies: r.lies || [], op: r.op, warnings: [...(R.warn[r.op.id] || []), ...(enrAjoutDe(d, r.op) ? R.warn[r.op.recalageId] || [] : []), ...avisCapaciteLies(d, R, r.op.id)], alerts: d.alertes.filter((a) => a.opId === r.op.id && a.statut === 'attente' && !before.has(a.id)), lot: r.op.lotId ? (R.lots[r.op.lotId] || null) : null, R, depassements };
