@@ -1,4 +1,4 @@
-// 0.228 (a) : ce qui entre et ce qui sort — « Comment faire ? » (une question ordinaire n'emporte pas l'échange fait avec les données de la cave),
+// 1.0.0-beta.2 (a) : ce qui entre et ce qui sort — « Comment faire ? » (une question ordinaire n'emporte pas l'échange fait avec les données de la cave),
 // tableur dont une case est remplie tout en bas (lu aussitôt, rien de perdu), fichier texte et fiche démesurés (la page répond), rapport enregistré en page
 // web (sa règle de sécurité, son affichage), anglais, téléphone. Service d'IA simulé, aucun réseau. Données fictives (jeu d'exemple).
 import { open } from './ui.mjs'; import { createRequire } from 'module'; import fs from 'fs';

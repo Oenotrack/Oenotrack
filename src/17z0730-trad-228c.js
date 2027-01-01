@@ -1,4 +1,4 @@
-/* Œnotrack — traductions de la 0.228.0 : saisies faites après coup, réunion de deux appareils, copie de retour, rangement de la base */
+/* Œnotrack — traductions de la 1.0.0-beta.2 : saisies faites après coup, réunion de deux appareils, copie de retour, rangement de la base */
 TRAD_TABLE.push(...[
   ["Rien n’est encore enregistré : confirmez, ou corrigez la saisie.", "Nothing is saved yet: confirm, or correct the entry.", "Todavía no se ha guardado nada: confirme o corrija la entrada.", "Nulla è ancora registrato: confermate o correggete l’inserimento.", "Noch ist nichts gespeichert: Bestätigen Sie, oder korrigieren Sie die Eingabe.", "Ainda nada foi guardado: confirme ou corrija o registo."],
   ["Enregistrer quand même ?", "Save anyway?", "¿Guardar de todos modos?", "Registrare comunque?", "Trotzdem speichern?", "Guardar mesmo assim?"],

@@ -6,7 +6,7 @@ function SyncConflitsJournal() {
   const { db, act, confirm, openOp, showLot, showCont, showFini, setTab } = useApp(); const conflits = (db.meta && db.meta.syncConflits) || [];
   const [type, setType] = useState(''); const [du, setDu] = useState(''); const [au, setAu] = useState(''); const [q, setQ] = useState('');
   const [choix, setChoix] = useState(() => new Set()); const [ouverts, setOuverts] = useState(() => new Set()); const [nb, setNb] = useState(CONFLITS_PAGE);
-  const aCorriger = useMemo(() => new Set(volumesAVoir(db, getR(db)).map((x) => x.c.id)), [db]); // 0.228.0 : saisies qui ont pris le même vin, pas encore corrigées
+  const aCorriger = useMemo(() => new Set(volumesAVoir(db, getR(db)).map((x) => x.c.id)), [db]); // 1.0.0-beta.2 : saisies qui ont pris le même vin, pas encore corrigées
   const V = useMemo(() => syncConflitsFiltrer(conflits, { type, du, au, q }), [conflits, type, du, au, q]);
   const types = useMemo(() => syncConflitsTypes(conflits), [conflits]); const rep = useMemo(() => syncConflitsRepetes(conflits), [conflits]);
   if (!conflits.length) return null;

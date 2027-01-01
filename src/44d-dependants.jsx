@@ -17,7 +17,7 @@ function DependantsListe({ intro, items }) {
 const depOpTexte = (x) => <><span>{x.nom}</span> · {fmtDate(x.date)}{x.msg ? <> — <span>{x.msg}</span></> : null}</>;
 const depLienTexte = (x) => <><span>{OP_LIEN_NOMS[x.type] || x.type}</span>{x.nom ? <> · <span translate="no">{x.nom}</span></> : null}{x.lot ? <> · <span>Lot</span> <span translate="no">{x.lot}</span></> : null}{x.date ? ` · ${fmtDate(x.date)}` : null}</>;
 // dialogue d'une modification qui casse des opérations dépendantes (dependants : [{ nom, date, msg }]) → true si confirmée
-// 0.228.0 : il manquerait du vin à une opération déjà enregistrée (x.manque, 21b) ; les opérations acceptées ne sont pas redemandées par act
+// 1.0.0-beta.2 : il manquerait du vin à une opération déjà enregistrée (x.manque, 21b) ; les opérations acceptées ne sont pas redemandées par act
 let SUITE_ACCORD = null; const SUITE_ACCORD_MS = 120000;
 const suiteAccordIds = () => (SUITE_ACCORD && Date.now() < SUITE_ACCORD.jusqua ? SUITE_ACCORD.ids : []);
 async function depConfirmerModif(confirm, dependants) {
@@ -60,7 +60,7 @@ async function opSupprimerDemander({ db, confirm, act }, op, o) {
   const x = o || {}; const fn = x.fn || ((d, opts) => opDelete(d, op.id, opts));
   if ((db.ops || []).some((y) => y && y.recalageId === op.id)) return act((d) => fn(d, {}), x.msg); // jaugeage de recalage lié : refus expliqué par le moteur
   const liens = opSupprimerLiens(db, op);
-  // 0.228.0 : opérations enregistrées ensuite qui n'auraient plus assez de vin une fois celle-ci retirée — dites dans la même fenêtre
+  // 1.0.0-beta.2 : opérations enregistrées ensuite qui n'auraient plus assez de vin une fois celle-ci retirée — dites dans la même fenêtre
   let suite = []; try { const d2 = clone(db); const r2 = fn(d2, { forcer: true }); if (r2 && r2.ok !== false) suite = suiteManques(db, d2); } catch (e) { suite = []; } finally { syncConfig(db); }
   const ok = await confirm({ title: x.titre || 'Supprimer cette opération ?', danger: true, ok: liens.length || suite.length ? 'Supprimer quand même' : (x.ok || 'Supprimer'),
     body: liens.length || suite.length ? <div className="space-y-2">{x.corps ? <p>{x.corps}</p> : null}{suite.length ? <div data-suite-manques={suite.length}><DependantsListe intro="Une opération déjà enregistrée à une date suivante n’aurait plus assez de vin :" items={suite.map(depOpTexte)} /></div> : null}{liens.length ? <DependantsListe intro="Éléments rattachés aux lots de cette opération : ils restent dans la base, rattachés à l’ancien lot." items={liens.map(depLienTexte)} /> : null}</div> : x.corps });

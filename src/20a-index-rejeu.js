@@ -14,7 +14,7 @@ function rejeuIndex(R) {
   const oter = (M, k, p) => { const L = M.get(k); const i = L ? L.indexOf(p) : -1; if (i >= 0) { if (L.length === 1) M.delete(k); else L.splice(i, 1); } };
   const deCuve = (cid) => parCuve.get(cid) || VIDE; const deLot = (lotId) => parLot.get(lotId) || VIDE;
   // cuves touchées par l'opération en cours : volume et première portion d'avant (événements des plans d'hygiène)
-  let touchees = null; let suivi = null; // suivi (0.228.0) : ensemble des cuves dont une portion a bougé, relu par l'appelant
+  let touchees = null; let suivi = null; // suivi (1.0.0-beta.2) : ensemble des cuves dont une portion a bougé, relu par l'appelant
   const lire = (cid) => { let v; let tete = null; for (const p of deCuve(cid)) if (p.vol) { v = (v || 0) + p.vol; if (!tete) tete = p; } return { v, tete }; };
   const noter = (cid) => { if (suivi) suivi.add(cid); if (touchees && !touchees.has(cid)) { const x = lire(cid); touchees.set(cid, x.tete ? { v: x.v, id: String(x.tete.id), rang: rangs.get(String(x.tete.id)) } : { v: undefined }); } };
   const poser = (id, p) => {

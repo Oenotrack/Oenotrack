@@ -36,10 +36,10 @@ function rejouer(db, upTo, opts) {
   const R = { upTo: upTo || null, volTraite: {}, fusions: {}, alias: {}, lots: {}, portions: {}, pinfo: {}, contVol: {}, preps: {}, tir: {}, raisins: {}, arrUsed: {}, apps: [], warn: {}, flows: [], prepUse: [], opsByLot: {}, capOver: {}, stadeHist: {},
     conc: {}, concDir: {}, concPrep: {}, tirVol: {}, so2Ev: {}, depass: {}, arrRegul: {}, mises: {}, etapeConts: {}, finiVol: {},
     concP: {}, prepLots: {}, liensAmont: {}, ouillages: {}, prises: {}, prepEntrees: {}, prepDans: [], liesApports: {}, liesJus: {}, finisRemis: {}, btEtapes: {}, enrichis: {}, volAjouts: {}, titres: {}, sortieFerm: {}, catOps: 0 }; // 0.88.0-alpha.1 (audit, lot 4) : intrants par portion, lots d'origine des préparations, liens, ouillages, volumes réellement prélevés
-  // 0.228.0 : ce qui manque à chaque opération (21b) — information à côté de l'état : jamais parcourue ni copiée avec lui
+  // 1.0.0-beta.2 : ce qui manque à chaque opération (21b) — information à côté de l'état : jamais parcourue ni copiée avec lui
   Object.defineProperty(R, 'manques', { value: {} });
   const IX = rejeuIndex(R); // 0.206.0-alpha.1 : portions par cuve et par lot (20a)
-  // 0.228.0 : opts.apresOp reçoit ce qui a pu changer (cuves, lots, pesées) — le journal des registres exigés ne relit que cela
+  // 1.0.0-beta.2 : opts.apresOp reçoit ce qui a pu changer (cuves, lots, pesées) — le journal des registres exigés ne relit que cela
   const SV = opts && opts.apresOp ? { cuves: new Set(), lots: new Set(), pesees: new Set(), deCuve: IX.deCuve, rang: IX.rang } : null; if (SV) IX.suivre(SV.cuves);
   // régularisations manuelles de stock (0.36.0-alpha.1) : ajoutées au restant de leur lot fournisseur, à leur date
   const regAv = Object.create(null); (Array.isArray(db.regulStocks) ? db.regulStocks : []).forEach((x) => { if (!x || !x.arrivageId || !isoOK(x.date) || (upTo && x.date > upTo)) return; R.arrRegul[x.arrivageId] = (R.arrRegul[x.arrivageId] || 0) + num(x.qty); (regAv[x.arrivageId] = regAv[x.arrivageId] || []).push(x); });
@@ -132,7 +132,7 @@ function rejouer(db, upTo, opts) {
     if (others.length && !(op && cuvesAuto.has(`${op.id}|${cid}`)) && !(op && op.lie && op.lie.pour === 'lies')) warn(op, `${cont[cid] ? cont[cid].nom : 'Contenant'} contient déjà un autre lot (${others.map((q) => (R.lots[q.lotId] || {}).code).join(', ')}).`);
     return p;
   };
-  // 0.228.0 : ce qui manque à une opération pour être faite en entier (voulu, pris ; L de vin, fl flacons, cuve absente) — 21b-suite-saisies.js
+  // 1.0.0-beta.2 : ce qui manque à une opération pour être faite en entier (voulu, pris ; L de vin, fl flacons, cuve absente) — 21b-suite-saisies.js
   const manque = (op, u, voulu, pris) => { if (!(num(voulu) - num(pris) > 1e-9)) return; const M = (R.manques[op.id] = R.manques[op.id] || {}); const x = (M[u] = M[u] || { voulu: 0, pris: 0 }); x.voulu += num(voulu); x.pris += num(pris); };
   const take = (op, portionId, vol) => {
     const p = portion(portionId);

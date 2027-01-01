@@ -1,4 +1,4 @@
-/* ============ COMPTES ET PROFILS REÇUS, COMPTES DÉJÀ PRÉSENTS, REGISTRES RÉUNIS (0.228) ============
+/* ============ COMPTES ET PROFILS REÇUS, COMPTES DÉJÀ PRÉSENTS, REGISTRES RÉUNIS (1.0.0-beta.2) ============
    - syncComptesDetail(db, q) : ce que l'acceptation d'un changement en attente (32b) ferait vraiment, compte par compte et profil par
      profil → [{ id, nom, quoi: [phrases], grave }] ; grave : droits d'administrateur, mot de passe, clé d'accès, réactivation. Lu par le
      bandeau et sa confirmation (68gb) ; la même phrase va au journal des accès quand un administrateur décide.

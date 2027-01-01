@@ -95,7 +95,7 @@ const equipHorsService = (e) => (e && e.etat === 'reforme' ? 'réformé' : e && 
 const equipLibelle = (e) => (equipHorsService(e) ? `${e.label} (${equipHorsService(e)})` : (e && e.label) || '');
 const equipementsProposes = (db, garder) => { const G = Array.isArray(garder) ? garder : garder ? [garder] : []; return ((db && db.lists && db.lists.equipements) || []).filter((e) => e && e.id && (equipActif(e) || G.includes(e.id))); };
 const locauxProposes = (db, garder) => { const G = Array.isArray(garder) ? garder : garder ? [garder] : []; return locauxDe(db).filter((l) => l && l.id && ((localActif(l) && !elemSepare(db, l)) || G.includes(l.id))); }; // 0.164.0-alpha.1 : un élément suivi par endroit laisse la place à ses sous-éléments
-// mot du nom (0.228) → (nom) => bool : du texte, tel quel, sans casse ni accents ; « | » = ou. Une expression simple garde son sens (« ^pressoir » :
+// mot du nom (1.0.0-beta.2) → (nom) => bool : du texte, tel quel, sans casse ni accents ; « | » = ou. Une expression simple garde son sens (« ^pressoir » :
 // commence par ; « remu.*gyro », « barriques? », « cuve (inox|bois) »), toute autre écriture est cherchée comme du texte
 function hygMotCle(mot) {
   const m = plier(mot).slice(0, 200); const reste = m.replace(/\.\*|\\[bdsw.]/g, ''); const nb = (x) => m.split(x).length - 1; let re = null;

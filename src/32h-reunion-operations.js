@@ -1,4 +1,4 @@
-/* ============ RÉUNION DE DEUX APPAREILS : LOTS D'UNE OPÉRATION GARDÉE, DEUX SAISIES SUR LA MÊME CUVE (0.228.0) ============
+/* ============ RÉUNION DE DEUX APPAREILS : LOTS D'UNE OPÉRATION GARDÉE, DEUX SAISIES SUR LA MÊME CUVE (1.0.0-beta.2) ============
    1. Une opération gardée par la réunion garde les lots et lots finis qu'elle crée (repris du côté qui les a, sinon de la version commune).
    2. Réparation à l'ouverture, d'office (choix de l'exploitation) : un lot absent alors que son opération est là est refait d'après elle ;
       trace settings.lotsRemis = { lots: [{ id, code, opId, fini? }] } SANS DATE (même résultat sur tous les appareils), montrée par un avis.

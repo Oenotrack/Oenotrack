@@ -1,4 +1,4 @@
-/* ============ TRADUCTIONS 0.228 (sécurité : comptes, réunion, sites) — fr, en, es, it, de, pt ============ */
+/* ============ TRADUCTIONS 1.0.0-beta.2 (sécurité : comptes, réunion, sites) — fr, en, es, it, de, pt ============ */
 TRAD_TABLE.push(...[
   // mot de passe
   ['Votre mot de passe est facile à deviner', 'Your password is easy to guess', 'Su contraseña es fácil de adivinar', 'La sua password è facile da indovinare', 'Ihr Passwort ist leicht zu erraten', 'A sua palavra-passe é fácil de adivinhar'],

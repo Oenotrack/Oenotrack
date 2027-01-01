@@ -7,7 +7,7 @@ function CoffrePorte({ children }) {
   const [mdp, setMdp] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [confirmer, setConfirmer] = useState(false);
   useEffect(() => { let vivant = true; coffreDemarrer().then((e) => { if (vivant) setEtat(e); }, () => { if (vivant) setEtat('indisponible'); }); return () => { vivant = false; }; }, []);
   if (etat === 'pret' || etat === 'indisponible') return children;
-  // 0.228.0 : le navigateur n'a pas répondu — la base de l'appareil est peut-être là : rien n'est ouvert à sa place sans le demander
+  // 1.0.0-beta.2 : le navigateur n'a pas répondu — la base de l'appareil est peut-être là : rien n'est ouvert à sa place sans le demander
   if (etat === 'muet') return (
     <div className="login-wrap" data-coffre="muet"><div className="login-card card" role="alert" aria-label="Le navigateur ne répond pas">
       <div className="login-tete"><Brand size={34} /><LangueChoix compact /></div>

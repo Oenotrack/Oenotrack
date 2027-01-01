@@ -167,7 +167,7 @@ function syncReunirCle(cle, avant, cur, recu) {
 function syncQuarantaineDecider(db, id, uid, accepter) {
   if (securiteActive(db) && !estAdmin(db, uid)) return fail('Seul un administrateur connecté peut décider d’un changement de sécurité reçu par synchronisation.');
   const Q = syncQuarantaineDe(db); const q = Q.find((x) => x.id === id); if (!q) return fail('Changement en attente introuvable (déjà traité sur cet appareil ?).');
-  const detail = syncComptesDetail(db, q); // 0.228 : compte par compte, avant d'appliquer (32h)
+  const detail = syncComptesDetail(db, q); // 1.0.0-beta.2 : compte par compte, avant d'appliquer (32h)
   const seuils = q.cle === CONF_CLE ? confDecider(db, q, accepter) : []; // 0.205.0-alpha.1
   if (accepter) {
     if (q.cle === CONF_CLE) { /* déjà appliqué */ }

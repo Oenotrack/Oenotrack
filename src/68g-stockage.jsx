@@ -11,7 +11,7 @@ const CLOUD_INFOS = {
 };
 
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
-const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'docsIncomplets' /* 0.228.0 */, 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */, 'compresse', 'versionConnue', 'versionsADire', 'annonce', 'annonceDepuis', 'annonceEssai' /* 0.225.0-beta.1 (33m) */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
+const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'docsIncomplets' /* 1.0.0-beta.2 */, 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */, 'compresse', 'versionConnue', 'versionsADire', 'annonce', 'annonceDepuis', 'annonceEssai' /* 0.225.0-beta.1 (33m) */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
 const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, versionsDepuis: '' /* 0.224.0-beta.1 */, compresse: 0, versionConnue: null, versionsADire: 0, annonce: '', annonceDepuis: '', annonceEssai: '' /* 0.225.0-beta.1 */, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
@@ -108,7 +108,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (r && r.rechiffres) toast(`${pl(r.rechiffres, 'document du dossier rechiffré', 'documents du dossier rechiffrés')} avec le nouveau mot de passe de l’équipe.`);
       if (r && r.docsRemis) toast(`${pl(r.docsRemis, 'document remis', 'documents remis')} à sa place dans le dossier : un fichier y avait été déplacé ou remplacé.`); // 0.211.0-alpha.1
       if (r && (r.docsAutreCle || []).length) toast(r.docsAutreCle.length === 1 ? 'Un document du dossier n’est pas encore rechiffré avec le nouveau mot de passe : il arrivera après son rechiffrement par un autre appareil.' : `${r.docsAutreCle.length} documents du dossier ne sont pas encore rechiffrés avec le nouveau mot de passe : ils arriveront après leur rechiffrement par un autre appareil.`, 'warn');
-      if (r && r.docsEchecs) toast(r.docsEchecs === 1 ? 'Un document du dossier n’a pas pu être reçu : nouvel essai dans quelques minutes.' : `${r.docsEchecs} documents du dossier n’ont pas pu être reçus : nouvel essai dans quelques minutes.`, 'warn'); // 0.228.0
+      if (r && r.docsEchecs) toast(r.docsEchecs === 1 ? 'Un document du dossier n’a pas pu être reçu : nouvel essai dans quelques minutes.' : `${r.docsEchecs} documents du dossier n’ont pas pu être reçus : nouvel essai dans quelques minutes.`, 'warn'); // 1.0.0-beta.2
       if (r && r.protege) toast(`🛡 Synchronisation : ${r.protege.manquants} des ${r.protege.total} éléments manquaient d’un côté. Rien n’a été supprimé : les deux versions ont été réunies.`, 'warn');
       if (r.adopte) { toast(`Données du dossier « ${e.dossier.nom} » reprises sur cet appareil.`); appareilDocsPurger(dbRef.current); } // 0.82.0-alpha.1 : documents de l'ancienne base (jeu d'exemple) effacés
       else if (r.recu && !r.recu.identique && r.recu.nRecus) toast(`☁ ${P.nom} : ${syncResume(r.recu.recus)} reçu${r.recu.nRecus > 1 ? 's' : ''}${e.ecritPar ? ` (${e.ecritPar})` : ''}${r.recu.conflits.length ? ` · ${pl(r.recu.conflits.length, 'conflit')} au journal` : ''}.`);
@@ -381,7 +381,7 @@ function DossierChiffrerAvant() {
 }
 // 0.124.0-alpha.1 (choix validé « administrateur seulement ») : « Remplacer le contenu du dossier par les données de cet appareil » — la
 // confirmation exige de taper le nom du dossier ; l'ancien contenu est copié dans historique/ avant (sinon rien n'est remplacé)
-// 0.228 : recent — le fichier annonce une version plus récente d'Œnotrack : case à cocher en plus
+// 1.0.0-beta.2 : recent — le fichier annonce une version plus récente d'Œnotrack : case à cocher en plus
 function RemplacerDossierSheet({ nom, recent, onConfirmer, onClose }) {
   const [tape, setTape] = useState(''); const [busy, setBusy] = useState(false); const [vu, setVu] = useState(false); const ok = syncNomConfirme(tape, nom) && (!recent || vu);
   const go = async () => { if (!ok || busy) return; setBusy(true); try { await onConfirmer(); } finally { setBusy(false); } };
@@ -593,7 +593,7 @@ function GoogleDurable({ onConnecter }) {
 }
 function CloudCard() {
   const { cloud, confirm, db, uid } = useApp(); const c = cloud; const seul = !!(c.etat.attente && c.etat.attente.motif === 'exempleSeul' && !(db.meta && db.meta.exemple)); const e = c.etat.attente ? { ...c.etat, attente: syncAttenteActuelle(c.etat.attente, db) } : c.etat; /* 0.184.0-alpha.1 : marque du jeu d'exemple retirée ici */ const cfg = c.config; const reseau = dossierReseau(db); const [remplacerOuvert, setRemplacerOuvert] = useState(false); // 0.124.0-alpha.1
-  const recent = c.statut === 'erreur' && e.echecMotif === 'recent' && syncRemplacerPermis(db, uid); // 0.228 : fichier du dossier annoncé par une version plus récente
+  const recent = c.statut === 'erreur' && e.echecMotif === 'recent' && syncRemplacerPermis(db, uid); // 1.0.0-beta.2 : fichier du dossier annoncé par une version plus récente
   // 0.95.0-alpha.1 : connexion Google permanente possible quand le site a son relais (connu après sa réponse)
   const [durableDispo, setDurableDispo] = useState(() => GD.durable());
   useEffect(() => { let vivant = true; if (!c.integre) GD.sonderRelais().then(() => { if (vivant) setDurableDispo(GD.durable()); }); return () => { vivant = false; }; }, [cfg.google.clientId, cfg.google.relais]);

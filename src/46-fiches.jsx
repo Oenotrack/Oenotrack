@@ -444,7 +444,7 @@ const FICHE_CSS_KEY = '/* fiches d’enregistrement */';
 // caractère interdit ni de contrôle
 const htmlEchap = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const nomFichierPropre = (s) => gardeNomPropre(String(s == null ? '' : s).replace(/[<>:"/\\|?*]/g, '-'));
-// page enregistrée seule : ses styles et ses images jointes, rien d'autre (ni programme, ni adresse extérieure) — 0.228
+// page enregistrée seule : ses styles et ses images jointes, rien d'autre (ni programme, ni adresse extérieure) — 1.0.0-beta.2
 const EXPORT_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; base-uri \'none\'; form-action \'none\'">';
 function ficheHtml(node, title, orientation) {
   const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent).join('\n'); const i = css.indexOf(FICHE_CSS_KEY); const j = css.indexOf('/* fin fiches */', i);

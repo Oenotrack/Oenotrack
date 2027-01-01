@@ -3,7 +3,7 @@
    contenant (cuve, fût, foudre…), rangés par catégorie, ouverts (visionneuse), téléchargés et reclassés depuis la fiche.
    Les fichiers restent dans ce navigateur (IndexedDB, chiffrés par le coffre) ; leurs fiches (db.docs) suivent la synchronisation. */
 function DocsMateriel({ cible, kind, locked: fige, titre }) {
-  const horsSite = useDocsSite(cible); const locked = fige || !!horsSite; // 0.228 (45d)
+  const horsSite = useDocsSite(cible); const locked = fige || !!horsSite; // 1.0.0-beta.2 (45d)
   const { db, act } = useApp(); const { add, download, remove } = useDocActions();
   const cats = DOC_CATS[kind] || MATERIEL_DOC_CATS; const [cat, setCat] = useState(cats[0][0]); const [catVue, setCatVue] = useState(false); const [view, setView] = useState(null); const [busy, setBusy] = useState(false);
   const docs = docsOf(db, cible.type, cible.id); const groupes = docsParCategorie(docs, cats); const n = groupes.reduce((a, g) => a + g.docs.length, 0);

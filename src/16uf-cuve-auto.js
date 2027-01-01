@@ -201,7 +201,7 @@ function cuveAutoRecaler(db, depuis) {
   const lues = (a, R) => { let change = false;
     const S = (a.sources || []).map((s) => { const p = R.portions[s.portionId] || (R.alias && R.alias[s.portionId] ? R.portions[R.alias[s.portionId]] : null); const v = p ? Math.round(num(p.vol) * 100) / 100 : num(s.volL); if (Math.abs(v - num(s.volL)) > 0.004) change = true; return { ...s, volL: v }; }).filter((s) => num(s.volL) > 0);
     return change ? S : null; };
-  // 0.228.0 : un seul rejeu pour tous les mélanges, chacun recalé au passage avec le volume juste avant lui (avant : un rejeu de toute la cave par
+  // 1.0.0-beta.2 : un seul rejeu pour tous les mélanges, chacun recalé au passage avec le volume juste avant lui (avant : un rejeu de toute la cave par
   // mélange) ; deux opérations au même rang du même jour : mélange par mélange, comme avant
   const rangs = new Map(); (db.ops || []).forEach((o) => { if (o) { const k = `${o.date}|${num(o.seq)}`; rangs.set(k, (rangs.get(k) || 0) + 1); } });
   const net = A.every((a) => rangs.get(`${a.date}|${num(a.seq)}`) === 1); const M = new Map();

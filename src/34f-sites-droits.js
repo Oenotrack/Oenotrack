@@ -170,7 +170,7 @@ function sitesGardeRefus(avant, apres, uid) {
     for (const x of d.suppr) { const m = voir(avant, E(x)); if (m) return m; }
   }
   const m211 = sitesGardeSuite(avant, apres, L, hors); if (m211) return m211; // 0.211.0-alpha.1
-  const m228 = sitesCitesRefus(avant, apres, L2, R); if (m228) return m228; // 0.228 : ce qui cite une cuve, un lot, un équipement (34fb)
+  const m228 = sitesCitesRefus(avant, apres, L2, R); if (m228) return m228; // 1.0.0-beta.2 : ce qui cite une cuve, un lot, un équipement (34fb)
   // alerte de déclassement validée ou refusée : comme le déclassement lui-même
   if (change('alertes')) for (const x of diffParId(avant.alertes, apres.alertes).modif) { if (x.avant.statut === x.apres.statut || !x.apres.lotId) continue; const h = hors(avant, 'lot', x.apres.lotId); if (h) return SITES_MSG.alerte(h.nom); }
   return '';

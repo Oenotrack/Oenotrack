@@ -105,7 +105,7 @@ const COFFRE_RENVOI = 'oenotrack-base-indexeddb|';
 const COFFRE_JOURNAL_MS = 10000; // au-delà, IndexedDB ne répond pas : l'écriture suivante n'attend plus
 const coffreRang = (x) => { const n = Number(x && x.rang); return isFinite(n) && n > 0 ? n : 0; };
 const coffreRangSuivant = () => { _coffre.rang = Math.max(Date.now(), (_coffre.rang || 0) + 1, (_coffre.rangVu || 0) + 1); return _coffre.rang; };
-/* 0.228.0 : une écriture restée en suspens (onglet endormi, disque qui ne répondait plus) n'écrase jamais une copie plus récente posée entre-temps :
+/* 1.0.0-beta.2 : une écriture restée en suspens (onglet endormi, disque qui ne répondait plus) n'écrase jamais une copie plus récente posée entre-temps :
    le rang en place est relu juste avant d'écrire — dans la même transaction pour IndexedDB. Sans rang (version antérieure) : écrite comme avant. */
 const coffreTeteRang = (env) => { const t = String(env || '').slice(0, 400); if (!_coffre.id || t.indexOf(`"${_coffre.id}"`) < 0) return 0; const m = /"rang":(\d+)/.exec(t); return m ? Number(m[1]) : 0; };
 const coffreDepasse = (rangEnPlace) => { _coffre.rangVu = Math.max(_coffre.rangVu || 0, rangEnPlace); _coffre.stockageErreur = 'refus'; return false; };
@@ -160,7 +160,7 @@ async function coffreBaseEcrire(env) {
   }
   if (!window.indexedDB) { _coffre.stockageErreur = 'quota'; return false; }
   const jeton = _coffre.ou === 'indexeddb' && _coffre.jeton ? _coffre.jeton : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-  // 0.228.0 : disque qui ne répond pas → dit à l'écran (bandeau d'échec), et la dernière base est réessayée toutes les 30 secondes
+  // 1.0.0-beta.2 : disque qui ne répond pas → dit à l'écran (bandeau d'échec), et la dernière base est réessayée toutes les 30 secondes
   let plus = 0; try { plus = await coffreBasePoser({ jeton, env, rang, depart, le }, coffreBaseMs()); } catch (e) { const muet = e && e.message === 'délai'; _coffre.stockageErreur = muet ? 'refus' : 'quota'; if (muet) coffreRetenter(); return false; }
   if (plus) return coffreDepasse(plus);
   if (_coffre.ou !== 'indexeddb' || coffreRenvoiJeton(coffreLsLire(STORAGE_KEY)) !== jeton) {
@@ -200,7 +200,7 @@ async function coffreBaseOuvrir(dek, rec, brut) {
     _coffre.ancien = L ? coffreAncien(env) : null;
   } else if (brut != null) L = { rang: 0, marque: _coffre.depart, texte: brut, taille: String(brut).length };
   let c = coffreCopieChoisir(L, J);
-  // 0.228.0 : jeu d'exemple ouvert parce que le disque ne répondait pas — la vraie base, rangée avant, l'emporte
+  // 1.0.0-beta.2 : jeu d'exemple ouvert parce que le disque ne répondait pas — la vraie base, rangée avant, l'emporte
   if (c === 'local' && J && !L.rang && J.rang && coffreTexteExemple(L.texte) && !coffreTexteExemple(J.texte)) c = 'journal';
   // rien dans le localStorage et pas de réponse du disque : la base y est peut-être — rien n'est ouvert ni écrit (écran « Réessayer »)
   if (!c && !erreur && _coffre.journalMuet) { _coffre.etat = 'muet'; _coffre.dek = null; return false; }
@@ -214,7 +214,7 @@ async function coffreBaseOuvrir(dek, rec, brut) {
 }
 const coffreLsLire = (k) => { try { return window.localStorage.getItem(k); } catch (e) { return null; } };
 const coffreLsEcrire = (k, v) => { try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); return true; } catch (e) { if (k === STORAGE_KEY) _coffre.stockageErreur = e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014) ? 'quota' : 'refus'; return false; } };
-// 0.228.0 : « muet » = le disque ne répond pas (rien n'a été lu, ni vu absent) ; « Ouvrir quand même » = comme un navigateur sans coffre
+// 1.0.0-beta.2 : « muet » = le disque ne répond pas (rien n'a été lu, ni vu absent) ; « Ouvrir quand même » = comme un navigateur sans coffre
 const coffreMuetOuvrir = () => { if (_coffre.etat === 'muet') _coffre.etat = 'indisponible'; return _coffre.etat; };
 // → 'pret' | 'verrouille' (mot de passe demandé) | 'illisible' (clé perdue) | 'indisponible' (rien n'est chiffré sur ce navigateur)
 function coffreDemarrer() {

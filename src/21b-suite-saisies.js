@@ -1,4 +1,4 @@
-/* ============ SUITE D'UNE SAISIE : OPÉRATIONS DÉJÀ ENREGISTRÉES QUI MANQUERAIENT DE VIN (0.228.0) ============
+/* ============ SUITE D'UNE SAISIE : OPÉRATIONS DÉJÀ ENREGISTRÉES QUI MANQUERAIENT DE VIN (1.0.0-beta.2) ============
    Choix de l'exploitation : demander confirmation, jamais refuser. Une saisie faite après coup, une correction ou une suppression peut
    retirer à une opération enregistrée ensuite une part de son vin, de sa liqueur ou de ses flacons. Le rejeu note ce qui manque à chaque
    opération (R.manques, 20-engine, jamais gardé) ; on compare l'état d'avant à l'état final de toute la saisie : les étapes intermédiaires

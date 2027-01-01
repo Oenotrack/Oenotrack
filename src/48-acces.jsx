@@ -50,7 +50,7 @@ const dernierePageEcrire = (uid, nav) => { try { const o = JSON.parse(window.loc
 // dernierIdent, dernierIdentEcrire : 33da (0.205.0-alpha.1, dans le coffre)
 const appareilNom = () => { try { const ua = navigator.userAgent || ''; return /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : /Linux/.test(ua) ? 'Linux' : 'appareil'; } catch (e) { return 'appareil'; } };
 const FAUSSE_EMPREINTE = { algo: 'PBKDF2-SHA256', iter: MDP_ITER, sel: 'AAAAAAAAAAAAAAAAAAAAAA==', cle: '-' }; // même temps de réponse pour un identifiant inconnu
-// 0.228 : quatre groupes (« Abcd-2345-efgh-6789 »)
+// 1.0.0-beta.2 : quatre groupes (« Abcd-2345-efgh-6789 »)
 const mdpProvisoire = () => { const r = alea(16); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; const m = (i) => [0, 1, 2, 3].map((k) => A[r[i + k] % A.length]).join(''); const c = (i) => [0, 1, 2, 3].map((k) => D[r[i + k] % 8]).join(''); const a = m(0); return `${a[0].toUpperCase()}${a.slice(1)}-${c(4)}-${m(8)}-${c(12)}`; };
 const profilNom = (db, uOuId) => { const u = typeof uOuId === 'object' ? uOuId : utilisateurDe(db, uOuId); const p = profilDe(db, u); return p ? profilNomAffiche(p) : 'sans profil'; };
 const derniereConnexion = (db, id) => { const L = (db.audit || []).filter((a) => a.uid === id && a.action === 'connexion'); return L.length ? L[L.length - 1].date : ''; };
@@ -58,7 +58,7 @@ const derniereConnexion = (db, id) => { const L = (db.audit || []).filter((a) =>
 // Jauge de qualité du mot de passe
 function MdpJauge({ mdp, min }) {
   const { db } = useApp(); const facile = useMemo(() => (mdp ? mdpFacileDit(db, mdp) : ''), [db, mdp]); if (!mdp) return null; const q = mdpQualite(mdp, min);
-  if (q.note && facile) return (<div className="mdp-jauge" data-note="1" aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= 1 ? 'on' : ''} />)}</span><span className="text-xs">{facile}</span></div>); // 0.228
+  if (q.note && facile) return (<div className="mdp-jauge" data-note="1" aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= 1 ? 'on' : ''} />)}</span><span className="text-xs">{facile}</span></div>); // 1.0.0-beta.2
   return (<div className="mdp-jauge" data-note={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.note === 0 ? q.msg : q.note === 1 ? `Trop faible : ${q.msg}` : `Mot de passe ${q.msg}`}</span></div>);
 }
 // 0.205.0-alpha.1 (audit L3b-02) : jauge du mot de passe de l'équipe, de l'appareil et d'une archive (33ba) — rouge : refusé
@@ -77,7 +77,7 @@ function MdpInput({ value, onChange, label, autoComplete = 'current-password', a
   );
 }
 // nouveau mot de passe + confirmation : renvoie l'erreur éventuelle
-const mdpErreur = (db, a, b, plus) => { const q = mdpQualite(a, securiteReglages(db).longueurMin); if (!q.note) return q.msg; if (q.note < 2) return `Mot de passe trop faible : ${q.msg.toLowerCase()}`; { const f = mdpFacileDit(db, a, plus); if (f) return f; } /* 0.228 */ if (a !== b) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
+const mdpErreur = (db, a, b, plus) => { const q = mdpQualite(a, securiteReglages(db).longueurMin); if (!q.note) return q.msg; if (q.note < 2) return `Mot de passe trop faible : ${q.msg.toLowerCase()}`; { const f = mdpFacileDit(db, a, plus); if (f) return f; } /* 1.0.0-beta.2 */ if (a !== b) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
 
 /* ---------- écran de connexion (ou de déverrouillage) ---------- */
 function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }) {
@@ -88,7 +88,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
   const [ident, setIdent] = useState(u0 ? u0.identifiant : autre ? '' : dernierIdent()); const [mdp, setMdp] = useState(''); const [garder, setGarder] = useState(!!(verrou && verrou.garder));
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [attente, setAttente] = useState(0);
   const [code, setCode] = useState(''); const [n1, setN1] = useState(''); const [n2, setN2] = useState(''); const [nouveauCode, setNouveauCode] = useState(''); const [uidSecours, setUidSecours] = useState('');
-  const cleEssai = mode === 'secours' ? 'secours' : (utilisateurParIdentifiant(db, ident) || {}).id || ''; // 0.228 : essais comptés par compte (48h)
+  const cleEssai = mode === 'secours' ? 'secours' : (utilisateurParIdentifiant(db, ident) || {}).id || ''; // 1.0.0-beta.2 : essais comptés par compte (48h)
   useEffect(() => { const a = essaisAttenteIci(cleEssai); setAttente(a); }, [cleEssai]);
   useEffect(() => { if (!attente) return undefined; const t = setTimeout(() => setAttente((x) => Math.max(0, x - 1)), 1000); return () => clearTimeout(t); }, [attente]);
   // 0.49.0-alpha.2 : l'empreinte d'abord quand cet appareil a une clé du compte (session verrouillée : ce compte ; connexion : la dernière
@@ -195,7 +195,7 @@ function ChangerMdpSheet({ force, onClose }) {
   const [ancien, setAncien] = useState(''); const [a, setA] = useState(''); const [b, setB] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const save = async () => {
     if (busy || !u) return; setErr('');
-    // 0.228 : même délai croissant que l'écran de connexion
+    // 1.0.0-beta.2 : même délai croissant que l'écran de connexion
     if (!force) { const at = essaisAttenteIci(uid); if (at) { setErr(essaisMessage(at) || `Patientez ${at} s`); return; } setBusy(true); const ok = await mdpVerifier(ancien, u.mdp); setBusy(false); if (!ok) { const a = essaisEchecIci(uid); act((d) => auditAjouter(d, { uid, action: 'echec', resume: 'Changement de mot de passe : mot de passe actuel incorrect', appareil: appareilNom() }), null, { systeme: true }); setErr(a ? essaisMessage(a) : 'Mot de passe actuel incorrect.'); return; } essaisReussiteIci(uid); }
     const pb = mdpErreur(db, a, b); if (pb) { setErr(pb); return; }
     if (force && await mdpVerifier(a, u.mdp)) { setErr('Choisissez un mot de passe différent du mot de passe provisoire.'); return; }
@@ -288,7 +288,7 @@ function ActivationView({ onCode }) {
   const [mode, setMode] = useState(anciens.length ? 'reactiver' : 'nouveau');
   const [f, setF] = useState({ identifiant: '', nom: '', operateurId: '', mdp: '', mdp2: '' }); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const [garder, setGarder] = useState(null); const sauf = mode === 'reactiver' ? (utilisateurParIdentifiant(db, f.identifiant) || {}).id : undefined; const garde = garder || comptesGarderDefaut(db, sauf); // 0.228 (48h)
+  const [garder, setGarder] = useState(null); const sauf = mode === 'reactiver' ? (utilisateurParIdentifiant(db, f.identifiant) || {}).id : undefined; const garde = garder || comptesGarderDefaut(db, sauf); // 1.0.0-beta.2 (48h)
   const activer = async () => {
     setErr(''); if (busy) return;
     if (mode === 'reactiver') {

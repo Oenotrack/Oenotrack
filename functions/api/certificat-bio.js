@@ -49,7 +49,7 @@ async function lireBorne(r) {
 }
 
 export async function onRequestPost({ request }) {
-  // 0.228 : l'origine d'abord — une demande venue d'un autre site est refusée sans compter pour l'adresse du visiteur
+  // 1.0.0-beta.2 : l'origine d'abord — une demande venue d'un autre site est refusée sans compter pour l'adresse du visiteur
   if (!origineAdmise(request)) return refus('Origine non admise.', 403);
   const c = compte(request);
   if (c && c.n > DEMANDES_MAX) return refus('Trop de demandes : réessayez dans quelques minutes.', 429, 'trop_de_demandes', { 'Retry-After': String(Math.max(1, Math.ceil((c.debut + PERIODE_MS - Date.now()) / 1000))) });

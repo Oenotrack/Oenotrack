@@ -227,7 +227,7 @@ function App() {
     // 0.191.0-alpha.1 : corrections gardées (ancienne et nouvelle valeur), écritures d'un mois validé (34e) ; motif manquant : rien n'est enregistré
     if (typeof ecrNoter === 'function') { const e = ecrNoter(avant, d, { par: securiteActive(avant) ? sessionRef.current : '', op: moiLire() }); if (!e.ok) { toast(e.msg, 'bad'); try { syncConfig(avant); ficheErreur(e); } catch (x) { /* ignoré */ } ecrMotifDemander(() => actRef.current(fn, okMsg, opts)); return e; } }
     if (!(opts && opts.systeme)) fichesDater(avant, d); // 0.219.0-alpha.1 (contrôle L2-05) : chaque fiche changée porte sa propre date (32g)
-    // 0.228.0 : une opération déjà enregistrée ensuite n'aurait plus assez de vin → question (44d) ; l'état rejoué sert ensuite à l'affichage
+    // 1.0.0-beta.2 : une opération déjà enregistrée ensuite n'aurait plus assez de vin → question (44d) ; l'état rejoué sert ensuite à l'affichage
     if (!(opts && (opts.systeme || opts.annuler))) { const su = suiteIntercepter(avant, d, confirm, toast, () => actRef.current(fn, okMsg, opts)); if (su) { BLOC_AUTORISATION = blocA; ECR_MOTIFS.clear(); motifsA.forEach((v, c) => ECR_MOTIFS.set(c, v)); try { syncConfig(avant); } catch (e) { /* listes globales remises */ } return su; } }
     d.meta.modifLe = new Date().toISOString(); // départage les conflits de synchronisation (la modification la plus récente gagne)
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
@@ -465,7 +465,7 @@ function App() {
   // 0.198.0-alpha.1 (audit S-03) : des mois d'écritures sont validés → seul un administrateur remplace toute la base
   const adminIci = () => !securiteActive(dbRef.current) || estAdmin(dbRef.current, sessionRef.current);
   const remplacementPermis = () => { if (!autoriseBase()) return false; if (!ecrRemplacementReserve(dbRef.current, adminIci())) return true; toast('Des mois d’écritures sont validés : seul un administrateur peut remplacer toute la base.', 'bad'); return false; };
-  // 0.228.0 (44da) : copie de retour écrite avant tout remplacement ; impossible → arrêt expliqué, copie proposée, seconde confirmation
+  // 1.0.0-beta.2 (44da) : copie de retour écrite avant tout remplacement ; impossible → arrêt expliqué, copie proposée, seconde confirmation
   const retourPret = (d, motif) => sansRetourControler({ db: d, motif, confirm, toast, peutCopier: !securiteActive(d) || peut(d, sessionRef.current, 'sauvegarde') });
   const resetEmpty = async () => {
     if (!remplacementPermis()) return;
@@ -621,8 +621,8 @@ function App() {
         <AdresseBandeau cache={!!questionnaire || verrouille} />{/* 0.221.0-beta.1 : nouvelle adresse (68zd) */}
         <CloudClairBandeau />{/* 0.92.0-alpha.1 (audit S-M4) : dossier de synchronisation en clair */}
         <CloudBandeau />{/* 0.74.0-alpha.2 : connexion au Drive à renouveler, visible sur tous les écrans */}
-        <MdpFacileBandeau />{/* 0.228 (48h) */}
-        <ReunionAvis />{/* 0.228.0 (68gg) : saisies qui ont pris le même vin, lots remis */}
+        <MdpFacileBandeau />{/* 1.0.0-beta.2 (48h) */}
+        <ReunionAvis />{/* 1.0.0-beta.2 (68gg) : saisies qui ont pris le même vin, lots remis */}
         <CloudAttenteBandeau />{/* 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil — choix attendu avant toute réunion */}
         <CloudOuverture verrouille={verrouille} accueil={!!accueil} />
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}

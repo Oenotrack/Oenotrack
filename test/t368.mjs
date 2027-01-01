@@ -1,4 +1,4 @@
-// 0.228.0 : saisie faite après coup qui retirerait du vin à une opération déjà enregistrée (question, jamais un refus ; rien à confirmer quand
+// 1.0.0-beta.2 : saisie faite après coup qui retirerait du vin à une opération déjà enregistrée (question, jamais un refus ; rien à confirmer quand
 // rien ne manque), avis après une réunion de deux appareils, lots remis, copie de retour impossible à écrire, disque qui ne répond pas.
 // Français, anglais, téléphone. Données fictives.
 import { open } from './ui.mjs'; import fs from 'fs';

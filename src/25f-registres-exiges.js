@@ -63,7 +63,7 @@ function regExJournal(db, R) {
   const appSur = (Rl, lotId) => { try { return appVu(Rl, lotId); } catch (e) { return ''; } };
   const appRaisin = (r) => { const o = pesees[r.id] && opDe(db, r.id); const p = r.parcelleId && elementDe(db.parcelles, r.parcelleId); return (o && o.pesee && o.pesee.appellationId) || (o && o.appellationId) || (p && p.appellationId) || (r.cruId ? rxAppCru(db, r.cruId) : ''); };
   const memoR = {}; const siteRaisin = rxPeseeSites(db, RF); // 0.226 : raisins comptés au site de leur pesée
-  // 0.228.0 : après chaque opération, seules les cuves, les lots de flacons et les pesées qu'elle a touchés sont relus (SV, 20-engine) — avant, toutes
+  // 1.0.0-beta.2 : après chaque opération, seules les cuves, les lots de flacons et les pesées qu'elle a touchés sont relus (SV, 20-engine) — avant, toutes
   // les portions, toutes les pesées et tous les tirages de la base l'étaient : le temps quadruplait quand la base doublait. Mêmes valeurs, même
   // ordre : pesées, puis cuves (ordre de R.portions), puis flacons (ordre de R.tir, puis sites), d'après leur place d'avant, les nouveautés ensuite
   let tour = 0; let replisVus = 0; const CLES = new Map(); const parCuve = new Map(); const parLot = new Map(); const parTir = new Map(); const LOTVU = new Map(); const RANGS = new Map();

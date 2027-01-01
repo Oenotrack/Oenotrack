@@ -64,7 +64,7 @@ async function versGoogle(url, champs, c) {
 }
 
 export async function onRequestPost({ request, env }) {
-  // 0.228 : l'origine d'abord — une demande venue d'un autre site est refusée sans compter pour l'adresse du visiteur
+  // 1.0.0-beta.2 : l'origine d'abord — une demande venue d'un autre site est refusée sans compter pour l'adresse du visiteur
   if (!origineAdmise(request)) return refus('Origine non admise.', 403);
   const c = compte(request); if (c && (c.n > DEMANDES_MAX || c.refus >= REFUS_MAX)) return tropDeDemandes(c);
   const longueur = Number(request.headers.get('Content-Length') || 0); if (longueur > TAILLE_MAX) return refus('Demande trop longue.', 413);

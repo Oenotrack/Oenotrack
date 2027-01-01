@@ -1,4 +1,4 @@
-/* ============ DROITS LIMITÉS À UN SITE : ce qui cite une cuve, un lot, un équipement ou une opération (0.228) ============
+/* ============ DROITS LIMITÉS À UN SITE : ce qui cite une cuve, un lot, un équipement ou une opération (1.0.0-beta.2) ============
    Complète 34f-sites-droits.js (sitesGardeRefus). Choix validé par l'exploitation : « une personne limitée à un site ne touche jamais un
    lot d'un autre site », projet d'assemblage et blocage compris.
    - cuve, équipement, site, opération cités : tous dans les sites de la personne ;

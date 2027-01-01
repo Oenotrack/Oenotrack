@@ -84,7 +84,7 @@ function gardeChercher(b, motif, depuis) { const m0 = motif[0]; const L = motif.
 const gardeUtf16 = (s) => { const out = []; for (let i = 0; i < s.length; i += 1) { out.push(s.charCodeAt(i) & 0xff, s.charCodeAt(i) >> 8); } return out; };
 
 /* ---------- type réel d'après le contenu ---------- */
-// le texte commence-t-il par cette balise, commentaires de tête passés ? Une seule lecture, quel que soit le nombre de commentaires (0.228)
+// le texte commence-t-il par cette balise, commentaires de tête passés ? Une seule lecture, quel que soit le nombre de commentaires (1.0.0-beta.2)
 const gardeDebute = (t, balise) => new RegExp(`^(?:${balise})`).test(t) || (t.startsWith('<!--') && new RegExp(`-->\\s*(?:${balise})`).test(t.slice(4)));
 function gardeSignature(b) {
   const A = (i, s) => gardeAscii(b, i, s.length) === s;
@@ -151,7 +151,7 @@ async function gardeZipLire(b, x, inflate) {
   if (x.meth === 0) return data; if (x.meth !== 8 || !inflate) return null;
   try { return await inflate(data, true, 8 * GARDE_MO); } catch (e) { return null; }
 }
-// une relation vers l'extérieur, d'un type chargé à l'ouverture : lue balise par balise (0.228)
+// une relation vers l'extérieur, d'un type chargé à l'ouverture : lue balise par balise (1.0.0-beta.2)
 const gardeRelationExterne = (t) => t.split('>').some((x) => { const k = x.search(/Relationship/i); if (k < 0) return false; const r = x.slice(k + 12); return /TargetMode=["']External/i.test(r) && /attachedTemplate|oleObject|subDocument|frame/i.test(r); });
 async function gardeOffice(b, inflate) {
   const z = gardeZip(b); if (!z || !z.entrees.length) return { famille: 'archive', nom: 'archive ZIP illisible', raisons: [] };
@@ -226,7 +226,7 @@ function gardePdfNomsFlux(s, t, d) {
     const autour = s.slice(Math.max(0, m.index - 24), m.index + m[0].length + 24); const X = /^[\t\n\r\x20-\x7e]*$/.test(autour) ? t : d; X[nm] = (X[nm] || 0) + 1;
   }
 }
-// contenu d'un flux d'objets, d'après les codages de son dictionnaire (0.228 : aussi les codages en texte, et plusieurs à la suite) ; codage non lu : erreur
+// contenu d'un flux d'objets, d'après les codages de son dictionnaire (1.0.0-beta.2 : aussi les codages en texte, et plusieurs à la suite) ; codage non lu : erreur
 async function gardePdfDecoder(octets, dn, inflate) {
   const m = /\/Filter\s*(\[[^\]]*\]|\/[A-Za-z0-9]+)/.exec(dn); if ((dn.match(/\/Filter/g) || []).length !== (m ? 1 : 0) || /\/Predictor\s*(?:[2-9]|1\d)/.test(dn)) throw new Error('codage non lu');
   let o = octets;
@@ -251,7 +251,7 @@ async function gardePdfAnalyser(b, inflate) {
     if (s.slice(i - 3, i) === 'end') { i += 6; continue; }
     const eol = /^stream(?:\r\n|\n|\r)/.exec(s.slice(i, i + 8));
     if (!eol || !/>>\s*$/.test(s.slice(Math.max(0, i - 64), i))) { i += 6; continue; } // pas un début de flux (après son dictionnaire)
-    // 0.228 : le dictionnaire est cherché dans les 4 000 caractères d'avant seulement, et la somme des dictionnaires lus est bornée
+    // 1.0.0-beta.2 : le dictionnaire est cherché dans les 4 000 caractères d'avant seulement, et la somme des dictionnaires lus est bornée
     const avant = s.slice(Math.max(0, i - 3999), i); const debutObj = avant.lastIndexOf(' obj'); const dict = debutObj >= 0 ? avant.slice(debutObj) : avant.slice(-600);
     lus += dict.length; if (lus > 128 * GARDE_MO) { illisibles += 1; demesure = true; break; }
     const dn = dict.replace(/#([0-9A-Fa-f]{2})/g, (x, h) => String.fromCharCode(parseInt(h, 16)));
@@ -364,7 +364,7 @@ async function gardeAnalyser(b, nom0, usage, outils) {
       // aussi, comme après un désarmement : sans cela un PDF déjà désarmé, revérifié, était de nouveau « à désarmer » sans rien à retirer
       if (await charger()) { try { actifs = await pdfActifsStructure(b, L); } catch (e) { /* illisible : les noms relevés restent, le désarmement tranchera */ } }
     }
-    // 0.228 : une partie reste illisible ici : la structure du document, lue par le module, dit s'il y a du contenu actif (le PDF est alors désarmé)
+    // 1.0.0-beta.2 : une partie reste illisible ici : la structure du document, lue par le module, dit s'il y a du contenu actif (le PDF est alors désarmé)
     if (!actifs.length && a.illisibles && !a.chiffre && !a.demesure && (await charger())) { try { actifs = await pdfActifsStructure(b, L); } catch (e) { /* illisible aussi pour le module : avertissement plus bas */ } }
     v.pdf = { actifs, chiffre: a.chiffre, illisibles: a.illisibles };
     if (actifs.length) {
@@ -396,7 +396,7 @@ function jsonSur(texte, opts) {
   const o = opts || {}; const max = o.max || 1024 * GARDE_MO; const t = String(texte == null ? '' : texte);
   if (t.length > max) return { ok: false, code: 'taille', msg: `Fichier trop volumineux (${gardeTaille(t.length)}, au plus ${gardeTaille(max)}).` };
   let retires = 0; let v;
-  // 0.228 : sans nom piégé dans le texte (ni écriture échappée qui pourrait en cacher un), la lecture simple donne le même résultat, bien plus vite
+  // 1.0.0-beta.2 : sans nom piégé dans le texte (ni écriture échappée qui pourrait en cacher un), la lecture simple donne le même résultat, bien plus vite
   const filtre = /__proto__|constructor|prototype|\\u/.test(t) ? (k, x) => { if (GARDE_CLES_PIEGE.has(k)) { retires += 1; return undefined; } return x; } : undefined;
   try { v = JSON.parse(t.replace(/^﻿/, ''), filtre); }
   catch (e) { return { ok: false, code: 'json', msg: 'Fichier illisible : ce n’est pas un fichier de données JSON valide.' }; }

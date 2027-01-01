@@ -1,4 +1,4 @@
-/* ========== 0.228.0 — avis après une réunion de deux appareils (moteur : 32h-reunion-operations.js) ==========
+/* ========== 1.0.0-beta.2 — avis après une réunion de deux appareils (moteur : 32h-reunion-operations.js) ==========
    1. Deux saisies ont pris le même vin : bandeau pour tous, avec les deux opérations à ouvrir, jusqu'à la correction.
    2. Lots remis à l'ouverture (leur opération était là, leur fiche manquait) : liste montrée une fois par appareil. */
 const LOTS_REMIS_VU = 'oenotrack-lots-remis-vu';

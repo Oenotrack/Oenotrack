@@ -111,7 +111,7 @@ async function cloudReunir(h, e, res, x) {
   const protege = base ? syncBaseProtegee(base, L, R) : null; if (protege) res.protege = protege;
   const mL = cloudModifService(L, e, h); const mR = (sync && sync.modifService) || ((R.meta || {}).modifLe) || '';
   const reunir = (plus) => syncFusion(protege ? null : base, L, R, { ...plus,  maintenant: cloudServiceMaintenant(h), baseLocale: protege ? null : baseLocale, incertaine: !!com.incertaine && !protege, fourche: !!com.fourche, croisees: base ? { ici: horsHistoire, bases: com.bases || [base] } : null, modifL: mL, modifR: mR, ecartL: cloudEcartDe(h), ecartR: num(sync && sync.ecart), versionR: x.version || (sync && sync.version) || '' });
-  // 0.228 : réunion sans version commune qui retirerait beaucoup de données de cet appareil — la personne choisit ; réunir exprès garde tout
+  // 1.0.0-beta.2 : réunion sans version commune qui retirerait beaucoup de données de cet appareil — la personne choisit ; réunir exprès garde tout
   let fu = reunir(); if (fu.marquesMassives) { if (!x.toutGarder) { res.attente = { motif: 'marques', ...fu.marquesMassives, par: (sync && sync.appareilNom) || '' }; return null; } fu = reunir({ marques: false }); }
   res.recu = fu.identique && res.recu ? res.recu : fu; if (!base) res.premier = true;
   if (!fu.identique) {

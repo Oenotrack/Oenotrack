@@ -56,7 +56,7 @@ function gardeIdb() {
 }
 const gardeRun = (mode, fn) => gardeIdb().then((d) => new Promise((res, rej) => { const tx = d.transaction(GARDE_RETOURS, mode); const rq = fn(tx.objectStore(GARDE_RETOURS)); tx.oncomplete = () => res(rq ? rq.result : undefined); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }));
 // la base est copiée tout de suite (texte), puis rangée ; on garde les 5 derniers points
-// 0.228.0 : brut = texte d'une base illisible, gardé tel quel (44da)
+// 1.0.0-beta.2 : brut = texte d'une base illisible, gardé tel quel (44da)
 function pointRetourEcrire(db, motif, brut) {
   let texte; try { texte = brut || JSON.stringify(db); } catch (e) { return Promise.resolve(false); }
   const x = { id: `pr${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, date: new Date().toISOString(), motif: String(motif || 'Base remplacée').slice(0, 160), ...(brut ? { brut: true } : {}), resume: brut ? { contenants: 0, lots: 0, ops: 0, docs: 0 } : { contenants: (db.contenants || []).length, lots: (db.lots || []).length, ops: (db.ops || []).length, docs: (db.docs || []).length }, taille: texte.length, db: texte };

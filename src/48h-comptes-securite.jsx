@@ -1,4 +1,4 @@
-/* ============ COMPTES : essais manqués par compte, mots de passe trop faciles, comptes déjà présents (0.228) ============
+/* ============ COMPTES : essais manqués par compte, mots de passe trop faciles, comptes déjà présents (1.0.0-beta.2) ============
    Moteur : 34-acces.js (essaisEchecCompte, essaisAttenteCompte, essaisReussite, securiteActiver, securiteReactiver), 33ba (mdpEvident),
    32h-comptes-recus.js (comptesPresents, syncComptesDetail). */
 // un compteur par compte en plus de celui de l'appareil : se connecter à son compte ne remet pas à zéro celui d'un autre.

@@ -63,7 +63,7 @@ async function cloudDocsDesarmes(f, dossier, e, h, docsR, res) {
   }
   if (faits.length) h.docsDesarmesFaits(faits); return docsR;
 }
-/* 0.228.0 : documents cités par la base et absents de cet appareil. « e.docsIncomplets » est posé avant de commencer et retiré à la fin : une
+/* 1.0.0-beta.2 : documents cités par la base et absents de cet appareil. « e.docsIncomplets » est posé avant de commencer et retiré à la fin : une
    coupure en route laisse la marque, et la synchronisation suivante reprend ce qui manque. Un document que le service refuse n'arrête pas les
    suivants : il est redemandé dix minutes plus tard (date gardée dans la marque), ou tout de suite sur demande. */
 const CLOUD_DOCS_REESSAI_MS = 600000;
@@ -114,7 +114,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       if (info) {
         const r0 = await f.lireBase(dossier);
         if (r0) {
-          // 0.224.0-beta.1 (33l) : annoncé par une version plus récente — remplacé seulement sur une seconde confirmation (0.228 : remplacerRecent),
+          // 0.224.0-beta.1 (33l) : annoncé par une version plus récente — remplacé seulement sur une seconde confirmation (1.0.0-beta.2 : remplacerRecent),
           // l'ancien contenu copié tel quel d'abord ; illisible pour une autre raison : remplaçable, comme avant
           try { await h.lire(r0.texte); } catch (er) { if (er && er.tropRecent && !opts.remplacerRecent) throw er; }
           if (!f.ecrireHistorique) throw { autre: true, message: 'Copie de l’ancien contenu impossible dans ce dossier : rien n’a été remplacé.' };
@@ -169,7 +169,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
       }
     } else if (!info) { e.rev = null; } // dossier vide (ou fichier supprimé) : on (ré)écrit tout
     else if (e.syncId) cloudSolideSuivre(e, [e.syncId, ...(e.lignee || [])], h.maintenant()); // 0.203.0-alpha.1 : notre version est toujours celle du dossier
-    // 0.228.0 : documents restés en route la fois d'avant (réseau coupé, page fermée) — repris même si le fichier du dossier n'a pas changé
+    // 1.0.0-beta.2 : documents restés en route la fois d'avant (réseau coupé, page fermée) — repris même si le fichier du dossier n'a pas changé
     if (!opts.remplacer && info && info.rev === e.rev && !res.recu && cloudDocsAReprendre(e, h, opts)) docsR = await cloudDocsRecevoir(f, dossier, e, h, docsR, res);
     // 0.203.0-alpha.1 (audit L2-01, L2-12) : versions recouvertes par notre envoi et fichiers en double réunis avant d'envoyer
     if (!opts.remplacer) {

@@ -1,4 +1,4 @@
-// 0.228 (sécurité, lot b) : A. activation des identifiants (comptes déjà présents à cocher, mot de passe trop facile refusé), mot de passe facile
+// 1.0.0-beta.2 (sécurité, lot b) : A. activation des identifiants (comptes déjà présents à cocher, mot de passe trop facile refusé), mot de passe facile
 // d'un compte existant (changement proposé), essais manqués comptés par compte, changement de comptes reçu détaillé, documents d'un autre
 // site en lecture ; B. dossier relié : suppressions en nombre et dossier annoncé plus récent, la personne choisit. Français, anglais, téléphone.
 import { open } from './ui.mjs'; import { services } from './mocks-cloud.mjs'; import fs from 'fs';

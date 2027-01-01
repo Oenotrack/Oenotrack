@@ -1,6 +1,6 @@
 # Veille d'Œnotrack — 0.211.0-alpha.1 : chaque lundi, les deux sites servent-ils bien les fichiers du dépôt, et une faille a-t-elle été
 # publiée dans une bibliothèque ou un outil ? Un échec prévient le propriétaire du dépôt par le courriel habituel de GitHub.
-# 0.228 : les deux adresses. oenotrack.pages.dev suit `main` ; oenotrack.fr suit `validee`, dont la version et le config.json (identifiant Google)
+# 1.0.0-beta.2 : les deux adresses. oenotrack.pages.dev suit `main` ; oenotrack.fr suit `validee`, dont la version et le config.json (identifiant Google)
 # diffèrent exprès : elle est comparée à une copie de cette branche, avec l'outil de cette branche.
 # À part des tests d'une demande de fusion : un avis publié entre-temps ne doit pas bloquer une livraison sans rapport.
 name: Veille

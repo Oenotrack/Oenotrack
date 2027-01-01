@@ -118,7 +118,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef, avantRemplacer }) {
   // 0.225.0-beta.1 (33m) : versions des appareils vus dans ce fichier
   const vuesDe = (a) => ({ versionsVues: syncFichierVersions(etatRef.current.versionsVues, a.sync, (a.s.head && a.s.head.appVersion) || '', appareilInfo().tag, nowISO()) });
   const appliquerAnalyse = async (a, choix, h, lm) => {
-    if (choix !== 'fusion' && avantRemplacer && !(await avantRemplacer(dbRef.current, 'Base remplacée par le fichier du Drive'))) return null; // 0.228.0 (44da)
+    if (choix !== 'fusion' && avantRemplacer && !(await avantRemplacer(dbRef.current, 'Base remplacée par le fichier du Drive'))) return null; // 1.0.0-beta.2 (44da)
     // d'abord les fichiers joints et la version commune (asynchrone), puis la base en une fois sur l'état le plus récent
     const docsR = new Set(((a.remote && a.remote.docs) || []).map((x) => x.id)); const fich = (a.s.fichiers || []).filter((x) => docsR.has(x.id));
     const rap = sauvRapport(); if (fich.length) await ecrireFichiers(fich, rap, { sauterPresents: choix === 'fusion' }); // chaque fichier vérifié (garde des importations) ; 0.85.0-alpha.1 : ceux déjà sur l'appareil sautés

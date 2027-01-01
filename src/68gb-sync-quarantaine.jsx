@@ -6,7 +6,7 @@ function SyncQuarantaineBandeau() {
   const { db, act, uid, secu, confirm } = useApp(); const Q = syncQuarantaineDe(db); if (!Q.length) return null;
   const admin = !secu || estAdmin(db, uid);
   const accepter = async (q) => {
-    const grave = syncComptesDetail(db, q).some((c) => c.grave); // 0.228 : détail par compte (32h)
+    const grave = syncComptesDetail(db, q).some((c) => c.grave); // 1.0.0-beta.2 : détail par compte (32h)
     if (!(await confirm({ title: 'Accepter ce changement reçu ?', body: syncComptesDetail(db, q).length ? <div className="space-y-2"><p><b>{syncSensibleNom(q.cle)}</b></p><SyncComptesDetail q={q} /><p>Le changement est appliqué sur cet appareil et noté au journal des accès.</p></div> : `${syncSensibleNom(q.cle)} : ${syncQuarantaineResume(q).join(' · ')}. Le changement est appliqué sur cet appareil et noté au journal des accès.`, ok: 'Accepter', danger: grave || q.cle === 'settings.chiffrement' || q.cle === 'settings.securite' }))) return;
     act((d) => syncQuarantaineAccepter(d, q.id, uid), 'Changement reçu accepté.');
   };

@@ -1,4 +1,4 @@
-/* ============ TEXTE D'UN DOCUMENT, AVANT LECTURE (0.228) ============
+/* ============ TEXTE D'UN DOCUMENT, AVANT LECTURE (1.0.0-beta.2) ============
    Les lecteurs de documents (FDS, fiche technique, documents des fournisseurs, références cadastrales, .docx, .odt) cherchent des mots séparés
    par des blancs : leur durée dépend de la longueur de ces blancs. Le texte passe d'abord ici :
    - au-delà de 40 espaces (ou 40 lignes vides) de suite, on en garde 40 : les colonnes, séparées par 3 espaces, restent lues ;
@@ -24,7 +24,7 @@ function lectureXmlBlocs(s, ouverture, fermeture, fn) {
   return L.join('') + s.slice(i);
 }
 
-/* ---------- classeur lu (SheetJS), avant sa mise en lignes (0.228) ----------
+/* ---------- classeur lu (SheetJS), avant sa mise en lignes (1.0.0-beta.2) ----------
    sheet_to_json et sheet_to_csv parcourent toute l'étendue annoncée par la feuille, cases vides comprises : une seule case remplie ou mise en forme
    tout en bas suffit à demander des millions de cases. Une feuille ordinaire n'est pas touchée. Au-delà de TAB_CASES_LIBRES cases (ou quand le
    classeur entier dépasse TAB_CASES_TOTAL), la feuille est resserrée : seules les cases remplies comptent, et un vide de plus de TAB_TROU lignes ou

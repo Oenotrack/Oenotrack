@@ -8,7 +8,7 @@
      changement de profil qui retire d'un côté et donne de l'autre : la personne n'a plus, en attendant l'accord, que ce que les DEUX
      profils permettent (utilisateurs[].profilPlafond, lu par profilDe ; jamais envoyé). Le reste (droits ajoutés, compte nouveau, mot de
      passe, réactivation) reste en attente comme avant (32b).
-   - 0.228 : au-delà de deux comptes, ou pour un administrateur, le retrait attend l'accord (ACCES_TOUT_DE_SUITE, ACCES_ADMIN_ATTEND) ;
+   - 1.0.0-beta.2 : au-delà de deux comptes, ou pour un administrateur, le retrait attend l'accord (ACCES_TOUT_DE_SUITE, ACCES_ADMIN_ATTEND) ;
    - garde-fous contre un fichier fabriqué : au moins un administrateur d'ici reste actif (et s'est déjà servi de l'application) ; le retrait
      d'un administrateur, ou d'au moins ACCES_MASSE comptes et de plus de la moitié d'un coup, doit être écrit au journal des accès reçu par
      un administrateur connu — sinon il attend l'accord comme avant. Le profil Administrateur d'origine n'est jamais réduit.
@@ -18,7 +18,7 @@
    - saisiesComptesRetires(db) : saisies d'un compte retiré faites après son retrait (appareil resté hors ligne) — gardées, jamais effacées,
      signalées à l'administrateur ; vues : meta.saisiesRetireesVues = { [uid]: date ISO } (propre à l'appareil). */
 const ACCES_MASSE = 3; const ACCES_RETRAITS_MAX = 60;
-// 0.228, choix validé par l'exploitation (01/01/2027) : un ou deux comptes fermés ailleurs le sont tout de suite ici ; au-delà (en une fois ou
+// 1.0.0-beta.2, choix validé par l'exploitation (01/01/2027) : un ou deux comptes fermés ailleurs le sont tout de suite ici ; au-delà (en une fois ou
 // dans la même journée), ou pour un administrateur, le retrait attend l'accord d'un administrateur de cet appareil. Infinity et false : tout de suite
 const ACCES_TOUT_DE_SUITE = 2; const ACCES_ADMIN_ATTEND = true;
 const ACCES_META_LOCALES = ['syncRetraits', 'saisiesRetireesVues'];

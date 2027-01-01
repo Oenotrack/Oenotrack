@@ -1,4 +1,4 @@
-/* ========== 0.228.0 — avant de remplacer toute la base : copie de retour écrite, ou personne prévenue ==========
+/* ========== 1.0.0-beta.2 — avant de remplacer toute la base : copie de retour écrite, ou personne prévenue ==========
    Remise à zéro, jeu d'exemple, import d'une sauvegarde, retour à un point de restauration, base du fichier du Drive : la copie qui permet de
    revenir en arrière est écrite d'abord. Si elle ne peut pas l'être (plus de place, stockage refusé), rien n'est remplacé : explication, copie
    proposée dans un fichier, puis seconde confirmation. Base de l'appareil illisible : c'est elle — son texte tel quel — qui est gardée, jamais

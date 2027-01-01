@@ -28,7 +28,7 @@ async function xlsxWorkerUrl() {
   }
   return URL.createObjectURL(new Blob([_xlsxWorkerSrc], { type: 'text/javascript' }));
 }
-// o.cases (0.228) : l'appelant ne lit que les cases présentes (impFeuille), la feuille lui est rendue telle quelle
+// o.cases (1.0.0-beta.2) : l'appelant ne lit que les cases présentes (impFeuille), la feuille lui est rendue telle quelle
 async function xlsxClasseur(donnees, type, o) {
   await loadXlsx(); let w = null; let url = '';
   try { url = await xlsxWorkerUrl(); w = new Worker(url); } catch (e) { if (url) URL.revokeObjectURL(url); throw new Error(XLSX_REFUS_A_PART); }

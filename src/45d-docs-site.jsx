@@ -1,4 +1,4 @@
-/* ============ DOCUMENTS JOINTS À UN ÉLÉMENT D'UN AUTRE SITE (0.228) ============
+/* ============ DOCUMENTS JOINTS À UN ÉLÉMENT D'UN AUTRE SITE (1.0.0-beta.2) ============
    Une personne limitée à certains sites lit ces documents sans pouvoir en joindre, en renommer ni en retirer ; la raison est écrite. */
 function useDocsSite(cible) {
   const { db, uid } = useApp(); const type = cible && cible.type; const id = cible && cible.id;
