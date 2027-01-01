@@ -215,7 +215,7 @@ function App() {
     const avant = dbRef.current; const d = clone(avant); let r;
     try { r = fn(d); } catch (e) { console.error(e); r = fail('Erreur interne : ' + e.message); }
     if (r && r.ok === false) { if (!(r.archive && archiveProposer(r, () => actRef.current(fn, okMsg, opts)))) /* 0.216.0-alpha.1 : suppression refusée → archiver ; fournisseur archivé → remettre (43f) */ toast(r.msg, 'bad'); try { ficheErreur(r); } catch (e) { /* ignoré */ } return r; } // 0.48.0-alpha.1 : erreur aussi dans la fiche ouverte (sous le champ)
-    if (!(opts && opts.systeme)) { const bl = blocageIntercepter(avant, d, sessionRef.current); if (bl) return bl; } // 0.190.0-alpha.1 : emploi ou expédition d'un lot bloqué à confirmer (69g)
+    const blocA = BLOC_AUTORISATION; const motifsA = new Map(ECR_MOTIFS); if (!(opts && opts.systeme)) { const bl = blocageIntercepter(avant, d, sessionRef.current); if (bl) return bl; } // 0.190.0-alpha.1 : emploi ou expédition d'un lot bloqué à confirmer (69g)
     // identifiants activés : chaque modification est contrôlée (droits du profil) puis tracée (journal, saisi / corrigé par)
     if (!(opts && opts.systeme) && securiteActive(avant)) {
       let g; try { g = gardeDroits(avant, d, sessionRef.current); } catch (e) { console.error(e); g = { ok: false, msg: 'Erreur interne (droits) : ' + e.message }; }
@@ -227,6 +227,8 @@ function App() {
     // 0.191.0-alpha.1 : corrections gardées (ancienne et nouvelle valeur), écritures d'un mois validé (34e) ; motif manquant : rien n'est enregistré
     if (typeof ecrNoter === 'function') { const e = ecrNoter(avant, d, { par: securiteActive(avant) ? sessionRef.current : '', op: moiLire() }); if (!e.ok) { toast(e.msg, 'bad'); try { syncConfig(avant); ficheErreur(e); } catch (x) { /* ignoré */ } ecrMotifDemander(() => actRef.current(fn, okMsg, opts)); return e; } }
     if (!(opts && opts.systeme)) fichesDater(avant, d); // 0.219.0-alpha.1 (contrôle L2-05) : chaque fiche changée porte sa propre date (32g)
+    // 0.228.0 : une opération déjà enregistrée ensuite n'aurait plus assez de vin → question (44d) ; l'état rejoué sert ensuite à l'affichage
+    if (!(opts && (opts.systeme || opts.annuler))) { const su = suiteIntercepter(avant, d, confirm, toast, () => actRef.current(fn, okMsg, opts)); if (su) { BLOC_AUTORISATION = blocA; ECR_MOTIFS.clear(); motifsA.forEach((v, c) => ECR_MOTIFS.set(c, v)); try { syncConfig(avant); } catch (e) { /* listes globales remises */ } return su; } }
     d.meta.modifLe = new Date().toISOString(); // départage les conflits de synchronisation (la modification la plus récente gagne)
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
     dbRef.current = d; setDb(d); if (!(opts && opts.systeme)) sigRefusReussi();
@@ -240,7 +242,7 @@ function App() {
       toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
     } else if (okMsg) toast(okMsg);
     return r || okr();
-  }, [toast]);
+  }, [toast, confirm]);
   const actRef = useRef(null); actRef.current = act;
   const applyDb = useCallback((nd) => { dbRef.current = nd; setDb(nd); }, []); // remplacement en douceur (synchronisation) : les fiches ouvertes restent
   const sync = useDriveSync({ db, dbRef, applyDb, toast, uidRef: sessionRef });

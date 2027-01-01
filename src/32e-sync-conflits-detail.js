@@ -137,7 +137,11 @@ function syncConflitsRepetes(L) { const n = {}; (L || []).forEach((c) => { const
 // garder tel quel : les entrées choisies sont retirées du journal (rien d'autre ne change)
 function syncConflitsGarderLot(db, rangs) {
   const S = new Set(rangs || []); if (!S.size) return fail('Aucun conflit choisi.');
-  const L = (db.meta && db.meta.syncConflits) || []; const n = L.filter((_, i) => S.has(i)).length; db.meta.syncConflits = L.filter((_, i) => !S.has(i)); return okr({ n });
+  const L = (db.meta && db.meta.syncConflits) || [];
+  // 0.228.0 : une opération qui manque encore de vin reste au journal jusqu'à sa correction
+  const R = L.some((c, i) => S.has(i) && c && c.nature === 'volume') ? getR(db) : null; L.forEach((c, i) => { if (S.has(i) && R && volumeConflitOuvert(R, c)) S.delete(i); });
+  if (!S.size) return fail('Cette opération n’a toujours pas tout son vin : corrigez-la, ou corrigez l’autre saisie.');
+  const n = L.filter((_, i) => S.has(i)).length; db.meta.syncConflits = L.filter((_, i) => !S.has(i)); return okr({ n });
 }
 // reprendre l'autre version pour les entrées choisies : une seule fois par élément (l'entrée la plus récente, en tête du journal) ;
 // les entrées sans autre version (doublon, restauration) sont laissées dans le journal
