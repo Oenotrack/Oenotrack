@@ -148,7 +148,7 @@ function PlanNettoyageIa({ onClose }) {
         <TA value={consigne} onChange={setConsigne} rows={2} aria-label="Consigne pour l’assistant IA" data-plan-ia-consigne="" /></Field>
       <div className="flex flex-wrap items-start gap-2">
         <IaBouton usage="planNettoyageDocs" explique busy={busy === 'docs'} disabled={!lisibles.length || lecture || !!busy} onClick={documents}>Proposer d’après vos documents</IaBouton>
-        <IaBouton usage="planNettoyage" explique busy={busy === 'generique'} disabled={lecture || !!busy} onClick={generique} kind="ghost">Proposer sans document</IaBouton>
+        <IaBouton usage="planNettoyage" explique={ia.refus('planNettoyage') !== ia.refus('planNettoyageDocs')} busy={busy === 'generique'} disabled={lecture || !!busy} onClick={generique} kind="ghost">Proposer sans document</IaBouton>
       </div>
       {prog ? <NdProgres prog={prog} /> : null}
       <p className="help" data-plan-ia-condition="">{lisibles.length ? (parties.length > 1 ? `${lisibles.length} document(s) prêt(s), envoyés en ${parties.length + (lisibles.some((d) => (d.images || []).length) ? 1 : 0)} parties : ce qui part vous est montré avant l’envoi.` : `${lisibles.length} document(s) prêt(s) : ce qui part vous est montré avant l’envoi.`) : 'Sans document, la proposition reste générique (types de contenants et d’équipements, noms de vos produits).'}</p>

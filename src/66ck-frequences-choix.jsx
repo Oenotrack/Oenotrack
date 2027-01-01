@@ -31,9 +31,9 @@ function FreqChoixSheet({ valeur, cibleType, onChoisir, onClose }) {
         <div className="space-y-1.5" data-freq-options="">
           {V.map((x) => (
             <button key={x.value} type="button" className={cx('freq-option w-full rounded border border-line p-2 text-left', x.value === valeur && 'on')} aria-pressed={x.value === valeur} onClick={() => onChoisir(x.value)} data-freq-option={x.value} data-freq-adaptee={x.adaptee ? 'oui' : 'non'}>
-              <span className="flex flex-wrap items-center gap-2"><span aria-hidden="true">{HYG_TYPO_ICONES[x.typo] || '•'}</span><b translate={x.donnee ? 'no' : undefined}>{x.label}</b>
+              <span className="flex items-start gap-2"><span aria-hidden="true">{HYG_TYPO_ICONES[x.typo] || '•'}</span><span className="flex min-w-0 flex-wrap items-center gap-2"><b translate={x.donnee ? 'no' : undefined}>{x.label}</b>
                 {x.alerte && !x.raison ? <FreqAlerteChip typo={x.typo} /> : <Chip title={x.raison || 'Consigne, sans alerte'} data-freq-consigne="">{x.raison ? 'consigne pour cette cible' : '📝 consigne'}</Chip>}
-                {x.value === valeur ? <Chip tone="ok">choisie</Chip> : null}</span>
+                {x.value === valeur ? <Chip tone="ok">choisie</Chip> : null}</span></span>
               {x.exemple ? <span className="mt-0.5 block text-xs text-ink2" translate={x.donnee ? 'no' : undefined}>{x.exemple}</span> : null}
               {x.raison ? <span className="mt-0.5 block text-xs text-warn">{x.raison}</span> : null}
             </button>))}
