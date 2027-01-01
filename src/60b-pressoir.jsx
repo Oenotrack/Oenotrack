@@ -252,7 +252,7 @@ function TicketCorps({ o, pesees }) {
   const an = yearOf(o.date); const voirCaisses = vu('caisses', p.caisses); // caisses masquées et vides : colonne omise
   // 0.226 : plusieurs parcelles sur le bon — une ligne par pesée, le chargement pesé au-dessous
   const D = ticketDonnees(db, o, pesees); const B = D.L; const multi = B.length > 1; const mots = apporteurMots(db, ap); const vuB = (k, v) => B.some((x) => vu(k, v(x)));
-  const colsDe = (o, p) => [multi && ['N°', regNum(o) || '—'], ['Cépage', apportCepageTexte(db, o)], vuB('cruId', (x) => x.cruId) && [L('cruId', 'Cru (village)'), o.cruId ? cruName(db, o.cruId) : '—'], vuB('cruId', (x) => x.cruId) && [ECH.nom, o.cruId ? cruEchUn(db, o.cruId) : '—'],
+  const colsDe = (o, p) => [multi && ['N°', <React.Fragment key="n">{regNum(o) || '—'}<CafiChargeMention a={o} /></React.Fragment>], ['Cépage', apportCepageTexte(db, o)], vuB('cruId', (x) => x.cruId) && [L('cruId', 'Cru (village)'), o.cruId ? cruName(db, o.cruId) : '—'], vuB('cruId', (x) => x.cruId) && [ECH.nom, o.cruId ? cruEchUn(db, o.cruId) : '—'],
     vuB('parcelleId', (x) => x.parcelleId) && [L('parcelleId', 'Parcelle'), o.parcelleId ? parcelleName(db, o.parcelleId) : '—'], (E('qualifId').vis !== 'masque' || B.some((x) => x.qualifId && x.qualifId !== 'conv')) && [L('qualifId', 'Revendication'), qLabel(o.qualifId)],
     multi ? B.some((x) => (x.pesee || {}).mention) && ['Mention', p.mention || '—'] : vu('caisses', p.caisses) && [L('caisses', 'Caisses'), p.caisses ? fmt(p.caisses) : '—'], !multi && vu('brutTare', p.brutKg) && ['Poids brut', hasNum(p.brutKg) ? kgTxt(p.brutKg) : '—'], !multi && vu('brutTare', p.tareKg) && ['Tare', hasNum(p.tareKg) ? kgTxt(p.tareKg) : '—'], ['Poids net', kgTxt(o.kg)]].filter(Boolean); const cols = colsDe(o, p);
   const qualiteDe = (o, p, perso) => [vu('etat', p.etat) && [L('etat', 'État sanitaire'), etatLabel(p.etat) || '—'],
@@ -271,7 +271,7 @@ function TicketCorps({ o, pesees }) {
         <BonTete siteId={peseeSiteDe(db, o)} droite={<><div className="bon-camp">{`Vendanges ${an}`}</div><div className="bon-lbl">{o.apporteurId ? mots.un : 'Origine des raisins'}</div><b>{ap ? ap.nom : 'Raisins de l’exploitation'}</b>{ap && ap.commune ? <div>{ap.commune}</div> : null}{ap && ap.ident ? <div className="muted">{ap.ident}</div> : null}</>} />
         <h1>{`Ticket de pesée n° ${bonNums(B)}`}</h1>
         <p className="bon-ligne">{`Pesée du ${fmtDate(o.date)} à ${p.heure || '—'}`}</p>
-        <CafiTicketMention o={o} />{/* 0.222 */}
+        {multi ? null : <CafiTicketMention o={o} />}{/* 0.222 */}
         <table data-bon-livraison=""><thead><tr>{cols.map(([h]) => <th key={h}>{h}</th>)}</tr></thead><tbody>{B.map((x) => <tr key={x.id}>{(x.id === o.id ? cols : colsDe(x, x.pesee || {})).map(([h, v]) => <td key={h}>{v}</td>)}</tr>)}{multi ? <tr data-bon-total=""><th colSpan={cols.length - 1}>Total du bon</th><td><b>{kgTxt(D.kg)}</b></td></tr> : null}</tbody></table>
         {multi && D.brut ? <p className="bon-ligne" data-bon-chargement="">{`Chargement pesé en une fois : ${kgTxt(D.brut)} brut − ${kgTxt(D.tare)} de tare.`}</p> : null}
         {Q.length ? <><h3>Critères de qualité et relevés</h3>{Q.map((q) => <table key={q.x.id}>{Q.length > 1 ? <thead><tr><th colSpan={2}>{`Pesée n° ${regNum(q.x) || '—'}`}</th></tr></thead> : null}<tbody>{q.L.map(([k, v]) => <tr key={k}><th style={{ width: '42%' }}>{k}</th><td>{v}</td></tr>)}</tbody></table>)}</> : null}
