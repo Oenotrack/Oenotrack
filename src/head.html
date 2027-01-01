@@ -1029,7 +1029,7 @@ button.chip{cursor:pointer}
   .tab{padding-top:14px;padding-bottom:11px}
   .subtab{min-height:44px}
   .appfoot select,.appfoot .liste-champ,.langue-compacte select.inp,.langue-compacte .liste-champ.inp{min-height:36px}
-  .flex.gap-1>.btn+.btn,.flex.gap-1>.btn-sm+.btn-sm{margin-left:4px}
+  .flex.gap-1:has(>.btn+.btn){gap:8px} /* 1.0.0-beta.1 : l'écart, pas une marge qui décalait les boutons passés à la ligne */
 }
 /* en-tête compact au téléphone et, depuis 0.58.0-alpha.2, sur tablette (jusqu’à 1024 px inclus) */
 @media (max-width:1024px){
