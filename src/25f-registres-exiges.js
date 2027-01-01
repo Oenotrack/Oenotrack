@@ -149,7 +149,7 @@ const rxOps = (db) => { const P = {}; (db.ops || []).forEach((o) => { if (o) P[o
 const RAISINS_DELAI_J = 15; const RAISINS_RESTE_KG = 0.5;
 function raisinsNonPresses(db, R, date) {
   const D = date && date < todayISO() ? date : todayISO(); const RD = !date || date >= todayISO() ? R || getR(db) : getR(db, date);
-  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: opDe(db, r.id) || null, reste: r2(num(r.kg) - num(r.used)) })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
+  return Object.values((RD || {}).raisins || {}).filter((r) => r && isoOK(r.date) && addDays(r.date, RAISINS_DELAI_J) < D).map((r) => ({ op: opDe(db, r.id) || null, reste: r2(num(r.kg) - num(r.used) - sechPeseeAuSechage(db, r.id)) /* 0.224 : raisins mis à sécher, pas encore pressés : ils ne sont pas oubliés */ })).filter((x) => x.op && x.reste > RAISINS_RESTE_KG).sort((a, b) => byDate(a.op, b.op));
 }
 function regExComptes(db, R, o) {
   const x = o || {}; const du = (x.P && x.P.du) || ''; const ok = x.ok || ((d) => tabDateDans(d, x.P)); const J = regExJournal(db, R); const P = rxOps(db); const T = {};
@@ -332,9 +332,10 @@ function regExiges(db, R, ok, opts) {
     O((o) => o.type === 'pressurage' && o.sousType !== 'encuvage' && num((o.marc || {}).bourbesL) > 0 && !liesDepots(o).length && !(o.fractions || []).some((f) => f && debourbes.has(f.lotId))).forEach((o) => { const l = lotById(db, o.parentLotId); L.push({ lien: lien(o), date: o.date, seq: num(o.seq), manques: ['destination'], cells: [o.date, 'Bourbes', (l && l.code) || (o.parentSpec || {}).code || '', '', r2(num(o.marc.bourbesL)), r2(num(o.marc.bourbesL)), '', '', '', '', '', '', '', 'notées au carnet de pressoir'] }); });
     return L.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : num(a.seq) - num(b.seq))); });
   // 0.204.0-alpha.1 (audit L5-35) : volume complémentaire individuel des déclarations de récolte, seulement s'il y en a
-  { const D = uniq(drDecls(db).map((d) => num(d.campagne))).map((a) => drDeclCampagne(db, a)).filter((d) => d && (Object.values(d.valeurs || {}).some((v) => num(v && v.T) > 0) || (((d.instantane || {}).colonnes) || []).some((c) => num(((c || {}).v || {}).T) > 0)));
-    if (D.length) ajouter('vci', { title: 'Volume complémentaire individuel (VCI)', court: 'VCI', desc: 'VCI constitué à chaque récolte, d’après la ligne T de vos déclarations de récolte.', aide: 'Le VCI se saisit dans la déclaration de récolte. Son emploi, son remplacement et sa destruction ne sont pas suivis ici : à tenir avec votre organisme de gestion.',
-      headers: ['Récolte', 'Date', 'Déclaration', 'Statut', 'Produit', 'Code du produit', 'Superficie (ares)', 'Volume revendicable (L)', 'VCI constitué (L)', 'Dépassement ou lies (L)', 'Référence du dépôt'] }, () => D.filter((d) => ok(d.deposeLe || d.date)).flatMap((d) => drColonnes(db, R, d).filter((c) => num((c.v || {}).T) > 0).map((c) => ({ date: d.deposeLe || d.date, lien: null, manques: [], cells: [String(d.campagne), d.deposeLe || d.date, d.numero || '', d.statut === 'deposee' ? 'déposée' : 'brouillon', c.libelle || '', c.code || '', c.ares || '', num(c.v.P), num(c.v.T), num(c.v.Q), d.reference || ''] })))); }
+  // 0.225 : suivi de ce VCI (emploi, remplacement, destruction) d'après les mouvements notés (16nda)
+  { const D = vciDeclarations(db, R);
+    if (D.length || vciMouvements(db).length) ajouter('vci', { title: 'Volume complémentaire individuel (VCI)', court: 'VCI', desc: 'VCI constitué à chaque récolte (ligne T de vos déclarations), puis employé, remplacé ou détruit d’après vos saisies.', aide: 'Le VCI constitué vient de la déclaration de récolte ; ce qu’il devient se note ici, avec « ＋ Noter un mouvement ». Le reste se calcule d’après vos saisies : les volumes et les délais permis sont à vérifier avec votre organisme de gestion. Aucun volume de cave ni la DRM n’en sont changés.',
+      headers: VCI_ENTETES }, () => vciRegistre(db, R, D, ok)); }
   return regs;
 }
 // place les registres dans la liste de buildRegisters (même identifiant : remplacé, à sa place) ; « Entrées et sorties » reçoit ses liens

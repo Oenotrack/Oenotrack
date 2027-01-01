@@ -177,16 +177,18 @@ function inventaireLignes(db, R, o) {
   });
   return typeof contenantsTries === 'function' ? (() => { const ordre = contenantsTries(db, db.contenants || []).map((c) => c.id); return out.sort((a, b) => ordre.indexOf(a.contId) - ordre.indexOf(b.contId)); })() : out;
 }
+// 0.224 : T = températures (inventaireTemps, 16wl) — le volume mesuré est ramené à 20 °C avant d'être comparé ; T absent : comme avant
 // écarts d'un inventaire : mesures { contId: litres mesurés (nombre ou texte) } ; une ligne sans mesure n'est pas comptée
-function inventaireEcarts(db, R, lignes, mesures) {
+function inventaireEcarts(db, R, lignes, mesures, T) {
   const M = mesures || {}; const ecarts = []; let mesurees = 0; const erreurs = [];
   (lignes || []).forEach((l) => {
     const v = M[l.contId]; if (v === undefined || v === null || v === '' || !hasNum(v)) return;
-    const m = num(v); if (m < 0) { erreurs.push({ contId: l.contId, msg: `${l.nom} : le volume mesuré ne peut pas être négatif.` }); return; }
+    const brut = num(v); const jt = T && T.actif ? T.de(l.contId) : null; if (jt && jt.msg) { erreurs.push({ contId: l.contId, msg: jt.msg, champ: jt.champ, temp: true }); return; }
+    const m = jt ? jaugeA20(brut, jt.tempC, jt.coefPct) : brut; if (m < 0) { erreurs.push({ contId: l.contId, msg: `${l.nom} : le volume mesuré ne peut pas être négatif.` }); return; }
     mesurees += 1; const ecart = m - l.attenduL; if (Math.abs(ecart) <= INVENTAIRE_TOLERANCE_L) return;
     const p = l.portions[0]; const autres = l.attenduL - p.vol; const volMesure = m - autres;
     if (volMesure < 0) { erreurs.push({ contId: l.contId, msg: `${l.nom} : le volume mesuré est inférieur au volume des autres lots du contenant ; jaugez ce contenant lot par lot.` }); return; }
-    ecarts.push({ contId: l.contId, nom: l.nom, portionId: p.portionId, lotId: p.lotId, attenduL: l.attenduL, mesureL: m, ecartL: ecart, volMesure: Math.round(volMesure * 100) / 100, plusieursLots: l.portions.length > 1 });
+    ecarts.push({ contId: l.contId, nom: l.nom, portionId: p.portionId, lotId: p.lotId, attenduL: l.attenduL, mesureL: m, ecartL: ecart, volMesure: Math.round(volMesure * 100) / 100, plusieursLots: l.portions.length > 1, ...(jt ? { brutL: brut, jaugeTemp: inventaireJaugeTemp(jt, brut, autres, Math.round(volMesure * 100) / 100) } : {}) });
   });
   return { ecarts, mesurees, erreurs };
 }
@@ -195,13 +197,13 @@ function inventaireEnregistrer(db, s, opts) {
   const x = s || {}; if (!isoOK(x.date)) return fail('Choisissez la date de l’inventaire.', { champ: 'date' });
   const R = getR(db, x.date); const L = inventaireLignes(db, R, { siteId: x.siteId, contIds: x.contIds });
   if (L.length > INVENTAIRE_MAX) return fail(`Au plus ${INVENTAIRE_MAX} contenants par inventaire.`);
-  const r = inventaireEcarts(db, R, L, x.mesures);
-  if (r.erreurs.length) return fail(r.erreurs[0].msg, { champ: `mesures.${r.erreurs[0].contId}` });
+  const r = inventaireEcarts(db, R, L, x.mesures, inventaireTemps(db, x.temps));
+  if (r.erreurs.length) return fail(r.erreurs[0].msg, { champ: r.erreurs[0].champ || `mesures.${r.erreurs[0].contId}` });
   if (!r.mesurees) return fail('Saisissez le volume mesuré d’au moins un contenant.', { champ: 'mesures' });
   if (!r.ecarts.length) return okr({ ids: [], n: 0, mesurees: r.mesurees });
   const TP = ((db.lists || {}).typesPerte || []); const typeId = x.typeId || (TP.some((t) => t && t.id === 'ecart') ? 'ecart' : (TP[0] || {}).id || ''); const note = `Inventaire de cave${String(x.notes || '').trim() ? ` — ${String(x.notes).trim()}` : ''}`;
   const qui = Array.isArray(x.operateurs) ? x.operateurs.filter(Boolean) : [];
-  const lignes = r.ecarts.map((e) => ({ titre: e.nom, spec: { type: 'jaugeage', date: x.date, portionId: e.portionId, volMesure: e.volMesure, typeId, notes: note, ...(qui.length ? { operateurs: qui } : {}),
+  const lignes = r.ecarts.map((e) => ({ titre: e.nom, spec: { type: 'jaugeage', date: x.date, portionId: e.portionId, volMesure: e.volMesure, ...(e.jaugeTemp ? { jaugeTemp: e.jaugeTemp } : {}), typeId, notes: note, ...(qui.length ? { operateurs: qui } : {}),
     inventaire: { contenantId: e.contId, attenduL: Math.round(e.attenduL * 100) / 100, mesureL: Math.round(e.mesureL * 100) / 100 }, groupe: { action: 'multi:jaugeage', inventaire: true } } }));
   const gid = groupeNouvelId(db); const r1 = opsGroupeEnregistrer(db, gid, lignes, [], opts); if (!r1.ok) return r1;
   return okr({ ids: r1.ids, gid, n: r1.ids.length, mesurees: r.mesurees });

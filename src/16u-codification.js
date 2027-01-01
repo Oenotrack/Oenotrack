@@ -563,6 +563,7 @@ function habillageSave(db, h, id, ctx) { // 0.198.0-alpha.1 (audit E-m4) : chaqu
   const sauveH = db.habillages.slice(); const sauveC = { cm: db.comptesMouvements, ca: db.comptesAttributions };
   if (old) db.habillages[db.habillages.indexOf(db.habillages.find((y) => y && y.id === old.id))] = x; else db.habillages.push(x);
   if (typeof pcLieConcerne === 'function' && pcLieConcerne(db, 'hab', x, old)) { const rc = pcLieAppliquer(db, 'hab', x, { nouveau: !old, uid: ctx.par || '' }); if (!rc.ok) { db.habillages = sauveH; db.comptesMouvements = sauveC.cm; db.comptesAttributions = sauveC.ca; return rc; } }
+  cpPhotosJoindre(db, cpPhotosDe(x), { type: HAB_DOC, id: x.id }, cpPhotosDe(old)); // 0.224 : photos d'un champ ajouté
   return okr({ id: x.id });
 }
 function habillageDelete(db, id) {
@@ -572,7 +573,7 @@ function habillageDelete(db, id) {
   { const S = habOpsDe(db, id); if (S.length) return fail(`Suppression impossible : ${S.length} sortie(s) ou écart(s) d’inventaire reprennent des flacons de ce lot. Supprimez-les d’abord.`); } // 0.165.0-alpha.1
   { const e = Array.isArray(h.expeditions) ? h.expeditions.find((y) => y && isLocked(db, y.date)) : null; if (e) return fail('Une expédition de ce lot appartient à une campagne figée.'); }
   if (typeof pcLieRetirer === 'function') { const pr = pcLieRetirer(db, 'hab', id); if (!pr.ok) return pr; } // 0.138.0-alpha.1 : compte du client
-  db.habillages = db.habillages.filter((x) => !(x && x.id === id)); return okr();
+  db.habillages = db.habillages.filter((x) => !(x && x.id === id)); return okr({ docs: habDocsRetirer(db, id) }); // 0.224 : ses documents partent avec lui
 }
 // contexte d'un habillage ou d'une mise en carton : lot fini d'origine, vin de tirage, dosage, format
 function codifCtxHabillage(db, R, h) {

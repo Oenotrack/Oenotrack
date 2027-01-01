@@ -11,9 +11,9 @@ const CLOUD_INFOS = {
 };
 
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
-const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
+const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */, 'compresse', 'versionConnue', 'versionsADire', 'annonce', 'annonceDepuis', 'annonceEssai' /* 0.225.0-beta.1 (33m) */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
-const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
+const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, versionsDepuis: '' /* 0.224.0-beta.1 */, compresse: 0, versionConnue: null, versionsADire: 0, annonce: '', annonceDepuis: '', annonceEssai: '' /* 0.225.0-beta.1 */, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
 // 0.49.0-alpha.2 : un clic peut-il ouvrir la fenêtre de renouvellement de Google ? Non sur l'écran de connexion ou de verrouillage
 // (connexion d'abord), ni dans un champ de saisie, ni sur les boutons du Drive (qui ont leur propre connexion)
@@ -49,7 +49,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     lireLocale: () => dbRef.current, appliquer: (nd) => applyDb(nd), vide: (L) => baseVide(L), snapLire, snapEcrire,
     // chiffrement (0.29.0-alpha.1) : la base, ses copies du jour et les documents envoyés au Drive sont chiffrés si le réglage commun l'exige
     // 0.58.0-alpha.2 : L = base envoyée (sans la liste d'attente), Lloc = base de l'appareil, qui décide du chiffrement
-    construire: (L, sync, Lloc) => sauvTexteSortie(Lloc || L, JSON.stringify({ format: SAUV_FORMAT, formatVersion: SAUV_VERSION, app: APP_ID, appVersion: APP_VERSION, schema: L.schema, exporteLe: nowISO(), contenu: { contenants: L.contenants.length, lots: L.lots.length, operations: L.ops.length, documents: (L.docs || []).length }, sync, documentsSepares: true, db: L, fichiers: [] }), false),
+    construire: (L, sync, Lloc, o) => sauvTexteSortie(Lloc || L, JSON.stringify({ format: SAUV_FORMAT, formatVersion: SAUV_VERSION, app: APP_ID, appVersion: APP_VERSION, schema: L.schema, exporteLe: nowISO(), contenu: { contenants: L.contenants.length, lots: L.lots.length, operations: L.ops.length, documents: (L.docs || []).length }, sync, documentsSepares: true, db: L, fichiers: [] }), false, !!(o && o.compresser)), envoisLegers: true, // 0.225.0-beta.1 (33m)
     lire: async (texte) => { const s = lireSauvegarde(await sauvTexteEntree(texte, false, dbRef.current)); return { db: s.db, sync: (s.head && s.head.sync) || null, version: (s.head && s.head.appVersion) || '' }; }, // 0.58.0-alpha.2 (audit A1) : en clair refusé si le chiffrement est actif
     // 0.58.0-alpha.2 (audit A3) : adoption du dossier par un non-administrateur → comptes, profils et sécurité de l'appareil gardés
     adopter: (L, A) => securiteRestaurer(L, A, { admin: !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : ''), dossier: true, source: CLOUD_BASE }),
@@ -87,7 +87,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       // 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil, ou jeu d'exemple ici — rien n'a été reçu ni envoyé : la synchronisation
       // attend le choix de la personne (bandeau de tous les écrans, Sauvegarde & Drive)
       if (r && r.attente) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, suspendu: true, attente: r.attente } : cur)); setStatut(''); setMessage(''); return r; }
-      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), echecDepuis: '', echecMotif: '', echecMessage: '', ...(r && r.envoi ? { dernierEnvoi: r.envoi } : {}) }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
+      reporter(e0, e, r && r.interrompu ? {} : { derniereSync: nowISO(), versionsDepuis: comprDepuis(etatRef.current.versionsDepuis, cloudServiceMaintenant({ maintenant: nowISO, ecart: cloudHorlogeEcart })) /* 0.224.0-beta.1 (33l) */, echecDepuis: '', echecMotif: '', echecMessage: '', ...(r && r.envoi ? { dernierEnvoi: r.envoi } : {}) }); setStatut('ok'); setMessage(''); setClair(false); setPorteeCourte(false);
       // 0.58.0-alpha.2 : verdicts des documents reçus calculés ici (jamais repris du fichier), refus notés au journal de sécurité
       if (r && (Object.keys(r.docsGardes || {}).length || (r.docsRefuses || []).length)) {
         const d0 = clone(dbRef.current); gardeDocsNoter(d0, r.docsGardes || {});
@@ -117,7 +117,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (r.recu && r.recu.doublons && r.recu.doublons.length) toast(`Deux lots portent le même code (${r.recu.doublons.join(', ')}) : renommez l’un d’eux.`, 'bad');
       { const DA = ((r.recu && r.recu.doublonsCodes) || []).filter((x) => x.cle !== 'lots').map((x) => x.code); if (DA.length) toast(`Numéros en double après la réunion (${DA.slice(0, 5).join(', ')}) : voyez le journal des conflits.`, 'warn'); } // 0.198.0-alpha.1 (audit T-03)
     } catch (er0) {
-      const er = cloudErreur(er0); const motif = er0 && er0.chiffre ? 'chiffre' : er.auth ? 'auth' : er.plein ? 'plein' : er.reseau ? 'reseau' : 'erreur';
+      const er = cloudErreur(er0); const motif = er0 && er0.tropRecent ? 'recent' /* 0.224.0-beta.1 (33l) */ : er0 && er0.chiffre ? 'chiffre' : er.auth ? 'auth' : er.plein ? 'plein' : er.reseau ? 'reseau' : 'erreur';
       // 0.203.0-alpha.1 (audit L2-03) : premier échec depuis la dernière réussite gardé (bandeau après une heure, rappel de sauvegarde après plusieurs jours)
       reporter(e0, e, { echecDepuis: etatRef.current.echecDepuis || nowISO(), echecMotif: motif, echecMessage: motif === 'erreur' && er.introuvable ? 'Dossier introuvable (supprimé, déplacé ou plus partagé) : choisissez-en un autre.' : String((er0 && er0.chiffre ? er0.message : er.message) || '') });
       if (er0 && er0.chiffre) { setStatut('chiffre'); setMessage(er0.message || 'Fichier chiffré : mot de passe de l’équipe nécessaire.'); setClair(!!er0.clair); }
@@ -143,10 +143,10 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     const ref = (e.docsDistants || {})[d.id]; if (ref) return ref;
     const R = await P.listerDocs(e.dossier); const noms = Object.keys(R).filter((n) => docIdDistant(n) === d.id); const n = noms.find((x) => /\.chiffre$/i.test(x)) || noms[0]; return n ? R[n] : null;
   };
-  const docLireDistant = async (id) => {
+  const docLireDistant = async (id, sansCache) => {
     const e = etatRef.current; const P = e.fournisseur ? CLOUD_FOURNISSEURS[e.fournisseur] : null; const d = docDe(id); const nom = (d && d.nom) || 'document';
     if (!P || !e.dossier || !d) throw { enLigne: true, message: `« ${nom} » n’est plus sur cet appareil et aucun dossier n’est relié : reliez de nouveau le dossier où il est gardé (Paramètres › Sauvegarde & Drive).` };
-    const c = docsCache.current.m.get(id); if (c) return c;
+    const c = sansCache ? null : docsCache.current.m.get(id); if (c) return c;
     try {
       const ref = await docRefDistante(P, e, d); const b = ref ? await P.lireDoc(e.dossier, ref) : null;
       if (!b) throw { enLigne: true, message: `« ${nom} » est introuvable dans le dossier « ${e.dossier.nom} » (${P.nom}).` };
@@ -155,12 +155,13 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       let u = new Uint8Array(await b.arrayBuffer());
       if (octetsChiffres(u)) {
         const k = await chiffrementCleAppareil(null); if (!k) throw { enLigne: true, message: `« ${nom} » est chiffré : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).` };
-        try { u = await dechiffrerOctets(k, u, id); } catch (erk) { if (erk && erk.autreDoc) throw { enLigne: true, message: `Le fichier de « ${nom} » dans le dossier est celui d’un autre document : il a été déplacé ou remplacé. Cherchez une copie saine sur un autre appareil de l’équipe.` }; throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
+        try { u = await dechiffrerOctets(k, u, id); } catch (erk) { if (erk && erk.autreDoc) throw docDeplaceErreur(id, nom, dbRef, applyDb, uidRef); throw { enLigne: true, message: `« ${nom} » est chiffré avec un autre mot de passe de l’équipe que celui de cet appareil : saisissez le mot de passe qui était en vigueur quand il a été envoyé.` }; }
       }
+      if (await docAutreContenu(dbRef.current, d, u, docGetLocal)) throw docDeplaceErreur(id, nom, dbRef, applyDb, uidRef); // 0.225 (33ka)
       let v; try { v = await gardeAnalyser(u, nom, 'document', GARDE_OUTILS); } catch (erg) { v = { statut: 'refuse' }; }
       if (v.statut === 'refuse') throw { enLigne: true, message: `« ${nom} » a été refusé par la protection des importations.` };
       const blob = new Blob([v.octets || u], v.type ? { type: v.type } : (d.mime ? { type: d.mime } : {}));
-      const K = docsCache.current; if (blob.size <= DOC_DISTANT_CACHE_MAX / 4) { while (K.octets + blob.size > DOC_DISTANT_CACHE_MAX && K.m.size) { const k0 = K.m.keys().next().value; K.octets -= K.m.get(k0).size; K.m.delete(k0); } K.m.set(id, blob); K.octets += blob.size; }
+      const K = docsCache.current; if (!sansCache && blob.size <= DOC_DISTANT_CACHE_MAX / 4) { while (K.octets + blob.size > DOC_DISTANT_CACHE_MAX && K.m.size) { const k0 = K.m.keys().next().value; K.octets -= K.m.get(k0).size; K.m.delete(k0); } K.m.set(id, blob); K.octets += blob.size; }
       return blob;
     } catch (er0) {
       if (er0 && er0.enLigne) throw er0; if (er0 && er0.chiffre) throw { enLigne: true, message: er0.message };
@@ -179,7 +180,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (!L.length) return 0;
       const R = await P.listerDocs(e0.dossier); const la = new Set(Object.keys(R).map((n) => docIdDistant(n))); // présence vérifiée dans le dossier avant de retirer la copie locale
       const lib = {}; let n = 0; let oct = 0;
-      for (const x of L) { if (!la.has(x.id)) continue; try { await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
+      for (const x of L) { if (!la.has(x.id)) continue; try { await docLireDistant(x.id, true); /* 0.225 : copie du dossier relue et reconnue d'abord — échangée ou illisible, la bonne copie reste ici */ await docDel(x.id); lib[x.id] = nowISO(); n += 1; oct += x.taille; } catch (er) { /* suivant */ } }
       if (n) { setEtat((cur) => (memeLien(cur, e0) ? { ...cur, docsLiberes: { ...(cur.docsLiberes || {}), ...lib } } : cur)); if (o.auto) { const msg = `Place libérée sur cet appareil : ${n} document(s) déjà dans ${P.nom} (${docTaille(oct)}) se téléchargeront à l’ouverture.`; setTimeout(() => toast(msg, 'warn'), 1800); } } // après le message de l'action en cours (un seul message à la fois)
       return n;
     } catch (er0) { if (o.auto) return 0; const er = cloudErreur(er0); throw { message: er.auth ? `Reconnectez-vous à ${P.nom} pour libérer de la place.` : er.reseau ? 'Une connexion est nécessaire pour vérifier les documents du dossier avant de libérer de la place.' : er.message || 'Libération impossible.' }; }
@@ -400,6 +401,7 @@ function DossierChoix() {
   const { cloud, db, uid, resetEmpty, confirm } = useApp(); const ch = cloud.choix; const P = ch ? CLOUD_FOURNISSEURS[ch.fournisseur] : null; const [remplacer, setRemplacer] = useState(false);
   const [vue, setVue] = useState('mon'); const [chemin, setChemin] = useState([]); const [liste, setListe] = useState(null); const [err, setErr] = useState('');
   const [info, setInfo] = useState(undefined); const [nouveau, setNouveau] = useState(''); const [busy, setBusy] = useState(false);
+  const [dosRecent, setDosRecent] = useState(false); // 0.224.0-beta.1 (33l)
   const [dosEx, setDosEx] = useState(null); // 0.133.0-alpha.1 : le dossier choisi contient-il le jeu d'exemple ? (null = inconnu : chiffré sans clé, illisible)
   const courant = ch && ch.local ? ch.local : chemin.length ? chemin[chemin.length - 1] : null;
   const charger = async () => {
@@ -410,7 +412,7 @@ function DossierChoix() {
   useEffect(() => { let vivant = true; setInfo(undefined); if (!P || !courant) return undefined; (async () => { try { const x = await P.infoBase(courant); if (vivant) setInfo(!!x); } catch (e) { if (vivant) setInfo(null); } })(); return () => { vivant = false; }; }, [ch && ch.fournisseur, courant && courant.id]);
   // 0.133.0-alpha.1 : dossier qui contient déjà des données → lu (déchiffré avec la clé de l'équipe si elle est sur l'appareil) pour dire
   // dès ici qu'il porte le jeu d'exemple (avant : dit seulement après le clic, par la mise en attente) ; rien n'est écrit
-  useEffect(() => { let vivant = true; setDosEx(null); if (!P || !courant || !info) return undefined; (async () => { try { const r = await P.lireBase(courant); if (!r) return; const s = lireSauvegarde(await sauvTexteEntree(r.texte, false, null)); if (vivant) setDosEx(syncExempleDossier(db, s.db)); } catch (e) { /* inconnu : la synchronisation le dira */ } })(); return () => { vivant = false; }; }, [ch && ch.fournisseur, courant && courant.id, info]);
+  useEffect(() => { let vivant = true; setDosEx(null); setDosRecent(false); if (!P || !courant || !info) return undefined; (async () => { try { const r = await P.lireBase(courant); if (!r) return; const s = lireSauvegarde(await sauvTexteEntree(r.texte, false, null)); if (vivant) setDosEx(syncExempleDossier(db, s.db)); } catch (e) { if (vivant && e && e.tropRecent) setDosRecent(true); /* autre raison : la synchronisation le dira */ } })(); return () => { vivant = false; }; }, [ch && ch.fournisseur, courant && courant.id, info]);
   if (!ch || !P) return null;
   const vide = baseVide(db) && !baseReglages(db).length; const exemple = !!db.meta.exemple; // 0.203.0-alpha.1 (audit L1-01) : appareil déjà réglé — les deux choix sont proposés
   const creer = async () => { const n = nouveau.trim(); if (!n) return; setBusy(true); try { const d = await P.creerDossier(courant, n); setNouveau(''); setChemin([...chemin, d]); } catch (e) { setErr((e && e.message) || 'Création impossible.'); } setBusy(false); };
@@ -424,7 +426,7 @@ function DossierChoix() {
     </Sheet>);
   const compte = cloud.etat.compteAttente || cloud.etat.compte;
   const permis = syncRemplacerPermis(db, uid); // 0.124.0-alpha.1
-  const pied = courant ? (info && dosEx ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
+  const pied = courant ? (info && dosRecent ? <Btn onClick={cloud.fermerChoix}>Fermer</Btn> : info && dosEx ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
     : info && !vide ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}<Btn kind="danger" disabled={busy} onClick={() => utiliser('adopter')}>Utiliser seulement les données du dossier</Btn><Btn kind="primary" disabled={busy} onClick={() => utiliser('reunir')}>Réunir avec cet appareil</Btn></>
     // 0.126.0-alpha.2 (choix validé « ne jamais l'envoyer ») : le jeu d'exemple ne va jamais dans un dossier vide — pas de bouton « Utiliser »
     : exemple && info === false ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn><Btn kind="primary" disabled={busy} onClick={() => { cloud.fermerChoix(); resetEmpty(); }} data-dossier-exemple-vider="">Réinitialiser à vide…</Btn></>
@@ -444,6 +446,7 @@ function DossierChoix() {
         {adrEssai() ? <div data-essai-dossier=""><Notice tone="warn" title="Vous êtes sur le site de test">{ADR_ESSAI_DOSSIER}</Notice></div> : null}
         {P.id === 'reseau' && courant && reseauCorrespond(dossierReseau(db).chemin, courant.nom) === false ? <div data-reseau-ecart=""><Notice tone="warn" title="Ce n’est peut-être pas le dossier de l’entreprise">{`Le dossier choisi s’appelle « ${courant.nom} » ; le dossier réseau de l’entreprise est « ${dossierReseau(db).chemin} ». Vérifiez avant de valider, sinon vos données ne seront pas partagées avec les autres postes.`}</Notice></div> : null}
         {courant ? (info === undefined ? <p className="help">Vérification du dossier « {courant.nom} »…</p>
+          : info && dosRecent ? <div data-dossier-trop-recent=""><Notice tone="warn" title="Mettez cet appareil à jour">{comprFichierSeul() ? 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut ni le lire, ni le remplacer. Remplacez votre fichier Œnotrack par le plus récent, au même endroit et sous le même nom, puis ouvrez-le.' : 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut ni le lire, ni le remplacer. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion.'}</Notice></div>
           : info && dosEx ? <div data-dossier-contient-exemple=""><Notice tone="warn" title={`« ${courant.nom} » contient le jeu d’exemple`}>{permis ? 'Ce dossier contient le jeu d’exemple d’Œnotrack (des données fictives) : ses données ne sont jamais reprises ni réunies avec celles de cet appareil. Choisissez un autre dossier, ou remplacez son contenu par les données de cet appareil (l’ancien contenu est d’abord copié dans historique/).' : 'Ce dossier contient le jeu d’exemple d’Œnotrack (des données fictives) : ses données ne sont jamais reprises ni réunies avec celles de cet appareil. Choisissez un autre dossier, ou demandez à un administrateur de remplacer son contenu.'}</Notice></div>
           : info ? <Notice tone="info" title={`« ${courant.nom} » contient déjà des données Œnotrack`}>{vide ? 'Cet appareil est vide ou contient le jeu d’exemple : il reprend les données du dossier.' : permis ? 'Choisissez : réunir les données de cet appareil avec celles du dossier (rien n’est supprimé), utiliser seulement celles du dossier (les données de cet appareil sont remplacées), ou remplacer le contenu du dossier par les données de cet appareil (réservé aux administrateurs).' : 'Choisissez : réunir les données de cet appareil avec celles du dossier (rien n’est supprimé), ou utiliser seulement celles du dossier (les données de cet appareil sont remplacées).'}{vide ? null : <span className="mt-1 block" data-dossier-point-retour="">Avant de réunir ou de reprendre, Œnotrack garde un point de restauration de cet appareil (Paramètres › Sauvegarde & Drive). Un dossier qui contient le jeu d’exemple n’est jamais réuni.</span>}</Notice>
             : info === null ? <Notice tone="bad">Ce dossier n’est pas accessible : choisissez-en un autre.</Notice>
@@ -482,7 +485,7 @@ function CloudBandeau() {
   // 0.203.0-alpha.1 (audit L2-03) : panne qui dure, ou plus de place
   if (info.panne) return (<div className="wrap pb-3 no-print" data-cloud-bandeau="" data-cloud-panne={info.panne}>
     <Notice tone="bad" title={info.titre}>
-      <span className="block"><span>Vos saisies faites sur cet appareil ne sont pas encore envoyées.</span> <span>{info.texte}</span></span>
+      <span className="block">{info.envoi ? <span>Vos saisies faites sur cet appareil ne sont pas encore envoyées.</span> : null} <span>{info.texte}</span></span>
       <span className="block text-xs text-ink2" data-cloud-a-jour="">{info.aJour}</span>
       <span className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" onClick={() => cloud.synchroniser()} data-cloud-bandeau-reessayer="">{info.bouton}</Btn><Btn size="sm" onClick={() => setTab('params', 'sauvegarde')}>Sauvegarde & Drive</Btn></span>
     </Notice>
@@ -615,6 +618,8 @@ function CloudCard() {
           : c.statut === 'synchro' ? 'Synchronisation en cours…' : c.aEnvoyer ? 'Modifications en attente d’envoi…' : c.F.id === 'reseau' ? 'Données enregistrées dans le dossier réseau de l’entreprise et à jour sur cet appareil.' : 'Données enregistrées sur votre Drive et à jour sur cet appareil.'}</div>
       <div className="text-xs text-ink2" data-cloud-derniere="">{e.derniereSync ? `Dernière synchronisation le ${fmtQuand(e.derniereSync)}` : 'Pas encore synchronisé'}{e.ecritPar ? ` · dernière écriture par « ${e.ecritPar} »${e.ecritLe ? ` le ${fmtQuand(e.ecritLe)}` : ''}` : ''}{e.ecritPar && e.ecritVersion ? <span data-cloud-version={e.ecritVersion}>{' · '}<span>{`version ${e.ecritVersion}`}</span></span> : null}</div>
       <AppareilsAnciens liste={e.versionsVues} />{/* 0.219.0-alpha.1 (contrôle L2-13) */}
+      <EnvoisLegers etat={e} />{/* 0.225.0-beta.1 (33m) */}
+      <AppareilsPrets etat={e} />{/* 0.224.0-beta.1 (33l) */}
       {!e.suspendu && envoiLent(e.dernierEnvoi) ? <div className="text-xs text-ink2" data-cloud-envoi-lent={envoiLent(e.dernierEnvoi).secondes}>{`Le dernier envoi a pris ${envoiLent(e.dernierEnvoi).secondes} s (${envoiLent(e.dernierEnvoi).taille}). Les saisies rapprochées partent ensemble, au plus tard une minute après la première.`}</div> : null}
       {cloudHorlogeTexte(cloudHorlogeEcart()) ? <div className="text-sm font-semibold" data-cloud-horloge="">{cloudHorlogeTexte(cloudHorlogeEcart())}</div> : null}
       {c.F.portees || c.F.id === 'dropbox' ? <div className="text-xs" data-cloud-portee={c.F.id === 'dropbox' ? (cloudDropboxDossierApp() ? 'reduite' : 'etendue') : cloudPortee(c.F.id)}><span className="text-ink2">{cloudPorteeTexte(c.F.id)}</span>{c.F.portees ? <>{' '}<button type="button" className="linkish" data-cloud-portee-changer="" onClick={() => changer(cloudPortee(c.F.id) === 'reduite' ? 'etendue' : 'reduite')}>{limiteMs ? 'Ouvrir l’accès à vos fichiers…' : cloudPortee(c.F.id) === 'reduite' ? 'Passer à l’accès étendu…' : 'Réduire l’accès…'}</button></> : null}</div> : null}

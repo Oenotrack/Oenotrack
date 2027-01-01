@@ -79,6 +79,8 @@ function encuvageSave(db, s, editId, opts) {
   { const of = old && (old.fractions || [])[0]; const k = codifTraceSaisie(db, 'vendange_cuve', codifCtxEncuvage(db, s, old), x.spec.fractions[0].code, s.codifChoix, of ? (db.lots || []).find((l) => l && l.id === of.lotId) : null); if (k) x.spec.fractions[0].codif = k; }
   formPropreSpec(db, x.spec, 'encuvage', 'encuvage', s, old); // 0.115.0-alpha.1 : champs personnalisés
   rougeFractionsAssurer(db); const avant = old ? old.couleur : ''; const lotV = old ? ((old.fractions || [])[0] || {}).lotId : '';
+  // 0.224 : compte de vins confiés d'un partenaire en CAF individuelle
+  if (s.compte !== undefined || !old) { const c = pcOpSpecCompte(db, 'pressurage', s, x.spec, old); if (c !== undefined) x.spec.compte = c; }
   const r = opSave(db, x.spec, editId, opts); if (r.ok && old) { const n = encuvageCouleurSuivre(db, lotV, avant, x.spec.couleur); if (n) r.couleurSuivie = n; } return r;
 }
 // vendanges en cuve (portions des lots de fraction « vendange » encore pleines)

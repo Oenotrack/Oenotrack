@@ -74,14 +74,17 @@ function enveloppeChiffree(texte) {
   let j; try { j = JSON.parse(texte); } catch (e) { return null; }
   return j && j.format === CHIFFRE_FORMAT && j.chiffrement && j.iv && typeof j.donnees === 'string' ? j : null;
 }
+// données authentifiées avec le contenu : format, clé et, depuis la forme 2 (base compressée, 33l), n° de format
+const chAad = (cleId, forme) => new TextEncoder().encode(`${CHIFFRE_FORMAT}|${cleId}${forme > 1 ? `|${forme}` : ''}`);
+// 0.224.0-beta.1 : forme 1 (texte) ou 2 (texte compressé) → octets du texte d'origine ; un n° plus élevé vient d'une version plus récente
+const chOctetsClairs = (j, d) => (num(j.formatVersion) === COMPR_CHIFFRE_VERSION ? comprPaquetOuvrir(d) : d);
 async function dechiffrerTexte(k, texte) {
   const j = typeof texte === 'string' ? enveloppeChiffree(texte) : texte; if (!j) throw { chiffre: true, message: 'Ce fichier n’est pas un fichier chiffré Œnotrack.' };
-  if (num(j.formatVersion) > CHIFFRE_VERSION) throw { chiffre: true, message: 'Fichier chiffré par une version plus récente d’Œnotrack : mettez à jour cet appareil.' };
+  if (enteteTropRecent(j)) throw comprErreur('recent');
   if (!k) throw { chiffre: true, sansCle: true, message: 'Fichier chiffré : saisissez le mot de passe de chiffrement de l’équipe.' };
   if (j.chiffrement.cleId && k.cleId !== j.chiffrement.cleId) throw { chiffre: true, autreCle: true, message: 'Fichier chiffré avec un autre mot de passe (changé depuis ?) : saisissez le mot de passe actuel de l’équipe.' };
-  const aad = new TextEncoder().encode(`${CHIFFRE_FORMAT}|${j.chiffrement.cleId || k.cleId}`);
-  const d = await chAes(k.cle, chDeB64(j.iv), chDeB64(j.donnees), 'dechiffrer', aad);
-  return new TextDecoder().decode(d);
+  const d = await chAes(k.cle, comprDeB64(j.iv), comprDeB64(j.donnees), 'dechiffrer', chAad(j.chiffrement.cleId || k.cleId, num(j.formatVersion)));
+  return new TextDecoder().decode(await chOctetsClairs(j, d));
 }
 // documents joints (binaire) : « OENCH1 » + longueur de l'en-tête (2 octets) + en-tête JSON { cleId } + IV (12) + données chiffrées
 // 0.205.0-alpha.1 (audit L3b-11) : l'en-tête porte aussi l'identifiant du document (doc). Il était déjà lié au contenu par le chiffrement (données

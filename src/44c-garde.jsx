@@ -72,7 +72,7 @@ function pointRetourEcrire(db, motif) {
 const pointsRetourLire = async () => {
   try {
     const L = ((await gardeRun('readonly', (s) => s.getAll())) || []).sort((a, b) => (a.date < b.date ? 1 : -1));
-    for (const p of L) { try { p.db = await coffreTexteDechiffrer(p.db); } catch (e) { p.db = ''; p.illisible = true; } }
+    for (const p of L) { try { p.db = await baseTexteOuvrir(await coffreTexteDechiffrer(p.db)); } catch (e) { p.db = ''; p.illisible = true; if (e && (e.tropRecent || e.abime)) p.raison = e.message; } } // 0.224.0-beta.1 (33l) : base compressée lue
     return L;
   } catch (e) { return []; }
 };
@@ -150,10 +150,11 @@ function GardeView() {
     toast(`${s ? `${B.verifies} document(s) vérifié(s) : ${s} signalé(s).` : `${B.verifies} document(s) vérifié(s) : aucun problème.`}${plus}`, s ? 'bad' : B.attente ? 'warn' : undefined);
   };
   const revenir = async (p) => {
+    if (p.raison) { toast(p.raison, 'bad'); return; } // 0.224.0-beta.1
     const ok = await confirm({ title: 'Revenir à ce point de restauration ?', danger: true, ok: 'Revenir', body: `La base de cet appareil sera remplacée par celle du ${fmtQuand(p.date)} (${p.motif}) : ${p.resume.contenants} contenant(s), ${p.resume.lots} lot(s), ${p.resume.ops} opération(s). La base actuelle est gardée comme nouveau point de restauration.${securiteActive(db) ? ' Les comptes, les droits et les mots de passe restent ceux d’aujourd’hui.' : ''}` });
     if (!ok) return; const j = jsonSur(p.db); if (!j.ok) { toast(j.msg, 'bad'); return; }
     let nd; try { nd = importObj(j.valeur); } catch (e) { toast(e.message, 'bad'); return; }
-    replaceDb(nd, 'Base revenue au point de restauration.', 'Retour à un point de restauration'); setTimeout(() => pointsRetourLire().then(setPoints), 400);
+    replaceDb(nd, 'Base revenue au point de restauration.' + accesGardesMsg(accesRetraitsNoms(db, nd)), 'Retour à un point de restauration'); setTimeout(() => pointsRetourLire().then(setPoints), 400);
   };
   const vider = async () => { if (await confirm({ title: 'Vider le journal de sécurité ?', body: 'Les entrées sont supprimées sur tous les appareils synchronisés.', ok: 'Vider', danger: true })) act((d) => gardeJournalVider(d), 'Journal de sécurité vidé.'); };
   const L = tout ? J : J.slice(0, 30);

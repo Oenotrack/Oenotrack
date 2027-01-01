@@ -69,6 +69,7 @@ async function docErreurTexte(e, nom) {
 const docPutBrut = async (id, blob) => { const b = await coffreBlobChiffrer(blob); return idbRun('readwrite', (s) => s.put(b, id)); };
 // 0.100.0-alpha.1 : la place manque → copies locales de documents déjà envoyés dans le dossier relié libérées, puis nouvelle tentative
 const docPut = async (id, blob) => {
+  await docShaSuivre(id, blob); // 0.225 (33ka) : empreinte du contenu, écrite avec la fiche du document
   try { return await docPutBrut(id, blob); } catch (e) {
     docErreurNoter(e, 'écriture');
     if (docErreurCause(e) === 'quota' && DOC_DISTANT.liberer) { let n = 0; try { n = await DOC_DISTANT.liberer({ octets: ((blob && blob.size) || 0) * 2 + DOCS_LIBERER_MARGE, auto: true }); } catch (e2) { n = 0; } if (n) return docPutBrut(id, blob); }
@@ -294,7 +295,7 @@ function DocsButton({ cible, kind, title }) {
   return <Btn size="sm" kind={n ? undefined : 'ghost'} onClick={(e) => { e.stopPropagation(); openDocs(cible, kind, title); }} title={n ? `${n} document(s) joint(s)` : 'Joindre des documents'} aria-label={`Documents${title ? ' — ' + title : ''}`}>📎{n ? ` ${n}` : ''}</Btn>;
 }
 function DocsSheet({ cible, kind, title, onClose }) {
-  const { db } = useApp(); const locked = cible.type === 'op' ? (() => { const o = db.ops.find((x) => x.id === cible.id); return !!(o && isLocked(db, o.date)); })() : false;
+  const { db } = useApp(); const locked = cible.type === 'op' ? (() => { const o = db.ops.find((x) => x.id === cible.id); return !!(o && isLocked(db, o.date)); })() : cible.type === HAB_DOC ? (() => { const h = habDe(db, cible.id); return !!(h && isLocked(db, h.date)); })() /* 0.224 */ : false;
   const [depot, setDepot] = useState(null); const intrant = cible.type === 'produit'; // FT / FDS d'un intrant : lues, datées, l'ancienne version archivée (0.20.0-alpha.1)
   return <Sheet title="Documents joints" sub={title} onClose={onClose} footer={<Btn kind="primary" onClick={onClose}>Fermer</Btn>}><DocsPanel cible={cible} kind={kind} locked={locked} deposer={intrant ? setDepot : undefined} aide={intrant ? 'Chaque fichier est lu : type (FDS, fiche technique…), date de révision ; une version plus récente remplace la précédente, qui reste dans les versions archivées.' : undefined} />{locked ? <div className="help mt-2">Campagne figée : consultation seule.</div> : null}{depot ? <FichesDepot fichiers={depot} cible={cible} onClose={() => setDepot(null)} /> : null}</Sheet>;
 }

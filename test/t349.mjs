@@ -14,6 +14,7 @@ const choisir = async (page, L, texte) => { const l = L.first(); if ((await l.ev
 // deux pesées d'Arbois, une cuve de rouge de Madiran, opération de pasteurisation affichée, sucres d'un vin doux
 const poser = (page) => page.evaluate(() => {
   const d = JSON.parse(localStorage.getItem('oenotrack-db-v2')); const must = (r) => { if (!r || !r.ok) throw new Error(r && r.msg); return r; };
+  { const S = d.sechages || []; const P = S.flatMap((x) => x.charges.map((c) => c.apportId)); d.sechages = []; d.ops = d.ops.filter((o) => !P.includes(o.id)); } // 0.224 : le jeu d'exemple a son séchage ; cet essai part d'une page vide
   must(vignobleAppellationAjouter(d, 'jura_savoie:arbois', '')); must(vignobleAppellationAjouter(d, 'sud_ouest:madiran', '')); const app = (n) => d.lists.appellations.find((a) => a.label === n).id;
   const peser = (date, kg) => must(peseeSave(d, { date, heure: '10:00', brutKg: kg + 100, tareKg: 100, caisses: 50, cepageId: 'chard', etat: 'sain', balanceId: 'bascule', qualifId: 'conv', cruId: d.crus.find((c) => !c.masque).id, appellationId: app('Arbois'), tap: 11, operateurs: [] }, null, { maintenant: `${date}T11:00:00.000Z` }));
   peser('2026-10-20', 1200); peser('2026-10-21', 800); d.ops.forEach((o) => { if (o.type === 'apport' && ['parc330', 'parc331', 'parc334'].includes(o.parcelleId)) o.pesee.appellationId = app('Madiran'); }); d.parcelles.forEach((p) => { if (['parc330', 'parc331', 'parc334'].includes(p.id)) p.appellationId = app('Madiran'); });

@@ -109,7 +109,7 @@ function drReceptions(db, R, a) {
       if (peseeRefusee(o)) return; const ps = o.pesee || {}; const p = parc(o.parcelleId); const v = V[o.id] || { volL: 0, kgPresses: 0, sites: {}, couleurs: {}, estime: false };
       const couleur = Object.keys(v.couleurs).sort((x, y) => v.couleurs[y] - v.couleurs[x])[0] || 'blanc'; const appId = ps.appellationId || (p && p.appellationId) || drAppDuCru(db, o.cruId || (p && p.cruId));
       out.push({ opId: o.id, kind: 'pesee', date: o.date, pid: o.apporteurId || '', propre: drEstPropre(db, o.apporteurId, reg), appellationId: appId, couleur, cle: drCle(appId, couleur), parcelleId: o.parcelleId || '',
-        kg: num(o.kg), kgNonPresse: Math.max(0, num(o.kg) - v.kgPresses), volL: v.volL, moutL: 0, sites: v.sites, estime: v.estime, ...(cafiLivraison(db, o.apporteurId, o) ? { cafi: true } : {}) }); // 0.216.0-alpha.1 : CAF individuelle
+        kg: num(o.kg), kgNonPresse: Math.max(0, num(o.kg) - v.kgPresses), kgSechage: Math.min(Math.max(0, num(o.kg) - v.kgPresses), sechPeseeAuSechage(db, o.id)) /* 0.225 */, volL: v.volL, moutL: 0, sites: v.sites, estime: v.estime, ...(cafiLivraison(db, o.apporteurId, o) ? { cafi: true } : {}) }); // 0.216.0-alpha.1 : CAF individuelle
     } else if (o.type === 'entree_mout') {
       const VT = ctVentilationDe(o, db); // 0.218.0-alpha.1 : pressés chez un tiers (31j) — achat de raisins ou de moûts selon le cas choisi
       (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => {
@@ -143,7 +143,7 @@ function drCalcul(db, R, a) {
     const L = parCle[cle]; const { appellationId, couleur } = drCleDecoupe(cle); const s = sup(L); const reb = edrAppChampagne(db, appellationId) ? 0 : Math.round(sum(L.filter((r) => r.kind === 'pesee'), (r) => (parts[r.opId] || {}).rebecheL || 0)); const vol = Math.max(0, Math.round(sum(L, (r) => r.volL)) - reb); const sites = {};
     L.forEach((r) => Object.keys(r.sites).forEach((k) => { sites[k] = (sites[k] || 0) + r.sites[k]; }));
     return { cle, appellationId, couleur, libelle: drLibelle(db, appellationId, couleur), code: drCode(db, appellationId, couleur), zone: drZonePropose(db, appellationId), ares: s.ares, parcelles: s.parcelles,
-      kg: sum(L, (r) => r.kg), kgNonPresse: sum(L, (r) => r.kgNonPresse), moutL: sum(L, (r) => r.moutL), volL: vol, rebeche: reb, sites, estime: L.some((r) => r.estime), receptions: L.length, ventes: L.filter((r) => r.kind === 'vente').map((r) => ({ opId: r.opId, acheteurId: r.acheteurId, kg: r.kg })), rendement: drRendement(db, appellationId, couleur), vinif: V[cle] || { liesL: 0, enrichL: 0, alcoolL: 0, moutApteL: 0 }, calcule: true };
+      kg: sum(L, (r) => r.kg), kgNonPresse: sum(L, (r) => r.kgNonPresse), ...((ks) => (ks > 0.5 ? { kgSechage: r2(ks) } : {}))(sum(L, (r) => num(r.kgSechage))) /* 0.225 */, moutL: sum(L, (r) => r.moutL), volL: vol, rebeche: reb, sites, estime: L.some((r) => r.estime), receptions: L.length, ventes: L.filter((r) => r.kind === 'vente').map((r) => ({ opId: r.opId, acheteurId: r.acheteurId, kg: r.kg })), rendement: drRendement(db, appellationId, couleur), vinif: V[cle] || { liesL: 0, enrichL: 0, alcoolL: 0, moutApteL: 0 }, calcule: true };
   }).sort((x, y) => x.libelle.localeCompare(y.libelle, 'fr'));
 }
 
@@ -192,11 +192,14 @@ function drColonne(db, c, d) {
   col.cdrMention = String(o.cdrMention || ''); col.associes = drAssociesPour(db, c.appellationId, c.couleur);
   col.alertes = [...drAlertes(db, col), ...drAssociesAlertes(col)]; return col;
 }
+// 0.225 : produit sans volume parce que tous ses raisins sèchent encore (ni récolte nulle, ni absence de récolte)
+const drToutAuSechage = (c) => !!c && !c.motif && !(num((c.v || {}).E) > 0) && num(c.kgSechage) > 0.5 && num(c.kgNonPresse) - num(c.kgSechage) <= 0.5;
 function drAlertes(db, c) {
   const A = []; const v = c.v; const dests = (c.destinations || []); const somme = sum(dests, (x) => num(x.volL)) + v.K;
   if (c.motif && v.E > 0) A.push({ k: 'motif', msg: 'Motif d’absence de récolte indiqué alors que la récolte totale n’est pas nulle (ligne F ou E à revoir).' });
   if (c.tiers) A.push({ k: 'tiers', msg: `Pressé chez ${c.tiers.centres.join(', ')} : ${CT_VERIFIER}` }); // 0.218.0-alpha.1
-  if (!c.motif && !(v.E > 0)) A.push({ k: 'vide', msg: 'Ni récolte totale (E) ni motif d’absence (F).' });
+  if (drToutAuSechage(c)) A.push({ k: 'sechage', msg: `Tous les raisins de ce produit sèchent encore (${fmt(c.kgSechage)} kg) : leur volume sera connu au pressurage. Aucun motif d’absence n’est demandé ; ce qu’il faut déclarer en attendant est à voir avec votre service des douanes.` }); // 0.225
+  else if (!c.motif && !(v.E > 0)) A.push({ k: 'vide', msg: 'Ni récolte totale (E) ni motif d’absence (F).' });
   // 0.200.0-alpha.1 : raisins vendus d'après vos opérations
   dests.filter((x) => x.auto).forEach((x) => A.push({ k: 'G', msg: `${fmt(x.kg)} kg de raisins vendus à ${x.nom || '?'} : indiquez le volume de vin obtenu (relevé de l’acheteur) dans la destination, ligne G.` }));
   dests.filter((x) => !x.auto && x.ligne === 'G' && x.partenaireId).forEach((x) => { const kg = Math.round(sum((c.ventes || []).filter((y) => y.acheteurId === x.partenaireId), (y) => y.kg)); const ecrits = sum(dests.filter((y) => !y.auto && y.ligne === 'G' && y.partenaireId === x.partenaireId), (y) => num(y.kg)); if (kg > 0 && Math.abs(kg - ecrits) > 1 && !A.some((y) => y.k === 'Gkg' && y.pid === x.partenaireId)) A.push({ k: 'Gkg', pid: x.partenaireId, msg: `Ligne G : ${fmt(ecrits)} kg écrits pour ${x.nom}, ${fmt(kg)} kg d’après vos ventes de raisins.` }); });
@@ -214,7 +217,7 @@ function drAlertes(db, c) {
   if (v.S > 0 && v.T > 0) A.push({ k: 'ST', msg: 'Le VSI (ligne S) et le VCI (ligne T) s’excluent.' });
   if ((v.S > 0 || v.T > 0) && !(v.Q > 0)) A.push({ k: 'Q', msg: 'Un VSI ou un VCI suppose un volume en dépassement (ligne Q).' });
   if (!c.motif && v.E > 0 && !(c.ares > 0)) A.push({ k: 'D', msg: 'Superficie inconnue : indiquez la surface des parcelles (Vignoble › Parcelles) ou saisissez-la.' });
-  if (c.kgNonPresse > 0.5) A.push({ k: 'presse', msg: `${fmt(c.kgNonPresse)} kg reçus pas encore pressés : leur volume n’est pas compté.` });
+  { const ks = num(c.kgSechage); const kp = c.kgNonPresse - ks; if (kp > 0.5) A.push({ k: 'presse', msg: `${fmt(kp)} kg reçus pas encore pressés : leur volume n’est pas compté.` }); if (ks > 0.5 && !drToutAuSechage(c)) A.push({ k: 'sechage', msg: `${fmt(ks)} kg encore au séchage : leur volume n’est pas compté.` }); } // 0.225 : séchage dit à part
   if (c.estime) A.push({ k: 'estime', msg: 'Vendange encore en cuve : volume estimé à l’encuvage, à corriger après l’écoulage et le pressurage des marcs.' });
   const r = c.rendement || {}; if (hasNum(r.rk) && c.ares > 0 && c.kg > 0 && c.kg / (c.ares / 100) > num(r.rk) + 0.5) A.push({ k: 'rk', msg: `Rendement de ${fmt(Math.round(c.kg / (c.ares / 100)))} kg/ha au-delà des ${fmt(r.rk)} kg/ha du cahier des charges : dépassement à déclarer (ligne Q), à vérifier.` });
   const totS = sum(Object.keys(c.sites || {}), (k) => c.sites[k]); if (v.P > 0 && Object.keys(c.sites || {}).length && Math.abs(totS - v.P) > DR_TOLERANCE_L) A.push({ k: 'sites', msg: `La répartition dans les sites (${drHLTexte(totS)} hL) diffère du volume de la ligne P (${drHLTexte(v.P)} hL).` });
@@ -275,7 +278,7 @@ function drDeclDeposer(db, R, id, s, uid) {
   const d = drDeclDe(db, id); if (!d) return fail('Déclaration introuvable.'); if (d.statut === 'deposee') return fail('Déclaration déjà déposée.');
   const le = isoValide(s && s.deposeLe) ? s.deposeLe : todayISO(); if (le > todayISO()) return fail('La date du dépôt ne peut pas être dans le futur.', { champ: 'deposeLe' });
   const cols = drColonnes(db, R, d); if (!cols.length) return fail('Aucun produit à déclarer pour cette campagne.');
-  const vide = cols.find((c) => !c.motif && !(c.v.E > 0)); if (vide) return fail(`« ${vide.libelle} » : indiquez la récolte totale (E) ou un motif d’absence (F).`, { champ: `v:${vide.cle}:E` });
+  const vide = cols.find((c) => !c.motif && !(c.v.E > 0) && !drToutAuSechage(c) /* 0.225 */); if (vide) return fail(`« ${vide.libelle} » : indiquez la récolte totale (E) ou un motif d’absence (F).`, { champ: `v:${vide.cle}:E` });
   const dec = d.declarant && d.declarant.nom ? d.declarant : drDeclarant(db); if (!String(dec.nom || '').trim()) return fail('Indiquez le nom du déclarant (Paramètres › Société & opérateurs).', { champ: 'declarant' });
   d.statut = 'deposee'; d.deposeLe = le; d.deposePar = uid || ''; d.reference = String((s && s.reference) || '').trim().slice(0, 80); const edr = typeof edrDeclaration === 'function' ? edrDeclaration(db, R, d) : null; const achats = typeof drAchats === 'function' ? drAchats(db, R, d).filter((x) => x.inclus) : []; d.instantane = { colonnes: clone(cols), ...(edr ? { edr: clone(edr) } : {}), ...(achats.length ? { achats: clone(achats) } : {}), declarant: dec, le: new Date().toISOString() }; drTouche(d, uid); return okr();
 }

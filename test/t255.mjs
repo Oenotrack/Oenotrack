@@ -8,7 +8,7 @@ const txt = async (l) => ((await l.count()) ? (await l.first().innerText()).repl
 const db = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
 const dep = await open({ jeu: 'complet', viewport: { width: 1400, height: 1300 } }); await dep.page.waitForTimeout(800);
 // lot fictif de deux formats, suivi des caisses et référence, ajoutés à la base du jeu
-const base = await dep.page.evaluate(() => { const d = normalizeDb(exempleDonnees()); caissesActiver(d, true, ''); caisseRefSave(d, { nom: 'Caisse 255 (fictive)', type: 'remuage', contenances: { bouteille: 500, magnum: 200 } }, null, '');
+const base = await dep.page.evaluate(() => { const d = normalizeDb(exempleDonnees()); d.plansLieux = []; /* 0.224 : le jeu d'exemple a ses propres plans */ caissesActiver(d, true, ''); caisseRefSave(d, { nom: 'Caisse 255 (fictive)', type: 'remuage', contenances: { bouteille: 500, magnum: 200 } }, null, '');
   const r = opSave(d, { type: 'reprise', sousType: 'entree_vin', origine: 'depart', kind: 'bouteilles', date: '2026-12-11', operateurs: [], notes: '', flacons: [{ format: 'bouteille', nb: 1200, L: 0.75, etat: 'lattes', place: 'emp524' }, { format: 'magnum', nb: 250, L: 1.5, etat: 'lattes', place: 'emp524' }], lotSpec: { code: 'DEUX-255', designation: 'Deux formats (fictif)', millesime: '2025', type: 'cuvee_tirage', couleur: 'blanc', qualif: 'conv' } }, null, {}); return r.ok ? JSON.stringify(d) : r.msg; });
 ok('0. base du test prête', base.startsWith('{'), base.slice(0, 200)); await dep.browser.close();
 const init = `if (!localStorage.getItem('t255')) { localStorage.setItem('oenotrack-db-v2', ${JSON.stringify(base)}); localStorage.setItem('t255', '1'); }`;

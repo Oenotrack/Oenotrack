@@ -132,7 +132,7 @@ async function cloudAutresReunir(h, e, res, L) {
   for (const x of L) {
     if (h.interrompu && h.interrompu()) break;
     let lu = null; try { lu = await h.lire(x.texte); } catch (er) { continue; }
-    const { db: R, sync, version } = lu; const idR = (sync && sync.id) || `r${hash36(String(x.texte))}`;
+    const { db: R, sync, version } = lu; const idR = (sync && sync.id) || `r${hash36(String(x.texte))}`; comprVoir(e, sync, version, h); // 0.225.0-beta.1 (33m)
     if (idR === e.syncId || (e.lignee || []).includes(idR)) { if (x.ref) faits.push(x); continue; }
     const Lc = h.lireLocale(); if ((Lc.meta && Lc.meta.exemple) || (R.meta && R.meta.exemple)) continue;
     const chaine = cloudChaine(idR, sync); const com = await cloudBaseCommune(h, e, sync, chaine, true);

@@ -552,7 +552,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
     </Sec>,
     ajouts: <Sec title="Ajouts d’intrants réalisés dans ce contenant" className="mb-5"><Tbl rows={apps.slice(0, 40)} empty="Aucun intrant enregistré." cols={[
       { h: 'Date', r: (a) => fmtDate(a.date) }, { h: 'Lot de vin', r: (a) => <LotLink id={a.lotId} /> }, { h: 'Produit', r: (a) => prodOf(db, a.produitId).nom }, { h: 'Quantité', cls: 'r', r: (a) => <span className="num">{fmt(a.qty, 2)} {a.unite}</span> },
-      { h: 'Dose', cls: 'r', r: (a) => (a.dose != null ? <span className={cx('num', a.over && 'text-bad')}>{doseTexte(a.dose, a.unite)}</span> : '—') }, { h: 'Lot fournisseur', r: (a) => a.numLot || '—' },
+      { h: 'Dose', cls: 'r', r: (a) => (a.dose != null ? <span className={cx('num', a.over && 'text-bad')}>{doseTexte(a.dose, a.unite)}</span> : <span className="num">{dosePiecesTexte(dosePieces(a.qty, a.unite, a.vol)) || '—'}</span> /* 0.225 */) }, { h: 'Lot fournisseur', r: (a) => a.numLot || '—' },
     ]} /></Sec>,
     hygiene: <Sec title="Hygiène" right={<Btn droit="hygiene" site={horsSites} data-cont-hygiene="" size="sm" onClick={() => openHyg({ cibleType: 'contenant', cibleId: id })}>＋ Ajouter</Btn>}><Tbl rows={hyg.slice(0, 12)} empty="Aucune action d’hygiène." cols={[{ h: 'Date', r: (h) => fmtDate(h.date) }, { h: 'Action', r: (h) => lbl(db, 'actionsHygiene', h.actionId) }, { h: 'Produit', r: (h) => h.produit || '—' }, { h: 'Par', r: (h) => (Array.isArray(h.operateurs) && h.operateurs.length ? <OperateursChips ids={h.operateurs} /> : <span className="text-xs">{h.operateur || '—'}</span>) }]} /></Sec>,
     analyses: <Sec title="Analyses prélevées ici" right={ps.length ? <Btn droit="analyses" site={horsSites} data-cont-analyse="" size="sm" onClick={() => openAnalyse({ lotId: ps[0].lotId, contenantId: id })}>＋ Ajouter</Btn> : null}><AnalysesBulletinTbl rows={ans.slice(0, 12)} empty="Aucune analyse." cols={[{ h: 'Date', r: (a) => fmtDate(a.date) }, { h: 'Lot', r: (a) => <LotLink id={a.lotId} /> }, { h: 'Valeurs', r: (a) => Object.keys(a.valeurs).map((k) => `${(db.analysesParams.find((p) => p.id === k) || {}).nom} ${fmt(a.valeurs[k], (db.analysesParams.find((p) => p.id === k) || {}).dec || 0)}`).join(' · ') }]} /></Sec>,
@@ -582,6 +582,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
         <div className="ml-auto flex flex-wrap gap-1 self-start no-print">{lit('analyses', 'intrants', 'ops') ? <Btn size="sm" onClick={() => setCalc('so2')} disabled={!ps.length} title="SO₂ moléculaire, enrichissement">🧪 Calculs</Btn> : null}<Btn size="sm" onClick={() => setPerso(true)} title="Rubriques affichées et leur ordre">⚙ Personnaliser la fiche</Btn></div>
       </div>
       <RubriquesRendu dispo={dispo} blocs={blocs} paires={[['hygiene', 'analyses']]} />
+      {lit('ops', 'trace') ? <CiteParBloc type="contenant" id={id} /> : null}{/* 0.224 */}
       {perso ? <FicheRubriquesSheet kind="cont" onClose={() => setPerso(false)} /> : null}
       {calc ? <CalculsSheet contId={id} onglet={calc} onClose={() => setCalc(null)} /> : null}
       {etiq ? <EtiquettesSheet contIds={[id]} onClose={() => setEtiq(false)} /> : null}

@@ -5,7 +5,7 @@
    Base : settings.docsARemettre = { [id du document]: { le, par } } — demandes en cours seulement (retirée une fois le document remis ; le
    réglage disparaît quand il est vide) ; réuni élément par élément (SYNC_SOUS_OBJETS). Une version antérieure le garde sans s'en servir.
    État de l'appareil : e.docsRemettre = { [id]: nombre de demandes } — au plus DOCS_REMETTRE_MAX par document (jamais une boucle).
-   Sans chiffrement de l'équipe, un fichier déplacé ne se reconnaît pas : rien n'est demandé. */
+   Sans chiffrement de l'équipe, un fichier déplacé se reconnaît à l'empreinte ou au contenu d'un autre document (33ka, 0.225). */
 const DOCS_REMETTRE_MAX = 3; const DOCS_REMETTRE_LOT = 200;
 const docsARemettre = (db) => { const r = db && db.settings && db.settings.docsARemettre; return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 // demandes de cet appareil (sur une copie de la base) → nombre de demandes nouvelles

@@ -299,9 +299,9 @@ function pcPropositions(db, R) {
       else out.push({ cle: k, attributionId: a.id, partenaireId: a.partenaireId, type: 'conversion', de, vers: { cle: e2.cle, cat: e2.cat, cible: s.cible, code: e2.code }, volL: pcRond(Math.min(sv, Math.max(0, solde))), versVolL: sv, versNb: sn, date: s.op.date, nom, code: code0, part: fp < 1 });
     });
   });
-  return out;
+  return out.concat(pcEcartsEncuvage(db, R, out)); // 0.225 : écart d'un encuvage mis au compte (16nda)
 }
-const pcPropositionTexte = (db, p) => (p.type === 'suivre'
+const pcPropositionTexte = (db, p) => (p.type === 'ecart' ? pcEcartTexte(p) : p.type === 'suivre'
   ? `Le vin du lot ${p.code} attribué à ${p.nom} est passé dans le lot ${p.vers.code} (même catégorie) : attribuer aussi ce lot ?`
   : `Le lot ${p.code} attribué à ${p.nom} est passé de « ${pcCatTexte(db, p.de.cat)} » à « ${pcCatTexte(db, p.vers.cat)} »${p.vers.code && p.vers.code !== p.code ? ` (lot ${p.vers.code})` : ''} : reporter ${fmtL(p.volL)} de son compte en ${fmtL(p.versVolL)} ?`);
 // motif gardé avec le mouvement (donnée) : lot et catégories
@@ -309,6 +309,7 @@ const pcPropositionMotif = (db, p) => `Lot ${p.code}${p.vers.code && p.vers.code
 // validation : mouvement « changement de catégorie » (sauf « suivre »), attribution reportée sur la nouvelle catégorie ou le nouveau lot
 function pcPropositionValider(db, R, cle, date, uid, maintenant) {
   const p = pcPropositions(db, R).find((x) => x.cle === cle); if (!p) return fail('Cette proposition n’est plus d’actualité.');
+  if (p.type === 'ecart') { const r = pcEcartValider(db, p, date, uid, maintenant); return r.ok ? okr({ type: 'ecart' }) : r; } // 0.225
   const a = pcAttributions(db).find((x) => x.id === p.attributionId); const d = isoValide(date) ? date : p.date || (maintenant || new Date().toISOString()).slice(0, 10);
   if (p.type === 'conversion' && p.volL > 0.005) {
     const r = pcMouvSave(db, { date: d, partenaireId: p.partenaireId, type: 'conversion', cat: p.de.cat, volL: p.volL, versCat: p.vers.cat, versVolL: p.versVolL, ...(p.vers.cat.nature === 'flacons' && p.versNb ? { versNb: p.versNb } : {}), lotIds: [p.vers.cible.id], motif: pcPropositionMotif(db, p) }, null, uid, maintenant);
@@ -324,6 +325,7 @@ function pcPropositionValider(db, R, cle, date, uid, maintenant) {
 }
 function pcPropositionIgnorer(db, R, cle) {
   const p = pcPropositions(db, R).find((x) => x.cle === cle); if (!p) return fail('Cette proposition n’est plus d’actualité.');
+  if (p.type === 'ecart') return pcEcartIgnorer(db, p); // 0.225
   const a = pcAttributions(db).find((x) => x.id === p.attributionId); a.ignores = uniq([...(a.ignores || []), cle]); return okr();
 }
 

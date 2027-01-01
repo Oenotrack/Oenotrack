@@ -106,7 +106,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const anc = [e.syncId, ...(e.lignee || [])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
     let S = syncSortie(dbx); // 0.58.0-alpha.2 : sans la liste d'attente ; changements de sécurité reçus et en attente renvoyés tels quels
     if (e.syncId) { let prev = null; try { prev = await snapLire(e.syncId); } catch (er) { prev = null; } S = syncMarquesSortie(prev, S, Date.now()); } // 0.87.0-alpha.1 (audit F-C2) : suppressions faites ici marquées
-    const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO() } });
+    const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-beta.1 (33m) */ } });
     const texte = await sauvTexteSortie(dbx, b.text, true); // chiffré si le réglage commun l'exige
     const w = await h.createWritable(); await w.write(texte); await w.close();
     let lm = null; try { lm = (await h.getFile()).lastModified; } catch (er) { lm = Date.now(); }
@@ -115,6 +115,8 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     marquer();
   };
   // applique une analyse : « fusion » (réunir), « remplacer » (prendre la base du Drive)
+  // 0.225.0-beta.1 (33m) : versions des appareils vus dans ce fichier
+  const vuesDe = (a) => ({ versionsVues: syncFichierVersions(etatRef.current.versionsVues, a.sync, (a.s.head && a.s.head.appVersion) || '', appareilInfo().tag, nowISO()) });
   const appliquerAnalyse = async (a, choix, h, lm) => {
     // d'abord les fichiers joints et la version commune (asynchrone), puis la base en une fois sur l'état le plus récent
     const docsR = new Set(((a.remote && a.remote.docs) || []).map((x) => x.id)); const fich = (a.s.fichiers || []).filter((x) => docsR.has(x.id));
@@ -129,7 +131,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { pointRetourEcrire(L, 'Base remplacée par le fichier du Drive'); nd = gardeJournalGarder(L, nd) || nd; }
     if (fus && a.fusion.conflits.length) { const bo = syncConflitsBorner([...a.fusion.conflits.map((c) => ({ ...c, date: nowISO(), fichier: a.fichier, appareil: (a.sync && a.sync.appareilNom) || '', ici: (appareil && appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = bo.garde; if (bo.debord.length) await syncConflitsArchiver(bo.debord); }
     nd.meta.derniereSync = todayISO();
-    setEtat({ fichierNom: a.fichier || etatRef.current.fichierNom, syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || '', fichierEcritLe: (a.sync && a.sync.ecritLe) || (a.s.head && a.s.head.exporteLe) || '', suspendu: false, exportEnAttente: false, erreur: '', ...(lm ? { fichierModifie: lm } : {}) });
+    setEtat({ fichierNom: a.fichier || etatRef.current.fichierNom, syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || '', fichierEcritLe: (a.sync && a.sync.ecritLe) || (a.s.head && a.s.head.exporteLe) || '', suspendu: false, exportEnAttente: false, erreur: '', ...vuesDe(a), ...(lm ? { fichierModifie: lm } : {}) });
     applyDb(nd); if (!fus) appareilDocsPurger(nd); // 0.82.0-alpha.1 : base du Drive reprise → documents de l'ancienne base effacés de l'appareil
     if (h) await lier(h, lm);
     return nd;
@@ -173,7 +175,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
       const texte0 = await lectureFichier(f); const a = await analyser(texte0, f.name || e.fichierNom);
       if (a.s.kind === 'documents') return;
       if (a.exempleFichier || !a.fusion || !a.base || a.fusion.supprRecues > 10 || a.fusion.supprEnvoyees > 10) { setRapport({ ...a, handle: l.handle, lastModified: f.lastModified, auto: true, texte: texte0 }); return; } // garde-fou : on demande
-      if (a.fusion.identique) { await snapEcrire(a.idF, a.remote); setEtat({ syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), fichierModifie: f.lastModified, derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || e.appareilFichier, fichierEcritLe: (a.sync && a.sync.ecritLe) || e.fichierEcritLe, erreur: '' }); return; }
+      if (a.fusion.identique) { await snapEcrire(a.idF, a.remote); setEtat({ syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), fichierModifie: f.lastModified, derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || e.appareilFichier, fichierEcritLe: (a.sync && a.sync.ecritLe) || e.fichierEcritLe, erreur: '', ...vuesDe(a) }); return; }
       await appliquerAnalyse(a, 'fusion', null, f.lastModified);
       accesRetraitsToast(a.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast);
       if (a.quarantaine && a.quarantaine.n) toast(`🛡 ${pl(a.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
@@ -181,7 +183,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     } catch (er) {
       if (er && er.name === 'NotAllowedError') setLien({ ...l, perm: 'prompt' });
       else if (er && er.name === 'NotFoundError') { setLien({ ...l, perm: 'introuvable' }); setEtat({ erreur: 'Fichier introuvable (déplacé ou supprimé) : déposez-le à nouveau.' }); }
-      else if (er && er.clair) setEtat({ erreur: er.message }); // 0.58.0-alpha.2 : fichier en clair refusé (chiffrement de l'équipe actif)
+      else if (er && (er.clair || er.tropRecent || er.abime)) setEtat({ erreur: er.message }); // 0.224.0-beta.1 : aussi trop récent, coupé ou abîmé (33l) — 0.58.0-alpha.2 : fichier en clair refusé (chiffrement de l'équipe actif)
     } finally { busy.current = false; }
   };
   const pousser = async () => {
@@ -214,7 +216,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const anc = [e.syncId, ...(e.lignee || [])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
     setOccupe('envoi');
     try {
-      const S = syncSortie(dbx); const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO() } });
+      const S = syncSortie(dbx); const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-beta.1 (33m) */ } });
       const texte = await sauvTexteSortie(dbx, b.text, true);
       const r = await saveFile(nom, new Blob([texte], { type: 'application/json' }), 'application/json');
       if (r.ok) { await snapEcrire(id, normalizeDb(clone(S))); setEtat({ fichierNom: nom, syncId: id, lignee: anc, empreinteFichier: empreinteUI(dbx), derniereEcriture: nowISO(), derniereSync: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), exportEnAttente: true, suspendu: false, erreur: '' }); marquer(); toast(`« ${nom} » enregistré : placez-le dans votre Drive à la place de l’ancien.`); }
@@ -408,6 +410,7 @@ function DriveSyncCard({ drive, setDrive }) {
           : s.aEnvoyer ? (s.mode === 'auto' ? 'Modifications en cours d’envoi vers le fichier…' : 'Des modifications faites ici ne sont pas encore dans le fichier du Drive.')
             : e.exportEnAttente ? 'Fichier à jour envoyé : vérifiez qu’il a bien remplacé l’ancien dans votre Drive.' : 'Cet appareil et le fichier du Drive sont à jour.'}</div>
       <div className="text-xs text-ink2">{e.derniereSync ? `Dernière synchronisation le ${fmtQuand(e.derniereSync)}` : ''}{e.appareilFichier ? ` · fichier écrit par « ${e.appareilFichier} »${e.fichierEcritLe ? ` le ${fmtQuand(e.fichierEcritLe)}` : ''}` : ''}</div>
+      <AppareilsPrets etat={e} fichier />{/* 0.225.0-beta.1 (33m) */}
     </div>);
   return (
     <section className="card sync-card p-4" aria-labelledby="svd">

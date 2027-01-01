@@ -38,13 +38,13 @@ function CtrlTableaux({ id, T }) {
   return <>{T.map((t, i) => <div key={i}>{t.titre ? <h4>{t.titre}</h4> : null}{t.cle === 'fiche' ? <table className="reg-garde" data-ctrl-fiche=""><tbody>{t.lignes.map(([k, v]) => <tr key={k}><th>{k}</th><td translate="no">{typeof v === 'number' ? fmt(v, Number.isInteger(v) ? 0 : 2) : v}</td></tr>)}</tbody></table> : <RegTableau id={`${id}-${i}`} titres={t.titres} lignes={t.lignes} totaux={t.total ? ctrlTotaux(t) : t.totaux} tout vide={t.vide} />}</div>)}</>;
 }
 // pièce propre à un dossier, dans le mode audit (a : l'audit ou le contrôle)
-function CtrlPiece({ piece, a }) { const { db, R } = useApp(); const noms = useHsvNoms(a); const T = useMemo(() => { const pub = ctrlPublic(a.public); return ctrlTables(db, R, piece, { debut: a.debut, fin: a.fin, cible: pub && pub.cible ? ctrlCible(db, R, pub, (a.cible || {}).id) : null, noms /* 0.220.0-alpha.1 */ }) || []; }, [db, R, piece, a, noms]); return <div className="reg-ecran overflow-x-auto" data-ctrl-piece={piece}><CtrlTableaux id={piece} T={T} /></div>; }
+function CtrlPiece({ piece, a }) { const { db, R } = useApp(); const noms = useHsvNoms(a); const T = useMemo(() => { const pub = ctrlPublic(a.public); return ctrlTables(db, R, piece, { debut: a.debut, fin: a.fin, cible: pub && pub.cible ? ctrlCible(db, R, pub, (a.cible || {}).id) : null, noms /* 0.220.0-alpha.1 */ }) || []; }, [db, R, piece, a, noms]); return <div className="reg-ecran overflow-x-auto" data-ctrl-piece={piece}><CtrlTableaux id={piece} T={T} />{piece === 'c_nuisibles' ? <HspDossierPlans o={{ fin: a.fin }} /> : null}</div>; } // 0.224 : plan des postes
 /* ---------- dossier à imprimer ---------- */
 const ctrlCourt = (pub) => !!pub.cible;
 function CtrlDossierPapier({ D, a, regs, sign, demandeur, manques }) {
   const { db, R } = useApp(); const m = ctrlModele(db, a); const court = ctrlCourt(D.pub); const fin = D.pieces.length; const M = ctrlEntete(db, D);
   const abrev = useMemo(() => ctrlAbreviations(D.pieces.map((p) => { const r = (regs || []).find((x) => x && x.id === p.id); const T = ctrlTables(db, R, p.id, D.o); return `${p.nom} ${JSON.stringify(T ? T.map((t) => [t.titres, t.lignes]) : r ? [r.headers, r.rows] : '')}`; }).join(' ')), [db, R, D, regs]);
-  const corps = (p) => (ctrlPropre(p.id) ? <CtrlTableaux id={p.id} T={ctrlTables(db, R, p.id, D.o) || []} /> : p.id === 'tracabilite' ? <RegTableau id="tracabilite" titres={['Lot recherché', 'Date', 'Temps']} lignes={ctrlExercices(db)} tout vide="Aucun exercice de traçabilité enregistré." /> : <AuditPiece piece={p.id} a={a} m={m} regs={regs} imprime />);
+  const corps = (p) => (ctrlPropre(p.id) ? <><CtrlTableaux id={p.id} T={ctrlTables(db, R, p.id, D.o) || []} />{p.id === 'c_nuisibles' ? <HspDossierPlans o={{ fin: D.o.fin, jour: D.o.aujourdhui }} /> : null}</> : p.id === 'tracabilite' ? <RegTableau id="tracabilite" titres={['Lot recherché', 'Date', 'Temps']} lignes={ctrlExercices(db)} tout vide="Aucun exercice de traçabilité enregistré." /> : <AuditPiece piece={p.id} a={a} m={m} regs={regs} imprime />);
   // 0.199.0-alpha.1 (audit n° 2, I-12) : les pièces sans aucune ligne sont réunies en fin de dossier au lieu d'une feuille blanche chacune
   // 0.209.0-alpha.1 (audit L5-11) : « rien d'enregistré » n'est pas « rien sur la période »
   const V = useMemo(() => ctrlVides(db, R, D, regs), [db, R, D, regs]); const vides = { includes: (p) => V.some((v) => v.id === p.id) }; const VR = V.filter((v) => v.rien); const VP = V.filter((v) => !v.rien);
@@ -64,7 +64,7 @@ function CtrlDossierPapier({ D, a, regs, sign, demandeur, manques }) {
 function CtrlDossierSheet({ s, a, regs, D, auto, manques, onClose }) {
   const ref = useRef(null); const [sign, setSign] = useState(!ctrlCourt(D.pub)); const base = `dossier-${D.pub.id}-${todayISO()}`; const fic = D.exp ? docExpNomFichier(ctrlExpId(), base) : base;
   const out = useReportOutput(ref, fic, { orientation: ctrlCourt(D.pub) ? 'portrait' : 'paysage', numeros: true }); const fait = useRef(false);
-  useEffect(() => { if (!auto || fait.current) return; fait.current = true; const h = setTimeout(() => out.pdf(), 400); return () => clearTimeout(h); }, []);
+  useEffect(() => { if (!auto || fait.current) return; fait.current = true; const h = setTimeout(async () => { await hspFondsPrets(ref.current); out.pdf(); }, 400); return () => clearTimeout(h); }, []);
   return (<Sheet wide title={D.titre} sub="Aperçu à imprimer ou à enregistrer en PDF" onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn><BoutonsSortie out={out} html={false} /></>}>
     {D.exp ? <DocExpBandeau id={ctrlExpId()} /> : null}<div className="no-print mb-3"><Check checked={sign} onChange={setSign} label="Place pour les signatures" /></div>
     <div className="fiche-scroll"><div ref={ref} className="report"><CtrlDossierPapier D={D} a={a} regs={regs} sign={sign} manques={manques} demandeur={[s.personne, s.organisme].filter(Boolean).join(' · ')} /></div></div>

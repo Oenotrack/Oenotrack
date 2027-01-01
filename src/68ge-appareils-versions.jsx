@@ -5,7 +5,7 @@ function AppareilsAnciens({ liste }) {
   return (<div className="mt-1" data-appareils-anciens={L.length}><Notice>
     <div className="font-semibold">{L.length > 1 ? 'Des appareils écrivent dans ce dossier avec une version très ancienne d’Œnotrack' : 'Un appareil écrit dans ce dossier avec une version très ancienne d’Œnotrack'}</div>
     {L.map((x, i) => <div key={i} data-appareil-ancien={x.version}><b translate="no">{x.nom || '—'}</b>{' · '}<span>{`version ${x.version}`}</span>{x.le ? <>{' · '}<span>{fmtQuand(x.le)}</span></> : null}</div>)}
-    <div>Ouvrez Œnotrack sur cet appareil avec une connexion, puis fermez-le et ouvrez-le de nouveau : il se met à jour. D’ici là, ses corrections peuvent mal se départager avec les vôtres.</div>
+    <div>Ouvrez Œnotrack sur cet appareil avec une connexion, puis fermez-le et ouvrez-le de nouveau : il se met à jour. S’il ouvre Œnotrack depuis un fichier, remplacez ce fichier par le plus récent. D’ici là, ses corrections peuvent mal se départager avec les vôtres.</div>
   </Notice></div>);
 }
 // dit une fois par ouverture, quand une synchronisation vient d'en voir un

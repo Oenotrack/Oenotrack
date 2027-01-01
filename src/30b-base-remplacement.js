@@ -15,7 +15,7 @@
      synchronisation d'avant (33-cloud.js, 68f-drive.jsx). */
 
 // collections de données de l'exploitation : une seule d'entre elles non vide suffit à dire que la base contient des saisies
-const BASE_DONNEES_METIER = ['sechages' /* 0.223 */, 'centresPressurage' /* 0.218.0-alpha.1 */, 'materielPrete' /* 0.199.0-alpha.1 */, 'ecrituresChaine' /* 0.191.0-alpha.1 */, 'blocages', 'rappels', 'contenants', 'lots', 'lotsFinis', 'ops', 'analyses', 'arrivages', 'produits', 'fournisseurs', 'hygiene', 'parcelles', 'apporteurs', 'docs', 'previsions', 'fiches',
+const BASE_DONNEES_METIER = ['sechages' /* 0.223 */, 'vciMouvements' /* 0.225 */, 'centresPressurage' /* 0.218.0-alpha.1 */, 'materielPrete' /* 0.199.0-alpha.1 */, 'ecrituresChaine' /* 0.191.0-alpha.1 */, 'blocages', 'rappels', 'contenants', 'lots', 'lotsFinis', 'ops', 'analyses', 'arrivages', 'produits', 'fournisseurs', 'hygiene', 'parcelles', 'apporteurs', 'docs', 'previsions', 'fiches',
   'maintenance', 'compteursReleves', 'hygieneAcquits', 'habillages', 'regulStocks', 'chantiersTirage', 'chantiersMise', 'declarationsTirage', 'baremes', 'produitsHygiene', 'produitsMaintenance', 'mouvementsMaintenance', 'soleras' /* 0.176.0-alpha.1 */, 'mouvementsHygiene',
   'dossiersFacon', 'plansLieux', 'plansCuverie', 'plansVinif', 'declarationsRecolte', 'declarationsProduction', 'declarationsAnnuelles', 'bilansBio', 'reglesFrequence', 'reglesMaintenance', 'codifRegles', 'codifTables', 'codifModelesExpl', 'audits', 'degustations', 'assemblagesFictifs', 'fichesDegustation', 'titresMouvement', 'contratsAchat', 'comptesMouvements', 'comptesAttributions', 'emplacements', 'caissesRefs', 'caissesMouvements', 'fournisseursHygiene', 'fournisseursMaintenance', 'fournisseursDocs', 'declarationsRemise', 'declarationsTransvasage', 'echantillons'];
 // lignes des plans d'hygiène : seules comptent celles que l'exploitation a créées ou modifiées (les lignes du modèle d'origine portent modele: true)
@@ -111,13 +111,13 @@ function baseImportee(av, nd, o) {
       garde.forEach((cle) => { const v = syncSensibleLire(av, cle); syncSensibleEcrire(g, cle, v === undefined ? undefined : clone(v)); });
       if (garde.length) g.audit = syncAuditReunir(av.audit, nd.audit, { archives: typeof auditArchivesCles === 'function' ? auditArchivesCles(g) : null }).liste;
       const Q = syncQuarantaineDe(av); if (!admin) confRetenir(Q, av, g, nd, { le: o.maintenant || new Date().toISOString(), source: String(o.fichier || '').slice(0, 120) }); // 0.211.0-alpha.1 : seuils assouplis
-      if (admin && !garde.length) retires = accesInactifsGarder(av, g, o.maintenant); // 0.211.0-alpha.1 : un compte désactivé ici ne redevient pas actif
+      if (admin && !garde.length) retires = accesRetraitsGarder(av, g, { ...o, source: o.fichier }); // 0.211.0-alpha.1 : un compte désactivé ici ne redevient pas actif ; 0.225 : compte supprimé, appareil retiré (34ka)
       if (!admin && Q.length) g.meta.syncQuarantaine = clone(Q);
-    }
+    } else retires = accesRetraitsGarder(av, g, { ...o, source: o.fichier }); // 0.225 : identifiants éteints ici, rallumés par le fichier
     g.meta.seq = Math.max(num(g.meta.seq), num(av.meta && av.meta.seq)); idsSeqPlancher(g);
   }
   profilsTracesSuivre(g, garde.includes('profils') ? av : null); // 0.205.0-alpha.1 (audit L1-08)
-  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}${retires.length ? ` — gardé(s) désactivé(s) : ${retires.join(', ').slice(0, 120)}` : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
+  if (securiteActive(g)) auditAjouter(g, { uid: o.uid || '', action: 'securite', resume: `Sauvegarde importée : toute la base est remplacée${o.fichier ? ` (${String(o.fichier).slice(0, 80)})` : ''}${garde.length ? ' — comptes et sécurité de l’appareil gardés' : ''}${retires.some((r) => 'actif' in r.avant) ? ` — gardé(s) désactivé(s) : ${retires.filter((r) => 'actif' in r.avant).map((r) => r.nom).join(', ').slice(0, 120)}` : ''}`, ...(o.appareil ? { appareil: o.appareil } : {}) });
   g.meta.souche = baseSoucheNouvelle('import', o); // 0.103.0-alpha.2 : nouvelle souche (toute la base est remplacée)
   return preuveGarder(av, g, { ...o, par: securiteActive(g) ? o.uid : '', motif: 'import' }); // 0.209.0-alpha.1 (audit L5-06)
 }

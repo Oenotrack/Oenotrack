@@ -8,7 +8,7 @@ function MutageForm({ editId, preset, onClose, reprise }) {
   const prods = useMemo(() => mutageProduits(db), [db]); const alcools = prods.filter(mutageEstAlcool); const autres = prods.filter((x) => !mutageEstAlcool(x)); // 0.58.0-alpha.2
   const [f, setF] = useState(() => (reprise ? reprise.f : formPropreInit(db, 'mutage', 'mutage', old ? { date: old.date, heure: old.heure || '', portionId: old.portionId || '', produitId: ((old.lignes || [])[0] || {}).produitId || '', arrivageId: ((old.lignes || [])[0] || {}).arrivageId || '', titre: String(m0.titre || MUTAGE_TITRE_DEFAUT).replace('.', ','),
     mode: m0.tavVise ? 'tav' : 'alcool', alcoolL: m0.tavVise ? '' : String(m0.alcoolL || '').replace('.', ','), tavVise: m0.tavVise ? String(m0.tavVise).replace('.', ',') : '', tav: hasNum(m0.tav) ? String(m0.tav).replace('.', ',') : '', sucres: hasNum(m0.sucres) ? String(m0.sucres).replace('.', ',') : '', notes: old.notes || '', operateurs: old.operateurs || [] }
-    : { date: defaultDate, heure: '', portionId: (preset || {}).portionId || choixPortionConvient(db, getR(db, defaultDate), 'mutage') /* 0.212.0-alpha.1 */, produitId: mutageProduitDefaut(db), arrivageId: '', titre: String(MUTAGE_TITRE_DEFAUT), mode: 'tav', alcoolL: '', tavVise: '', tav: '', sucres: '', notes: '', operateurs: moi ? [moi] : [] }, old)));
+    : { date: defaultDate, heure: '', portionId: (preset || {}).portionId || choixPortionConvient(db, getR(db, defaultDate), 'mutage') /* 0.212.0-alpha.1 */, produitId: mutageProduitDefaut(db), arrivageId: '', titre: String(MUTAGE_TITRE_DEFAUT), mode: 'tav', alcoolL: '', tavVise: '', tav: '', sucres: '', notes: '', operateurs: moi ? [moi] : [], sousLot: false, sousLotCode: '' /* 0.225 */ }, old)));
   const fermer = useSaisieReprise(MutageForm, { editId, preset }, { f }, onClose, { reprise }); // 0.198.0-alpha.1 (audit E-M4)
   const set = (k, v) => setF((x) => ({ ...x, [k]: v })); const FP = useFormPropre('mutage', 'mutage', f, setF, old); // 0.115.0-alpha.1
   const R0 = useMemo(() => replay(old ? { ...db, ops: db.ops.filter((o) => o.id !== editId && o.id !== old.recalageId) } : db, f.date), [db, f.date, editId]);
@@ -24,7 +24,7 @@ function MutageForm({ editId, preset, onClose, reprise }) {
   const an = lotId ? mutageValeursLot(db, lotId, f.date, p.contenantId, R0) : { tav: null }; const tavV = hasNum(s.tav) ? s.tav : an.tav; // 0.203.0-alpha.1 (audit L4-02)
   const c = p ? mutageCalcul({ volL: p.vol, tav: tavV, sucres: s.sucres, titre: s.titre, alcoolL: s.alcoolL, tavVise: s.tavVise }, db) : null;
   const alertes = c && c.ok ? mutageAlertes(db, R0, lotId, c) : [];
-  const pr = prods.find((x) => x.id === f.produitId);
+  const pr = prods.find((x) => x.id === f.produitId); const slP = useMemo(() => (old ? null : sousLotPropose(db, R0, 'mutage', f.portionId, f.date)), [db, R0, f.portionId, f.date]); // eslint-disable-line react-hooks/exhaustive-deps -- 0.225
   const enregistrer = () => act((d) => mutageSave(d, s, editId), 'Mutage enregistré : alcool tracé, volume et TAV de la cuve mis à jour.');
   return (
     <Sheet title="Mutage" sub="Alcool ajouté pour arrêter la fermentation : l’alcool sort du stock et son volume entre dans la cuve." onClose={fermer}
@@ -53,7 +53,8 @@ function MutageForm({ editId, preset, onClose, reprise }) {
           </div><p className="help mt-2">{`Calcul par simple addition des volumes. En réalité l’eau et l’alcool se resserrent : jusqu’à ${fmtL(mutageContraction(c))} de moins et un TAV un peu plus haut (jusqu’à ${fmt(mutageTavContracte(c), 2)} % vol). Jaugez la cuve pour recaler le volume.`}</p></div>
           : c && f.portionId ? <p className={cx('help', c.champ === 'tav' && 'text-warn')} data-mutage-manque={c.champ || 'dose'}>{c.msg}</p> : null}
         {(() => { const al = mutageVraisemblance(c); return al ? <div data-mutage-vraisemblance=""><Notice tone="warn">{al.msg}</Notice></div> : null; })()}{/* 0.204.0-alpha.1 (audit L4-11) */}
-        {(() => { const al = p && !old ? catAlertes(db, R0, 'intrant', { sousType: 'mutage', portionId: f.portionId, date: f.date }) : []; return al.length ? <div data-cat-alertes={al.map((x) => x.type).join(' ')}><Notice tone="warn" title="Catégorie du vin">{al.map((x) => <div key={x.type}>{x.msg}</div>)}</Notice></div> : null; })()}{/* 0.204.0-alpha.1 */}
+        <SousLotChamp p={slP} f={f} upd={(x) => setF((y) => ({ ...y, ...x }))} />{/* 0.225 */}
+        {(() => { const al = p && !old ? catAlertes(db, R0, 'intrant', { sousType: 'mutage', portionId: f.portionId, date: f.date }).filter((x) => !slP || x.type !== 'partiel') : []; return al.length ? <div data-cat-alertes={al.map((x) => x.type).join(' ')}><Notice tone="warn" title="Catégorie du vin">{al.map((x) => <div key={x.type}>{x.msg}</div>)}</Notice></div> : null; })()}{/* 0.204.0-alpha.1 */}
         {alertes.length ? <div data-mutage-alertes=""><Notice tone="warn" title="Cahier des charges">{alertes.map((a, i) => <div key={i}>{a.msg}</div>)}<div className="help mt-1">Alerte seulement : le mutage peut être enregistré.</div></Notice></div> : null}
         {FP.fin}
         <CF k="notes" label="Notes"><TA value={f.notes} onChange={(v) => set('notes', v)} /></CF>

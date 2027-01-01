@@ -220,6 +220,7 @@ function PcReleveSheet({ pid, onClose }) {
 
 // proposition : textes de l'interface et données séparés (traduction)
 function PcPropositionTexte({ p }) {
+  if (p.type === 'ecart') return <span>{pcEcartTexte(p)}</span>; // 0.225 : écart d'un encuvage
   return p.type === 'suivre'
     ? <span><span>{`Le vin du lot ${p.code} attribué à ${p.nom} est passé dans le lot ${p.vers.code} (même catégorie) : attribuer aussi ce lot ?`}</span></span>
     : <span><span>{`Le lot ${p.code} attribué à ${p.nom} a changé de catégorie :`}</span> <PcCat c={p.de.cat} /> → <PcCat c={p.vers.cat} />{p.vers.code && p.vers.code !== p.code ? <span>{` (lot ${p.vers.code})`}</span> : null}. <span>{`Reporter ${fmtL(p.volL)} de son compte en ${fmtL(p.versVolL)} ?`}</span></span>;
@@ -238,7 +239,7 @@ function ComptesVue() {
     {props.length ? <Sec title={`À valider (${props.length})`} data-pc-propositions={props.length}>
       <ul className="space-y-2">{props.map((p) => <li key={p.cle} className="rounded-md border border-line p-2 text-sm" data-pc-proposition={p.type}>
         <PcPropositionTexte p={p} />
-        {lect ? null : <span className="ml-2 inline-flex gap-1"><Btn size="sm" kind="primary" onClick={() => act((d) => pcPropositionValider(d, R, p.cle, '', uid), p.type === 'suivre' ? 'Lot attribué.' : 'Compte reporté dans la nouvelle catégorie.')} data-pc-proposition-valider={p.cle}>Valider</Btn><Btn size="sm" onClick={() => act((d) => pcPropositionIgnorer(d, R, p.cle), 'Proposition écartée.')} data-pc-proposition-ignorer={p.cle}>Ignorer</Btn></span>}
+        {lect ? null : <span className="ml-2 inline-flex gap-1"><Btn size="sm" kind="primary" onClick={() => act((d) => pcPropositionValider(d, R, p.cle, '', uid), p.type === 'ecart' ? 'Compte ajusté.' : p.type === 'suivre' ? 'Lot attribué.' : 'Compte reporté dans la nouvelle catégorie.')} data-pc-proposition-valider={p.cle}>Valider</Btn><Btn size="sm" onClick={() => act((d) => pcPropositionIgnorer(d, R, p.cle), 'Proposition écartée.')} data-pc-proposition-ignorer={p.cle}>Ignorer</Btn></span>}
       </li>)}</ul></Sec> : null}
     <PcApresCoupSec />{/* 0.177.0-alpha.1 */}
     <Sec title={`Clients (${clients.length})`} right={lect ? null : <><Btn onClick={() => setTab('params', 'apporteurs')} data-pc-clients-params="">Fiches des partenaires ›</Btn>{clients.length > 1 ? <Btn onClick={() => setTransf({ preset: { date: defaultDate } })} data-pc-transfert-nouveau="">＋ Transfert entre clients</Btn> : null}<Btn kind="primary" onClick={() => setForm({ preset: { date: defaultDate } })} data-pc-mouv-nouveau="">＋ Mouvement</Btn></>}>

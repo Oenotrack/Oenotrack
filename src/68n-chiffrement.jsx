@@ -2,24 +2,30 @@
 // demande du mot de passe (réglée par l'application) : (entete { sel, iter, cleId }, raison) → Promise<clé | null>
 let CHIFFRE_DEMANDER = null;
 // texte qui quitte l'appareil (sauvegarde, Drive, fichier de synchronisation) : chiffré si le réglage commun l'exige
-async function sauvTexteSortie(db, texte, interactif) {
-  const reg = chiffrementReglage(db); if (!reg) return texte;
+// 0.225.0-beta.1 : compresser — envoi vers le dossier relié seulement (33m) ; au moindre doute, l'ancienne forme est rendue (33l)
+async function sauvTexteSortie(db, texte, interactif, compresser) {
+  const reg = chiffrementReglage(db); if (!reg) return compresser ? compresserTexte(texte) : texte;
   let k = await chiffrementCleAppareil(reg.cleId);
   if (!k && interactif && CHIFFRE_DEMANDER) k = await CHIFFRE_DEMANDER(reg, 'Le chiffrement est activé pour l’équipe : saisissez son mot de passe pour enregistrer le fichier chiffré.');
   if (!k) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' };
-  return chiffrerTexte(k, texte);
+  return compresser ? chiffrerTexteCompresse(k, texte) : chiffrerTexte(k, texte);
 }
 // texte reçu : déchiffré s'il est chiffré (clé de l'appareil, sinon mot de passe demandé si interactif)
 // 0.58.0-alpha.2 (audit A1) : dbExige (base de l'appareil) — fichier de synchronisation en clair refusé quand le chiffrement de l'équipe y est actif
 const CHIFFRE_CLAIR_REFUS = 'Fichier en clair refusé : le chiffrement de l’équipe est actif.';
+// 0.224.0-beta.1 (33l) : trop récent, coupé ou abîmé → dit, avant toute autre question (ni mot de passe demandé, ni remplacement proposé) ; base
+// compressée, en clair ou chiffrée : rendue décompressée et contrôlée
 async function sauvTexteEntree(texte, interactif, dbExige) {
+  if (texteTeteTropRecent(texte)) throw comprErreur('recent');
   const env = enveloppeChiffree(texte);
+  if (!env && FICHIER_TETE_RE.test(texte) && FICHIER_TETE_RE.exec(texte)[1] === CHIFFRE_FORMAT) throw comprErreur('abime'); // enveloppe chiffrée coupée : jamais prise pour un fichier en clair
+  if (!env && dbExige && chiffrementReglage(dbExige) && await texteTropRecent(texte)) throw comprErreur('recent');
   if (!env && dbExige && chiffrementReglage(dbExige)) throw { chiffre: true, clair: true, message: CHIFFRE_CLAIR_REFUS };
-  if (!env) return texte;
+  if (!env) return baseTexteOuvrir(texte);
   let k = await chiffrementCleAppareil(env.chiffrement.cleId);
   if (!k && interactif && CHIFFRE_DEMANDER) k = await CHIFFRE_DEMANDER(env.chiffrement, 'Ce fichier est chiffré : saisissez le mot de passe de chiffrement de l’équipe.');
   if (!k) throw { chiffre: true, sansCle: true, message: env.chiffrement.cleId && chiffrementCleLire() ? 'Fichier chiffré avec un autre mot de passe (changé depuis ?) : saisissez le mot de passe actuel de l’équipe.' : 'Fichier chiffré : saisissez le mot de passe de chiffrement de l’équipe sur cet appareil.' };
-  return dechiffrerTexte(k, env);
+  return baseTexteOuvrir(await dechiffrerTexte(k, env));
 }
 // 0.58.0-alpha.2 (audit A1, A4) : document reçu du dossier partagé → déchiffré (clé de l'équipe), refusé en clair quand le chiffrement est
 // actif, puis vérifié par la garde des importations (octets désarmés gardés) ; → { blob, garde } (blob absent : refusé)
@@ -29,6 +35,7 @@ async function docRecuVerifier(b, d, dbx) {
     // 0.205.0-alpha.1 (audit L3b-11) : fichier d'un autre document mis à cette place — refusé, jamais rangé sous un faux nom (repris dès que le fichier change)
     try { u = await dechiffrerOctets(k, u, d && d.id); } catch (er) { if (er && er.autreDoc) return { blob: null, garde: null, refus: `${er.message} Un appareil de l’équipe qui a la bonne copie la remettra à sa prochaine synchronisation.`, autreDoc: true }; throw er; } }
   else if (chiffrementReglage(dbx)) return { blob: null, garde: { statut: 'suspect', le: todayISO(), famille: '', notes: ['document reçu en clair alors que le chiffrement de l’équipe est actif : refusé'] }, refus: 'document en clair refusé : le chiffrement de l’équipe est actif' };
+  if (await docAutreContenu(dbx, d, u, docGetLocal)) return { blob: null, garde: null, refus: `${DOC_AUTRE_MSG} ${DOC_REMISE_MSG}`, autreDoc: true }; // 0.225 (33ka) : dossier non chiffré
   let v; try { v = await gardeAnalyser(u, nom, 'document', GARDE_OUTILS); } catch (e) { v = { statut: 'refuse', usage: 'document', raisons: ['vérification impossible (fichier illisible)'], avertissements: [], famille: '', taille: u.length }; }
   const garde = gardeResume(v);
   if (v.statut === 'refuse') return { blob: null, garde, refus: v.raisons[0] || 'refusé' };

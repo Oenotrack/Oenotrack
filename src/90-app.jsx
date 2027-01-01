@@ -485,7 +485,7 @@ function App() {
     const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), fichier: o && o.fichier });
     nd.meta = { ...(nd.meta || {}), restaureLe: new Date().toISOString() }; // 0.87.0-alpha.1 : les marques de suppression plus anciennes ne retirent pas ses éléments
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
-    await appareilApresImport(nd); if (msg) toast(msg); return true;
+    await appareilApresImport(nd); const gardes = accesGardesDe(nd); if (msg) toast(`${msg}${accesGardesMsg(gardes.map((r) => r.nom))}`, gardes.length ? 'warn' : undefined); /* 0.225 (34ka) */ return true;
   };
   ctx.resetEmpty = resetEmpty; ctx.loadSample = loadSample; ctx.theme = theme; ctx.setTheme = setTheme; ctx.mode = mode; ctx.themeAct = themeAct; ctx.setThemeApp = setThemeApp;
 
@@ -604,7 +604,8 @@ function App() {
             <button type="button" className="btn btn-sm" onClick={() => setApparence(true)} title="Choisir le thème et le mode clair ou sombre">🎨 Thème : {themeNom(themeAct.theme)} · {theme === 'auto' ? 'auto' : theme === 'light' ? 'clair' : 'sombre'}</button>
           </span>
         </div>
-        {!storeOK && loadDbIllisible() ? <div className="wrap pb-3"><Notice tone="bad" title="Base de cet appareil illisible : rien n’est enregistré par-dessus">La base enregistrée sur cet appareil n’a pas pu être lue. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Restaurez une sauvegarde (Paramètres › Sauvegarde & Drive).</Notice></div> : null}
+        {!storeOK && loadDbRecente() ? <div className="wrap pb-3" data-base-recente=""><Notice tone="bad" title="Mettez cet appareil à jour">{comprFichierSeul() ? 'La base de cet appareil a été enregistrée par une version plus récente d’Œnotrack. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Remplacez votre fichier Œnotrack par le plus récent, au même endroit et sous le même nom, puis ouvrez-le.' : 'La base de cet appareil a été enregistrée par une version plus récente d’Œnotrack. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion.'}</Notice></div> : null}{/* 0.224.0-beta.1 (33l) */}
+        {!storeOK && loadDbIllisible() && !loadDbRecente() ? <div className="wrap pb-3"><Notice tone="bad" title="Base de cet appareil illisible : rien n’est enregistré par-dessus">La base enregistrée sur cet appareil n’a pas pu être lue. Elle est gardée telle quelle : la base affichée est un exemple, et aucune modification n’est enregistrée. Restaurez une sauvegarde (Paramètres › Sauvegarde & Drive).</Notice></div> : null}
         {!storeOK && !loadDbIllisible() ? (() => { const m = stockageMessage(coffreBaseInfo().erreur); return <div className="wrap pb-3" data-stockage-echec={coffreBaseInfo().erreur || 'refus'}><Notice tone="bad" title={m.titre}>{m.texte}</Notice></div>; })() : null}
         {storeOK && stockage.alerte ? <div className="wrap pb-3 no-print" data-stockage-alerte=""><Notice tone="warn" title={`Espace de stockage du navigateur utilisé à ${fmt(stockage.pct, 0)} %`}>Au-delà, les modifications ne pourraient plus être enregistrées sur cet appareil. Exportez la base complète et libérez de la place (documents joints archivés, autres sites, disque). <button type="button" className="linkish" onClick={() => setTab('params', 'sauvegarde')}>Sauvegarde & Drive</button></Notice></div> : null}
         <AdresseBandeau cache={!!questionnaire || verrouille} />{/* 0.221.0-beta.1 : nouvelle adresse (68zd) */}

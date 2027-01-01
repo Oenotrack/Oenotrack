@@ -4,14 +4,13 @@
      { type, valeur: 'Cuve 1, Cuve 2', refs: [{ id, nom }] } ; un intrant est un produit (p:<id>) ou un lot du fournisseur (a:<id>) ; le nom est
      celui du jour de la saisie ;
    - photo : des images jointes. Gardé { type: 'photo', valeur: noms, pieces: [{ id, nom, mime, taille, date, garde }] } ; le document est créé
-     avec l'opération (ou l'opération à réaliser), catégorie « Photo » : cpPhotosJoindre. Retirer une photo du champ d'une opération enregistrée
+     avec l'opération (ou l'opération à réaliser, l'habillage, la mise en carton : 0.224), catégorie « Photo » : cpPhotosJoindre. Retirer une photo du champ d'une opération enregistrée
      laisse le document à l'opération.
    Une version antérieure lit « valeur » comme un texte ; une valeur retapée chez elle revient ici sans identifiant (nom seul).
    Ni valeur par défaut, ni condition d'affichage qui les lise. */
 const CP_TYPES_LISTE = ['photo', 'contenant', 'intrant'];
 const cpEstListe = (t) => CP_TYPES_LISTE.includes(t);
 const CP_REFS_MAX = 40; const CP_PHOTOS_MAX = 12;
-const CP_PHOTO_SANS = ['habillage', 'carton']; // formulaires dont la saisie n'est pas une opération du journal : aucun document à y joindre
 const cpRefNette = (x) => (x && typeof x === 'object' && (x.id || x.nom) ? { id: String(x.id || '').slice(0, 80), nom: String(x.nom || '').trim().slice(0, 160) } : null);
 const cpPieceNette = (x) => { const r = cpRefNette(x); return r ? { ...r, nom: r.nom || 'photo', ...(x.id ? { mime: String(x.mime || ''), taille: num(x.taille), ...(isoOK(x.date) ? { date: x.date } : {}), ...(x.garde && typeof x.garde === 'object' ? { garde: x.garde } : {}) } : {}) } : null; };
 // état du formulaire (liste) → ce qui est gardé, ou null
