@@ -25,7 +25,7 @@ function moduleContenu(db, R, id) {
 }
 
 function ModulesView() {
-  const { db, R, act, confirm, setTab } = useApp(); const actCacher = useActCacher();
+  const { db, R, act, confirm, setTab } = useApp(); const actCacher = useActCacher(); const lect = useContext(DroitCtx).lect; // 0.226
   const ids = modulesConnus(db); const [drag, setDrag] = useState(null); const listRef = useRef(null); // drag : { id, over }
   const nOff = ids.filter((id) => !moduleActif(db, id)).length; const perso = Array.isArray(db.settings.modulesOrdre);
   const deplacer = (id, delta) => act((d) => moduleDeplacer(d, id, delta));
@@ -54,7 +54,7 @@ function ModulesView() {
           const D = MODULE_DEFS[id] || { label: id }; const on = moduleActif(db, id); const c = moduleContenu(db, R, id); const fixe = id === MODULE_FIXE;
           return (
             <li key={id} data-module={id} className={cx('mod-row', !on && 'off', drag && drag.id === id && 'drag')}>
-              <button type="button" className="mod-poignee" aria-label={`Faire glisser ${D.label}`} title="Glisser pour déplacer" onPointerDown={(e) => down(e, id)} onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); deplacer(id, -1); } if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(id, 1); } }}>⋮⋮</button>
+              {lect ? null : <button type="button" className="mod-poignee" aria-label={`Faire glisser ${D.label}`} title="Glisser pour déplacer" onPointerDown={(e) => down(e, id)} onKeyDown={(e) => { if (e.key === 'ArrowUp') { e.preventDefault(); deplacer(id, -1); } if (e.key === 'ArrowDown') { e.preventDefault(); deplacer(id, 1); } }}>⋮⋮</button>}
               <span className="mod-n num" aria-hidden="true">{i + 1}</span>
               <span className="mod-ic" aria-hidden="true">{moduleIcone(id)}</span>
               <div className="mod-txt">
@@ -63,12 +63,12 @@ function ModulesView() {
                 <div className="mod-info">{c.txt}{!on && c.attente ? <span className="text-warn"> · ⚠ {c.attente}</span> : null}</div>
               </div>
               <div className="mod-ctl">
-                <button type="button" role="switch" aria-checked={on} className={cx('mod-sw', on && 'on')} disabled={fixe} onClick={() => basculer(id, !on)} aria-label={`${D.label} : ${fixe ? 'toujours actif' : on ? 'actif' : 'désactivé'}`} title={fixe ? 'Toujours actif : c’est ici qu’on réactive les modules' : on ? 'Désactiver ce module' : 'Activer ce module'}><span className="mod-sw-k" /></button>
+                <button type="button" role="switch" aria-checked={on} className={cx('mod-sw', on && 'on')} disabled={fixe || lect} onClick={() => basculer(id, !on)} aria-label={`${D.label} : ${fixe ? 'toujours actif' : on ? 'actif' : 'désactivé'}`} title={fixe ? 'Toujours actif : c’est ici qu’on réactive les modules' : on ? 'Désactiver ce module' : 'Activer ce module'}><span className="mod-sw-k" /></button>
                 <span className="mod-sw-l">{fixe ? 'toujours actif' : on ? 'actif' : 'désactivé'}</span>
-                <span className="mod-fl">
+                <SiEcrit><span className="mod-fl">
                   <button type="button" className="btn btn-sm" disabled={i === 0} onClick={() => deplacer(id, -1)} aria-label={`Monter ${D.label}`} title="Monter">▲</button>
                   <button type="button" className="btn btn-sm" disabled={i === vue.length - 1} onClick={() => deplacer(id, 1)} aria-label={`Descendre ${D.label}`} title="Descendre">▼</button>
-                </span>
+                </span></SiEcrit>
               </div>
             </li>
           );
@@ -80,13 +80,13 @@ function ModulesView() {
           <div key={id} data-module-dans={id} className={cx('mod-row', !on && 'off')}>
             <span className="mod-ic" aria-hidden="true">{moduleIcone(id)}</span>
             <div className="mod-txt"><div className="mod-nom">{D.label}<Chip>{`dans « ${moduleNom(MODULES_DANS[id])} »`}</Chip>{!on ? <Chip>désactivé</Chip> : null}</div><div className="mod-desc">{D.desc}</div><div className="mod-info">{c.txt}{!on && c.attente ? <span className="text-warn"> · ⚠ {c.attente}</span> : null}</div></div>
-            <div className="mod-ctl"><button type="button" role="switch" aria-checked={on} className={cx('mod-sw', on && 'on')} onClick={() => basculer(id, !on)} aria-label={`${D.label} : ${on ? 'actif' : 'désactivé'}`} title={on ? 'Désactiver ce module' : 'Activer ce module'}><span className="mod-sw-k" /></button><span className="mod-sw-l">{on ? 'actif' : 'désactivé'}</span></div>
+            <div className="mod-ctl"><button type="button" role="switch" aria-checked={on} className={cx('mod-sw', on && 'on')} disabled={lect} onClick={() => basculer(id, !on)} aria-label={`${D.label} : ${on ? 'actif' : 'désactivé'}`} title={on ? 'Désactiver ce module' : 'Activer ce module'}><span className="mod-sw-k" /></button><span className="mod-sw-l">{on ? 'actif' : 'désactivé'}</span></div>
           </div>); })}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <SiEcrit><div className="flex flex-wrap gap-2">
         <Btn disabled={!perso} onClick={() => act((d) => modulesReinitialiser(d, 'ordre'), 'Ordre d’origine des modules rétabli.')}>Rétablir l’ordre d’origine</Btn>
         {nOff ? <Btn onClick={() => act((d) => modulesReinitialiser(d, 'activation'), 'Tous les modules sont actifs.')}>Réactiver tous les modules ({nOff})</Btn> : null}
-      </div>
+      </div></SiEcrit>
     </div>
   );
 }

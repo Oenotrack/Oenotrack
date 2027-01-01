@@ -31,11 +31,11 @@ function CampagnesView() {
         { h: 'Campagne', r: (c) => <span><b>{c.nom}</b>{c.id === camp.id ? <Chip tone="info" className="ml-2">active</Chip> : null}{c.anterieure ? <Chip className="ml-2" title="Créée avant les campagnes existantes : elle montre seulement ses propres lots et volumes">antérieure</Chip> : null}</span> }, { h: 'Période', r: (c) => <span className="num">{fmtDate(c.debut)} → {fmtDate(c.fin)}</span> },
         { h: 'Statut', r: (c) => (c.figee ? <Chip tone="bad">🔒 Figée le {fmtDate(c.figeLe)}</Chip> : <Chip tone="ok">Ouverte</Chip>) }, { h: 'Opérations', cls: 'r', r: (c) => <span className="num">{db.ops.filter((o) => o.date >= c.debut && o.date <= c.fin).length}</span> },
         { h: 'Stocks', r: (c) => <Btn size="sm" onClick={() => { setView(c.id); setPhase('ouverture'); }}>{c.figee ? 'Photo figée' : 'Voir (direct)'}</Btn> },
-        { h: '', r: (c) => <div className="flex flex-wrap gap-1"><Btn size="sm" kind={c.figee ? undefined : 'primary'} onClick={() => toggle(c)}>{c.figee ? 'Rouvrir la campagne' : 'Figer la campagne'}</Btn>{c.id !== camp.id ? <Btn size="sm" onClick={() => act((d) => { d.settings.campagneActive = c.id; return okr(); })}>Rendre active</Btn> : null}</div> }]} />
+        { h: '', r: (c) => <div className="flex flex-wrap gap-1"><SiEcrit><Btn size="sm" kind={c.figee ? undefined : 'primary'} onClick={() => toggle(c)}>{c.figee ? 'Rouvrir la campagne' : 'Figer la campagne'}</Btn></SiEcrit>{c.id !== camp.id ? <Btn size="sm" onClick={() => act((d) => { d.settings.campagneActive = c.id; return okr(); })}>Rendre active</Btn> : null}</div> }]} />
         <p className="help mt-2">Figer verrouille les opérations, arrivages, analyses et entrées d’hygiène de la période et conserve une photo des stocks. Rouvrir est possible à tout moment (dans l’ordre inverse des campagnes).</p></Sec>
       {vc ? <Sec title={`Stocks — campagne ${vc.nom}`} right={<><SubNav value={phase} onChange={setPhase} items={[{ id: 'ouverture', label: `Ouverture (${fmtDate(addDays(vc.debut, -1))})` }, { id: 'cloture', label: `Clôture (${fmtDate(vc.fin)})` }]} /><Btn size="sm" onClick={() => setView(null)}>Fermer</Btn></>}>{vc.figee && phase === 'ouverture' && snap && !snap.veille && db.ops.some((o) => o.type === 'reprise' && o.date === vc.debut) ? <p className="help mb-2" data-camp-ouverture-avant="">Campagne figée avant la version 0.204 : les entrées de stock du premier jour sont comprises dans cette photo. Le bilan matière et la DRM les comptent dans les entrées.</p> : null}<SnapshotView snap={snap} live={!vc.figee} /></Sec> : null}
-      <Sec title="Créer une campagne"><div className="card p-3"><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}><Field label="Nom"><TI value={nf.nom} onChange={(v) => setNf({ ...nf, nom: v })} /></Field><Field label="Début"><DI value={nf.debut} onChange={(v) => setNf({ ...nf, debut: v })} /></Field><Field label="Fin"><DI value={nf.fin} onChange={(v) => setNf({ ...nf, fin: v })} /></Field><div className="flex items-end"><Btn kind="primary" onClick={() => act((d) => campCreate(d, nf.nom, nf.debut, nf.fin), anterieure ? `Campagne ${nf.nom} créée : antérieure aux campagnes existantes, elle démarre vide (aucun lot ni volume en cuve).` : `Campagne ${nf.nom} créée.`)}>＋ Créer la campagne</Btn></div></div>
-        {anterieure ? <div className="mt-3" data-camp-anterieure=""><Notice tone="info" title="Campagne antérieure aux campagnes existantes">Elle démarre complètement vide : aucun lot ni volume en cuve. Seules les opérations que vous y saisirez apparaîtront ; les lots, volumes et opérations des campagnes suivantes ne changent pas.</Notice></div> : null}</div></Sec>
+      <SiEcrit><Sec title="Créer une campagne"><div className="card p-3"><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}><Field label="Nom"><TI value={nf.nom} onChange={(v) => setNf({ ...nf, nom: v })} /></Field><Field label="Début"><DI value={nf.debut} onChange={(v) => setNf({ ...nf, debut: v })} /></Field><Field label="Fin"><DI value={nf.fin} onChange={(v) => setNf({ ...nf, fin: v })} /></Field><div className="flex items-end"><Btn kind="primary" onClick={() => act((d) => campCreate(d, nf.nom, nf.debut, nf.fin), anterieure ? `Campagne ${nf.nom} créée : antérieure aux campagnes existantes, elle démarre vide (aucun lot ni volume en cuve).` : `Campagne ${nf.nom} créée.`)}>＋ Créer la campagne</Btn></div></div>
+        {anterieure ? <div className="mt-3" data-camp-anterieure=""><Notice tone="info" title="Campagne antérieure aux campagnes existantes">Elle démarre complètement vide : aucun lot ni volume en cuve. Seules les opérations que vous y saisirez apparaîtront ; les lots, volumes et opérations des campagnes suivantes ne changent pas.</Notice></div> : null}</div></Sec></SiEcrit>
     </div>
   );
 }
@@ -117,9 +117,9 @@ function ListesView() {
       {q ? <Btn size="sm" kind="ghost" onClick={() => setQ('')}>Effacer</Btn> : <><Btn size="sm" onClick={() => tous(true)} data-listes-replier="">Tout replier</Btn><Btn size="sm" onClick={() => tous(false)} data-listes-deplier="">Tout déplier</Btn></>}
     </div>
     {q && !vis.length ? <Empty>Aucune liste ne contient ce texte.</Empty> : null}
-    {sec('qualifs', <QualifsEditor />, { 'data-qualifs-editor': '' })}
-    {suite || q ? <>{sec('vin', <VinListesView />)}
-    {sec('fractions', <FractionsEditor />)}
+    {sec('qualifs', <ParamsZone droit="technique"><QualifsEditor /></ParamsZone>, { 'data-qualifs-editor': '' })}
+    {suite || q ? <>{sec('vin', <ParamsZone droit="technique"><VinListesView /></ParamsZone>)}
+    {sec('fractions', <ParamsZone droit="technique"><FractionsEditor /></ParamsZone>)}
     {sec('fdTypes', <HygListeCarte def={hygListeDef('fdTypes')} />)}{/* 0.147.0-alpha.1 : types de documents des fournisseurs */}
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>{LIST_META.filter((m) => S[m.key] && trouve(S[m.key])).map((m) => <ListCard key={m.key} meta={m} q={norm(S[m.key].titre).includes(q) ? '' : q} replie={replie(m.key)} onBasculer={() => basculer(m.key)} />)}</div></> : null}
   </div>);
@@ -268,7 +268,7 @@ function TabParams() {
         {lectureP ? <div className="mb-4"><Notice tone="info" title="Consultation des paramètres">Votre profil « {profilNom(db, uid)} » permet de consulter les paramètres, pas de les modifier.</Notice></div> : null}
         {techLecture ? <div className="mb-4" data-params-technique-lecture=""><Notice tone="info" title="Réglages techniques en consultation">{sub === 'profil' || sub === 'crus' ? 'Votre profil permet de saisir les communes et les parcelles, pas de changer les régions, les appellations ni les adaptations.' : 'Votre profil permet de consulter ces réglages, pas de les modifier. Le chef de cave et l’administrateur le peuvent.'}</Notice></div> : null}
         {dep ? <div className="mb-4"><Notice tone="info" title={`Réglage rangé dans ${dep.ou}`}>Il s’affiche ici parce que ce module est désactivé ou non accessible avec votre profil.</Notice></div> : null}
-        <V />
+        <ParamsRubrique id={sub}><V /></ParamsRubrique>{/* 0.226 : champs et boutons d'un réglage en consultation */}
       </div>
     </div>
   );
