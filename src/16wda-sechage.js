@@ -143,7 +143,7 @@ function sechMarcSpec(db, f, charges, old) {
 }
 // un marc de raisins séchés se presse souvent l'année suivante : les pesées de ses séchages gardent leur vendange
 const sechPeseeAutreAnnee = (db, f, apportId) => (Array.isArray(f && f.sechages) ? f.sechages : []).some((x) => x && x.id && sechCharges(sechDe(db, x.id)).some((c) => c.apportId === apportId));
-const sechMillesime = (db, f, charges) => { if (!(Array.isArray(f && f.sechages) && f.sechages.some((x) => x && x.id))) return ''; const A = uniq((charges || []).map((c) => opDe(db, c.apportId)).filter(Boolean).map((o) => yearOf(o.date))); return A.length === 1 ? String(A[0]) : ''; };
+const sechMillesime = (db, f, charges) => { if (!(Array.isArray(f && f.sechages) && f.sechages.some((x) => x && x.id))) return ''; const A = uniq((charges || []).map((c) => opDe(db, c.apportId)).filter(Boolean).map((o) => vendangeAn(o.date))); return A.length === 1 ? String(A[0]) : ''; };
 // kilos réellement mis dans le pressoir (raisins séchés à leur poids sec) : capacité agréée
 const marcKgPresses = (op) => { const S = sechDuMarc(op); return S.length ? r2(marcKg(op) - sum(S, sechFraisMarc) + sum(S, (x) => num(x.kgPresses))) : marcKg(op); };
 // alertes d'un marc : séchage trop court, sucres, poids sec au-dessus du poids frais

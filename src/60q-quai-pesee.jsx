@@ -60,9 +60,9 @@ function useTicketsSortie(out, ids) {
 function TicketsSheet({ ids, onClose }) {
   const { db } = useApp(); const ref = useRef(null);
   const L = useMemo(() => { const m = new Map(db.ops.map((o) => [o.id, o])); return uniq(ids).map((id) => m.get(id)).filter(estPesee).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : regNumCompare(a, b))).slice(0, TICKETS_LOT_MAX); }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
-  const annees = useMemo(() => { const m = {}; L.forEach((o) => { const a = yearOf(o.date); if (!m[a]) m[a] = peseesDe(db, a); }); return m; }, [L]); // eslint-disable-line react-hooks/exhaustive-deps
+  const annees = useMemo(() => { const m = {}; L.forEach((o) => { const a = vendangeAn(o.date); if (!m[a]) m[a] = peseesDe(db, a); }); return m; }, [L]); // eslint-disable-line react-hooks/exhaustive-deps
   const out = useTicketsSortie(useReportOutput(ref, `tickets-pesee-${todayISO()}`, { units: (r) => [...r.querySelectorAll('.rpt-item')].map((el) => ({ el, orientation: 'portrait', fit: 'width' })) }), L.map((o) => o.id));
-  const corps = useMemo(() => L.map((o) => <div key={o.id} className="rpt-item" data-ticket-lot={regNum(o) || ''}><TicketCorps o={o} pesees={annees[yearOf(o.date)]} /></div>), [L]); // eslint-disable-line react-hooks/exhaustive-deps
+  const corps = useMemo(() => L.map((o) => <div key={o.id} className="rpt-item" data-ticket-lot={regNum(o) || ''}><TicketCorps o={o} pesees={annees[vendangeAn(o.date)]} /></div>), [L]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Sheet wide title={`Tickets de pesée (${L.length})`} sub="Un ticket par page, à remettre aux apporteurs" onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} /></>}>
       {uniq(ids).length > L.length ? <Notice tone="warn">{`${TICKETS_LOT_MAX} tickets au plus en une fois : les suivants restent à imprimer.`}</Notice> : null}

@@ -20,7 +20,7 @@ const kgListe = (m, lib) => Object.keys(m).filter((k) => num(m[k]) > 0).sort((a,
 const centrePressurage = (db, siteId) => quaiCentre(db, siteId); // 0.200.0-alpha.1 : adresse du site de la pesée ou du marc
 // code de la pressée suivante (P26-06…) : d'après les codes des pressées seulement, pas ceux de leurs fractions
 function codeMarcSuivant(db, date) {
-  const yy = pad(yearOf(date) % 100); const re = new RegExp(`^P${yy}-(\\d+)$`);
+  const yy = pad(vendangeAn(date) % 100); const re = new RegExp(`^P${yy}-(\\d+)$`);
   let n = Math.max(0, ...(db.lots || []).map((l) => { const m = re.exec(String(l.code || '')); return m ? num(m[1]) : 0; })) + 1;
   let c = `P${yy}-${pad(n)}`; while (codeLotPris(db, c)) { n += 1; c = `P${yy}-${pad(n)}`; } return c;
 }
@@ -129,7 +129,7 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
     onClose(); if (!id && onTicket && prefs.ticket) onTicket(r.op.id);
   };
   const enSuite = !o && !lecture;
-  const num0 = p0.num ? regNum(o) : regNumProchain(db, 'pesee', yearOf(f.date)).texte;
+  const num0 = p0.num ? regNum(o) : regNumProchain(db, 'pesee', vendangeAn(f.date)).texte;
   const btChamps = <><Field label="Poids brut (kg)" champ="brutKg"><NI value={f.brutKg} unite={'kg'} onChange={(v) => setF((x) => ({ ...x, brutKg: v, ...(x.lu ? { lu: peseeLuSans(x.lu, 'brut') } : {}) }))} placeholder="ex. 4 300" aria-label="Poids brut" data-brut="" /></Field>
     <Field label="Tare (kg)" champ="tareKg"><NI value={f.tareKg} unite={'kg'} onChange={(v) => setF((x) => ({ ...x, tareKg: v, ...(x.lu ? { lu: peseeLuSans(x.lu, 'tare') } : {}) }))} placeholder="caisses, palettes" aria-label="Tare" data-tare="" /></Field></>;
   const champBalance = <CF k="balanceId" label="Balance / bascule">{bal.length ? <SI value={f.balanceId} onChange={(v) => set('balanceId', v)} placeholder="Choisir…" options={bal.map((b) => ({ value: b.id, label: `${b.nom}${b.valideJusquau ? ` (vignette au ${fmtDate(b.valideJusquau)})` : ''}` }))} /> : <div className="help pt-2">Ajoutez la bascule dans Pressoir › Réglages.</div>}</CF>;
@@ -141,7 +141,7 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
   const parcs = (db.parcelles || []); const apChoisi = (v) => setF((x) => { const pc = parcs.find((y) => y && y.id === x.parcelleId); const autre = pc && pc.apporteurId && v && pc.apporteurId !== v; // parcelle d'un autre apporteur : retirée
     return { ...x, apporteurId: v, ...(autre ? { parcelleId: '' } : {}), ...(v && (!x.cruId || autre) && apporteurCruAuto(db, v) ? { cruId: apporteurCruAuto(db, v) } : {}) }; });
   return (<>
-    <FormSheet site={{ kind: 'op', x: { type: 'apport', pesee: { siteId: f.siteId } } }} readOnly={lecture} title={o ? `Pesée n° ${regNum(o) || '—'}` : 'Nouvelle pesée'} sub={o ? `${fmtDate(o.date)}${p0.heure ? ` · ${p0.heure}` : ''} — registre des pesées ${yearOf(o.date)}` : `Registre des pesées ${yearOf(f.date)} : n° ${num0}`} onClose={fermer} onSave={() => save(false)} saveLabel={o ? 'Enregistrer' : f.valider ? 'Peser et valider' : 'Enregistrer'} wide
+    <FormSheet site={{ kind: 'op', x: { type: 'apport', pesee: { siteId: f.siteId } } }} readOnly={lecture} title={o ? `Pesée n° ${regNum(o) || '—'}` : 'Nouvelle pesée'} sub={o ? `${fmtDate(o.date)}${p0.heure ? ` · ${p0.heure}` : ''} — registre des pesées ${vendangeAn(o.date)}` : `Registre des pesées ${vendangeAn(f.date)} : n° ${num0}`} onClose={fermer} onSave={() => save(false)} saveLabel={o ? 'Enregistrer' : f.valider ? 'Peser et valider' : 'Enregistrer'} wide
       secondary={enSuite ? <Btn kind="primary" onClick={() => save(true)} title="Enregistre la pesée et prépare la suivante, sans fermer le formulaire (Ctrl + Entrée)" data-peser-suivante="">✓ Peser et suivante</Btn> : null}>
       <div className="space-y-4" ref={corps} onKeyDownCapture={enSuite ? (e) => quaiClavier(e, () => { const b = corps.current && corps.current.closest('.sheet') && corps.current.closest('.sheet').querySelector('[data-peser-suivante]'); if (b) b.click(); }) : undefined}>
       {suite.der ? <QuaiDerniere der={suite.der} n={suite.n} onTicket={(i) => setDessus({ ticket: i })} onModifier={(i) => setDessus({ modif: i })} /> : null}
@@ -226,7 +226,7 @@ function PeseeOpForm({ id, onClose }) {
    Ce qui est livré (cépage, cru et son échelle, parcelle, caisses, poids), les relevés de qualité et le cumul de la campagne de cet
    apporteur. Le bon de pressoir, lui, suit un marc (raisins chargés, moûts obtenus et leurs cuves). */
 function peseeCumul(db, o, pesees) { // pesées de la même origine (apporteur ou exploitation) dans l'année, jusqu'à celle-ci comprise
-  const L = (pesees || peseesDe(db, yearOf(o.date))).filter((x) => (x.apporteurId || '') === (o.apporteurId || '') && (x.id === o.id || regAvant(x, o)));
+  const L = (pesees || peseesDe(db, vendangeAn(o.date))).filter((x) => (x.apporteurId || '') === (o.apporteurId || '') && (x.id === o.id || regAvant(x, o)));
   const par = (k) => { const m = {}; L.forEach((x) => { const c = k(x); m[c] = (m[c] || 0) + num(x.kg); }); return m; };
   return { n: L.length, kg: sum(L, (x) => x.kg), caisses: sum(L, (x) => num((x.pesee || {}).caisses)), cepages: (() => { const m = {}; L.forEach((x) => { const rp = apportRepartition(x, x.kg); if (!Object.keys(rp).length) m[''] = (m[''] || 0) + num(x.kg); Object.keys(rp).forEach((c) => { m[c] = (m[c] || 0) + rp[c]; }); }); return m; })(), echelles: par((x) => (x.cruId ? cruEchelle(db, x.cruId) || '' : '')) };
 }
@@ -247,7 +247,7 @@ function TicketCorps({ o, pesees }) {
   // mentions obligatoires toujours imprimées ; les autres suivent le formulaire de pesée (champ masqué et vide : omis)
   const fcfg = formulaireDe(db, 'pesee'); const E = (k) => champEffectif(fcfg, 'pesee', k); const vu = (k, v) => E(k).vis !== 'masque' || (v !== undefined && v !== null && v !== '');
   const L = (k, x) => E(k).libelle || x; const perso = (Array.isArray(o.champs) ? o.champs : []).filter((c) => c && c.journal !== false && champValeurTexte(c));
-  const an = yearOf(o.date); const C = peseeCumul(db, o, pesees); const voirCaisses = vu('caisses', p.caisses); // caisses masquées et vides : colonne omise
+  const an = vendangeAn(o.date); const C = peseeCumul(db, o, pesees); const voirCaisses = vu('caisses', p.caisses); // caisses masquées et vides : colonne omise
   const cols = [['Cépage', apportCepageTexte(db, o)], vu('cruId', o.cruId) && [L('cruId', 'Cru (village)'), o.cruId ? cruName(db, o.cruId) : '—'], vu('cruId', o.cruId) && [ECH.nom, o.cruId ? cruEchUn(db, o.cruId) : '—'],
     vu('parcelleId', o.parcelleId) && [L('parcelleId', 'Parcelle'), o.parcelleId ? parcelleName(db, o.parcelleId) : '—'], (E('qualifId').vis !== 'masque' || (o.qualifId && o.qualifId !== 'conv')) && [L('qualifId', 'Revendication'), qLabel(o.qualifId)],
     vu('caisses', p.caisses) && [L('caisses', 'Caisses'), p.caisses ? fmt(p.caisses) : '—'], vu('brutTare', p.brutKg) && ['Poids brut', hasNum(p.brutKg) ? kgTxt(p.brutKg) : '—'], vu('brutTare', p.tareKg) && ['Tare', hasNum(p.tareKg) ? kgTxt(p.tareKg) : '—'], ['Poids net', kgTxt(o.kg)]].filter(Boolean);
@@ -281,7 +281,7 @@ function TicketCorps({ o, pesees }) {
 }
 function BonPesee({ id, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const o = db.ops.find((x) => x.id === id); const p = (o && o.pesee) || {}; const ids = useMemo(() => [id], [id]);
-  const out = useTicketsSortie(useReportOutput(ref, `bon-pesee-${o ? yearOf(o.date) : ''}-${regNum(o) || ''}`), ids); // 0.200.0-alpha.1 : ticket imprimé noté
+  const out = useTicketsSortie(useReportOutput(ref, `bon-pesee-${o ? vendangeAn(o.date) : ''}-${regNum(o) || ''}`), ids); // 0.200.0-alpha.1 : ticket imprimé noté
   if (!o) return null;
   return (
     <Sheet wide title={`Ticket de pesée n° ${regNum(o) || '—'}`} sub="À remettre à l’apporteur" onClose={onClose}
@@ -294,7 +294,7 @@ function BonPesee({ id, onClose }) {
 /* ---------- bon de pressoir (0.27.0-alpha.2) : un marc — raisins chargés et leur origine, moûts obtenus, cuves et contrôles ---------- */
 function BonPressoir({ id, onClose }) {
   const { db } = useApp(); const ref = useRef(null); const o = db.ops.find((x) => x.id === id); const m = (o && o.marc) || {};
-  const out = useReportOutput(ref, `bon-pressoir-${o ? yearOf(o.date) : ''}-${regNum(o) || ''}`);
+  const out = useReportOutput(ref, `bon-pressoir-${o ? vendangeAn(o.date) : ''}-${regNum(o) || ''}`);
   if (!o) return null;
   const P = pressoirParams(db); const pr = pressoirDe(db, o.equipementId); const totKg = marcKg(o); const v = marcVolumes(db, o); const ctl = marcControles(db, o);
   const ch = (o.charges || []).map((c) => ({ c, a: db.ops.find((x) => x.id === c.apportId) })).filter((x) => x.a);
@@ -304,10 +304,10 @@ function BonPressoir({ id, onClose }) {
   const fr = (o.fractions || []).filter((x) => num(x.volL) > 0); const plafond = P.ratioKg > 0 && P.ratioL > 0 && totKg > 0 ? (totKg * P.ratioL) / P.ratioKg : 0;
   const lotFr = (x) => x.code || (x.lotId ? lotCode(db, null, x.lotId) : '') || '—';
   return (
-    <Sheet wide title={`Bon de pressoir — marc n° ${regNum(o) || '—'}`} sub={`Carnet de pressoir ${yearOf(o.date)}`} onClose={onClose}
+    <Sheet wide title={`Bon de pressoir — marc n° ${regNum(o) || '—'}`} sub={`Carnet de pressoir ${vendangeAn(o.date)}`} onClose={onClose}
       footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} /></>}>
       <div ref={ref} className="report bon" data-bon-pressoir="">
-        <BonTete siteId={marcSiteDe(db, o)} droite={<><div className="bon-camp">{`Vendanges ${yearOf(o.date)}`}</div><div className="bon-lbl">Pressée</div><b>{(o.parentSpec || {}).code || '—'}</b>{(o.parentSpec || {}).designation ? <div>{o.parentSpec.designation}</div> : null}</>} />
+        <BonTete siteId={marcSiteDe(db, o)} droite={<><div className="bon-camp">{`Vendanges ${vendangeAn(o.date)}`}</div><div className="bon-lbl">Pressée</div><b>{(o.parentSpec || {}).code || '—'}</b>{(o.parentSpec || {}).designation ? <div>{o.parentSpec.designation}</div> : null}</>} />
         <h1>{`Bon de pressoir — marc n° ${regNum(o) || '—'}`}</h1>
         <p className="bon-ligne">{m.heureDebut && m.heureFin ? `Pressurage du ${fmtDate(o.date)}, de ${m.heureDebut} à ${m.heureFin}` : m.heureDebut ? `Pressurage du ${fmtDate(o.date)}, à partir de ${m.heureDebut}` : `Pressurage du ${fmtDate(o.date)}`}</p>
         <table><tbody>
@@ -400,7 +400,7 @@ function PeseesView({ annee }) {
         {choix ? <TicketsBarre choix={choix} setChoix={setChoix} vues={rows} toutes={L} imprimes={imprimes} apporteurId={ap} onVoir={() => setLot([...choix])} onClose={() => setChoix(null)} /> : null}
         {!L0.length ? <PressoirVide data="pesees" titre={`Aucune pesée en ${annee}`} texte="Enregistrez une pesée à l’arrivée de chaque chargement de raisins : elle alimente le registre des pesées, le ticket de pesée et le carnet de pressoir." action="＋ Enregistrer la première pesée" onAction={droits.ecrit && !camp.figee ? () => setForm({}) : null} /> : null}
         {L0.length ? <Tbl site="pesee" rows={rows} page={PESEES_PAGE} plus="pesees" dates={(o) => o.date} periodeLocale={pressoirPeriode(L.map((o) => o.date), annee)} empty="Aucune pesée pour ces critères." cols={[
-          { h: 'N°', r: (o) => <span className="inline-flex flex-wrap items-center gap-1">{choix && o.pesee ? <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={choix.has(o.id)} onChange={(e) => { const n = new Set(choix); if (e.target.checked) n.add(o.id); else n.delete(o.id); setChoix(n); }} aria-label={`Ticket de la pesée n° ${regNum(o) || ''}`} data-ticket-choisir={o.id} /> : null}<b className="num" data-num-pesee="">{regNum(o) || '—'}</b>{o.ia ? <IaTrace ia={o.ia} /> : null}{peseeRefusee(o) ? <Chip tone="bad" title={peseeRefusTexte(o)} data-pesee-refusee="">refusée</Chip> : null}</span> },
+          { h: 'N°', r: (o) => <span className="inline-flex flex-wrap items-center gap-1">{choix && o.pesee ? <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={choix.has(o.id)} onChange={(e) => { const n = new Set(choix); if (e.target.checked) n.add(o.id); else n.delete(o.id); setChoix(n); }} aria-label={`Ticket de la pesée n° ${regNum(o) || ''}`} data-ticket-choisir={o.id} /> : null}<b className="num" data-num-pesee="">{regNum(o) || '—'}</b><NumSerie o={o} />{o.ia ? <IaTrace ia={o.ia} /> : null}{peseeRefusee(o) ? <Chip tone="bad" title={peseeRefusTexte(o)} data-pesee-refusee="">refusée</Chip> : null}</span> },
           { h: 'Date', r: (o) => <span className="num whitespace-nowrap">{fmtDate(o.date)} {(o.pesee || {}).heure || ''}</span> },
           { h: 'Apporteur', r: (o) => (o.apporteurId ? apporteurName(db, o.apporteurId) : <span className="text-ink2">exploitation</span>) },
           { h: 'Origine', cls: 'hm', r: (o) => { const reste0 = [o.parcelleId ? parcelleName(db, o.parcelleId) : '', (o.pesee || {}).mention || ''].filter(Boolean).join(' · '); return <span className="text-sm">{o.cruId ? <span className="inline-flex flex-wrap items-center gap-1">{cruName(db, o.cruId)}<EchelleCru cruId={o.cruId} /></span> : null}{reste0 ? <span className="block">{reste0}</span> : null}{!o.cruId && !reste0 ? '—' : null}</span>; } },
@@ -434,14 +434,14 @@ function MarcForm({ id, onClose, preset, reprise }) {
   const [f, set, setF] = useDraft(() => (reprise ? reprise.f : o ? { marcsRaisin: o.marcsRaisin || {}, sechages: sechDuMarc(o).map((x) => ({ id: x.id, kgPresses: String(x.kgPresses) })) /* 0.223 */, date: o.date, heureDebut: m0.heureDebut || '', heureFin: m0.heureFin || '', equipementId: o.equipementId || '', charges: (o.charges || []).map((c) => ({ apportId: c.apportId, kg: String(c.kg) })), code: (o.parentSpec || {}).code || '', designation: (o.parentSpec || {}).designation || '', millesime: (o.parentSpec || {}).millesime || '', qualifId: (o.parentSpec || {}).qualifId || '', frac: frac0, tavp: hasNum(m0.tavp) ? String(m0.tavp) : '', bourbesL: hasNum(m0.bourbesL) ? String(m0.bourbesL) : '', bourbesRecup: m0.bourbesRecup || {}, sousCharge: m0.sousCharge || '', notes: o.notes || '', operateurs: o.operateurs || [], couleur: o.couleur || '', champs: champsEtat(o), motif: '', valider: false, reunion: o.reunion || null, compte: o.compte && typeof o.compte === 'object' ? { ...o.compte } : null /* 0.222 */ }
     : (() => { const P0 = preset || {}; const d0 = isoOK(P0.date) ? P0.date : defaultDate; const fr0 = { ...frac0 }; Object.keys(P0.frac || {}).forEach((k) => { if (fr0[k] && P0.frac[k] && P0.frac[k].contenantId) fr0[k] = { ...fr0[k], contenantId: P0.frac[k].contenantId }; });
       const ch0 = (Array.isArray(P0.charges) ? P0.charges : []).filter((c) => c && c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: String(r2(num(c.kg))) })); const a0 = ch0.length ? db.ops.find((y) => y.id === ch0[0].apportId) : null;
-      const s0 = { sechages: Array.isArray(P0.sechages) ? P0.sechages : [], date: d0, heureDebut: heureNow(), heureFin: '', equipementId: (PR.find((x) => x.id === P0.equipementId) || PR[0] || {}).id || '', charges: ch0, code: codeMarcSuivant(db, d0), designation: a0 ? `${apportCepageTexte(db, a0)} ${yearOf(d0)} – marc` : '', millesime: '', qualifId: '', frac: fr0, tavp: '', bourbesL: '', bourbesRecup: {}, sousCharge: '', notes: '', operateurs: moi ? [moi] : [], couleur: '' /* 0.204.0-alpha.1 : proposée d'après les pesées chargées */, champs: {}, reunion: { defaut: 'reunir' }, motif: '', valider: false };
+      const s0 = { sechages: Array.isArray(P0.sechages) ? P0.sechages : [], date: d0, heureDebut: heureNow(), heureFin: '', equipementId: (PR.find((x) => x.id === P0.equipementId) || PR[0] || {}).id || '', charges: ch0, code: codeMarcSuivant(db, d0), designation: a0 ? `${apportCepageTexte(db, a0)} ${vendangeAn(d0)} – marc` : '', millesime: '', qualifId: '', frac: fr0, tavp: '', bourbesL: '', bourbesRecup: {}, sousCharge: '', notes: '', operateurs: moi ? [moi] : [], couleur: '' /* 0.204.0-alpha.1 : proposée d'après les pesées chargées */, champs: {}, reunion: { defaut: 'reunir' }, motif: '', valider: false };
       return formulaireDefauts(db, 'pressurage', 'marc', s0, { designation: !!s0.designation }); })())); // 0.179.0-alpha.1 : valeurs proposées des champs du marc et des champs ajoutés
   const fermer = useSaisieReprise(MarcForm, { id, preset }, { f }, onClose, { reprise }); // 0.198.0-alpha.1 (audit E-M4)
   const FP = useFormPropre('pressurage', 'marc', f, setF, o); // 0.179.0-alpha.1 : formulaire du carnet personnalisable (réglages communs avec « Pressurage »)
   const pr = PR.find((x) => x.id === f.equipementId);
   const resteDe = useMemo(() => quaiRestes(db, id), [db, id]); // 0.200.0-alpha.1 : lu une fois, plus une lecture de toutes les opérations par pesée
-  const dispo = db.ops.filter((x) => x.type === 'apport' && x.date <= f.date && (yearOf(x.date) === yearOf(f.date) || sechPeseeAutreAnnee(db, f, x.id)) && (resteDe(x.id) > 0.5 || f.charges.some((c) => c.apportId === x.id))).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : regNumCompare(b, a)));
-  const setCh = (charges) => setF((x) => { const first = db.ops.find((y) => y.id === (charges[0] || {}).apportId); return { ...x, charges, designation: x.designation || (first ? `${apportCepageTexte(db, first)} ${yearOf(x.date)} – marc` : '') }; });
+  const dispo = db.ops.filter((x) => x.type === 'apport' && x.date <= f.date && (vendangeAn(x.date) === vendangeAn(f.date) || sechPeseeAutreAnnee(db, f, x.id)) && (resteDe(x.id) > 0.5 || f.charges.some((c) => c.apportId === x.id))).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : regNumCompare(b, a)));
+  const setCh = (charges) => setF((x) => { const first = db.ops.find((y) => y.id === (charges[0] || {}).apportId); return { ...x, charges, designation: x.designation || (first ? `${apportCepageTexte(db, first)} ${vendangeAn(x.date)} – marc` : '') }; });
   const totKg = sum(f.charges, (c) => c.kg);
   const coulP = useMemo(() => (o ? { couleur: couleurDefaut(db), motif: '' } : pressurageCouleur(db, f.charges)), [db, o, f.charges]); // 0.204.0-alpha.1 (audit L6c-03) : couleur proposée
   // chargement : pesées du jour non pressées, jusqu'à la capacité du pressoir
@@ -463,7 +463,7 @@ function MarcForm({ id, onClose, preset, reprise }) {
   const bloquants = apercu.ctl.filter((c) => c.niveau === 'bloquant'); const alertes = apercu.ctl.filter((c) => c.niveau === 'alerte');
   const fr = (fid, patch) => setF((x) => ({ ...x, frac: { ...x.frac, [fid]: { ...x.frac[fid], ...patch } } }));
   return (
-    <FormSheet readOnly={lecture} wide title={o ? `Marc n° ${regNum(o) || '—'}${o.parentSpec ? ` — ${o.parentSpec.code}` : ''}` : 'Charger un marc'} sub={`Carnet de pressoir ${yearOf(f.date)}${o ? '' : ` : marc n° ${regNumProchain(db, 'marc', yearOf(f.date)).texte}`}`} onClose={fermer}
+    <FormSheet readOnly={lecture} wide title={o ? `Marc n° ${regNum(o) || '—'}${o.parentSpec ? ` — ${o.parentSpec.code}` : ''}` : 'Charger un marc'} sub={`Carnet de pressoir ${vendangeAn(f.date)}${o ? '' : ` : marc n° ${regNumProchain(db, 'marc', vendangeAn(f.date)).texte}`}`} onClose={fermer}
       onSave={() => save(false)} saveLabel={o ? 'Enregistrer' : 'Charger le marc'}
       secondary={!lecture && !valide ? <Btn kind="primary" onClick={() => save(true)} disabled={!!apercu.err || bloquants.length > 0} title={bloquants.length ? bloquants.map((c) => (LANGUE === 'fr' ? c.msg : traduireAffiche(c.msg))).join(' ') : 'Enregistrer et valider le marc'} data-valider-marc="">Enregistrer et valider</Btn> : null}>
       {valide ? <Notice tone="info" title={`Marc validé le ${fmtDateHeure(m0.valide.le)}`}>{lecture ? corr.msg || '' : corr.jour ? 'C’est votre saisie du jour : vous pouvez la corriger, avec un motif gardé au journal du pressoir.' : 'Une correction reste possible : elle est gardée au journal du pressoir avec son motif.'}</Notice> : !o ? <Notice tone="info">Le carnet se remplit au fur et à mesure : enregistrez le marc dès le chargement (heure du début, pesées chargées), puis complétez les volumes, le TAV en puissance et les bourbes.</Notice> : null}
@@ -545,7 +545,7 @@ function MarcsView({ annee }) {
       <Sec title={`Carnet de pressoir ${annee}`} right={<><Btn onClick={() => setImp(true)} disabled={!L.length}>🖨 Imprimer le carnet</Btn>{droits.ecrit ? <Btn kind="primary" disabled={camp.figee} onClick={() => setForm({})} data-nouveau-marc="" title="Charger un marc : pesées pressées, cuves des moûts">＋ Nouveau pressurage</Btn> : null}</>}>
         {!L.length ? <PressoirVide data="marcs" titre={`Aucun pressurage en ${annee}`} texte="Chargez un marc au début de chaque pressurage (ou « Presser » sur une pesée) : il est numéroté au carnet de pressoir et crée les lots de moûts dans leurs cuves." action="＋ Nouveau pressurage" onAction={droits.ecrit && !camp.figee ? () => setForm({}) : null} /> : null}
         {L.length ? <Tbl site="op" rows={L} dates={(o) => o.date} periodeLocale={pressoirPeriode(L.map((o) => o.date), annee)} empty="Aucun marc cette année." cols={[
-          { h: 'N°', r: (o) => <b className="num" data-num-marc="">{regNum(o) || '—'}</b> },
+          { h: 'N°', r: (o) => <><b className="num" data-num-marc="">{regNum(o) || '—'}</b> <NumSerie o={o} /></> },
           { h: 'Date', r: (o) => <span className="num whitespace-nowrap">{fmtDate(o.date)} {(o.marc || {}).heureDebut || ''}{(o.marc || {}).heureFin ? `–${o.marc.heureFin}` : ''}</span> },
           { h: 'Pressoir', cls: 'hm', r: (o) => lbl(db, 'equipements', o.equipementId) },
           { h: 'Raisins', r: (o) => <span className="text-sm"><b className="num">{kgTxt(marcKg(o))}</b><span className="block text-xs text-ink2">{ce(o)}</span></span> },
@@ -650,8 +650,8 @@ function BilanPressoirView({ annee }) {
 /* ---------- journal du pressoir ---------- */
 function JournalPressoirView({ annee }) {
   const { db, act, uid, toast } = useApp(); const droits = usePressoirDroits();
-  const J = useMemo(() => journalTrie(db).filter((j) => num(j.annee) === annee).reverse(), [db.journalPressoir, annee]); const alt = useMemo(() => new Set(journalAlteres(db).map((j) => j && j.id)), [db.journalPressoir]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ecarts = registreEcarts(db).filter((x) => yearOf(x.op.date) === annee); const doubles = [...registreDoublons(db, 'pesee', annee).map((x) => ({ ...x, objet: 'pesee' })), ...registreDoublons(db, 'marc', annee).map((x) => ({ ...x, objet: 'marc' }))];
+  const J = useMemo(() => journalTrie(db).filter((j) => (j.avant || j.apres ? vendangeAn((j.apres || j.avant).date) : num(j.annee)) === annee).reverse(), [db.journalPressoir, annee]); const alt = useMemo(() => new Set(journalAlteres(db).map((j) => j && j.id)), [db.journalPressoir]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ecarts = registreEcarts(db).filter((x) => vendangeAn(x.op.date) === annee); const doubles = [...registreDoublons(db, 'pesee', annee).map((x) => ({ ...x, objet: 'pesee' })), ...registreDoublons(db, 'marc', annee).map((x) => ({ ...x, objet: 'marc' }))];
   const ACT = { validation: ['validation', 'ok'], correction: ['correction', 'warn'], annulation: ['annulation', 'bad'] };
   const champsDiff = (j) => { if (!j.avant || !j.apres) return ''; return uniq([...Object.keys(j.avant), ...Object.keys(j.apres)]).filter((k) => JSON.stringify(j.avant[k]) !== JSON.stringify(j.apres[k])).map((k) => `${k} : ${JSON.stringify(j.avant[k]) || '—'} → ${JSON.stringify(j.apres[k]) || '—'}`).join(' ; '); };
   // 0.203.0-alpha.1 (audit L2-08) : l'ancien et le nouveau numéro sont dits, et le ticket à refaire

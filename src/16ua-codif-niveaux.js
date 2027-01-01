@@ -11,7 +11,7 @@ function codifCtxMout(db, f, e, o) {
   e = e || {}; const comp = { cepages: e.cepageId ? { [e.cepageId]: 1 } : {}, fractions: e.fractionId ? { [e.fractionId]: 1 } : {}, crus: e.cruId ? { [e.cruId]: 1 } : {}, apporteurs: {} };
   const aps = Array.isArray(e.apporteurs) && e.apporteurs.length ? e.apporteurs.map((a) => a && a.id).filter(Boolean) : [e.apporteurId || (f && f.apporteurId)].filter(Boolean); aps.forEach((a) => { comp.apporteurs[a] = 1; });
   const ech = e.cruId && typeof cruEchelle === 'function' ? cruEchelle(db, e.cruId) : ''; const dest = (Array.isArray(e.dests) ? e.dests : []).find((d) => d && d.contenantId) || {};
-  const mil = String(e.millesime || (f && f.millesime) || yearOf((f && f.date) || todayISO()));
+  const mil = String(e.millesime || (f && f.millesime) || vendangeAn((f && f.date) || todayISO()));
   return { date: (f && f.date) || todayISO(), choix: (f && f.codifChoix) || {}, comp, ...(ech ? { echelle: ech } : {}), qualif: e.qualifId || 'conv', couleur: e.couleur || '', fractionId: e.fractionId || '', apporteurId: aps[0] || '', contenantId: dest.contenantId || '', millesimes: /^\d{4}$/.test(mil) ? { [mil]: 1 } : {}, codeFournisseur: String(e.numFournisseur || ''), exclure: (o && o.exclure) || [] };
 }
 // identifiants des moûts d'une opération (exclus des codes déjà pris quand on la modifie)
