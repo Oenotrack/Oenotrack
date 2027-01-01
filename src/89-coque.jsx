@@ -13,10 +13,12 @@ function useBandeDefilante(dep) {
     const el = ref.current; if (!el) return undefined; const bande = el.querySelector('[data-bande]') || el;
     const maj = () => { const avant = bande.scrollLeft > 4; const apres = bande.scrollLeft + bande.clientWidth < bande.scrollWidth - 4;
       if (avant) el.setAttribute('data-avant', ''); else el.removeAttribute('data-avant'); if (apres) el.setAttribute('data-apres', ''); else el.removeAttribute('data-apres'); };
-    const actif = bande.querySelector('[aria-selected="true"],[aria-current="page"]');
-    if (actif && bande.scrollWidth > bande.clientWidth) { const g = actif.offsetLeft - bande.offsetLeft; const c = g - (bande.clientWidth - actif.offsetWidth) / 2; try { bande.scrollTo({ left: Math.max(0, c) }); } catch (e) { bande.scrollLeft = Math.max(0, c); } }
-    maj(); bande.addEventListener('scroll', maj, { passive: true }); window.addEventListener('resize', maj);
-    return () => { bande.removeEventListener('scroll', maj); window.removeEventListener('resize', maj); };
+    const centrer = () => { const actif = bande.querySelector('[aria-selected="true"],[aria-current="page"]');
+    if (actif && bande.scrollWidth > bande.clientWidth) { const g = actif.offsetLeft - bande.offsetLeft; const c = g - (bande.clientWidth - actif.offsetWidth) / 2; try { bande.scrollTo({ left: Math.max(0, c) }); } catch (e) { bande.scrollLeft = Math.max(0, c); } } };
+    // 1.0.0-beta.1 : écran tourné ou fenêtre changée de largeur — l'onglet ouvert reste en vue
+    let large = window.innerWidth; const taille = () => { if (window.innerWidth !== large) { large = window.innerWidth; centrer(); } maj(); };
+    centrer(); maj(); bande.addEventListener('scroll', maj, { passive: true }); window.addEventListener('resize', taille);
+    return () => { bande.removeEventListener('scroll', maj); window.removeEventListener('resize', taille); };
   }, [dep]);
   return ref;
 }
