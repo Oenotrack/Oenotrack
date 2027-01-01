@@ -35,7 +35,7 @@ const repondre = async (page, ov, reponses) => {
     pressoir: async (f) => { await f.locator('label.perso-choix', { hasText: 'Non' }).click(); },
     revendications: async (f) => { vdcVu = (await f.locator('label', { hasText: 'VDC' }).count()) === 1 && (await f.locator('label', { hasText: 'HVE' }).count()) === 1; await f.locator('label', { hasText: 'Vin Méthode Nature' }).click(); },
     acces: async (f) => { await f.locator('label', { hasText: 'Une équipe' }).click(); },
-    compte: async (f) => { await f.getByLabel('Identifiant').fill('fictif'); await f.getByLabel('Nom affiché').fill('Utilisateur Fictif'); await f.getByLabel('Mot de passe', { exact: true }).fill('MotDePasse-T84'); await f.getByLabel('Confirmer le mot de passe').fill('MotDePasse-T84'); },
+    compte: async (f) => { await f.getByLabel('Identifiant').fill('fictif'); await f.getByLabel('Nom affiché').fill('Utilisateur Fictif'); await f.getByLabel('Mot de passe', { exact: true }).fill('tuile-Lampe-84'); await f.getByLabel('Confirmer le mot de passe').fill('tuile-Lampe-84'); },
   });
   ok('revendications proposées : HVE et VDC (0.44.0-alpha.3)', vdcVu);
   ok('questions du mode basique, une par écran, dans l’ordre ; « compte » parce que l’équipe se connecte ; « base de départ » à la première ouverture', vus[0] === 'nom' && vus.includes('compte') && vus.includes('donnees') && vus.includes('tirage') && !vus.includes('evv'), vus);

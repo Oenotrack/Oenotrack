@@ -9,7 +9,7 @@ const sheet = () => page.locator('.overlay').last();
 const dbLS = async () => page.evaluate(() => JSON.parse(localStorage.getItem('oenotrack-db-v2')));
 const brut = async () => page.evaluate(() => localStorage.getItem('oenotrack-db-v2'));
 const onglets = async () => ongletsAffiches(page); // 0.76.0-alpha.1 : cinq espaces métier
-const MDP_ADMIN = 'Cave-2026!xy', MDP_THOMAS = 'Chai-Thomas-26', MDP_COMPTA = 'Compta-Lect-99';
+const MDP_ADMIN = 'Cave-2026!xy', MDP_THOMAS = 'tuile-Lampe-26', MDP_COMPTA = 'Compta-Lect-99';
 const login = async (ident, mdp) => {
   const f = page.locator('[data-connexion] form');
   if (await f.locator('input[aria-label="Identifiant"]').count()) await f.locator('input[aria-label="Identifiant"]').fill(ident);
@@ -49,7 +49,7 @@ const creer = async (ident, nom, profil, opr) => {
   const mdp = await s.locator('input[aria-label="Mot de passe provisoire"]').inputValue(); await s.locator('.sheet-f .btn-primary').click(); await page.waitForTimeout(700); return mdp;
 };
 const provThomas = await creer('thomas', 'Thomas Girard', 'Opérateur de chai', 'Thomas Girard');
-ok('utilisateur créé avec un mot de passe provisoire', /créé/.test(await toast()) && /^[A-Z][a-z]{3}-\d{4}$/.test(provThomas), provThomas);
+ok('utilisateur créé avec un mot de passe provisoire', /créé/.test(await toast()) && /^[A-Z][a-z]{3}-\d{4}-[a-z]{4}-\d{4}$/.test(provThomas), provThomas);
 const provCompta = await creer('compta', 'Cabinet comptable', 'Consultation');
 d = await dbLS(); raw = await brut();
 ok('3 utilisateurs, provisoires à changer, aucun mot de passe en clair', d.utilisateurs.length === 3 && d.utilisateurs.filter((u) => u.doitChanger).length === 2 && !raw.includes(provThomas) && !raw.includes(provCompta));
