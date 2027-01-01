@@ -2177,6 +2177,12 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 :root .topbar .notice-c .text-ink2{color:inherit}
 :root .topbar .notice-c .linkish{color:inherit;text-decoration:underline}
 :root .topbar .notice-c .chip:not(.chip-ok):not(.chip-bad){background:var(--surface);color:var(--ink2);border-color:var(--line)}
+/* éléments communs : n° de lot jamais coupé au tiret, case à cocher à sa taille quand son texte passe à la ligne, nombres des pastilles lisibles */
+.code-lot{white-space:nowrap}
+label input[type=checkbox],label input[type=radio],.check-l input{flex-shrink:0}
+@media (max-width:767px){.tbl-cartes .tbl td.tc-vide{display:none}.tbl-cartes .tbl td .code-lot{white-space:nowrap}}
+@media (max-width:760px){.aide>summary,.aide>summary>span{display:block}.aide>summary>.aide-t{white-space:normal}.aide>summary>span+span{margin-top:2px;font-size:13px}}
+:is(.chip,.btn,.subtab,summary) .num:not(.report *):not(.fiche *){font-size:max(11px,.92em)}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

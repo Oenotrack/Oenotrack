@@ -248,6 +248,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
   const me = useRef({}); const cb = useRef(onClose); cb.current = onClose; const ov = useRef(null); const titre = useRef(null); const marque = useRef(null);
   const consult = useConsultFiche(footer0, droit, libre || lecture, onClose); const footer = consult.footer; // 0.206.0-alpha.1 (audit L6a-02) : fiche d'un module en lecture = consultation
   useEffect(() => { if (consult.on) consultFigerChamps(ov.current); });
+  useEffect(() => { try { window.dispatchEvent(new Event('oenotrack-fiche-ouverte')); } catch (e) { /* ancien navigateur : le message reste */ } }, []);
   const [err, setErr] = useState(null); const [subVu, setSubVu] = useState(false); const tel = useTel(); const errId = `fe${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   me.current.raccourci = !!raccourci && !consult.on;
   me.current.erreur = (r) => setErr(r ? { msg: r.msg, champ: r.champ || '', n: Date.now() } : null);
@@ -367,6 +368,6 @@ const lotCode = (db, R, id) => ((R && R.lots[id]) || lotById(db, id) || {}).code
 // prodOf : déplacé dans 25-trace.js (0.86.0-alpha.3, utilisé par le moteur)
 const arrOf = (db, id) => db.arrivages.find((a) => a.id === id) || {};
 const prepOf = (R, id) => (R && R.preps[id]) || {};
-function LotLink({ id }) { const { db, R, showLot } = useApp(); return <><button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); showLot(id); }}>{lotCode(db, R, id)}</button><LotEtapeCote id={id} /></>; } // 0.171.0-alpha.1 : étape quand deux lots portent ce n°
+function LotLink({ id }) { const { db, R, showLot } = useApp(); const code = lotCode(db, R, id); return <><button type="button" className={cx('linkish', String(code || '').length <= 18 && 'code-lot')} onClick={(e) => { e.stopPropagation(); showLot(id); }}>{code}</button><LotEtapeCote id={id} /></>; } // 0.171.0-alpha.1 : étape quand deux lots portent ce n°
 function ContLink({ id }) { const { db, showCont, uid } = useApp(); if (siteFicheRefus(db, uid, 'contenant', id)) return <span data-cont-site-masque="" title="Contenant d’un site masqué pour votre compte">{contName(db, id)}</span>; /* 0.201.0-alpha.1 : nom sans lien */ return <button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); showCont(id); }}>{contName(db, id)}</button>; }
 const WarnChip = ({ n, verified }) => (n ? <Chip tone={verified ? '' : 'warn'} title="Avertissements non bloquants">{verified ? '✓ vérifié' : `⚠ à vérifier${n > 1 ? ` (${n})` : ''}`}</Chip> : null);
