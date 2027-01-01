@@ -94,8 +94,9 @@ function regMouvements(db, R, ok) {
   const out = []; const P = {}; (db.ops || []).forEach((o) => { if (o) P[o.id] = o; }); const lc = (id) => (id ? regLot(db, R, id) : '');
   const add = (date, seq, x) => out.push({ date, seq, nature: '', detail: '', lot: '', volL: null, kg: null, nb: null, flL: null, stock: '', tiers: '', doc: '', cuve: '', site: '', opId: '', lotId: '', finiId: '', habId: '', ...x });
   // 0.189.0-alpha.1 : opId, lotId, finiId, habId = ce qui a produit la ligne (ouvrir l’opération, comptes par produit)
+  const siteP = rxPeseeSites(db, R); // 0.226 : site de la pesée
   Object.values(R.raisins || {}).forEach((r) => { if (!ok(r.date)) return; const o = P[r.id] || {};
-    add(r.date, num(o.seq), { nature: 'Pesée de vendange', detail: [apportCepageTexte(db, r), qLabel(r.qualifId), r.cruId ? cruName(db, r.cruId) : '', o.pesee && o.pesee.num ? `pesée n° ${regNum(o)}` : '', peseeRefusee(o) ? 'refusée' : ''].filter(Boolean).join(' · '), kg: num(r.kg), tiers: regPartenaire(db, r.apporteurId), doc: regDocRef(o.ref, o.ref ? 'Bon' : ''), site: regSiteUnique(db), opId: r.id }); });
+    add(r.date, num(o.seq), { nature: 'Pesée de vendange', detail: [apportCepageTexte(db, r), qLabel(r.qualifId), r.cruId ? cruName(db, r.cruId) : '', o.pesee && o.pesee.num ? `pesée n° ${regNum(o)}` : '', peseeRefusee(o) ? 'refusée' : ''].filter(Boolean).join(' · '), kg: num(r.kg), tiers: regPartenaire(db, r.apporteurId), doc: regDocRef(o.ref, o.ref ? 'Bon' : ''), site: quaiSiteNom(db, siteP(o)), opId: r.id }); });
   // vin en cuve et flacons sortis, ajoutés ou vidés : mouvements de l'état rejoué
   (R.flows || []).forEach((f) => { if (!ok(f.date)) return; const o = P[f.opId] || {}; const flacons = f.kind === 'casse' || f.kind === 'remise';
     if (flacons) { const h = o.habId ? habDe(db, o.habId) : null; const fini = f.finiId ? finiDe(db, f.finiId) : null; const nb = Math.round(num(f.nb)) * (f.L > 0 ? 1 : -1); if (!nb) return;

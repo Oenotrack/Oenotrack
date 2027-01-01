@@ -311,10 +311,10 @@ const IA_FD_SCHEMA = { type: 'object', properties: {
   numero: { type: 'string', nullable: true, maxLength: 120 }, debut: { type: 'string', nullable: true, maxLength: 40 }, fin: { type: 'string', nullable: true, maxLength: 40 },
   produits: { type: 'array', nullable: true, maxItems: 60, items: { type: 'string', maxLength: 160 } } } };
 function iaPromptDocFournisseur(db, d, { texte, fichier, images }) {
-  const four = sansArchives(fdListe(db, d)).map((x) => x.nom).slice(0, 200);
+  const part = d === 'partenaires'; const four = part ? [] : sansArchives(fdListe(db, d)).map((x) => x.nom).slice(0, 200); // 0.226 : les noms des partenaires ne partent jamais
   const types = FD_TYPES_ORIGINE.map(([id, l]) => `${id} = ${l}`).join('\n');
-  const system = 'Tu lis un certificat ou une attestation d’un fournisseur de produits œnologiques, d’hygiène ou de maintenance. Réponds en JSON : fournisseur (nom de la société certifiée ou qui atteste, choisi dans la liste si possible), type (code de la liste des types), organisme (organisme certificateur), numero (n° du certificat), debut et fin (dates de validité, jour/mois/année), produits (noms des produits cités quand le document ne couvre que certains produits, sinon null). Une valeur absente du document vaut null : n’invente rien.';
-  const txt = [`Types :\n${types}`, `Fournisseurs connus :\n${four.join('\n') || '—'}`, typeof iaDonnee === 'function' ? iaDonnee(String(texte || '').slice(0, 20000), 'document', fichier || 'document') : String(texte || '')].join('\n\n');
+  const system = `Tu lis un certificat ou une attestation ${part ? 'd’un vendeur de raisins, de moûts ou de vins' : 'd’un fournisseur de produits œnologiques, d’hygiène ou de maintenance'}. Réponds en JSON : fournisseur (nom de la société certifiée ou qui atteste${part ? '' : ', choisi dans la liste si possible'}), type (code de la liste des types), organisme (organisme certificateur), numero (n° du certificat), debut et fin (dates de validité, jour/mois/année), produits (noms des produits cités quand le document ne couvre que certains produits, sinon null). Une valeur absente du document vaut null : n’invente rien.`;
+  const txt = [`Types :\n${types}`, ...(part ? [] : [`Fournisseurs connus :\n${four.join('\n') || '—'}`]), typeof iaDonnee === 'function' ? iaDonnee(String(texte || '').slice(0, 20000), 'document', fichier || 'document') : String(texte || '')].join('\n\n');
   return { system, texte: txt, schema: IA_FD_SCHEMA, nom: 'document_fournisseur', max: 2000, images: images || [] };
 }
 function iaLireDocFournisseur(db, d, v) {

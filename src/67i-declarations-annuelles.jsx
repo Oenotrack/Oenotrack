@@ -158,7 +158,7 @@ function BilanBioVue() {
       <Btn onClick={() => drExporterExcel(bbFeuilles(db, B, L.map((x) => x.qualifId)), `bilan-revendications-${B.campagne.nom}`, toast, '')} data-bb-tableur="">⬇ Exporter (Excel)</Btn>
     </div>
     <p className="help">Reçu, élaboré, en stock, vendu et perdu, revendication par revendication. Un vin déclassé ou assemblé dans un vin d’une autre revendication change de compte.</p>
-    {B.drmManuelle ? <Notice tone="info" title="Ventes saisies dans la DRM">Les ventes de flacons saisies seulement dans la DRM ne sont rattachées à aucun lot : elles ne figurent pas dans ce bilan.</Notice> : null}
+    {B.drmManuelle ? <VdlNotice c={B.campagne} /> : null}{/* 0.226 (67l) */}
     {L.length ? L.map((x) => <BbFiche key={x.qualifId} x={x} B={B} />) : <Empty>Aucun mouvement pour cette campagne.</Empty>}
     {imp ? <BbSheet B={B} L={L} onClose={() => setImp(false)} /> : null}
   </div>);
