@@ -2184,7 +2184,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 /* cellule d'une carte sur toute la largeur (colonne de classe tc-large) */
 @media (max-width:767px){.tbl-cartes .tbl td.tc-large{flex:1 1 100%}}
 /* case à cocher sur la ligne du titre de la carte, large au doigt */
-@media (max-width:767px){.tbl-cartes .tbl td.tc-coche{flex:0 0 34px;margin:-10px 0 -8px -11px}.tbl-cartes .tbl td.tc-coche:not(:has(input)){display:none}.tbl-cartes .tbl td.tc-coche:has(input)+td.tc-titre{flex:1 1 calc(100% - 62px);align-self:center}}
+@media (max-width:767px){.tbl-cartes .tbl td.tc-coche{flex:0 0 34px;margin:-10px 0 -8px -11px}.tbl-cartes .tbl td.tc-coche:not(:has(input)){display:none}.tbl-cartes .tbl tr:has(>td.tc-coche input)>td.tc-titre{flex:1 1 calc(100% - 62px);align-self:center}}
 .tbl-cartes .tbl td.tc-coche .case-touch{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 /* recherche à côté des boutons : toute la ligne au téléphone */
 .inp.ux-chercher{flex:1 1 240px;width:auto;min-width:0;max-width:340px}@media (max-width:600px){.inp.ux-chercher{max-width:none}}
@@ -2209,11 +2209,15 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 [data-af-composition] .num{white-space:nowrap}
 /* lots en cave : les boutons de la ligne restent en vue quand le tableau dépasse */
 @media (min-width:768px){[data-vg="cave-bouteilles"] .tbl tr>:last-child{position:sticky;right:0;z-index:1;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(0,0,0,.25)}[data-vg="cave-bouteilles"] .tbl th:last-child{background:var(--surface2)}}
+/* réglages d'un stade d'analyse : stade, réglage et bouton sur la même ligne au téléphone */
+@media (max-width:767px){.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-titre{flex:1 1 120px}.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-large{order:3}.tbl-cartes .tbl tr:has([data-ana-ligne])>td:nth-child(3){flex:0 0 auto}.tbl-cartes .tbl tr:has([data-ana-ligne])>td:nth-child(3)>.tc-l{display:none}.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-actions{flex:0 0 auto;order:2}}
+/* valeurs d'un bulletin : cases et champs au format du doigt */
+@media (pointer:coarse){:is([data-bulletin-val],[data-bulletin-nouveau]){min-height:44px}:is([data-bulletin-val],[data-bulletin-nouveau]) input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}:is([data-bulletin-val],[data-bulletin-nouveau]) .inp{height:40px!important}}
 /* en-tête d'un article : le bouton reste dans le coin, les pastilles passent à la ligne */
 .ux-entete{position:relative;padding-right:92px;min-height:44px;align-content:center}.ux-entete>.ux-coin{position:absolute;right:0;top:0}
 /* dégustation au téléphone : les deux fiches côte à côte, l'explication de celle choisie seulement ; grille aux noms sur deux lignes */
 .dg-radar{overflow:visible}@media (max-width:600px){.dg-radar .dg-axe{font-size:13px}[data-dg-seance]>div>.ml-auto{margin-left:0;width:100%}}
-.dg-grille-t th{white-space:normal;letter-spacing:.02em}.dg-grille-t th:not(:first-child){min-width:64px}
+.dg-grille-t th{white-space:normal;letter-spacing:.02em}.dg-grille-t th:not(:first-child){min-width:64px}.dg-grille-t th:first-child{min-width:126px}@media (max-width:600px){.tbl.dg-grille-t :is(th,td){padding-inline:5px}}
 @media (max-width:600px){.ft-niveau{display:flex;gap:8px}.ft-niveau>.ft-niveau-btn{flex:1 1 0;min-width:0;padding:8px 10px}.ft-niveau>.ft-niveau-btn:not(.on){flex:0 1 38%}.ft-niveau-btn:not(.on) .ft-niveau-aide{display:none}}
 /* filtres d'une liste : côte à côte, jamais un par ligne */
 .ux-filtre{display:block;flex:1 1 150px;min-width:0}
