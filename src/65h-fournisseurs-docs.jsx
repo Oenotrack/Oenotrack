@@ -222,7 +222,7 @@ function FdDepotSheet({ domaine, fid, onClose }) {
   const fourn = sansArchives(domaine === 'intrants' ? db.fournisseurs : fdListe(db, domaine)).sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
   const lire = async (fs) => {
     setBusy(true); const out = [];
-    for (const f of fs) { const texte = await fdFichierTexte(f); const r = fdDepotLu(db, fdLire(db, domaine, texte, { fichier: f.name }), fid, texte); out.push({ cle: `${f.name}-${Date.now()}-${out.length}`, f, texte, coche: true, ...r }); }
+    for (const f of fs) { const texte = await fdFichierTexte(f); const r = fdDepotLu(db, fdLire(db, domaine, texte, { fichier: f.name }), fid, texte); out.push({ cle: `${f.name}-${Date.now()}-${out.length}`, f, texte, coche: !r.autreNom /* 0.226 : au nom d'un autre partenaire, à cocher soi-même */, ...r }); }
     setL((x) => [...x, ...out]); setBusy(false);
   };
   const lireIa = async (i, A) => { // A (0.197.0-alpha.1) : autre assistant
@@ -259,7 +259,7 @@ function FdDepotSheet({ domaine, fid, onClose }) {
             <Field label="Du"><DI value={l.debut} onChange={(v) => maj(i, 'debut', v)} aria-label={`Début ${i + 1}`} data-fd-depot-debut={i} /></Field>
             <Field label="Au"><DI value={l.fin} onChange={(v) => maj(i, 'fin', v)} aria-label={`Fin ${i + 1}`} data-fd-depot-fin={i} /></Field>
           </div>
-          {l.autreNom != null && l.fournisseurId === fid ? <p className="help text-warn" data-fd-depot-autre={i}>{l.autreNom ? <><span>Le document cite un autre partenaire :</span> <b translate="no">{l.autreNom}</b></> : 'Le nom de ce partenaire n’a pas été trouvé dans le document : vérifiez que c’est bien le sien.'}</p> : null}{/* 0.226 */}
+          {l.autreNom != null && l.fournisseurId === fid ? <p className="mt-1 text-sm text-warn" data-fd-depot-autre={i}>{l.autreNom ? <><span>Le document cite un autre partenaire :</span> <b translate="no">{l.autreNom}</b></> : 'Le nom de ce partenaire n’a pas été trouvé dans le document : vérifiez que c’est bien le sien.'}</p> : null}{/* 0.226 */}
           <FdVerif x={{ type: l.typeTexte != null ? fdTypeDeTexte(l.typeTexte) : l.type, debut: l.debut, fin: l.fin }} />
           <div className="mt-2"><Field label="Nom du document" help="Proposé d’après le type, l’organisme et les dates ; affiché à la place du nom du fichier."><input className="inp" value={l.nom != null ? l.nom : fdDocNomPropose(db, { ...l, ...(l.typeTexte != null ? { type: fdTypeDeTexte(l.typeTexte) || l.typeTexte } : {}), domaine })} maxLength={DOC_TITRE_MAX} onChange={(e) => maj(i, 'nom', e.target.value)} aria-label={`Nom du document ${i + 1}`} data-fd-depot-nom={i} /></Field></div>
           {l.ia ? <div className="flex flex-wrap items-center gap-2"><IaTrace propose /><IaRelire usage="docFournisseur" fait={l.iaNom} nom={l.f.name} disabled={busy} onRelire={(A) => lireIa(i, A)} /></div> : null}
