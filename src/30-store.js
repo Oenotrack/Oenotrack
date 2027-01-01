@@ -102,6 +102,9 @@ function normalizeDb(d) {
   if (!Array.isArray(d.crus)) out.crus = DEFAULT_CRUS();
   if (!out.campagnes.length) out.campagnes = e.campagnes;
   if (!out.campagnes.find((c) => c.id === out.settings.campagneActive)) out.settings.campagneActive = out.campagnes[out.campagnes.length - 1].id;
+  // 0.228.0 : base d'avant les plans de nettoyage — le suivi part de la dernière modification de la base (même date sur tous les appareils), pas du jour
+  if (!isoOK((d.settings || {}).planHygieneDepuis)) { const m = d.meta || {}; const J = (x) => String(x || '').slice(0, 10); const der = (out.ops || []).reduce((a, o) => (o && isoOK(o.date) && o.date > a ? o.date : a), '');
+    const v = [J(m.modifLe), der, J(m.creeLe)].find((x) => isoOK(x)); if (v) out.settings.planHygieneDepuis = v; }
   // listes : types de contenants (forme) et matières (couleur, finition)
   const dl = DEFAULT_LISTS(); const mergeList = (key, extra) => {
     // 0.58.0-alpha.2 : liste illisible (texte, objet) → valeurs par défaut ; éléments vides ignorés
@@ -185,6 +188,7 @@ function normalizeDb(d) {
   if (typeof plansVinifConvertirSchemas === 'function') plansVinifConvertirSchemas(out); // 0.43.0-alpha.2 : schémas → variantes du plan de vinification (une fois)
   if (typeof refMigrerLabels === 'function') refMigrerLabels(out); // 0.43.0-alpha.1 : AVN → VMN (Vin Méthode Nature), bascule tracée
   bioMigrerLibelle(out); // 0.45.0-alpha.1 : nom d'exemple « FR-BIO-01 » → « BIO » (une fois, tracé dans settings.bioLibelle)
+  if (!out.settings.frequences077) syncQualifs(out); // 0.228.0 : revendications de cette base, pas de la dernière ouverte
   if (typeof hygFrequencesMigrer === 'function') hygFrequencesMigrer(out); // 0.77.0-alpha.1 : fréquences structurées du plan de nettoyage (textes libres convertis une fois, tracé dans settings.frequences077)
   if (typeof hygEauAssurer === 'function') hygEauAssurer(out); // 0.83.0-alpha.1 : l'eau, produit de nettoyage de base (une fois, tracé dans settings.eauHygiene083)
   if (typeof nomsCasseMigrer === 'function') nomsCasseMigrer(out); // 0.76.0-alpha.1 : noms d'intrants, de produits et de fournisseurs tout en capitales mis en forme (une fois, tracé dans settings.nomsCasse076)

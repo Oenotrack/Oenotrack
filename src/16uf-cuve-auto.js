@@ -197,10 +197,19 @@ function cuveAutoTexte(db, p) {
 function cuveAutoRecaler(db, depuis) {
   if (!depuis) return 0; const apres = (o) => o.date > depuis.date || (o.date === depuis.date && num(o.seq) > num(depuis.seq));
   const A = (db.ops || []).filter((o) => o && o.cuveAuto && o.id !== depuis.id && apres(o)).sort(byDate); let n = 0;
-  A.forEach((a) => {
-    const R = replayAvant(db, a, []); let change = false;
+  if (!A.length) return 0;
+  const lues = (a, R) => { let change = false;
     const S = (a.sources || []).map((s) => { const p = R.portions[s.portionId] || (R.alias && R.alias[s.portionId] ? R.portions[R.alias[s.portionId]] : null); const v = p ? Math.round(num(p.vol) * 100) / 100 : num(s.volL); if (Math.abs(v - num(s.volL)) > 0.004) change = true; return { ...s, volL: v }; }).filter((s) => num(s.volL) > 0);
-    if (!change) return; const x = { ...a, sources: S }; db.ops[db.ops.indexOf(a)] = x; syncEntities(db, x); n += 1;
+    return change ? S : null; };
+  // 0.228.0 : un seul rejeu pour tous les mélanges, chacun recalé au passage avec le volume juste avant lui (avant : un rejeu de toute la cave par
+  // mélange) ; deux opérations au même rang du même jour : mélange par mélange, comme avant
+  const rangs = new Map(); (db.ops || []).forEach((o) => { if (o) { const k = `${o.date}|${num(o.seq)}`; rangs.set(k, (rangs.get(k) || 0) + 1); } });
+  const net = A.every((a) => rangs.get(`${a.date}|${num(a.seq)}`) === 1); const M = new Map();
+  if (net) { const copies = new Map(A.map((a) => [a, { ...a }])); const suivis = new Set(copies.values());
+    replay({ ...db, ops: db.ops.map((o) => copies.get(o) || o) }, null, { avantOp: (o, R) => { if (!suivis.has(o)) return; const S = lues(o, R); if (S) { o.sources = S; M.set(o.id, S); } } }); }
+  A.forEach((a) => {
+    const S = net ? M.get(a.id) : lues(a, replayAvant(db, a, [])); if (!S) return;
+    const x = { ...a, sources: S }; db.ops[db.ops.indexOf(a)] = x; syncEntities(db, x); n += 1;
   });
   return n;
 }

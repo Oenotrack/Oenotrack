@@ -37,6 +37,8 @@ function rejouer(db, upTo, opts) {
     conc: {}, concDir: {}, concPrep: {}, tirVol: {}, so2Ev: {}, depass: {}, arrRegul: {}, mises: {}, etapeConts: {}, finiVol: {},
     concP: {}, prepLots: {}, liensAmont: {}, ouillages: {}, prises: {}, prepEntrees: {}, prepDans: [], manques: {}, liesApports: {}, liesJus: {}, finisRemis: {}, btEtapes: {}, enrichis: {}, volAjouts: {}, titres: {}, sortieFerm: {}, catOps: 0 }; // 0.88.0-alpha.1 (audit, lot 4) : intrants par portion, lots d'origine des préparations, liens, ouillages, volumes réellement prélevés
   const IX = rejeuIndex(R); // 0.206.0-alpha.1 : portions par cuve et par lot (20a)
+  // 0.228.0 : opts.apresOp reçoit ce qui a pu changer (cuves, lots, pesées) — le journal des registres exigés ne relit que cela
+  const SV = opts && opts.apresOp ? { cuves: new Set(), lots: new Set(), pesees: new Set(), deCuve: IX.deCuve, rang: IX.rang } : null; if (SV) IX.suivre(SV.cuves);
   // régularisations manuelles de stock (0.36.0-alpha.1) : ajoutées au restant de leur lot fournisseur, à leur date
   const regAv = Object.create(null); (Array.isArray(db.regulStocks) ? db.regulStocks : []).forEach((x) => { if (!x || !x.arrivageId || !isoOK(x.date) || (upTo && x.date > upTo)) return; R.arrRegul[x.arrivageId] = (R.arrRegul[x.arrivageId] || 0) + num(x.qty); (regAv[x.arrivageId] = regAv[x.arrivageId] || []).push(x); });
   const regulAu = (aid, date) => sum((regAv[aid] || []).filter((x) => x.date <= date), (x) => x.qty); // cumul des intrants, SO₂ ajouté, dépassements (0.30.0-alpha.1)
@@ -52,7 +54,7 @@ function rejouer(db, upTo, opts) {
     const ns = stade || L.stade, nc = couleur || L.couleur; if (ns === L.stade && nc === L.couleur) return;
     // 0.204.0-alpha.1 : fin de la fermentation d'un lot — un titre analysé avant (sucres d'un moût) ne vaut plus pour le vin fini (16lb)
     if (ns !== L.stade && ['mout', 'ferm'].includes(stadePhase(db, L.stade)) && ['vin', 'bout'].includes(stadePhase(db, ns)) && !R.sortieFerm[lotId]) R.sortieFerm[lotId] = op.date;
-    L.stade = ns; L.couleur = nc; (R.stadeHist[lotId] = R.stadeHist[lotId] || []).push({ date: op.date, stade: ns, couleur: nc, opId: op.id });
+    if (SV) SV.lots.add(lotId); L.stade = ns; L.couleur = nc; (R.stadeHist[lotId] = R.stadeHist[lotId] || []).push({ date: op.date, stade: ns, couleur: nc, opId: op.id });
   };
   // 0.103.0-alpha.1 (lot 6 de l'audit des opérations) : bouteilles suivies par tas (format × stade × emplacement) — voir 16jf-bouteilles.js
   const btR = btRangs(db);
@@ -66,7 +68,7 @@ function rejouer(db, upTo, opts) {
   const portion = (id) => (id && (R.portions[id] || R.portions[R.alias[id]])) || null;
   const L0 = (a) => (Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []); // sous-liste sans élément vide
   const warn = (op, m) => { (R.warn[op.id] = R.warn[op.id] || []).push(m); };
-  const touch = (op, lotId) => { if (!lotId) return; const a = (R.opsByLot[lotId] = R.opsByLot[lotId] || []); if (!a.includes(op.id)) a.push(op.id); };
+  const touch = (op, lotId) => { if (!lotId) return; if (SV) SV.lots.add(lotId); const a = (R.opsByLot[lotId] = R.opsByLot[lotId] || []); if (!a.includes(op.id)) a.push(op.id); };
   const pq = (pid) => { const pi = R.pinfo[pid]; return pi && R.lots[pi.lotId] ? R.lots[pi.lotId].qualif : null; };
   const mixWarn = (op, qs, what) => { const u = uniq(qs.filter(Boolean)); if (u.length > 1) warn(op, `Revendications mélangées (${u.map(qLabel).join(' + ')}) : ${what} hérite de ${qLabel(minQualif(u))} (rang le plus bas).`); };
   const flow = (op, kind, L, extra) => { if (Math.abs(L) > 1e-9) R.flows.push({ date: op.date, opId: op.id, kind, L, ...extra }); };
@@ -225,12 +227,13 @@ function rejouer(db, upTo, opts) {
     try {
     switch (op.type) {
       case 'apport':
+        if (SV) SV.pesees.add(op.id);
         // 0.200.0-alpha.1 : raisins vendus, jamais reçus en cave
         if (estVenteRaisins(op)) break;
         R.raisins[op.id] = { id: op.id, date: op.date, cepageId: op.cepageId, ...(apportComplante(op) ? { complantation: apportCepages(op) } : {}), kg: peseeRefusee(op) ? 0 : num(op.kg), ...(peseeRefusee(op) ? { refusee: true, kgRefuses: num(op.kg) } : {}), qualifId: op.qualifId, apporteurId: op.apporteurId || '', cruId: op.cruId || '', parcelleId: op.parcelleId || '', ref: op.ref || '', used: 0 };
         break;
       case 'pressurage': {
-        L0(op.charges).forEach((c) => { const r = R.raisins[c.apportId]; if (!r) { warn(op, 'Apport de vendange introuvable.'); return; } if (r.refusee) warn(op, `Pesée du ${fmtDate(r.date)} refusée à la réception : elle ne peut pas être pressée.`); r.used += num(c.kg); if (r.used > r.kg + 0.5) warn(op, `Apport du ${fmtDate(r.date)} : plus de raisin pressé (${fmt(r.used)} kg) que reçu (${fmt(r.kg)} kg).`); });
+        L0(op.charges).forEach((c) => { if (SV) SV.pesees.add(c.apportId); const r = R.raisins[c.apportId]; if (!r) { warn(op, 'Apport de vendange introuvable.'); return; } if (r.refusee) warn(op, `Pesée du ${fmtDate(r.date)} refusée à la réception : elle ne peut pas être pressée.`); r.used += num(c.kg); if (r.used > r.kg + 0.5) warn(op, `Apport du ${fmtDate(r.date)} : plus de raisin pressé (${fmt(r.used)} kg) que reçu (${fmt(r.kg)} kg).`); });
         touch(op, op.parentLotId);
         { const aq = L0(op.charges).map((c) => (R.raisins[c.apportId] || {}).qualifId).filter(Boolean); const want = (op.parentSpec || {}).qualifId; if (aq.length && want && rang(want) > rang(minQualif(aq))) warn(op, `Revendication choisie (${qLabel(want)}) supérieure à celle d’un apport pressé (${qLabel(minQualif(aq))}).`); }
         L0(op.fractions).forEach((f) => { if (num(f.volL) <= 0) return; touch(op, f.lotId); addPortion(op, f.lotId, f.contenantId, num(f.volL), f.portionId, {}); flow(op, 'entree', num(f.volL), { lotId: f.lotId }); checkCap(op, f.contenantId); });
@@ -482,7 +485,7 @@ function rejouer(db, upTo, opts) {
     } catch (e) { warn(op, `Opération illisible, ignorée en partie au rejeu (${String((e && e.message) || e).slice(0, 120)}) : à corriger ou supprimer.`); (R.illisibles = R.illisibles || []).push(op.id); }
     if (evOp) { evenementsOp(R, op, IX); IX.fin(); }
     // 0.189.0-alpha.1 : état relevé après chaque opération (comptes par produit et par site, 25f-registres-exiges.js) ; jamais avec un état gardé par getR
-    if (opts && opts.apresOp) opts.apresOp(op, R);
+    if (opts && opts.apresOp) opts.apresOp(op, R, SV);
   }
   const pa = Object.values(R.portions);
   R.lotVol = {}; pa.forEach((p) => { R.lotVol[p.lotId] = (R.lotVol[p.lotId] || 0) + p.vol; });

@@ -63,41 +63,43 @@ function regExJournal(db, R) {
   const appSur = (Rl, lotId) => { try { return appVu(Rl, lotId); } catch (e) { return ''; } };
   const appRaisin = (r) => { const o = pesees[r.id] && opDe(db, r.id); const p = r.parcelleId && elementDe(db.parcelles, r.parcelleId); return (o && o.pesee && o.pesee.appellationId) || (o && o.appellationId) || (p && p.appellationId) || (r.cruId ? rxAppCru(db, r.cruId) : ''); };
   const memoR = {}; const siteRaisin = rxPeseeSites(db, RF); // 0.226 : raisins comptés au site de leur pesée
-  // 0.213.0-alpha.1 : l'état de la cave n'est plus refait en entier après chaque opération — chaque pesée et chaque cuve n'est recalculée que si
-  // elle a changé (volume, lot, cuve, stade, couleur, repli) ; mêmes valeurs et même ordre qu'avant (celui de R.raisins, R.portions et R.tir)
-  let tour = 0; let place0 = 0; const CLES = new Map(); const PORT = new Map(); const vivants = new Set();
-  const cleDe = (k) => { let K = CLES.get(k); if (!K) { K = { k, e: null, neuf: null, tour: -1, place: -1, avant: -1, n: 0, nAvant: 0, kg: NaN, sale: -1 }; CLES.set(k, K); } return K; };
-  const RAIS = new Map(); const etatDe = (k) => (CLES.get(k) || {}).e || undefined;
-  // → [{ k, a, b }] : ce qui a changé depuis l'opération d'avant, dans l'ordre d'avant puis les nouveautés
-  const relever = (Rl) => {
-    tour += 1; place0 = 0; const vus = []; const sales = []; let refaire = false; const portions = Object.values(Rl.portions);
-    const salir = (K) => { if (K.sale !== tour) { K.sale = tour; K.neuf = null; sales.push(K); } };
-    const voir = (K) => { if (K.tour !== tour) { K.avant = K.tour === tour - 1 ? K.place : -1; K.tour = tour; K.place = place0; place0 += 1; K.nAvant = K.n; K.n = 0; vus.push(K); } K.n += 1; };
-    Object.values(Rl.raisins || {}).forEach((r) => { const kg = num(r.kg) - num(r.used); if (!(Math.abs(kg) > 0.01)) return; let K = RAIS.get(r.id); if (!K) { K = cleDe(`r|${r.id}`); RAIS.set(r.id, K); } voir(K);
-      if (K.kg !== kg || !K.e) { K.kg = kg; salir(K); const cpt = memoR[r.id] || (memoR[r.id] = rxCompte('raisin', '', appRaisin(r))); if (K.site === undefined) K.site = siteRaisin(opDe(db, r.id)); K.neuf = { compte: cpt, siteId: K.site, lotId: '', vol: kg, nb: 0 }; } });
-    portions.forEach((p) => { if (!(p.vol > 0.001)) return; const l = Rl.lots[p.lotId] || {}; let m = PORT.get(p.id);
-      if (!m || m.vol !== p.vol || m.lotId !== p.lotId || m.cid !== p.contenantId || m.couleur !== l.couleur || m.stade !== l.stade || m.type !== l.type || m.nr !== nReplis || !m.K.e) {
-        if (m && m.K.tour === tour) salir(m.K); m = { vol: p.vol, lotId: p.lotId, cid: p.contenantId, couleur: l.couleur, stade: l.stade, type: l.type, nr: nReplis, K: cleDe(`v|${p.lotId}|${p.contenantId}`) }; PORT.set(p.id, m); salir(m.K); refaire = true; }
-      voir(m.K); });
-    Object.values(Rl.tir).forEach((t) => { if (!t || !(num(t.nb) > 0)) return; const l = Rl.lots[t.lotId] || {}; const cpt = rxCompte('tirage', l.couleur, appSur(Rl, t.lotId)); const v = drmStockLattesL(Rl, t); const parSite = {}; let n = 0;
+  // 0.228.0 : après chaque opération, seules les cuves, les lots de flacons et les pesées qu'elle a touchés sont relus (SV, 20-engine) — avant, toutes
+  // les portions, toutes les pesées et tous les tirages de la base l'étaient : le temps quadruplait quand la base doublait. Mêmes valeurs, même
+  // ordre : pesées, puis cuves (ordre de R.portions), puis flacons (ordre de R.tir, puis sites), d'après leur place d'avant, les nouveautés ensuite
+  let tour = 0; let replisVus = 0; const CLES = new Map(); const parCuve = new Map(); const parLot = new Map(); const parTir = new Map(); const LOTVU = new Map(); const RANGS = new Map();
+  const etatDe = (k) => (CLES.get(k) || {}).e || undefined; const ajout = (M, k, v) => { const X = M.get(k); if (X) X.add(v); else M.set(k, new Set([v])); };
+  const rangDe = (k, id) => { const c = `${k}|${id}`; let x = RANGS.get(c); if (x === undefined) { const e = rjEntier(String(id)); x = e >= 0 ? e - 4294967296 : RANGS.size; RANGS.set(c, x); } return x; };
+  const cmpRang = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+  // → [{ k, a, b }] : ce qui a changé depuis l'opération d'avant
+  const relever = (Rl, SV) => {
+    tour += 1; const ch = []; const tout = nReplis !== replisVus; replisVus = nReplis;
+    const poserK = (k, b, rg) => { let K = CLES.get(k); if (!K) { if (!b) return; K = { k, e: null, rg: null }; CLES.set(k, K); } const a = K.e; const r0 = K.rg; K.e = b; if (b) K.rg = rg; if (!a && !b) return;
+      if (a && b && a.compte.cle === b.compte.cle && Math.abs(a.vol - b.vol) < 1e-6 && Math.abs(a.nb - b.nb) < 1e-6) return; ch.push({ k, a: a || undefined, b: b || undefined, r0: a ? r0 : null, r1: K.rg }); };
+    SV.pesees.forEach((id) => { const r = (Rl.raisins || {})[id]; if (!r) return; const kg = num(r.kg) - num(r.used); const rg = [0, rangDe('r', r.id), 0]; if (!(Math.abs(kg) > 0.01)) { poserK(`r|${r.id}`, null); return; }
+      const cpt = memoR[r.id] || (memoR[r.id] = rxCompte('raisin', '', appRaisin(r))); poserK(`r|${r.id}`, { compte: cpt, siteId: siteRaisin(opDe(db, r.id)), lotId: '', vol: kg, nb: 0 }, rg); });
+    // un lot qui change de stade, de couleur ou de type change le compte de toutes ses cuves ; un repli, celui de toute la cave
+    const cuves = new Set(SV.cuves); const sig = (l) => JSON.stringify([l.stade, l.couleur, l.type]);
+    SV.lots.forEach((id) => { const s = sig(Rl.lots[id] || {}); if (LOTVU.has(id) && LOTVU.get(id) !== s) (parLot.get(id) || []).forEach((c) => cuves.add(c)); });
+    if (tout) { parCuve.forEach((x, c) => cuves.add(c)); Object.values(Rl.portions).forEach((p) => cuves.add(p.contenantId)); }
+    // comptes demandés dans l'ordre des portions, comme avant (le premier calcul d'une appellation repliée est gardé)
+    const V = []; cuves.forEach((cid) => { const G = new Map(); SV.deCuve(cid).forEach((p) => { if (!(p.vol > 0.001)) return; const g = G.get(p.lotId); if (g) g.vol += p.vol; else G.set(p.lotId, { cid, lotId: p.lotId, vol: p.vol, rang: SV.rang(p.id) }); });
+      (parCuve.get(cid) || []).forEach((lotId) => { if (!G.has(lotId)) { poserK(`v|${lotId}|${cid}`, null); parCuve.get(cid).delete(lotId); const X = parLot.get(lotId); if (X) X.delete(cid); } }); G.forEach((g) => V.push(g)); });
+    V.sort((x, y) => x.rang - y.rang).forEach((g) => { const l = Rl.lots[g.lotId] || {}; LOTVU.set(g.lotId, sig(l)); ajout(parCuve, g.cid, g.lotId); ajout(parLot, g.lotId, g.cid);
+      poserK(`v|${g.lotId}|${g.cid}`, { compte: rxCompte(rxNatureVrac(db, l), l.couleur, appSur(Rl, g.lotId)), siteId: rxSiteDuCont(C, g.cid), lotId: g.lotId, cid: g.cid, vol: g.vol, nb: 0 }, [1, g.rang, 0]); });
+    (tout ? Object.keys(Rl.tir) : [...SV.lots]).forEach((lotId) => { const t = Rl.tir[lotId]; const vus = new Set(); if (t && num(t.nb) > 0) { const rg = rangDe('t', lotId); const l = Rl.lots[t.lotId] || {}; const cpt = rxCompte('tirage', l.couleur, appSur(Rl, t.lotId)); const v = drmStockLattesL(Rl, t); const parSite = {}; let n = 0;
       btTas(t).forEach((c) => { const s = (c.place && place[c.place]) || siteLot[t.lotId] || seul; parSite[s] = (parSite[s] || 0) + num(c.nb); n += num(c.nb); }); if (!(n > 0)) { parSite[siteLot[t.lotId] || seul] = num(t.nb); n = num(t.nb); }
-      Object.keys(parSite).forEach((s) => { const K = cleDe(`t|${t.lotId}|${s}`); voir(K); salir(K); K.neuf = { compte: cpt, siteId: s, lotId: t.lotId, vol: (v * parSite[s]) / n, nb: (num(t.nb) * parSite[s]) / n }; }); });
-    // une des portions d'une même cuve et d'un même lot partie, ou venue : la somme est refaite
-    vus.forEach((K) => { if (K.k[0] === 'v' && K.avant >= 0 && K.n !== K.nAvant) { salir(K); refaire = true; } });
-    if (refaire) portions.forEach((p) => { if (!(p.vol > 0.001)) return; const K = PORT.get(p.id).K; if (K.sale !== tour) return; const l = Rl.lots[p.lotId] || {};
-      if (K.neuf) { K.neuf.vol += p.vol; return; } K.neuf = { compte: rxCompte(rxNatureVrac(db, l), l.couleur, appSur(Rl, p.lotId)), siteId: rxSiteDuCont(C, p.contenantId), lotId: p.lotId, cid: p.contenantId, vol: p.vol, nb: 0 }; });
-    sales.forEach((K) => { if (!K.e) vivants.add(K); }); if (vivants.size > vus.length) vivants.forEach((K) => { if (K.tour !== tour) { vivants.delete(K); salir(K); } });
-    const ch = []; sales.forEach((K) => { const a = K.e; const b = K.tour === tour ? K.neuf : null; K.e = b; if (!b) vivants.delete(K); if (!a && !b) return;
-      if (a && b && a.compte.cle === b.compte.cle && Math.abs(a.vol - b.vol) < 1e-6 && Math.abs(a.nb - b.nb) < 1e-6) return; ch.push({ k: K.k, a: a || undefined, b: b || undefined, r0: a ? (K.tour === tour ? K.avant : K.place) : Infinity, r1: K.place }); });
-    return ch.sort((x, y) => (x.r0 === y.r0 ? x.r1 - y.r1 : x.r0 - y.r0));
+      Object.keys(parSite).forEach((s, i) => { const k = `t|${t.lotId}|${s}`; vus.add(k); ajout(parTir, lotId, k); poserK(k, { compte: cpt, siteId: s, lotId: t.lotId, vol: (v * parSite[s]) / n, nb: (num(t.nb) * parSite[s]) / n }, [2, rg, i]); }); }
+      (parTir.get(lotId) || []).forEach((k) => { if (!vus.has(k)) { poserK(k, null); parTir.get(lotId).delete(k); } }); });
+    SV.cuves.clear(); SV.lots.clear(); SV.pesees.clear();
+    return ch.length > 1 ? ch.sort((x, y) => (x.r0 && y.r0 ? cmpRang(x.r0, y.r0) : x.r0 ? -1 : y.r0 ? 1 : 0) || cmpRang(x.r1, y.r1)) : ch;
   };
   const codeLot = (id) => (id ? regLot(db, RF, id) : '');
-  const apresOp = (op, Rl) => {
+  const apresOp = (op, Rl, SV) => {
     if (op.type === 'tirage' && op.lotId) { const s = (op.sources || []).map((x) => rxSiteDuCont(C, ((RF.pinfo || {})[x && x.portionId] || {}).contenantId || (x && x.contenantId))).filter(Boolean)[0]; if (s) siteLot[op.lotId] = s; }
     if (op.type === 'reprise' && op.lotId && !siteLot[op.lotId]) { const s = (op.placeId && place[op.placeId]) || rxSiteDuCont(C, op.contenantId); if (s) siteLot[op.lotId] = s; }
     const nr = Object.keys(Rl.appReplis || {}).length; if (nr !== nReplis) nReplis = nr;
     const cible = op.portionId && (RF.pinfo || {})[op.portionId]; const kc = cible ? `v|${cible.lotId}|${cible.contenantId}` : ''; const k0 = kc ? etatDe(kc) : undefined;
-    const ch = opSansVolume(op) && !op.stade && tour ? [] : relever(Rl); const k1 = kc ? etatDe(kc) : undefined; // 0.198.0-alpha.1 (audit T-06)
+    const ch = opSansVolume(op) && !op.stade && tour ? [] : relever(Rl, SV); const k1 = kc ? etatDe(kc) : undefined; // 0.198.0-alpha.1 (audit T-06)
     if (ch.length || kc) touches[op.id] = { ch: ch.map((x) => ({ type: x.k[0], lotId: (x.b || x.a).lotId, cid: (x.b || x.a).cid || '', avant: x.a ? x.a.vol : 0, apres: x.b ? x.b.vol : 0, nbAvant: x.a ? x.a.nb : 0, nbApres: x.b ? x.b.nb : 0, cptAvant: x.a ? x.a.compte : null, cptApres: x.b ? x.b.compte : null })), sur: k0 || k1 ? { lotId: cible.lotId, cid: cible.contenantId, avant: (k0 || {}).vol || 0, apres: (k1 || {}).vol || 0, cptAvant: (k0 || k1).compte, cptApres: (k1 || k0).compte } : null };
     if (!ch.length && !(vrac[op.id] || lattes[op.id])) return;
     // variation de chaque compte × site, et part de chaque lot
