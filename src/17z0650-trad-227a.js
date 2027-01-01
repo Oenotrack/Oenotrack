@@ -5,7 +5,7 @@ TRAD_TABLE.push(...[
   ['Zone, plan de cave et apparence', 'Zone, cellar plan and appearance', 'Zona, plano de bodega y apariencia', 'Zona, pianta di cantina e aspetto', 'Bereich, Kellerplan und Darstellung', 'Zona, planta da adega e aparência'],
   ['📥 Fichier de l’expéditeur (facultatif)', '📥 Sender’s file (optional)', '📥 Archivo del remitente (opcional)', '📥 File del mittente (facoltativo)', '📥 Datei des Absenders (optional)', '📥 Ficheiro do expedidor (facultativo)'],
   ['🤖 Décrire l’opération en une phrase', '🤖 Describe the operation in one sentence', '🤖 Describir la operación en una frase', '🤖 Descrivere l’operazione in una frase', '🤖 Arbeitsgang in einem Satz beschreiben', '🤖 Descrever a operação numa frase'],
-  ['ℹ Planifier une opération', 'ℹ Schedule an operation', 'ℹ Planificar una operación', 'ℹ Pianificare un’operazione', 'ℹ Arbeitsgang planen', 'ℹ Planear uma operação'],
+  ['ℹ Planifier une opération', 'ℹ Plan an operation', 'ℹ Planificar una operación', 'ℹ Pianificare un’operazione', 'ℹ Einen Arbeitsgang planen', 'ℹ Planear uma operação'],
   ['＋ toutes ses étapes', '＋ all its steps', '＋ todos sus pasos', '＋ tutte le sue fasi', '＋ alle seine Schritte', '＋ todas as suas etapas'],
   ['Le volume d’une cuve d’après sa hauteur de vin.', 'The volume of a tank from its wine height.', 'El volumen de un depósito según su altura de vino.', 'Il volume di una vasca secondo l’altezza del vino.', 'Das Volumen eines Tanks nach seiner Weinhöhe.', 'O volume de uma cuba segundo a altura do vinho.'],
   ['ex. « Les Chétillons », premier cru…', 'e.g. “Les Chétillons”, premier cru…', 'p. ej. «Les Chétillons», premier cru…', 'es. «Les Chétillons», premier cru…', 'z. B. „Les Chétillons“, Premier Cru…', 'ex. «Les Chétillons», premier cru…'],
