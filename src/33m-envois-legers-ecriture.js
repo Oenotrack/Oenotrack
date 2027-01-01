@@ -1,4 +1,4 @@
-/* ============ ENVOIS LÉGERS, SECONDE ÉTAPE : ÉCRIRE COMPRESSÉ DANS LE DOSSIER RELIÉ (0.225.0-alpha.1, docs/grosses-bases/PROPOSITION.md) ============
+/* ============ ENVOIS LÉGERS, SECONDE ÉTAPE : ÉCRIRE COMPRESSÉ DANS LE DOSSIER RELIÉ (0.225.0-beta.1, docs/grosses-bases/PROPOSITION.md) ============
    Formes, lecture et règle : 33l-envois-legers.js. Ici, ce que cloudSynchroniser (33-cloud) appelle autour d'un envoi, seulement quand l'hôte
    l'annonce (h.envoisLegers) :
    - la forme : à chaque envoi, comprForme demande à comprBascule si le fichier part compressé. Elle vaut pour oenotrack-base.json et pour la copie du

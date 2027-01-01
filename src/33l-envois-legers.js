@@ -34,7 +34,7 @@ const COMPR_TEXTES = {
   abime: 'Ce fichier est coupé ou abîmé : il n’a pas été ouvert et rien n’a été modifié. Reprenez-en une autre copie.',
   gros: 'Ce fichier annonce une taille démesurée : il n’a pas été ouvert et rien n’a été modifié.',
 };
-// 0.225.0-alpha.1 : Œnotrack ouvert depuis un fichier (cuverie.html) — le rouvrir ne le met pas à jour, il faut reprendre le fichier
+// 0.225.0-beta.1 : Œnotrack ouvert depuis un fichier (cuverie.html) — le rouvrir ne le met pas à jour, il faut reprendre le fichier
 const comprFichierSeul = () => typeof document !== 'undefined' && !!document.querySelector && !bibLocal();
 // k : recent | abime | gros → erreur avec tropRecent ou abime (jamais « chiffre » : aucun mot de passe n'est à demander)
 const comprErreur = (k) => Object.assign(new Error(COMPR_TEXTES[k === 'recent' && comprFichierSeul() ? 'recentFichier' : k]), k === 'recent' ? { tropRecent: true } : { abime: true });

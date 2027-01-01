@@ -1,4 +1,4 @@
-// 0.225.0-alpha.1 : envois légers, seconde étape — dossier relié (Google Drive simulé) : ancienne forme d'abord et date affichée, puis fichier compressé en
+// 0.225.0-beta.1 : envois légers, seconde étape — dossier relié (Google Drive simulé) : ancienne forme d'abord et date affichée, puis fichier compressé en
 // clair et chiffré, copie du jour, réception ; appareil en retard : ancienne forme de nouveau, son nom et sa date ; appareil qui ne fait que lire : se
 // fait connaître une fois ; navigateur sans compression ; Œnotrack ouvert depuis un fichier ; synchronisation par fichier : ancienne forme, appareils
 // listés ; guide ; anglais, téléphone. Données fictives.

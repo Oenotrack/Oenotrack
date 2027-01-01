@@ -2,6 +2,27 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 0.225.0-beta.1 — 01/01/2027
+
+- Envois légers : les fichiers envoyés dans votre dossier Drive ou réseau deviennent quatre à six fois plus petits. Œnotrack attend d’abord 14 jours, le temps de repérer chaque appareil ; rien à régler.
+- Un appareil resté sur une ancienne version fait attendre les autres, 30 jours au plus. Sauvegarde & Drive dit lequel et jusqu’à quand. S’il revient plus tard, mettez-le à jour : ses saisies restent dessus et partent ensuite.
+- Un appareil qui ne fait que consulter se fait connaître une fois par version. La synchronisation par fichier montre aussi les appareils et leur version.
+- Œnotrack ouvert depuis un fichier : quand il est trop ancien, le message dit de remplacer ce fichier. Nouveau guide « Mettre ses appareils à jour ».
+- Muter, gazéifier ou désalcooliser une seule cuve d’un lot : le formulaire propose de donner à cette cuve son propre n° de lot. Case décochée au départ.
+- Habillage : pour un vin muté, pétillant, gazéifié ou désalcoolisé, les termes d’étiquetage sont rappelés avec leur règlement, à vérifier. Rien n’est écrit à votre place.
+- DRM : le régime d’une expédition de cartons est proposé d’après son titre de mouvement (DAE ou DSA). Son guide « Comment faire ? » est complété.
+- VCI : notez ce qu’il devient (employé, remplacé, détruit). Le reste de chaque récolte se calcule, et le registre garde chaque mouvement.
+- Vendange en cuve d’un client : après l’écoulage et le pressurage, l’écart avec le volume estimé est proposé dans son compte, à valider.
+- Raisins encore au séchage : signalés à l’encuvage. Dans la déclaration de récolte, plus de motif d’absence demandé à tort.
+- Accès retiré : une sauvegarde importée, un dossier repris ou un point de restauration ne le rend plus. Le compte ou l’appareil reste retiré, c’est dit, et un administrateur peut le rétablir.
+- Avec un profil en consultation, un barème de jaugeage, un partenaire et un produit de maintenance ne montrent plus les boutons de modification.
+- Document déplacé ou échangé dans un dossier relié non chiffré : Œnotrack le reconnaît, ne montre pas le mauvais fichier, et un appareil qui a la bonne copie la remet.
+- Journal des conflits : le réglage et son champ sont écrits en clair, comme à l’écran où vous les saisissez.
+- Photo ou scan couché, bulletin d’eau ou attestation : l’image est redressée sur votre appareil avant la lecture.
+- Matériel habituel : un tirage ou une mise fait sur plusieurs sites propose le matériel de ces sites, pas celui des autres.
+- Rapports de traçabilité et de contenants : seules les rubriques que votre profil peut lire sont proposées ; les autres sont citées comme non incluses.
+- Visite guidée : « Revenir à une copie du dossier », quand un dossier est relié. Jeu d’exemple : un bon de livraison joint à une mise en carton et un champ « contenant » rempli.
+
 ## 0.224.0-beta.1 — 31/12/2026
 
 - Raisins mis à sécher : « Ma journée » rappelle le contrôle, tous les 7 jours au départ. Le nombre de jours et la rubrique se règlent avec les autres seuils ; le guide et la visite vont jusqu’au pressurage.

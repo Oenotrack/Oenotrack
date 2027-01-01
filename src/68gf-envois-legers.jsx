@@ -1,4 +1,4 @@
-/* ============ ENVOIS LÉGERS ET APPAREILS DU DOSSIER (0.224.0-beta.1, 0.225.0-alpha.1) ============
+/* ============ ENVOIS LÉGERS ET APPAREILS DU DOSSIER (0.224.0-beta.1, 0.225.0-beta.1) ============
    Règles : 33l-envois-legers.js (comprAppareils, comprBascule), 33m-envois-legers-ecriture.js (comprEtat). Simple information dans Sauvegarde & Drive :
    où en sont les envois légers, qui on attend et jusqu'à quand, quels appareils sont à mettre à jour. Rien à régler, rien à forcer. Les appareils d'une
    version très ancienne ont en plus leur avertissement (68ge). */

@@ -1,4 +1,4 @@
-/* ============ GUIDE ET VISITE « METTRE SES APPAREILS À JOUR » (0.225.0-alpha.1) ============ envois légers : 33l, 33m, 68gf */
+/* ============ GUIDE ET VISITE « METTRE SES APPAREILS À JOUR » (0.225.0-beta.1) ============ envois légers : 33l, 33m, 68gf */
 {
   const cible = (c) => ({ module: 'params', sub: 'sauvegarde', cible: guideParam('sauvegarde', c) });
   GUIDES.push({ id: 'appareils-a-jour', theme: 'donnees', modules: [], titre: 'Mettre ses appareils à jour', resume: 'Une version récente partout : les saisies circulent bien, et les envois vers le dossier commun sont plus petits.',

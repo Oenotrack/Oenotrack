@@ -1,5 +1,5 @@
 // Dossier commun simulé, avec des appareils de versions différentes (moteurs gelés ou en cours) : coupures avant et après l'envoi, deux envois au même
-// moment, appareils absents ou en consultation (0.225.0-alpha.1, bloc 309). Horloge et hasard fixés ; aucune donnée réelle.
+// moment, appareils absents ou en consultation (0.225.0-beta.1, bloc 309). Horloge et hasard fixés ; aucune donnée réelle.
 const fs = require('fs'); const path = require('path'); const J = (x) => JSON.parse(JSON.stringify(x));
 // moteur d'un dossier de sources (src, ou test/anciennes/<version>)
 const charger = (dir) => new Function('React', fs.readdirSync(dir).filter((x) => /^[123].*\.js$/.test(x)).sort().map((x) => fs.readFileSync(path.join(dir, x), 'utf8')).join('\n').replace(/const \{ useState[^\n]*\n/, '')

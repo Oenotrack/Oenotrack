@@ -106,7 +106,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const anc = [e.syncId, ...(e.lignee || [])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
     let S = syncSortie(dbx); // 0.58.0-alpha.2 : sans la liste d'attente ; changements de sécurité reçus et en attente renvoyés tels quels
     if (e.syncId) { let prev = null; try { prev = await snapLire(e.syncId); } catch (er) { prev = null; } S = syncMarquesSortie(prev, S, Date.now()); } // 0.87.0-alpha.1 (audit F-C2) : suppressions faites ici marquées
-    const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-alpha.1 (33m) */ } });
+    const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-beta.1 (33m) */ } });
     const texte = await sauvTexteSortie(dbx, b.text, true); // chiffré si le réglage commun l'exige
     const w = await h.createWritable(); await w.write(texte); await w.close();
     let lm = null; try { lm = (await h.getFile()).lastModified; } catch (er) { lm = Date.now(); }
@@ -115,7 +115,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     marquer();
   };
   // applique une analyse : « fusion » (réunir), « remplacer » (prendre la base du Drive)
-  // 0.225.0-alpha.1 (33m) : versions des appareils vus dans ce fichier
+  // 0.225.0-beta.1 (33m) : versions des appareils vus dans ce fichier
   const vuesDe = (a) => ({ versionsVues: syncFichierVersions(etatRef.current.versionsVues, a.sync, (a.s.head && a.s.head.appVersion) || '', appareilInfo().tag, nowISO()) });
   const appliquerAnalyse = async (a, choix, h, lm) => {
     // d'abord les fichiers joints et la version commune (asynchrone), puis la base en une fois sur l'état le plus récent
@@ -216,7 +216,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const anc = [e.syncId, ...(e.lignee || [])].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 20);
     setOccupe('envoi');
     try {
-      const S = syncSortie(dbx); const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-alpha.1 (33m) */ } });
+      const S = syncSortie(dbx); const b = await buildSauvegarde(S, 'derniereSync', { sync: { id, ancetres: anc, appareil: ap.tag, appareilNom: ap.nom, ecritLe: nowISO(), ...syncFichierListe(e.versionsVues, ap, nowISO()) /* 0.225.0-beta.1 (33m) */ } });
       const texte = await sauvTexteSortie(dbx, b.text, true);
       const r = await saveFile(nom, new Blob([texte], { type: 'application/json' }), 'application/json');
       if (r.ok) { await snapEcrire(id, normalizeDb(clone(S))); setEtat({ fichierNom: nom, syncId: id, lignee: anc, empreinteFichier: empreinteUI(dbx), derniereEcriture: nowISO(), derniereSync: nowISO(), appareilFichier: ap.nom, fichierEcritLe: nowISO(), exportEnAttente: true, suspendu: false, erreur: '' }); marquer(); toast(`« ${nom} » enregistré : placez-le dans votre Drive à la place de l’ancien.`); }
@@ -410,7 +410,7 @@ function DriveSyncCard({ drive, setDrive }) {
           : s.aEnvoyer ? (s.mode === 'auto' ? 'Modifications en cours d’envoi vers le fichier…' : 'Des modifications faites ici ne sont pas encore dans le fichier du Drive.')
             : e.exportEnAttente ? 'Fichier à jour envoyé : vérifiez qu’il a bien remplacé l’ancien dans votre Drive.' : 'Cet appareil et le fichier du Drive sont à jour.'}</div>
       <div className="text-xs text-ink2">{e.derniereSync ? `Dernière synchronisation le ${fmtQuand(e.derniereSync)}` : ''}{e.appareilFichier ? ` · fichier écrit par « ${e.appareilFichier} »${e.fichierEcritLe ? ` le ${fmtQuand(e.fichierEcritLe)}` : ''}` : ''}</div>
-      <AppareilsPrets etat={e} fichier />{/* 0.225.0-alpha.1 (33m) */}
+      <AppareilsPrets etat={e} fichier />{/* 0.225.0-beta.1 (33m) */}
     </div>);
   return (
     <section className="card sync-card p-4" aria-labelledby="svd">

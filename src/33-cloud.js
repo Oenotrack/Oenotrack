@@ -43,7 +43,7 @@ const docIdDistant = (nom) => String(nom || '').split('.')[0];
  * 0.126.0-alpha.2 : le jeu d'exemple ne se réunit jamais et ne va jamais dans un dossier — res.attente.motif = « exempleDossier » (le dossier
  *   le porte, pas cet appareil : rien reçu) ou « exempleSeul » (cet appareil le porte, dossier vide ou d'exemple : rien envoyé)
  * 0.206.0-alpha.1 : h.empreinte(db) facultatif (empreinte gardée d'un tour à l'autre, 33j) ; res.envoi = { ms, octets } du dernier envoi de la base
- * 0.225.0-alpha.1 : h.envoisLegers (33m) → construire(…, { compresser }), liste des appareils portée par le fichier, res.annonce
+ * 0.225.0-beta.1 : h.envoisLegers (33m) → construire(…, { compresser }), liste des appareils portée par le fichier, res.annonce
  * 0.82.0-alpha.1 : vide(db) = baseVierge (30b) ; adoption au premier contact même avec une version commune connue
  * 0.184.0-alpha.1 : copies désarmées renvoyées à la place de l'original (res.desarmes) — hôte : docsDesarmes, docsDesarmesFaits
  * → { recu: fusion|null, adopte: bool, envoye: bool, docsRecus, docsEnvoyes, essais }
@@ -132,7 +132,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         e.rev = r.rev; e.empreinteDistante = syncEmpreinte(R); e.fil = (sync && sync.fil) || '';
         e.ecritPar = (sync && sync.appareilNom) || ''; e.ecritLe = (sync && sync.ecritLe) || '';
         e.ecritVersion = version || (sync && sync.version) || ''; if (sync) e.versionsVues = appareilsVersionsNoter(e.versionsVues, { appareil: sync.appareil, nom: sync.appareilNom, version: e.ecritVersion, le: sync.ecritLe }, h.maintenant()); // 0.219.0-alpha.1 (contrôle L2-13)
-        comprRecevoir(e, sync, r.texte, h); // 0.225.0-alpha.1 (33m)
+        comprRecevoir(e, sync, r.texte, h); // 0.225.0-beta.1 (33m)
         // documents cités par la base et absents de cet appareil
         docsRemettreRelire(h, e); // 0.211.0-alpha.1
         const D = h.lireLocale().docs || []; const manquants = [];
@@ -190,7 +190,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     // 0.206.0-alpha.1 (audit L8-09) : comparée avant de relire l'instantané (les marques de suppression, dans meta, n'entrent pas dans l'empreinte) ;
     // h.empreinte(base de l'appareil) la garde d'un tour à l'autre tant que la base n'a pas changé (33j)
     const empS = h.empreinte ? h.empreinte(L2) : syncEmpreinte(S2);
-    // 0.225.0-alpha.1 (33m) : rien à envoyer, mais cet appareil doit se faire connaître de l'équipe (au plus une fois par version) — même base réécrite
+    // 0.225.0-beta.1 (33m) : rien à envoyer, mais cet appareil doit se faire connaître de l'équipe (au plus une fois par version) — même base réécrite
     const pareil = !!info && empS === e.empreinteDistante && !opts.forcer && !res.clairEcrase; const annonce = pareil && !opts.remplacer && comprAnnoncer(e, h, L2);
     if (pareil && !annonce) return res;
     let prev = null; if (e.syncId) { try { prev = await h.snapLire(e.syncId); } catch (er) { prev = null; } S2 = syncMarquesSortie(prev, S2, Date.parse(h.maintenant()) || Date.now()); } // 0.87.0-alpha.1 (audit F-C2)
@@ -217,7 +217,7 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
     // fichier supprimé) ou quand la version lue n'en avait pas (écrite par une version antérieure)
     const fil = (info && e.fil) || `f${id}`;
     const sync = { id, ancetres: anc, fil, appareil: h.appareil.tag, appareilNom: h.appareil.nom, version: APP_VERSION, ecritLe: cloudServiceMaintenant(h), documentsSepares: true, ...(histoire.length > 20 ? { histoire } : {}), ...(cloudEcartDe(h) ? { ecart: cloudEcartDe(h) } : {}), ...(cloudModifService(L2, e, h) ? { modifService: cloudModifService(L2, e, h) } : {}), ...comprListe(e, h) };
-    // 0.225.0-alpha.1 (33m) : compressé quand tous les appareils connus savent le lire
+    // 0.225.0-beta.1 (33m) : compressé quand tous les appareils connus savent le lire
     let texte = ''; try { texte = await h.construire(S2, sync, L2, { compresser: comprForme(e, h).compresser }); } catch (er) { if (annonce) return res; throw er; } // chiffré si le chiffrement est actif (0.29.0-alpha.1) — d'après le réglage de cet appareil
     if (h.interrompu && h.interrompu()) { res.interrompu = true; return res; }
     try {

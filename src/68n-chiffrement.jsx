@@ -2,7 +2,7 @@
 // demande du mot de passe (réglée par l'application) : (entete { sel, iter, cleId }, raison) → Promise<clé | null>
 let CHIFFRE_DEMANDER = null;
 // texte qui quitte l'appareil (sauvegarde, Drive, fichier de synchronisation) : chiffré si le réglage commun l'exige
-// 0.225.0-alpha.1 : compresser — envoi vers le dossier relié seulement (33m) ; au moindre doute, l'ancienne forme est rendue (33l)
+// 0.225.0-beta.1 : compresser — envoi vers le dossier relié seulement (33m) ; au moindre doute, l'ancienne forme est rendue (33l)
 async function sauvTexteSortie(db, texte, interactif, compresser) {
   const reg = chiffrementReglage(db); if (!reg) return compresser ? compresserTexte(texte) : texte;
   let k = await chiffrementCleAppareil(reg.cleId);
