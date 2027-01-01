@@ -59,6 +59,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
       {expedie ? null : <><CF k="destinataire" label="Destinataire" help="Avec un destinataire, les cartons sont expédiés à cette date. Laissez vide pour les garder en stock."><ComboLibre value={f.destinataire || ''} onChange={(v) => upd({ destinataire: v })} options={acheteurDestinataires(db, 'flacons', habDestinataires(db)) /* 0.216.0-alpha.1 */} aria-label="Destinataire" /><DestFicheNote texte={f.destinataire} garde={old ? old.destRef : null} /></CF>
       <CF k="ref" label="Référence (commande, DAE…)"><TI value={f.ref} onChange={(v) => upd({ ref: v })} aria-label="Référence" /></CF></>}
     </div> : null}
+    {T === 'habillage' || (f.source && f.source.type === 'fini') ? <EtiquetteMentionNotice source={f.source} /> : null}{/* 0.225 */}
     {T === 'carton' && !expedie ? <ElevageCartonNotice source={f.source} date={f.date} expedie={!!String(f.destinataire || '').trim()} /> : null}{/* 0.224 */}
     {expedie ? <HabExpeditionsListe id={old.id} /> : null}{old ? <HabRecusListe id={old.id} /> : null}
     {T === 'carton' && !expedie ? <PcCompteCase type="carton" f={f} upd={upd} old={old} /> : null}

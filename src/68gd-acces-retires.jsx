@@ -4,18 +4,23 @@
    Sauvegarde & Drive et Utilisateurs & droits ; compté sur la pastille « 🛡 » de l'en-tête. */
 function AccesRetiresBandeau() {
   const { db, act, uid, secu, confirm, openOp } = useApp(); const admin = secu && estAdmin(db, uid); const [ouvert, setOuvert] = useState('');
-  const S = useMemo(() => (admin ? saisiesComptesRetires(db) : []), [db, admin]); const R = admin ? syncRetraitsDe(db) : []; if (!R.length && !S.length) return null;
+  const S = useMemo(() => (admin ? saisiesComptesRetires(db) : []), [db, admin]); const R0 = admin ? syncRetraitsDe(db) : []; const R = R0.filter((r) => !r.garde); const RG = R0.filter((r) => r.garde); /* 0.225 (34ka) */ if (!R0.length && !S.length) return null;
   const retablir = async (r) => { if (await confirm({ title: 'Rétablir cet accès ?', body: <div className="space-y-2"><p translate="no">{r.nom}</p><p>La personne retrouve ici ce qu’elle avait. Sur les autres appareils, l’accès rendu attend l’accord d’un administrateur.</p></div>, ok: 'Rétablir' })) act((d) => syncRetraitRetablir(d, r.id, uid), 'Accès rétabli.'); };
-  return (
-    <div className="space-y-3" data-acces-retires={R.length}>
-      {R.length ? <Notice tone="warn" title={`Accès retirés sur cet appareil (${R.length})`}>
-        <p className="text-sm">Un administrateur les a retirés depuis un autre appareil : c’est déjà appliqué ici. Si vous ne reconnaissez pas un retrait, rétablissez-le et demandez qui l’a fait.</p>
-        <ul className="mt-2 space-y-2">{R.map((r) => (
+  const liste = (L) => <ul className="mt-2 space-y-2">{L.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-2" data-acces-retire={r.cibleId}>
             {r.cle === 'profils' ? <span className="text-sm">Profil</span> : null}<b translate="no">{r.nom}</b>{(r.quoi || []).map((x, i) => <span key={i} className="text-sm">{x}</span>)}
             {r.source ? <span className="text-xs text-ink2" translate="no">{r.source}</span> : null}{r.le ? <span className="text-xs text-ink2">{fmtQuand(r.le)}</span> : null}
             <span className="ml-auto flex gap-1"><Btn size="sm" kind="primary" onClick={() => act((d) => syncRetraitVu(d, r.id, uid), 'Noté.')} data-acces-retire-vu="">C’est voulu</Btn><Btn size="sm" onClick={() => retablir(r)} data-acces-retire-retablir="">Rétablir…</Btn></span>
-          </li>))}</ul>
+          </li>))}</ul>;
+  return (
+    <div className="space-y-3" data-acces-retires={R.length}>
+      {RG.length ? <div data-acces-gardes={RG.length}><Notice tone="warn" title={`Accès retirés, gardés retirés (${RG.length})`}>
+        <p className="text-sm">La sauvegarde ou le dossier repris rendait ces accès. Ils avaient été retirés sur cet appareil : ils le restent. Pour en rendre un, choisissez « Rétablir… ».</p>
+        {liste(RG)}
+      </Notice></div> : null}
+      {R.length ? <Notice tone="warn" title={`Accès retirés sur cet appareil (${R.length})`}>
+        <p className="text-sm">Un administrateur les a retirés depuis un autre appareil : c’est déjà appliqué ici. Si vous ne reconnaissez pas un retrait, rétablissez-le et demandez qui l’a fait.</p>
+        {liste(R)}
       </Notice> : null}
       {S.length ? <Notice tone="warn" title={`Saisies faites après le retrait d’un accès (${sum(S, (x) => x.n)})`}>
         <p className="text-sm">L’appareil de ces personnes n’avait pas encore reçu le retrait. Leurs saisies sont gardées : relisez-les.</p>

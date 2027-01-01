@@ -1,9 +1,8 @@
 /* ============ ENVOIS PLUS LÉGERS, FICHIERS TROP RÉCENTS (0.224.0-beta.1, docs/grosses-bases/PROPOSITION.md, étapes 0 et 1) ============
-   Première version sur deux : Œnotrack SAIT LIRE une base compressée et CONTINUE D'ÉCRIRE l'ancienne forme. Les fonctions d'écriture sont ici,
-   essayées, mais aucune partie de l'application ne les appelle (contrôlé par le bloc 306). La version suivante écrira compressé quand
-   comprBascule le permettra.
+   Première version sur deux (0.224) : Œnotrack SAIT LIRE une base compressée et continue d'écrire l'ancienne forme.
+   Seconde version (0.225) : les fonctions d'écriture d'ici servent à l'envoi vers le dossier relié quand comprBascule le permet (33m).
    Deux formes, toutes deux des textes JSON (les services, la garde des importations et les versions antérieures n'attendent que cela) :
-   1. en clair : { format: 'oenotrack-compresse', formatVersion: 1, appVersion, alg: 'gzip', octets, sha256, donnees (base64) }
+   1. en clair : { format: 'oenotrack-compresse', formatVersion: 1, versionMin, appVersion, alg: 'gzip', octets, sha256, donnees (base64) }
       octets et sha256 : longueur et empreinte du texte d'origine, en UTF-8 ;
    2. chiffrée : même enveloppe « oenotrack-chiffre » que 33b, formatVersion: 2. Le contenu chiffré est un paquet binaire « OENGZ1 » +
       longueur de l'en-tête (2 octets) + en-tête JSON { octets, sha256 } + gzip : l'empreinte n'est donc jamais lisible sans la clé. Le n° de
@@ -15,7 +14,7 @@
    empreinte impossible, relecture différente, aucun gain), c'est l'ancienne forme qui est rendue.
 
    FICHIER TROP RÉCENT — versionMin = la plus ancienne version d'Œnotrack qui a le droit d'ouvrir ce fichier. Lue dans l'en-tête du fichier (juste
-   après formatVersion) et dans la base elle-même (db.meta.versionMin) ; aucune version n'en écrit encore. Un fichier qui demande plus que cette
+   après formatVersion) et dans la base elle-même (db.meta.versionMin). Écrite dans l'en-tête des fichiers compressés (COMPR_LIT_DEPUIS). Un fichier qui demande plus que cette
    version, ou dont le n° de format est inconnu ici, n'est ni ouvert, ni réuni, ni remplacé. Une version plus récente qui n'ajoute que des champs
    ne pose ni l'un ni l'autre : son fichier reste lu par toutes, comme depuis toujours.
    Devant ces fichiers, les versions antérieures (essayées jusqu'à la 0.223) :
@@ -31,11 +30,14 @@ const COMPR_LIT_DEPUIS = '0.224.0-beta.1'; // première version qui lit ces deux
 const FICHIER_FORMATS = { 'oenotrack-sauvegarde': 1, 'oenotrack-chiffre': COMPR_CHIFFRE_VERSION, [COMPR_FORMAT]: COMPR_VERSION };
 const COMPR_TEXTES = {
   recent: 'Ce fichier vient d’une version plus récente d’Œnotrack. Mettez cet appareil à jour pour l’ouvrir : fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion. Rien n’a été modifié.',
+  recentFichier: 'Ce fichier vient d’une version plus récente d’Œnotrack. Mettez cet appareil à jour pour l’ouvrir : remplacez votre fichier Œnotrack par le plus récent. Rien n’a été modifié.',
   abime: 'Ce fichier est coupé ou abîmé : il n’a pas été ouvert et rien n’a été modifié. Reprenez-en une autre copie.',
   gros: 'Ce fichier annonce une taille démesurée : il n’a pas été ouvert et rien n’a été modifié.',
 };
+// 0.225.0-beta.1 : Œnotrack ouvert depuis un fichier (cuverie.html) — le rouvrir ne le met pas à jour, il faut reprendre le fichier
+const comprFichierSeul = () => typeof document !== 'undefined' && !!document.querySelector && !bibLocal();
 // k : recent | abime | gros → erreur avec tropRecent ou abime (jamais « chiffre » : aucun mot de passe n'est à demander)
-const comprErreur = (k) => Object.assign(new Error(COMPR_TEXTES[k]), k === 'recent' ? { tropRecent: true } : { abime: true });
+const comprErreur = (k) => Object.assign(new Error(COMPR_TEXTES[k === 'recent' && comprFichierSeul() ? 'recentFichier' : k]), k === 'recent' ? { tropRecent: true } : { abime: true });
 
 /* ---------- fichier trop récent ---------- */
 const versionTropRecente = (v) => { if (v === undefined || v === null || v === '') return false; const n = versionNum(v); return !n || n > APP_NUM; }; // illisible : écrite par une version à venir
@@ -166,7 +168,7 @@ async function baseBlobOuvrir(blob) {
   return new Blob([await baseTexteOuvrir(await blob.text())], { type: 'application/json' });
 }
 
-/* ---------- écriture : prête et essayée, appelée par rien dans cette version ---------- */
+/* ---------- écriture : appelée pour le dossier relié seulement (sauvTexteSortie, 68n ; décision : 33m) ---------- */
 const comprPossible = () => typeof CompressionStream === 'function';
 // texte → { gz, octets, sha256 }, relu et comparé ; null : garder l'ancienne forme
 async function comprCompresser(texte) {
@@ -176,24 +178,32 @@ async function comprCompresser(texte) {
     if (gz.length >= u.length || comprTexteDe(await comprOuvrir({ octets: u.length, sha256 }, gz)) !== String(texte)) return null; return { gz, octets: u.length, sha256 };
   } catch (e) { return null; }
 }
-// texte en clair d'une base → fichier compressé en clair, ou le texte tel quel
+const comprMemes = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false; return true; };
+// texte en clair d'une base → fichier compressé en clair, ou le texte tel quel. Le fichier fini est relu : mêmes octets compressés que ceux déjà contrôlés
 async function compresserTexte(texte) {
   const c = await comprCompresser(texte); if (!c) return texte;
-  return JSON.stringify({ format: COMPR_FORMAT, formatVersion: COMPR_VERSION, appVersion: APP_VERSION, alg: 'gzip', octets: c.octets, sha256: c.sha256, donnees: chB64(c.gz) });
+  try {
+    const f = JSON.stringify({ format: COMPR_FORMAT, formatVersion: COMPR_VERSION, versionMin: COMPR_LIT_DEPUIS, appVersion: APP_VERSION, alg: 'gzip', octets: c.octets, sha256: c.sha256, donnees: chB64(c.gz) });
+    const j = JSON.parse(f); return !texteTeteTropRecent(f) && comprEstCompresse(f) && j.octets === c.octets && j.sha256 === c.sha256 && comprMemes(chDeB64(j.donnees), c.gz) ? f : texte;
+  } catch (e) { return texte; }
 }
-// … → fichier compressé puis chiffré par la clé de l'équipe, ou chiffré comme avant (33b)
+// … → fichier compressé puis chiffré par la clé de l'équipe, ou chiffré comme avant (33b). Le fichier fini est déchiffré et comparé
 async function chiffrerTexteCompresse(k, texte) {
   const c = await comprCompresser(texte); if (!c) return chiffrerTexte(k, texte);
-  const h = new TextEncoder().encode(JSON.stringify({ octets: c.octets, sha256: c.sha256 })); const n0 = COMPR_MAGIC.length; const p = new Uint8Array(n0 + 2 + h.length + c.gz.length);
-  p.set(COMPR_MAGIC, 0); p[n0] = h.length >> 8; p[n0 + 1] = h.length & 0xff; p.set(h, n0 + 2); p.set(c.gz, n0 + 2 + h.length);
-  const iv = chAleatoire(12); const d = await chAes(k.cle, iv, p, 'chiffrer', chAad(k.cleId, COMPR_CHIFFRE_VERSION));
-  return JSON.stringify({ format: CHIFFRE_FORMAT, formatVersion: COMPR_CHIFFRE_VERSION, appVersion: APP_VERSION, chiffrement: { alg: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: k.iter, sel: k.sel, cleId: k.cleId }, iv: chB64(iv), donnees: chB64(d) });
+  try {
+    const h = new TextEncoder().encode(JSON.stringify({ octets: c.octets, sha256: c.sha256 })); const n0 = COMPR_MAGIC.length; const p = new Uint8Array(n0 + 2 + h.length + c.gz.length);
+    p.set(COMPR_MAGIC, 0); p[n0] = h.length >> 8; p[n0 + 1] = h.length & 0xff; p.set(h, n0 + 2); p.set(c.gz, n0 + 2 + h.length);
+    const iv = chAleatoire(12); const d = await chAes(k.cle, iv, p, 'chiffrer', chAad(k.cleId, COMPR_CHIFFRE_VERSION));
+    const f = JSON.stringify({ format: CHIFFRE_FORMAT, formatVersion: COMPR_CHIFFRE_VERSION, versionMin: COMPR_LIT_DEPUIS, appVersion: APP_VERSION, chiffrement: { alg: 'AES-GCM', kdf: 'PBKDF2-SHA256', iter: k.iter, sel: k.sel, cleId: k.cleId }, iv: chB64(iv), donnees: chB64(d) });
+    const j = enveloppeChiffree(f); if (j && !texteTeteTropRecent(f) && comprMemes(await chAes(k.cle, chDeB64(j.iv), chDeB64(j.donnees), 'dechiffrer', chAad(j.chiffrement.cleId, num(j.formatVersion))), p)) return f;
+  } catch (e) { /* ancienne forme */ }
+  return chiffrerTexte(k, texte);
 }
 
 /* ---------- appareils de l'équipe prêts à lire un fichier compressé, et règle de bascule de la version suivante ----------
    Ce qu'un appareil sait des autres : à chaque fichier reçu, le nom, la version et l'heure de celui qui l'a écrit (e.versionsVues, 32g ; 90 jours,
-   20 appareils). Il ne sait donc rien d'un appareil qui n'a jamais rien enregistré dans le dossier, ni de deux envois passés entre deux de ses
-   lectures. Rien ne dépend de cette liste pour la sûreté : un appareil resté en arrière refuse le fichier compressé et n'écrit rien par-dessus.
+   20 appareils) ; depuis la 0.225, aussi ce que cet auteur sait des autres (sync.appareils, 33m). Il ne sait donc rien d'un appareil d'avant la 0.225
+   qui n'a jamais rien enregistré dans le dossier. Rien ne dépend de cette liste pour la sûreté : un appareil resté en arrière refuse le fichier compressé et n'écrit rien par-dessus.
    e.versionsDepuis : depuis quand cet appareil suit ce dossier (état de l'appareil, jamais dans le dossier). */
 const COMPR_ABSENT_JOURS = 30; const COMPR_SUIVI_JOURS = 14; const COMPR_LIT_NUM = versionNum(COMPR_LIT_DEPUIS);
 // deux listes réunies : pour chaque appareil, ce qui a été vu en dernier
@@ -211,17 +221,18 @@ function comprAppareils(vues, o) {
 /**
  * Règle de la 0.225, calculée à chaque envoi vers le dossier relié : écrire compressé seulement si
  * - ce navigateur sait compresser ;
- * - cet appareil suit le dossier depuis COMPR_SUIVI_JOURS jours (le temps d'y voir passer les autres) ;
+ * - cet appareil suit le dossier depuis COMPR_SUIVI_JOURS jours (le temps d'y voir passer les autres), ou le fichier du dossier est déjà compressé
+ *   (deja) : un autre appareil a attendu ce temps ;
  * - aucun appareil d'avant COMPR_LIT_DEPUIS n'y a écrit depuis COMPR_ABSENT_JOURS jours. Un appareil absent depuis plus longtemps ne bloque pas
  *   l'équipe : à son retour il est invité à se mettre à jour, garde ses saisies et les envoie ensuite. S'il écrit quand même (dossier recréé),
  *   il redevient présent et l'ancienne forme revient d'elle-même : les deux formes sont lues par toutes les versions prêtes.
  * Synchronisation par fichier et sauvegardes : ancienne forme (la version de l'autre appareil n'y est pas connue).
- * o : { vues (e.versionsVues), recues (liste portée par le fichier reçu, à partir de la 0.225), moi (marque de l'appareil), depuis (ISO), maintenant
+ * o : { vues (e.versionsVues), recues (liste portée par le fichier reçu, à partir de la 0.225), moi (marque de l'appareil), depuis (ISO), deja, maintenant
  * (ms), possible } → { compresser, raison: '' | 'navigateur' | 'suivi' | 'appareils', attendre, absents, le (ISO : fin du suivi) }
  */
 function comprBascule(o) {
   const x = o || {}; const t = Number(x.maintenant) || Date.now(); const L = comprAppareils(appareilsVersionsReunir(x.vues, x.recues), { moi: x.moi, maintenant: t });
   const attendre = L.filter((y) => y.etat === 'attendre'); const absents = L.filter((y) => y.etat === 'absent'); const d = Date.parse(x.depuis || ''); const fin = d + COMPR_SUIVI_JOURS * 86400000;
-  const possible = x.possible === undefined ? comprPossible() : !!x.possible; const suivi = d <= t && t >= fin; // date absente, illisible ou future : pas encore
+  const possible = x.possible === undefined ? comprPossible() : !!x.possible; const suivi = !!x.deja || (d <= t && t >= fin); // date absente, illisible ou future : pas encore
   const raison = !possible ? 'navigateur' : attendre.length ? 'appareils' : !suivi ? 'suivi' : ''; return { compresser: !raison, raison, attendre, absents, le: raison === 'suivi' && fin ? new Date(fin).toISOString() : '' };
 }

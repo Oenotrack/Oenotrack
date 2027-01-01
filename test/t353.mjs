@@ -1,6 +1,6 @@
 // 0.224.0-beta.1 : envois plus légers, première étape — base compressée lue partout où une base entre (dossier relié en clair et chiffré, copie
-// du dossier, sauvegarde importée, fichier de synchronisation, point de restauration), avec et sans la décompression du navigateur ; toujours
-// l'ancienne forme écrite ; fichier trop récent, coupé ou abîmé : dit, jamais remplacé ; appareils du dossier à mettre à jour ; anglais, téléphone.
+// du dossier, sauvegarde importée, fichier de synchronisation, point de restauration), avec et sans la décompression du navigateur ; (0.225)
+// écriture légère : t354 ; fichier trop récent, coupé ou abîmé : dit, jamais remplacé ; appareils du dossier à mettre à jour ; anglais, téléphone.
 // Données fictives.
 import { open } from './ui.mjs'; import { services } from './mocks-cloud.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });
@@ -41,7 +41,7 @@ const fabriquer = (page, ancien, o) => page.evaluate(async ({ ancien, o }) => {
     ok('2. appareils du dossier : tous à jour', await page.locator('[data-appareils-prets="2"][data-appareils-pas-prets="0"]').count() === 1 && /tous à jour/.test(await txt(page.locator('[data-appareils-prets] summary')))); }
   // chiffrement de l'équipe
   await page.locator('[data-chiffrement] button', { hasText: 'Activer le chiffrement…' }).click(); await page.waitForTimeout(300); await top().locator('input[type=password]').nth(0).fill(MDP); await top().locator('input[type=password]').nth(1).fill(MDP); await top().locator('button', { hasText: 'Enregistrer' }).click(); await page.waitForTimeout(6000);
-  ok('3. ensuite, une saisie d’ici repart sous l’ancienne forme chiffrée, jamais compressée', /^\{"format":"oenotrack-chiffre","formatVersion":1,/.test(lu()), lu().slice(0, 120));
+  ok('3. ensuite, un envoi d’ici repart chiffré, sous la forme compressée déjà vue dans le dossier (0.225)', /^\{"format":"oenotrack-chiffre","formatVersion":2,/.test(lu()), lu().slice(0, 120));
   { const b = await fabriquer(page, lu(), { forme: 'chiffre', note: 'reçu compressé et chiffré 353', le: '2027-06-21T09:40:00.000Z' }); deposer(b); await sync(); const d = await dbDe(page); ok('3. compressé puis chiffré : reçu', /"formatVersion":2,/.test(b.slice(0, 80)) && d.contenants[0].notes === 'reçu compressé et chiffré 353', [b.slice(0, 80), d.contenants[0].notes]); }
   // appareil en retard
   { const b = await fabriquer(page, lu(), { forme: 'chiffreAncien', note: 'reçu ancien 353', version: '0.223.0-beta.1', tag: 'vieux1', nom: 'Ordinateur du bureau', le: '2027-06-21T09:50:00.000Z' }); deposer(b); await sync();
@@ -102,7 +102,7 @@ const fabriquer = (page, ancien, o) => page.evaluate(async ({ ancien, o }) => {
   await page.locator('[data-fournisseur="google"] button.btn').click(); await page.waitForTimeout(900); await top().locator('input[aria-label="Nom du nouveau dossier"]').fill('Dossier fictif 353'); await top().locator('button', { hasText: 'Créer ici' }).click(); await page.waitForTimeout(700); await top().locator('.sheet-f button', { hasText: 'Utiliser' }).click(); await page.waitForTimeout(2800);
   const F = Object.values(G.fichiers).find((f) => f.name === 'oenotrack-base.json'); const vieux = await fabriquer(page, F.contenu.toString('utf8'), { note: 'en 353', version: '0.223.0-beta.1', tag: 'vieux1', nom: 'Ordinateur du bureau' }); F.contenu = Buffer.from(vieux); F.version += 1;
   await page.evaluate(() => localStorage.setItem('oenotrack-langue', 'en')); await page.reload(); await page.waitForTimeout(4500); await params(); const L = page.locator('[data-appareils-prets]'); await L.locator('summary').click(); await page.waitForTimeout(300); const t = await txt(L);
-  ok('12. téléphone, anglais : appareils du dossier', /Devices using this folder: 1 to be updated/.test(t) && /this device/i.test(t) && /ready/i.test(t) && /much lighter files/.test(t) && !/[àé] mettre|prêt|cet appareil/.test(t), t); await L.scrollIntoViewIfNeeded(); await page.screenshot({ path: SC + '/shots/t353-tel-en.png' });
+  ok('12. téléphone, anglais : appareils du dossier', /Devices using this folder: 1 to be updated/.test(t) && /this device/i.test(t) && /ready/i.test(t) && /To update a device/.test(t) && !/[àé] mettre|prêt|cet appareil/.test(t), t); await L.scrollIntoViewIfNeeded(); await page.screenshot({ path: SC + '/shots/t353-tel-en.png' });
   F.contenu = Buffer.from(await fabriquer(page, F.contenu.toString('utf8'), { entete: { versionMin: '9.0.0' } })); F.version += 1; await page.reload(); await page.waitForTimeout(4500); const p = page.locator('[data-cloud-panne="recent"]');
   ok('12. … dossier d’une version plus récente : bandeau en anglais, page pas plus large que l’écran', await p.count() === 1 && /Update this device/.test(await txt(p)) && /can no longer read it/.test(await txt(p)) && !/Le dossier/.test(await txt(p)) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await p.count() ? await txt(p) : 0); await page.screenshot({ path: SC + '/shots/t353-recent-en.png' });
   ok('12. aucune erreur dans la page', !errors.filter((x) => !/Failed to load resource/.test(x)).length, errors.slice(0, 3)); await browser.close();

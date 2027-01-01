@@ -1,5 +1,15 @@
 // Harnais UI : sert dist/cuverie.html (enveloppé ; OENOTRACK_HTML=chemin : un autre fichier produit), CDN remplacés par des copies locales. Usage: node test/ui.mjs [script.mjs]
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+// 0.225.0-beta.1 : jour de référence des essais (OENOTRACK_JOUR ; « reel » = le vrai jour). Les données fictives sont datées de 2026 : sans cela,
+// seize essais échouaient au 1er janvier 2027. L'heure et les minuteries restent vraies, seul le jour est ramené, ici et dans la page.
+const JOUR = process.env.OENOTRACK_JOUR || '2026-12-30'; const JOUR_DECAL = JOUR === 'reel' ? 0 : Date.parse(`${JOUR}T00:00:00`) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).getTime();
+const jourPoser = (decal) => {
+  if (!decal || globalThis.__jourDecal) return; globalThis.__jourDecal = decal; const Vraie = Date; const vrai = Vraie.now.bind(Vraie); let now = () => vrai() + decal;
+  globalThis.Date = new Proxy(Vraie, { construct: (T, a, N) => (a.length ? Reflect.construct(T, a, N === globalThis.Date ? T : N) : new T(now())), apply: (T) => new T(now()).toString(), get: (T, c) => (c === 'now' ? now : T[c]),
+    /* un essai peut remplacer Date.now (horloge décalée, t232) */
+    set: (T, c, v) => { if (c === 'now') now = v; else T[c] = v; return true; } });
+};
+jourPoser(JOUR_DECAL);
 const require = createRequire(import.meta.url);
 const NM = process.env.OENOTRACK_OUTILS || '/opt/npm-tools/node_modules'; // 0.206.0-alpha.1 : dossier des outils au choix
 const { chromium } = require(`${NM}/playwright`);
@@ -51,6 +61,7 @@ async function preparer(page, opts, errors) {
   });
   await page.exposeFunction('__saveTest', (name, b64) => { fs.mkdirSync((process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests') + '/dl', { recursive: true }); fs.writeFileSync((process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests') + '/dl/' + name, Buffer.from(b64, 'base64')); return true; });
   // page d'accueil (0.23.0-alpha.1) : considérée comme déjà vue, sauf pour les tests de l'accueil (opts.accueil)
+  if (!opts.date) await page.addInitScript(jourPoser, JOUR_DECAL);
   if (!opts.accueil) await page.addInitScript(() => { try { if (!localStorage.getItem('oenotrack-accueil')) localStorage.setItem('oenotrack-accueil', 'vu'); } catch (e) { /* ignoré */ } });
   // 0.38.0-alpha.1 : la base et les secrets sont chiffrés par le coffre de l'appareil ; pour les tests écrits avant, localStorage.getItem
   // d'une clé chiffrée rend la copie claire tenue par l'application (crochet de test __coffreClair) ; localStorage.__brut(k) lit l'enveloppe

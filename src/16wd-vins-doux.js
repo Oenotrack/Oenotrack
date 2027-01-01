@@ -79,23 +79,25 @@ function mutageValeursLot(db, lotId, date, x, y) {
 function mutageSave(db, s, editId, opts) {
   const old = editId ? (db.ops || []).find((o) => o.id === editId) : null; if (editId && !estMutage(old)) return fail('Opération introuvable.');
   if (!isoOK(s.date)) return fail('Date invalide.', { champ: 'date' });
+  // 0.225 : mutage d'une partie d'un lot — sous-lot créé juste avant s'il est demandé (16nda) ; il suit la date du mutage corrigé
+  const opsAvant = db.ops.slice(); const lotsAvant = (db.lots || []).slice(); const annuler = (r) => { db.ops = opsAvant; db.lots = lotsAvant; return r; }; if (old) sousLotSuivre(db, s, old);
   const seqM = opSeqPour(db, s, old, old ? [old.recalageId] : []); const R0 = replayAvant(db, { date: s.date, seq: seqM }, old ? [editId, old.recalageId] : []); // 0.58.0-alpha.2 : état juste avant le mutage (avant : fin de journée)
-  const p = R0.portions[s.portionId]; if (!p || !(p.vol > 0)) return fail('Choisissez la cuve à muter.', { champ: 'portionId' });
-  const pr = (db.produits || []).find((x) => x.id === s.produitId); if (!pr) return fail('Choisissez l’alcool de mutage (produit des intrants).', { champ: 'produitId' });
-  const f = MUTAGE_UNITE_L[pr.unite]; if (!f) return fail('L’alcool de mutage doit être un produit liquide (L, hL, cL ou mL).', { champ: 'produitId' });
-  const ar = (db.arrivages || []).find((a) => a.id === s.arrivageId && a.produitId === pr.id); if (!ar) return fail('Choisissez le lot fournisseur de l’alcool.', { champ: 'arrivageId' });
-  const titre = num(s.titre) || MUTAGE_TITRE_DEFAUT; if (!(titre >= 40 && titre <= 100)) return fail('Titre de l’alcool entre 40 et 100 % vol.', { champ: 'titre' });
-  if (hasNum(s.tav) && !(num(s.tav) >= 0 && num(s.tav) < 25)) return fail('TAV du vin invalide.', { champ: 'tav' });
-  if (hasNum(s.sucres) && !(num(s.sucres) >= 0 && num(s.sucres) <= 600)) return fail('Sucres du vin invalides (g/L).', { champ: 'sucres' });
+  const p = R0.portions[s.portionId]; if (!p || !(p.vol > 0)) return annuler(fail('Choisissez la cuve à muter.', { champ: 'portionId' }));
+  const pr = (db.produits || []).find((x) => x.id === s.produitId); if (!pr) return annuler(fail('Choisissez l’alcool de mutage (produit des intrants).', { champ: 'produitId' }));
+  const f = MUTAGE_UNITE_L[pr.unite]; if (!f) return annuler(fail('L’alcool de mutage doit être un produit liquide (L, hL, cL ou mL).', { champ: 'produitId' }));
+  const ar = (db.arrivages || []).find((a) => a.id === s.arrivageId && a.produitId === pr.id); if (!ar) return annuler(fail('Choisissez le lot fournisseur de l’alcool.', { champ: 'arrivageId' }));
+  const titre = num(s.titre) || MUTAGE_TITRE_DEFAUT; if (!(titre >= 40 && titre <= 100)) return annuler(fail('Titre de l’alcool entre 40 et 100 % vol.', { champ: 'titre' }));
+  if (hasNum(s.tav) && !(num(s.tav) >= 0 && num(s.tav) < 25)) return annuler(fail('TAV du vin invalide.', { champ: 'tav' }));
+  if (hasNum(s.sucres) && !(num(s.sucres) >= 0 && num(s.sucres) <= 600)) return annuler(fail('Sucres du vin invalides (g/L).', { champ: 'sucres' }));
   const an = mutageValeursLot(db, p.lotId, s.date, p.contenantId, R0); const repris = !hasNum(s.tav) && an.tav !== null; if (repris) s = { ...s, tav: an.tav }; // TAV non saisi : celui de la dernière analyse, daté
-  const c = mutageCalcul({ volL: p.vol, tav: s.tav, sucres: s.sucres, titre, alcoolL: s.alcoolL, tavVise: s.tavVise }, db); if (!c.ok) return fail(c.msg, { champ: c.champ || 'alcoolL' });
-  const opsAvant = db.ops.slice(); // 0.58.0-alpha.2 : rien n'est changé si l'enregistrement est refusé
+  const c = mutageCalcul({ volL: p.vol, tav: s.tav, sucres: s.sucres, titre, alcoolL: s.alcoolL, tavVise: s.tavVise }, db); if (!c.ok) return annuler(fail(c.msg, { champ: c.champ || 'alcoolL' }));
+  let sousLot = null; if (!old && s.sousLot === true && catSousLotAutres(R0, s.portionId)) { if (sousLotMemeCode(R0, s.portionId, s.sousLotCode)) return annuler(fail(SOUS_LOT_MEME, { champ: 'sousLotCode' })); sousLot = catSousLotCreer(db, R0, s, 'mutage'); if (!sousLot.ok) return annuler(sousLot); s = { ...s, portionId: sousLot.portionId }; }
   if (old && old.recalageId) db.ops = db.ops.filter((o) => o.id !== old.recalageId);
   const qui = Array.isArray(s.operateurs) ? s.operateurs : [];
   // 0.58.0-alpha.2 : recalage.ajoutL — le rejeu ajoute l'alcool au volume de la cuve à cette date (une sortie saisie ensuite, plus tôt, compte) ;
   // volMesure (volume absolu) reste écrit pour les versions antérieures
   const r = opSave(db, { type: 'jaugeage', sousType: 'ajout_mutage', date: s.date, heure: s.heure || '', portionId: s.portionId, volMesure: Math.round((p.vol + c.alcoolL) * 100) / 100, motif: MUTAGE_MOTIF, recalage: { avantL: Math.round(p.vol * 10) / 10, pour: 'mutage', ajoutL: Math.round(c.alcoolL * 100) / 100 }, operateurs: qui });
-  if (!r.ok) { db.ops = opsAvant; return r; } const recalageId = r.op.id;
+  if (!r.ok) return annuler(r); const recalageId = r.op.id;
   if (old) { const i = db.ops.findIndex((o) => o.id === recalageId); const j = db.ops.findIndex((o) => o.id === old.id); const rec = db.ops[i]; rec.seq = opSeqAvant(db, s.date, seqM, [rec.id, old.id]); if (i > j) { db.ops.splice(i, 1); db.ops.splice(j, 0, rec); } }
   const spec = { type: 'intrant', sousType: 'mutage', date: s.date, heure: s.heure || '', portionId: s.portionId, lignes: [{ produitId: pr.id, arrivageId: ar.id, qty: Math.round((c.alcoolL / f) * 1000) / 1000 }],
     mutage: { titre, alcoolL: c.alcoolL, alcoolPur: c.alcoolPur, volAvantL: Math.round(p.vol * 10) / 10, volApresL: c.volApresL, ...(hasNum(s.tav) ? { tav: num(s.tav) } : {}), ...(an.tavLe && num(s.tav) === an.tav ? { tavAnalyse: an.tavLe } : {}), ...(hasNum(s.sucres) ? { sucres: num(s.sucres) } : {}),
@@ -103,9 +105,10 @@ function mutageSave(db, s, editId, opts) {
     recalageId, operateurs: qui, notes: String(s.notes || '').slice(0, 1000), ...(s.motifDepassement ? { motifDepassement: s.motifDepassement } : {}) };
   // 0.204.0-alpha.1 (audit L4-15, L6c-05) : le vin muté passe au stade « Vin muté » (il restait en fermentation) ; seulement si la cuve mutée fait
   // l'essentiel du lot ; un mutage d'avant corrigé garde ce qu'il avait
-  if (old) { if (old.stade) spec.stade = old.stade; } else { const st = stadeOrigine(db, 'mute'); const vl = sum(Object.values(R0.portions).filter((x) => x.lotId === p.lotId), (x) => x.vol); if (st && vl > 0 && p.vol >= vl / 2) spec.stade = st; }
+  if (old) { if (old.stade) spec.stade = old.stade; } else { const st = stadeOrigine(db, 'mute'); const vl = sum(Object.values(R0.portions).filter((x) => x.lotId === p.lotId), (x) => x.vol); if (st && vl > 0 && (sousLot || p.vol >= vl / 2)) spec.stade = st; }
   formPropreSpec(db, spec, 'mutage', 'mutage', s, old); // 0.115.0-alpha.1 : champs personnalisés
-  const r2 = opSave(db, spec, editId, opts); if (!r2.ok) db.ops = opsAvant; return r2;
+  const slId = sousLot ? sousLot.op.id : (old && old.sousLotId) || ''; if (slId) spec.sousLotId = slId; // 0.225
+  const r2 = opSave(db, spec, editId, opts); return r2.ok ? r2 : annuler(r2);
 }
 
 /* ---------- tries ---------- */

@@ -93,6 +93,7 @@ function RegistreExigeVue({ reg, periode, asOf, children }) {
     {reg.comptes ? <RegCoherence asOf={asOf} /> : null}
     <RegACompleter reg={reg} ouvrir={setLigne} />
     {reg.vue === 'RegistreCompte' ? <RegistreCompte reg={reg} periode={periode} /> : children}
+    {reg.id === 'vci' ? <VciSec vue="registre" /> : null}{/* 0.225 */}
     {ligne ? <RegLigneSheet {...ligne} onClose={() => setLigne(null)} /> : null}
   </div></RegLigneCtx.Provider>);
 }
