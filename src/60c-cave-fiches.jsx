@@ -68,7 +68,7 @@ const COURBE_COUL = ['var(--accent)', '#C2577A', '#2E6F9E', '#6A4C9C', '#2C7C78'
 function CourbeFermentation({ points, parCuve }) {
   const { db } = useApp(); const lg = useLangue(); // infobulles des points : données (jamais traduites) + « analyse » traduit ici
   const series = useMemo(() => { const g = {}; points.forEach((p) => { const k = parCuve ? (p.contId || '-') : '-'; (g[k] = g[k] || []).push(p); }); return Object.keys(g).map((k, i) => ({ k, nom: k === '-' ? '' : contName(db, k), pts: g[k], c: COURBE_COUL[i % COURBE_COUL.length] })); }, [points, parCuve]);
-  const W = 640; const H = 230; const mg = { g: 52, d: 44, h: 12, b: 30 };
+  const tel = useTel(); const W = tel ? 360 : 640; const H = tel ? 200 : 230; const mg = { g: 50, d: tel ? 30 : 44, h: 12, b: 30 }; // 0.227.0-beta.1 : au téléphone, le dessin prend la largeur de l’écran (chiffres de 12 px, plus de 6)
   const jour0 = points[0].date; const xj = (p, i, arr) => { const j = joursEntre(jour0, p.date); const meme = arr.filter((q) => q.date === p.date); const k = meme.indexOf(p); return j + (meme.length > 1 ? (k / meme.length) * 0.8 : 0); };
   const xs = points.map((p, i) => xj(p, i, points)); const xmax = Math.max(1, ...xs);
   const ds = points.filter((p) => p.densite != null).map((p) => p.densite); const ts = points.filter((p) => p.temp != null).map((p) => p.temp);
@@ -77,7 +77,7 @@ function CourbeFermentation({ points, parCuve }) {
   const X = (x) => mg.g + (x / xmax) * (W - mg.g - mg.d); const YD = (d) => mg.h + ((dmax - d) / (dmax - dmin)) * (H - mg.h - mg.b); const YT = (t) => mg.h + ((tmax - t) / Math.max(1, tmax - tmin)) * (H - mg.h - mg.b);
   const pasD = (dmax - dmin) > 0.06 ? 0.02 : (dmax - dmin) > 0.025 ? 0.01 : 0.005; const ticksD = []; for (let d = Math.ceil(dmin / pasD) * pasD; d <= dmax + 1e-9; d += pasD) ticksD.push(+d.toFixed(4));
   const pasT = tmax - tmin > 12 ? 5 : 2; const ticksT = []; for (let t = Math.ceil(tmin / pasT) * pasT; t <= tmax; t += pasT) ticksT.push(t);
-  const nbX = Math.min(6, Math.floor(xmax) + 1); const ticksX = uniq(Array.from({ length: nbX }, (_, i) => Math.round((i * xmax) / Math.max(1, nbX - 1))));
+  const nbX = Math.min(tel ? 4 : 6, Math.floor(xmax) + 1); const ticksX = uniq(Array.from({ length: nbX }, (_, i) => Math.round((i * xmax) / Math.max(1, nbX - 1))));
   const dateDe = (j) => fmtDate(addDays(jour0, j)).slice(0, 5);
   const idx = new Map(points.map((p, i) => [p, xs[i]]));
   const ligne = (pts, f, y) => pts.filter((p) => p[f] != null).map((p) => `${X(idx.get(p)).toFixed(1)},${y(p[f]).toFixed(1)}`).join(' ');

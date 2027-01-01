@@ -160,7 +160,7 @@ const FIAB = { bonne: ['ok', 'lecture sûre'], moyenne: ['warn', 'à vérifier']
 const mesureLabel = (b) => (b && b.mesure === 'creux' ? 'Creux' : 'Hauteur');
 // courbe volume = f(mesure), avec un point repère
 function BaremeCourbe({ b, h, height = 150 }) {
-  const P = baremePts(b); if (P.length < 2) return null; const W = 600, H = height, m = { l: 46, r: 10, t: 10, b: 24 };
+  const tel = useTel(); const P = baremePts(b); if (P.length < 2) return null; const W = tel ? 330 : 600, H = height, m = { l: 46, r: 10, t: 10, b: 24 };
   const x0 = P[0][0], x1 = P[P.length - 1][0]; const vs = P.map((p) => p[1]); const y0 = Math.min(0, ...vs), y1 = Math.max(...vs) || 1;
   const X = (x) => m.l + ((x - x0) / ((x1 - x0) || 1)) * (W - m.l - m.r); const Y = (y) => H - m.b - ((y - y0) / ((y1 - y0) || 1)) * (H - m.t - m.b);
   const pas = Math.max(1, Math.floor(P.length / 300)); const pts = P.filter((p, i) => i % pas === 0 || i === P.length - 1).map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
@@ -559,7 +559,7 @@ function BaremesView() {
   return (
     <div className="space-y-5" {...dep.props}>
       <div className="card space-y-3 p-4">
-        <p className="text-sm">Les <b>tables d’épalement</b> (cahiers de jaugeage) donnent le volume d’une cuve pour chaque hauteur de liquide. Une fois importées, Œnotrack calcule le volume à partir des centimètres mesurés — ou, à l’inverse, la hauteur attendue — dans la fiche de chaque cuve, les transferts, les jaugeages et les entrées de moûts (creux des compartiments de citerne).</p>
+        <Aide id="baremes" resume="Le volume d’une cuve d’après sa hauteur de vin.">Les <b>tables d’épalement</b> (cahiers de jaugeage) donnent le volume d’une cuve pour chaque hauteur de liquide. Une fois importées, Œnotrack calcule le volume à partir des centimètres mesurés — ou, à l’inverse, la hauteur attendue — dans la fiche de chaque cuve, les transferts, les jaugeages et les entrées de moûts (creux des compartiments de citerne).</Aide>
         <div className="flex flex-wrap gap-2"><Btn droit="technique" kind="primary" onClick={() => setImp({})}>⬆ Importer des barèmes…</Btn><ImportNombreBtn sorte="baremes" />{(db.baremes || []).length ? <Btn onClick={exporter}>⬇ Exporter les barèmes</Btn> : null}{(db.baremes || []).some((b) => b.archive) ? <Check checked={arch} onChange={setArch} label="Afficher les barèmes archivés" /> : null}</div>
       </div>
       <Sec title={`Cuves et contenants (${cuves.length})`}>

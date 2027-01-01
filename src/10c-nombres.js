@@ -87,9 +87,9 @@ function nombreUnite(r, unite) {
   if (f == null) return { ok: false, raison: 'unite', texte: r.canon.trim(), unite, lectures: [] };
   const v = Math.round(num(d.signe + d.tete) * f * 1e9) / 1e9; return { ...r, canon: String(v).replace('.', ','), valeur: v, unite: s };
 }
-// valeur canonique d'un champ → texte montré dans la langue (français : inchangé)
+// valeur canonique d'un champ → texte montré dans la langue (0.227.0-beta.1 : en français aussi, une valeur gardée « 10.2 » se lit « 10,2 »)
 function nombreAffiche(canon, lg) {
-  const s = String(canon == null ? '' : canon); if (!lg || lg === 'fr' || !s) return s;
+  const s = String(canon == null ? '' : canon); if (!s) return s;
   const d = nombreDecoupe(s); if (!d || !/^\d*[.,]\d*$/.test(d.tete)) return s; // un seul séparateur, sans espace : la décimale
   return d.avant + d.signe + d.tete.replace(/[.,]/, nombreDecimal(lg)) + d.suite;
 }

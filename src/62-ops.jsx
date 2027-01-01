@@ -182,7 +182,7 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
       {tel && !nq ? blocFavoris : null}
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
-      {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div><IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></div> : null}
+      {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><RepliTel titre="🤖 Décrire l’opération en une phrase" data-ia-saisie-repli="">{tel ? null : <div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div>}<IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></RepliTel></div> : null}
       {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">{couleur || couleursTrient(comptes) ? <OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c, couleurDite: 1 }))} comptes={comptes} /> : null}<OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
       {nq ? (<>
         {ailleursAvant ? blocAilleurs : null}
