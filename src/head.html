@@ -227,6 +227,16 @@
 .sig-lien,.sig-liens button{background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .sig-lien:hover,.sig-liens button:hover{color:var(--accent)}
 @media (pointer:coarse){.sig-lien,.sig-liens button{min-height:44px;display:inline-flex;align-items:center}}
+/* 0.226.0-beta.1 : soutenir le projet — carte douce et petit bouton du pied de page */
+.soutien-carte{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--gold) 9%,var(--surface));color:var(--ink)}
+.soutien-rond{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:24px;line-height:1;background:color-mix(in srgb,var(--gold) 20%,var(--surface))}
+.soutien-mots{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.45}
+.soutien-mots small{font-size:12px;color:var(--ink2)}
+.soutien-carte .soutien-btn{border-color:color-mix(in srgb,var(--gold) 60%,var(--line));text-decoration:none}
+.soutien-carte .soutien-btn:hover{background:color-mix(in srgb,var(--gold) 16%,var(--surface))}
+.soutien-pied{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:999px;background:color-mix(in srgb,var(--gold) 9%,var(--surface));color:var(--ink);font-size:12px;text-decoration:none}
+.soutien-pied:hover{background:color-mix(in srgb,var(--gold) 20%,var(--surface))}
+@media (pointer:coarse){.soutien-pied{min-height:40px;padding:6px 14px}}
 /* langue de l'interface (0.24.0-alpha.1) */
 .langue-choix{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}
 .langue-choix select.inp,.langue-choix .liste-champ.inp{width:auto;min-width:0;padding-right:28px}

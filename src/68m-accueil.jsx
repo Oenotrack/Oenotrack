@@ -56,12 +56,13 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
         <section aria-labelledby="accueil-fabrication" data-accueil-fabrication=""><h2 id="accueil-fabrication" className="accueil-h2">Qui a fait Œnotrack ?</h2>{/* 0.221.0-beta.1 : 18e-fabrication.js */}
           <FabricationTexte />
         </section>
+        <SoutienCarte />
         <div className="accueil-action accueil-action-bas">{ouvrir('')}</div>
       </main>
       <footer className="accueil-pied">
         <LegalLiens onOuvrir={onLegal} />
-        <span className="sig-liens"><SignalerBouton brut /><ProblemesBouton brut /></span><SoutienLien phrase />
-        <span>Logiciel gratuit · tous droits réservés · {versionEtapeTexte()} {APP_VERSION}{siteOfficielIci(hote) ? '' : <> · site officiel : <a className="linkish" href={adrSite()} target="_blank" rel="noopener noreferrer">{adrNom(adrSite())}</a></>}</span>
+        <span className="sig-liens"><SignalerBouton brut /><ProblemesBouton brut /></span>
+        <span><span>Logiciel gratuit · tous droits réservés</span> · <span>{versionEtapeTexte()}</span> <span translate="no">{APP_VERSION}</span>{siteOfficielIci(hote) ? '' : <> <span>· site officiel :</span> <a className="linkish" href={adrSite()} target="_blank" rel="noopener noreferrer">{adrNom(adrSite())}</a></>}</span>
       </footer>
     </div>
   );
