@@ -38,6 +38,9 @@ function aideExtraitTexte(x, tr) {
     if (d.sorte === 'V' || d.sorte === 'P') { const v = T(l); return v === l ? l : v; } const m = /^([BCOT]) (.*?)( \u27e8si .*\u27e9)?$/.exec(l); if (!m || !d.fichier) return l; const v = m[2].split(' / ').map((p) => T(p)).join(' / '); return v === m[2] ? l : `${m[1]} ${v}${m[3] || ''}`; }).join('\n');
 }
 const aideTitre = (x, tr) => { const T = typeof tr === 'function' ? tr : (y) => y; const d = x.d; return `${x.code} · ${AIDE_SORTES[d.sorte]}${d.titre ? ` : ${d.titre.split(' › ').map(T).join(' › ')}` : ''}${aideOu(d)}`; };
+// échanges joints à la question suivante (trois au plus, 0.228) : ceux faits avec les données de la cave ne partent qu'avec une question qui les joint
+// aussi (montrée avant l'envoi) ; une question ordinaire n'emporte rien de la cave
+const aideSuite = (echanges, avecDonnees) => (echanges || []).filter((x) => x && x.rep && (avecDonnees || !x.avecDonnees)).slice(-3);
 // o : { extraits, contexte, precedentes [{ q, reponse }], tr, donnees (texte, niveau 2), seconde } → { system, texte, schema, nom, max }
 function aidePrompt(question, o) {
   const O = o || {}; const P = (O.precedentes || []).map((x) => ({ q: iarTxt(x && x.q, 300), r: iarTxt(x && x.reponse, 500) })).filter((x) => x.q).slice(-3); const X = O.extraits || [];

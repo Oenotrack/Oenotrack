@@ -147,8 +147,8 @@ function CodifRevue({ revue, setRevue, onFini }) {
 // 0.63.0-alpha.1 : modèles de l'exploitation (dans la base, jamais dans le code) — importer, exporter, enregistrer les règles en vigueur, appliquer
 function CodifModelesExplSec({ setRevue }) {
   const { db, act, toast, uid, confirm } = useApp(); const verifier = useGarde(); const ref = useRef(null); const [nom, setNom] = useState(''); const M = codifModelesExpl(db);
-  const onFile = async (e) => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; if (!f0) return; const [f] = await verifier([f0], 'codification'); if (!f) return; let o;
-    try { o = JSON.parse(await lectureFichier(f)); } catch (er) { toast('Ce fichier n’est pas un modèle de codification d’Œnotrack.', 'bad'); return; }
+  const onFile = async (e) => { const f0 = e.target.files && e.target.files[0]; e.target.value = ''; if (!f0) return; const [f] = await verifier([f0], 'codification'); if (!f) return; let o = null;
+    try { o = jsonSur(await lectureFichier(f)).valeur; } catch (er) { /* message ci-dessous */ } if (!o) { toast('Ce fichier n’est pas un modèle de codification d’Œnotrack.', 'bad'); return; }
     const r = act((d) => codifModeleExplImporter(d, o, { par: uid }), null); if (r && r.ok) toast(r.remplace ? `Modèle remplacé : ${r.regles} règle(s).` : `Modèle importé : ${r.regles} règle(s), proposé à chaque stade dans « D’après un modèle ».`); };
   const exporter = async (m) => { const r = codifModeleExplExporter(db, m.id); if (!r.ok) return; const n = `modele-codification-${nomFichierPropre(m.nom)}.json`; const x = await saveFile(n, new Blob([JSON.stringify(r.fichier, null, 2)], { type: 'application/json' }), 'application/json'); if (x && x.ok) toast(`Modèle exporté : ${n}.`); };
   const supprimer = async (m) => { if (await confirm({ title: `Retirer le modèle « ${m.nom} » ?`, body: 'Les règles déjà enregistrées d’après lui ne changent pas.', ok: 'Retirer', danger: true })) act((d) => codifModeleExplSupprimer(d, m.id), 'Modèle retiré.'); };

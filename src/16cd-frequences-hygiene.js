@@ -289,7 +289,7 @@ function hygQualiteChange(av, ap) {
 // parId (0.206.0-alpha.1) : opérations par identifiant déjà rangées (toute une campagne de pressurages)
 function hygQualitePressurage(db, op, parId) {
   let noir = false; let blanc = false;
-  (op.charges || []).forEach((c) => { const a = (parId ? parId.get(c.apportId) : (db.ops || []).find((x) => x.id === c.apportId)) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
+  (Array.isArray(op.charges) ? op.charges : []).filter(Boolean).forEach((c) => { const a = (parId ? parId.get(c.apportId) : (db.ops || []).find((x) => x.id === c.apportId)) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
   return { couleur: noir ? 1 : blanc ? 2 : 0, frac: 0 };
 }
 

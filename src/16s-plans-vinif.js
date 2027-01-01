@@ -132,7 +132,7 @@ function planVinifColonneDe(db, p, k, qualif) {
   if (!g) manque.push('cepage');
   const r = planVinifListe(p.revendications).find((x) => x.id === qualif) || null; if (!r) manque.push('revendication');
   let f = F.find((x) => k.fraction && (x.fractions || []).includes(k.fraction)) || null;
-  if (!f && k.fraction && typeof fracRole === 'function') { const role = fracRole(db, k.fraction); f = F.find((x) => (x.fractions || []).some((y) => fracRole(db, y) === role)) || null; }
+  if (!f && k.fraction && typeof fracRole === 'function') { const role = fracRole(db, k.fraction); f = F.find((x) => (Array.isArray(x.fractions) ? x.fractions : []).some((y) => fracRole(db, y) === role)) || null; }
   if (!f && F.length === 1) f = F[0]; if (!f) manque.push('fraction');
   const col = g && r && f ? planVinifColonnes(p).find((c) => c.g.id === g.id && c.r.id === r.id && c.f.id === f.id) || null : null;
   return { col, manque, criteres: k, groupe: g, revendication: r, fraction: f };

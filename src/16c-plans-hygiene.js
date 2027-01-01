@@ -241,7 +241,7 @@ function hygTaches(db, today, E) {
         }
         if (q.type === 'apresAssemblages' || q.type === 'apresTirage') {
           const T = opsCamp(q.type === 'apresTirage' ? 'tirage' : 'assemblage').filter((o) => o.date >= depuis && t >= addDays(o.date, 3) && t <= addDays(o.date, HYG_ECHUES_JOURS));
-          const sources = (o) => (o.sources || []).map((s) => (ev.R.pinfo[s.portionId] || {}).contenantId).filter(Boolean);
+          const sources = (o) => (Array.isArray(o.sources) ? o.sources : []).map((s) => (ev.R.pinfo[(s || {}).portionId] || {}).contenantId).filter(Boolean);
           const derniere = T[T.length - 1]; const apres = (o) => (q.type === 'apresTirage' ? `${c.nom} — ${act} après le tirage du ${fmtDate(o.date)}.` : `${c.nom} — ${act} après l’assemblage du ${fmtDate(o.date)}.`);
           if (c.type === 'contenant') { const o = [...T].reverse().find((x) => sources(x).includes(c.id)); if (o && evDe(c.id).some((x) => x.type === 'vidange' && x.date >= o.date && x.date <= t) && !hygFait(I, k, e.actionId, o.date)) P(e, { ...base, cle: `pn:${e.id}:${q.type}:${c.id}:${o.id}`, etat: t > addDays(o.date, 30) ? 'retard' : 'afaire', date: o.date, opId: o.id, msg: apres(o) }); }
           else if (derniere && !hygFait(I, k, e.actionId, derniere.date)) P(e, { ...base, cle: `pn:${e.id}:${q.type}:${c.id}:${derniere.id}`, etat: t > addDays(derniere.date, 30) ? 'retard' : 'afaire', date: derniere.date, opId: derniere.id, msg: apres(derniere) });

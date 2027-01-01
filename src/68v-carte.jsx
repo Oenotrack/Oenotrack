@@ -25,7 +25,7 @@ async function cartoGunzip(b, max) {
 }
 const cartoOctets = async (buf) => { const b = new Uint8Array(buf); return b[0] === 0x1f && b[1] === 0x8b ? cartoGunzip(b) : b; };
 // octets (éventuellement compressés en gzip) → JSON
-async function cartoOctetsJson(buf) { return JSON.parse(new TextDecoder().decode(await cartoOctets(buf))); }
+async function cartoOctetsJson(buf) { const r = jsonSur(new TextDecoder().decode(await cartoOctets(buf))); if (!r.ok) throw new Error(r.msg); return r.valeur; }
 async function cartoTelecharger(url) { let r; try { r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch (e) { throw new Error('Service injoignable (réseau).'); } if (!r.ok) throw new Error(`Réponse du service : ${r.status}.`); return r; }
 const cartoMillesime = async () => cadMillesimeDernier(await (await cartoTelecharger(cadListeUrl())).text());
 async function cartoCommunesDep(dep) {
@@ -48,7 +48,7 @@ async function cartoCommuneImporter(code, nom, file) {
   const b = await cartoOctets(await file.arrayBuffer()); const nomF = String(file.name || 'cadastre.json').replace(/\.gz$/i, '') || 'cadastre.json';
   let g; try { g = await gardeAnalyser(b, /\.(geo)?json$/i.test(nomF) ? nomF : `${nomF}.json`, 'sauvegarde', GARDE_OUTILS); } catch (e) { g = { statut: 'refuse', raisons: ['vérification impossible (fichier illisible)'] }; }
   if (g.statut === 'refuse') throw new Error(`Fichier refusé : ${(g.raisons || [])[0] || 'type non accepté'}.`);
-  let j; try { j = JSON.parse(new TextDecoder().decode(b)); } catch (e) { throw new Error('Fichier illisible : GeoJSON attendu.'); }
+  const lu = jsonSur(new TextDecoder().decode(b)); if (!lu.ok) throw new Error('Fichier illisible : GeoJSON attendu.'); const j = lu.valeur;
   const x = cadParcellesLire(j, code); if (!x.ok) throw new Error(x.msg);
   const m = (String(file.name).match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || todayISO(); const old = await cartoCache('lire', `commune:${String(code).toUpperCase()}`).catch(() => null);
   const v = { code: String(code).toUpperCase(), nom: nom || code, millesime: m, le: new Date().toISOString(), parcelles: x.parcelles, bbox: x.bbox, aires: old ? old.aires : null, source: 'fichier' };

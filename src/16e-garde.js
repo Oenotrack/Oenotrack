@@ -396,7 +396,9 @@ function jsonSur(texte, opts) {
   const o = opts || {}; const max = o.max || 1024 * GARDE_MO; const t = String(texte == null ? '' : texte);
   if (t.length > max) return { ok: false, code: 'taille', msg: `Fichier trop volumineux (${gardeTaille(t.length)}, au plus ${gardeTaille(max)}).` };
   let retires = 0; let v;
-  try { v = JSON.parse(t.replace(/^﻿/, ''), (k, x) => { if (GARDE_CLES_PIEGE.has(k)) { retires += 1; return undefined; } return x; }); }
+  // 0.228 : sans nom piégé dans le texte (ni écriture échappée qui pourrait en cacher un), la lecture simple donne le même résultat, bien plus vite
+  const filtre = /__proto__|constructor|prototype|\\u/.test(t) ? (k, x) => { if (GARDE_CLES_PIEGE.has(k)) { retires += 1; return undefined; } return x; } : undefined;
+  try { v = JSON.parse(t.replace(/^﻿/, ''), filtre); }
   catch (e) { return { ok: false, code: 'json', msg: 'Fichier illisible : ce n’est pas un fichier de données JSON valide.' }; }
   const prof = o.profondeur || 64; const pile = [[v, 1]]; let noeuds = 0; const maxN = o.noeuds || 30e6;
   while (pile.length) {

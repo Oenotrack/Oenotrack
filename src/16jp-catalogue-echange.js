@@ -47,7 +47,7 @@ const catEchFormTypes = (db, catId) => { const cat = opDef(db, catId) || {}; ret
 // lecture d'un fichier (texte) → { ok, data } ou refus
 function catalogueLire(texte) {
   if (String(texte || '').length > CAT_ECHANGE_MAX_OCTETS) return fail('Fichier trop volumineux pour un catalogue d’opérations.');
-  let o; try { o = JSON.parse(texte); } catch (e) { return fail('Ce fichier n’est pas un catalogue d’opérations d’Œnotrack.'); }
+  const o = jsonSur(texte).valeur;
   if (!o || o.format !== CAT_ECHANGE_FORMAT || !Array.isArray(o.operations)) return fail('Ce fichier n’est pas un catalogue d’opérations d’Œnotrack.');
   if (num(o.version) > CAT_ECHANGE_VERSION) return fail('Ce catalogue a été exporté par une version plus récente d’Œnotrack : mettez l’application à jour pour l’importer.');
   return okr({ data: { ...o, operations: o.operations.filter((x) => x && typeof x === 'object' && x.id), formulaires: Array.isArray(o.formulaires) ? o.formulaires.filter((x) => x && x.id) : [], modelesFiches: (Array.isArray(o.modelesFiches) ? o.modelesFiches : []).filter((x) => x && typeof x === 'object' && x.id && String(x.titre || '').trim()).slice(0, 300) } });

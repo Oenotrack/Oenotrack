@@ -579,7 +579,7 @@ function jaugePageDeTsv(tsv, n = 1, echelle = 1) {
 }
 // fichier de barèmes préparé (export Œnotrack) : { format: 'oenotrack-baremes', baremes: [...] }
 function jaugeLireFichier(text) {
-  let j; try { j = JSON.parse(text); } catch (e) { return null; }
+  const j = jsonSur(text).valeur;
   if (!j || j.format !== BAREME_FORMAT || !Array.isArray(j.baremes)) return null;
   return { baremes: j.baremes.filter((b) => b && Array.isArray(b.points)).map((b) => ({ ...b, points: baremeNettoyer(b) })), source: j.source || '' };
 }

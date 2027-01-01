@@ -590,7 +590,7 @@ function codifExporter(db) {
 // les tables sont réunies (lignes ajoutées ou mises à jour, jamais retirées) ; chaque règle reçue devient une NOUVELLE version à partir de `des`
 // (les versions déjà en place, et les lots qu'elles ont codés, restent tels quels)
 function codifImporter(db, data, opts) {
-  opts = opts || {}; let x = data; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return fail('Fichier illisible (JSON attendu).'); } }
+  opts = opts || {}; let x = data; if (typeof x === 'string') { x = jsonSur(x); if (!x.ok) return fail('Fichier illisible (JSON attendu).'); x = x.valeur; }
   if (!x || x.format !== 'oenotrack-codification' || !Array.isArray(x.regles) || !Array.isArray(x.tables)) return fail('Ce fichier n’est pas une codification d’Œnotrack.');
   const des = opts.des || todayISO(); if (!isoValide(des)) return fail('Date d’effet invalide.', { champ: 'des' });
   if (!Array.isArray(db.codifTables)) db.codifTables = []; if (!Array.isArray(db.codifRegles)) db.codifRegles = [];

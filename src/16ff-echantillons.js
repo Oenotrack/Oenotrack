@@ -93,7 +93,7 @@ const echAnalyses = (db, id) => analysesLues(db, 'echantillonId', id).filter((a)
 const ECH_MOUTS = new WeakMap();
 function echMouts(db) {
   const ops = (db && db.ops) || []; const c = ECH_MOUTS.get(ops); if (c && c.n === ops.length && c.d === (ops[ops.length - 1] || null)) return c.M;
-  const M = new Map(); ops.forEach((o) => { if (o && o.type === 'entree_mout') (o.entrees || []).forEach((e, i) => { if (e && e.echantillonId && Object.keys(e.analyses || {}).length) M.set(e.echantillonId, { op: o, i }); }); });
+  const M = new Map(); ops.forEach((o) => { if (o && o.type === 'entree_mout') (Array.isArray(o.entrees) ? o.entrees : []).forEach((e, i) => { if (e && e.echantillonId && Object.keys(e.analyses || {}).length) M.set(e.echantillonId, { op: o, i }); }); });
   ECH_MOUTS.set(ops, { n: ops.length, d: ops[ops.length - 1] || null, M }); return M;
 }
 const echMoutDe = (db, id) => { const x = echMouts(db).get(id); return x && (db.ops || []).includes(x.op) ? x : null; };
