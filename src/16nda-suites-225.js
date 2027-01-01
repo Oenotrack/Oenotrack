@@ -2,7 +2,7 @@
    Restes de l'audit général (0.203 à 0.205) : tout est proposé, jamais imposé ni refusé.
    1. Sous-lot d'une opération qui change la catégorie du vin d'une cuve quand le lot est aussi ailleurs (mutage, gazéification,
       désalcoolisation, édulcoration) : même mécanisme que la cuve close (catSousLotCreer, 16lb), à la demande (case décochée).
-      op.sousLotId = opération qui a créé le sous-lot, juste avant ; elle suit la date et l'heure de l'opération corrigée.
+      op.sousLotId = opération qui a créé le sous-lot, juste avant ; elle suit la date et l'heure de l'opération corrigée. Suite : 16ndb (0.226).
    2. Mention d'étiquetage rappelée à l'habillage d'après la catégorie du vin, avec les textes déjà cités par 16lb. Rien n'est écrit.
    3. Régime d'une expédition de cartons proposé d'après son titre de mouvement (TM_TYPES, 16ye), sinon d'après la référence tapée.
    4. Emploi, remplacement et destruction du VCI, notés par la personne : db.vciMouvements = [{ id, date, campagne (récolte qui a donné ce
@@ -12,11 +12,11 @@
 
 /* ---------- 1. sous-lot proposé ---------- */
 const SOUS_LOT_OPS = ['mutage', 'gazeification', 'desalcoolisation', 'edulcoration'];
-// à proposer pour une nouvelle opération sur une seule cuve → { lot, code, autres: [noms des autres cuves] } ou null
-function sousLotPropose(db, R, sousType, portionId, date) {
-  if (!SOUS_LOT_OPS.includes(sousType) || !portionId) return null; const A = catSousLotAutres(R, portionId); if (!A) return null;
-  const p = R.portions[portionId]; const l = (R.lots || {})[p.lotId] || {}; const noms = uniq(A.map((x) => contName(db, x.contenantId)));
-  return { lot: l.code || '', code: catSousLotCode(db, R, portionId, isoOK(date) ? date : R.upTo || todayISO()).code, autres: noms };
+// à proposer pour une opération sur une seule cuve → { lot, code, autres: [noms des autres cuves], suivantes } ou null ; 0.226 : aussi à la correction (old)
+function sousLotPropose(db, R, sousType, portionId, date, old) {
+  if (!SOUS_LOT_OPS.includes(sousType) || !portionId || (old && old.sousLotId)) return null; const A = sousLotAutres(R, portionId); if (!A) return null; const pid = sousLotPid(R, portionId); const j = isoOK(date) ? date : R.upTo || todayISO();
+  const p = R.portions[pid]; const l = (R.lots || {})[p.lotId] || {}; const noms = uniq(A.map((x) => contName(db, x.contenantId)));
+  return { lot: l.code || '', code: catSousLotCode(db, R, pid, j).code, autres: noms, suivantes: sousLotSuivantes(db, R, pid, { date: j, seq: old && old.date === j ? old.seq : Infinity }, old ? [old.id, old.recalageId] : []) };
 }
 // sous-lot d'une opération corrigée : même date et même heure qu'elle, juste avant elle ; db.ops est remplacé
 function sousLotSuivre(db, s, old) {
@@ -26,16 +26,16 @@ function sousLotSuivre(db, s, old) {
 // n° tapé pour le sous-lot : jamais celui du lot d'origine
 const sousLotMemeCode = (R, portionId, code) => { const p = R.portions[portionId]; const l = p && (R.lots || {})[p.lotId]; const t = String(code || '').trim().toLowerCase(); return !!(t && l && t === String(l.code || '').trim().toLowerCase()); };
 const SOUS_LOT_MEME = 'Ce n° est celui du lot d’origine : donnez-en un autre à cette cuve.';
-// opSave d'une opération qui peut recevoir un sous-lot ; o.sousLot : { actif, code } (nouvelle opération seulement) — tout ou rien
+// opSave d'une opération qui peut recevoir un sous-lot ; sousLot : { actif, code, avec: [cuves de la même saisie] } — tout ou rien
+// 0.226 : aussi pour une opération corrigée, et avec des opérations enregistrées ensuite sur la cuve (16ndb)
 function opSaveSousLot(db, spec, editId, opts, sousLot) {
-  const old = editId ? (db.ops || []).find((o) => o && o.id === editId) : null; const suit = !!(old && old.sousLotId);
-  if (!suit && !(sousLot && sousLot.actif && !old && SOUS_LOT_OPS.includes(spec.sousType) && isoOK(spec.date))) return opSave(db, spec, editId, opts);
-  const opsAvant = db.ops.slice(); const lotsAvant = (db.lots || []).slice(); let s = spec; const annuler = (r) => { db.ops = opsAvant; db.lots = lotsAvant; return r; };
+  const old = editId ? (db.ops || []).find((o) => o && o.id === editId) : null; const suit = !!(old && old.sousLotId); const apercu = !!(opts && opts.apercu);
+  if (apercu || (!suit && !(sousLot && sousLot.actif && SOUS_LOT_OPS.includes(spec.sousType) && isoOK(spec.date)))) return opSave(db, spec, editId, opts);
+  const annuler = sousLotSauver(db); let s = spec; let x = null;
   if (suit) { if (isoOK(spec.date)) sousLotSuivre(db, spec, old); s = { ...spec, sousLotId: old.sousLotId }; }
-  else { const R0 = replayAvant(db, { date: spec.date, seq: opSeqPour(db, spec, null) }, []); if (!catSousLotAutres(R0, spec.portionId)) return opSave(db, spec, editId, opts);
-    if (sousLotMemeCode(R0, spec.portionId, sousLot.code)) return fail(SOUS_LOT_MEME, { champ: 'sousLotCode' });
-    const x = catSousLotCreer(db, R0, { ...spec, sousLotCode: sousLot.code || '' }, spec.sousType); if (!x.ok) return annuler(x); s = { ...spec, portionId: x.portionId, sousLotId: x.op.id }; }
-  const r = opSave(db, s, editId, opts); return r.ok ? r : annuler(r);
+  else { const seq = opSeqPour(db, spec, old); const exclure = old ? [old.id, old.recalageId] : []; const R0 = replayAvant(db, { date: spec.date, seq }, exclure); if (!sousLotAutres(R0, spec.portionId, sousLot.avec)) return opSave(db, spec, editId, opts);
+    x = sousLotPoser(db, R0, spec, spec.sousType, { seq, exclure, code: sousLot.code || '' }); if (!x.ok) return annuler(x); s = { ...spec, portionId: x.portionId, sousLotId: x.op.id }; }
+  const r = opSave(db, s, editId, opts); if (!r.ok) return annuler(r); if (!x) return r; const f = sousLotFinir(db, x.ctx, opts); return f.ok ? r : annuler(f);
 }
 
 /* ---------- 2. mention d'étiquetage d'après la catégorie du vin ---------- */

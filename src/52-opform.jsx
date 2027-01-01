@@ -223,8 +223,8 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   const groupeLignes = () => { const S = [{ spec: built.spec, editId: editId || null, prevId: prevId || null, titre: titre0(), champs: f.champs },
     ...builtM.map((x) => ({ spec: x.b.spec, editId: x.a.editId || null, prevId: x.a.prevId || null, titre: titreX(x), champs: x.g.champs }))];
     const specs = estMouv ? mouvReunionSpecs(S.map((x) => x.spec)) : envoiReunionSpecs(S.map((x) => x.spec)); // une seule réunion par cuve de destination
-    return S.map((x, i) => ({ ...x, spec: { ...specs[i], groupe: { action: actionM } } })); };
-  const slP = useMemo(() => (old || ligne || estMulti ? null : sousLotPropose(db, Rd, sousType, f.portionId, f.date)), [db, Rd, f.portionId, f.date, estMulti]); // eslint-disable-line react-hooks/exhaustive-deps -- 0.225
+    return S.map((x, i) => ({ ...x, spec: { ...specs[i], groupe: { action: actionM } }, ...(slP && slP.multi && f.sousLot === true ? { sousLot: sousLotLigne(slP, specs[i].portionId, f.sousLotCode) } : {}) })); };
+  const slP = useMemo(() => (ligne || (estMulti && !lignesM.length) ? null : lignesM.length ? sousLotProposeMulti(db, Rd, sousType, [[f.portionId, old], ...lignesM.map((a) => [a.portionId, db.ops.find((o) => o.id === a.editId)])], f.date) : sousLotPropose(db, Rd, sousType, f.portionId, f.date, old)), [db, Rd, f.portionId, f.date, f.multi, estMulti]); // eslint-disable-line react-hooks/exhaustive-deps -- 0.225 ; 0.226 : correction, plusieurs cuves
   const controleL = () => (estBt ? btMultiControle(type, f) : estMouv ? mouvControle(db, Rd, f, RdDe) : opMultiControle(f));
   const cleSim = estMulti && !built.error && builtM.every((x) => !x.b.error) ? JSON.stringify([built.spec, builtM.map((x) => [x.b.spec, x.a.editId || ''])]) : '';
   const [cleSimD, setCleSimD] = useState('');
@@ -295,7 +295,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       const rangDe = (a) => (Array.isArray(f[cleL]) ? f[cleL].indexOf(a) : -1);
       const ko = builtM.find((x) => x.b.error); if (ko) { erreur(`${titreX(ko)} : ${ko.b.error}`, `${cleL}.${rangDe(ko.a)}`); return; }
       if (!old && champEffectif(fcfg, type, 'docs').obligatoire && !piecesRef.current.length && !(prevId && docsOf(db, 'prev', prevId).length)) { erreur(`Joignez au moins un document : « ${champEffectif(fcfg, type, 'docs').libelle || 'Documents joints'} » est obligatoire pour cette opération.`, 'docs'); return; }
-      const champDe = (r) => (r.ligne > 0 ? `${cleL}.${rangDe((builtM[r.ligne - 1] || {}).a)}` : r.champLigne || r.champ || '');
+      const champDe = (r) => (/^sousLot/.test(r.champLigne || '') ? r.champLigne : r.ligne > 0 ? `${cleL}.${rangDe((builtM[r.ligne - 1] || {}).a)}` : r.champLigne || r.champ || '');
       const simV = sim && cleSimD === cleSim ? sim : opsGroupeSimuler(db, gid || prevGid || '', groupeLignes(), exclus);
       if (!simV.ok && !simV.confirmer) { erreur(simV.msg, champDe(simV)); return; }
       if (simV.deps.length && !String(motifDep || '').trim()) { erreur('Dépassement d’un plafond : indiquez le motif (il est tracé avec les opérations concernées).', 'depassement'); return; }
