@@ -42,6 +42,10 @@ Un nom de domaine chez OVHcloud donne au moins une boîte « Zimbra Starter ». 
 feedback@oenotrack.fr comme alias ou redirection vers elle, et mettre `SIGNALEMENT_SMTP_UTILISATEUR` à contact@oenotrack.fr. Pas de réponse
 automatique sur feedback@ : les adresses laissées par les utilisateurs ne sont pas vérifiées.
 
+**État au 01/01/2027** : réglé sur oenotrack.fr et essayé (message reçu). feedback@ est un alias de contact@ ; `SIGNALEMENT_SMTP_UTILISATEUR` vaut
+contact@oenotrack.fr, le secret est le mot de passe de cette boîte (le changer chez OVHcloud = le changer aussi dans Cloudflare, puis relancer le
+site), et l’espace `SIGNALEMENTS` est relié. Le site de test n’a rien de tout cela : il propose de copier le message ou d’ouvrir la messagerie.
+
 Sans mot de passe, le relais répond « non prêt » et l’application propose de copier le message ou d’ouvrir la messagerie. Le destinataire est écrit
 dans le code : aucun réglage ne permet d’écrire ailleurs. Limites : 5 envois par dix minutes et 15 par jour pour une adresse Internet, 150 par jour en
 tout.
