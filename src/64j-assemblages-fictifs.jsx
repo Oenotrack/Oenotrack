@@ -4,7 +4,7 @@
    plan des mouvements (transferts, citerne entre sites) à imprimer ou à ajouter aux opérations à réaliser. Rien ne bouge en cave. */
 const fictifPct = (x) => fmt(x, Math.abs(num(x) - Math.round(num(x))) < 0.05 ? 0 : 1);
 const fictifCouleurNom = (db, id) => (id ? couleurLabel(db, id) : '');
-function FictifStatutChip({ f }) { const s = fictifStatutDef(f.statut); return <><Chip tone={s[2] === 'neutral' ? undefined : s[2]} data-af-statut={s[0]}>{s[1]}</Chip>{f.decision && fictifActif(f) ? <Chip tone="ok" data-af-decide="" title={f.decision.motif || undefined}>{'★ Décidé'}</Chip> : null}</>; } // 0.120.0-alpha.1 : essai retenu par une décision du jury
+function FictifStatutChip({ f }) { const s = fictifStatutDef(f.statut); return <span className="inline-flex flex-wrap gap-1"><Chip tone={s[2] === 'neutral' ? undefined : s[2]} data-af-statut={s[0]}>{s[1]}</Chip>{f.decision && fictifActif(f) ? <Chip tone="ok" data-af-decide="" title={f.decision.motif || undefined}>{'★ Décidé'}</Chip> : null}</span>; } // 0.120.0-alpha.1 : essai retenu par une décision du jury
 /* ---------- formulaire : recette en % ou en mL d'éprouvette, aperçu calculé en direct ---------- */
 function fictifFormInit(db, f, preset) {
   const p = preset || {};
@@ -175,10 +175,10 @@ function FictifsVue({ onDeguster }) {
       {L.length > actifs.length ? <Check checked={tous} onChange={setTous} label="Voir aussi les réalisés et les écartés" /> : null}
       {peut && onDeguster && choisis.length ? <Btn onClick={() => onDeguster(choisis)} data-af-deguster-sel="">{`🥂 Déguster la sélection (${choisis.length})`}</Btn> : null}
       {peut ? <Btn kind="primary" onClick={() => setForm({})} data-af-nouveau="">＋ Projet d’assemblage</Btn> : null}</>}>
-      <TblCartes rows={rows} onRow={(f) => setVoir(f.id)} data-af-liste="" empty={<VideAction data="assemblages-fictifs" titre="Aucun projet d’assemblage" texte="Composez un essai d’assemblage avec les lots de la cave : la recette, sa composition, ses analyses estimées et le volume réalisable, sans rien déplacer." action={peut ? '＋ Projet d’assemblage' : undefined} onAction={() => setForm({})} />} cols={[
-        { h: '', r: (f) => (peut && fictifActif(f) ? <span onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={choisis.includes(f.id)} onChange={() => basc(f.id)} aria-label={`Choisir ${f.nom} pour une dégustation`} data-af-choisir={f.id} /></span> : null) },
+      <TblCartes titreCol={1} rows={rows} onRow={(f) => setVoir(f.id)} data-af-liste="" empty={<VideAction data="assemblages-fictifs" titre="Aucun projet d’assemblage" texte="Composez un essai d’assemblage avec les lots de la cave : la recette, sa composition, ses analyses estimées et le volume réalisable, sans rien déplacer." action={peut ? '＋ Projet d’assemblage' : undefined} onAction={() => setForm({})} />} cols={[
+        { h: '', cls: 'tc-coche', r: (f) => (peut && fictifActif(f) ? <label className="case-touch" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={choisis.includes(f.id)} onChange={() => basc(f.id)} aria-label={`Choisir ${f.nom} pour une dégustation`} data-af-choisir={f.id} /></label> : null) },
         { h: 'Essai d’assemblage', r: (f) => <span><b translate="no">{f.nom}</b> <span className="text-xs text-ink2 num" translate="no">{f.numero}</span></span> }, { h: 'Date', r: (f) => <span className="num">{fmtDate(f.date)}</span> },
-        { h: 'Recette', r: (f) => <span translate="no">{fictifTexte(db, R, f)}</span> },
+        { h: 'Recette', cls: 'tc-large', r: (f) => <span translate="no">{fictifTexte(db, R, f)}</span> },
         { h: 'À assembler (hL)', cls: 'r', r: (f) => <span className="num">{num(f.volL) > 0 ? fmtHL(f.volL) : '—'}</span> }, { h: 'Réalisable (hL)', cls: 'r', r: (f) => <span className="num">{C[f.id] ? fmtHL(C[f.id].realisableL) : '—'}</span> },
         { h: 'Flacons', cls: 'r', r: (f) => <span className="num">{C[f.id] ? fmt(C[f.id].volL ? C[f.id].bouteilles : C[f.id].bouteillesMax) : '—'}</span> },
         { h: 'Statut', r: (f) => <FictifStatutChip f={f} /> }, { h: '', r: (f) => <Btn size="sm" onClick={(e) => { e.stopPropagation(); setVoir(f.id); }} data-af-ouvrir={f.id}>Ouvrir</Btn> }]} />
