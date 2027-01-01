@@ -49,5 +49,5 @@ const comptesDesactivesDit = (r, toast) => { const N = (r && r.desactives) || []
 function SyncComptesDetail({ q }) {
   const { db } = useApp(); const D = syncComptesDetail(db, q); if (!D.length) return null;
   return (<ul className="w-full space-y-1 text-sm" data-sync-comptes={D.length}>{D.map((c) => (<li key={c.id} data-sync-compte={c.id} data-sync-compte-grave={c.grave ? 'oui' : 'non'} style={c.grave ? { color: 'var(--bad)' } : undefined}>
-    <b translate="no">{c.nom}</b>{' : '}{c.quoi.map((t, i) => <span key={i}>{i ? ' · ' : ''}<span>{t}</span></span>)}</li>))}</ul>);
+    <b translate={q.cle === 'utilisateurs' ? 'no' : undefined}>{c.nom}</b>{' : '}{c.quoi.map((t, i) => <span key={i}>{i ? ' · ' : ''}<span>{t}</span></span>)}</li>))}</ul>);
 }
