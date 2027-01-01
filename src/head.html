@@ -2193,6 +2193,23 @@ button.chip[data-veille]{border-radius:8px}
 .plan-ligne-act{flex:none;max-width:60%}.plan-ligne-act>*{justify-content:flex-end}
 .plan-cibles-repli{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px 2px}.plan-cibles-repli[open]{padding-bottom:10px}.plan-cibles-repli>summary{cursor:pointer;min-height:40px;align-content:center;font-weight:600;font-size:14px}
 [data-equip-fiche]+.report>div:first-child{flex-wrap:wrap}[data-equip-fiche]+.report>div:first-child>div{flex:1 1 260px;min-width:0}
+[data-controles-vues] .trf>.chip{margin-left:6px}
+[data-liste-section=actionsHygiene] .liste-tete,[data-liste-section=locaux] .liste-tete{min-height:40px}
+@media (pointer:coarse){.regle-ligne .inp{min-height:40px!important}[data-catalogue-liens] a{display:inline-flex;align-items:center;min-height:32px}}
+.filtres-bords{scrollbar-width:none}.filtres-bords[data-bords=d]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.filtres-bords[data-bords=g]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+.filtres-bords[data-bords=gd]{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px calc(100% - 36px),transparent)}
+.audit-etats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;max-width:620px}.audit-etats>.btn{justify-content:center}
+[data-reg-manque-ligne]{text-align:left;justify-content:flex-start}
+@media (max-width:767px){.drm-saisies .tbl td.r{text-align:left}.drm-saisies .tbl td .inp{width:100%!important}.drm-saisies .tbl tr{align-items:end}}
+.titre-unite{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;margin-bottom:6px}.titre-unite>span{flex:1 1 130px;max-width:210px}
+.dr-tbl th .num{font-size:max(11.5px,.92em)}
+[data-drm-points] li li{margin-block:6px}[data-drm-points] .linkish{display:inline-block}[data-da-egal]{white-space:nowrap}
+@media (max-width:760px){:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary{flex-wrap:wrap;gap:2px 8px}:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary>.aide-t{white-space:normal}:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary>span+span{flex-basis:100%;font-weight:400}}
+[data-edr-corrections] td:first-child,[data-edr] td:first-child{min-width:112px}
+@media (max-width:767px){[data-trace-tbl] .tbl-cartes .tbl td b{white-space:normal}[data-chercher-suivi]>.grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.liste-ordre{display:flex;flex:none;align-items:center;margin-top:-8px;margin-right:-4px}
+.labels-choix{display:flex;flex-wrap:wrap;gap:4px 12px}@media (max-width:767px){.tbl-cartes .tbl td:has(>.labels-choix){flex:1 1 100%}.labels-choix{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.labels-choix input{flex:none}}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

@@ -171,7 +171,7 @@ function regTotaux(id, titres, lignes) {
 const REG_ANNEE_RE = /ann[ée]e|mill[ée]sime/i;
 // valeur d'une cellule telle qu'elle se lit et s'imprime (dates françaises, virgule décimale) ; les fichiers exportés gardent la valeur neutre
 function regCellule(v, titre) {
-  if (v == null || v === '') return ''; if (typeof v === 'number') return REG_ANNEE_RE.test(String(titre || '')) ? String(v) : fmt(v, Number.isInteger(v) ? 0 : /\(hL\)$/.test(String(titre || '')) && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2);
+  if (v == null || v === '') return ''; if (typeof v === 'number') return REG_ANNEE_RE.test(String(titre || '')) ? String(v) : fmt(v, Number.isInteger(v) ? (/\(hL\)$/.test(String(titre || '')) ? 2 : 0) : /\(hL\)$/.test(String(titre || '')) && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? 3 : 2);
   const s = String(v); if (isoOK(s) && s.length === 10) return fmtDate(s); return s.replace(/(^|\s)(\d{4}-\d{2}-\d{2})(?=$|[\s,;.)])/g, (m, a, d) => (isoOK(d) ? `${a}${fmtDate(d)}` : m));
 }
 const REG_DATE_FR_RE = /^\d{2}\/\d{2}\/\d{4}$/;

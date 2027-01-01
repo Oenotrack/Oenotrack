@@ -30,6 +30,8 @@ function DrmPoints({ calc, onPeriode, onReglages }) {
     <ul className="ml-4 list-disc space-y-1" data-drm-points={P.length}>{P.map((c, i) => <li key={i} data-drm-point={c.k}><DrmMsg c={c} />{c.lien ? <button type="button" className="linkish ml-1" onClick={() => ouvrir(c, i)} aria-expanded={c.lien.type === 'ops' ? vus === i : undefined} data-drm-point-ouvrir={c.k}>{c.lien.cartons ? 'Voir les cartons' : LIB[c.lien.type]}</button> : null}
       {vus === i && c.lien && c.lien.type === 'ops' ? <ul className="mt-1 space-y-1">{c.lien.ids.map((id) => (db.ops || []).find((o) => o && o.id === id)).filter(Boolean).map((o) => <li key={o.id}><button type="button" className="linkish text-left" onClick={() => openOp(o.type, null, o.id)} data-drm-point-op={o.id}><span className="num">{fmtDate(o.date)}</span>{' · '}<span translate="no">{opNom(o)}</span>{o.volL ? <span className="num">{` · ${fmt(num(o.volL) / 100, 2)} hL`}</span> : null}</button></li>)}</ul> : null}</li>)}</ul></Notice></div>);
 }
+// 0.227 : la même remarque pour trois produits ou plus se lit une seule fois, avec la liste des produits
+function drmAlertesReunies(al) { const par = {}; const out = []; al.forEach((c) => { const n = c.nom ? al.filter((x) => x.nom && x.texte === c.texte).length : 0; if (n < 3) { out.push([c]); return; } if (!par[c.texte]) { par[c.texte] = []; out.push(par[c.texte]); } par[c.texte].push(c); }); return out; }
 // case de saisie (bouteilles) : enregistrée à la sortie du champ
 function DrmCase({ valeur, onCommit, disabled, label }) {
   const [v, setV] = useState(valeur ? String(valeur) : ''); useEffect(() => { setV(valeur ? String(valeur) : ''); }, [valeur]);
@@ -87,10 +89,10 @@ function DrmView() {
   const lignesS = DRM_SORTIES.filter(([k]) => actifs.some((x) => x.S[k])); const lignesE = DRM_ENTREES.filter(([k]) => actifs.some((x) => x.E[k]));
   return (
     <div data-drm=""><DocExpBandeau id="drm" />
-      <Notice tone="info" title="DRM : déclaration récapitulative des entrées et sorties de vins">
+      <Aide id="drm" className="mt-3" resume="Déclaration récapitulative des entrées et sorties de vins, calculée d’après vos opérations ; les bouteilles finies sorties du chai se saisissent plus bas.">
         <span>Calculée d’après vos opérations : stocks de début et de fin (vrac, bouteilles sur lattes, bouteilles finies), récolte, achats, transferts entre produits (tirage, assemblage), pertes et sorties. Les bouteilles finies sorties du chai se saisissent ici, à chaque DRM.</span>{' '}
         <span>Trois moyens : le fichier XML pour CIEL (douane), le même fichier avec vos codes CIVC, ou l’impression et le CSV pour reporter les chiffres. Pas de compte CRD.</span>
-      </Notice>
+      </Aide>
       <div className="my-3 flex flex-wrap items-end gap-3">
         <Field label="Déclaration" className="w-56"><SI value={mode} onChange={(v) => { setMode(v); setCle(''); }} plain options={[{ value: 'mensuelle', label: 'DRM mensuelle' }, { value: 'annuelle', label: 'DRA annuelle (petits producteurs)' }]} aria-label="Périodicité" /></Field>
         <Field label="Période" className="w-56"><SI value={key} onChange={setCle} plain options={periodes.map((k) => ({ value: k, label: drmPeriodeLabel(db, k) }))} aria-label="Période de la DRM" /></Field>
@@ -99,7 +101,7 @@ function DrmView() {
         <span className="ml-auto flex flex-wrap gap-2"><Btn onClick={() => setReglages(true)} data-drm-reglages="">⚙ Réglages de la DRM</Btn></span>
       </div>
       {bl.length ? <div className="mb-3"><Notice tone="bad" title="À compléter avant le dépôt"><ul className="ml-4 list-disc">{bl.map((c, i) => <li key={i}><DrmMsg c={c} /></li>)}</ul></Notice></div> : null}
-      {al.length ? <div className="mb-3"><Notice tone="warn" title="À vérifier"><ul className="ml-4 list-disc" data-drm-alertes="">{al.map((c, i) => <li key={i}><DrmMsg c={c} /></li>)}</ul></Notice></div> : null}
+      {al.length ? <div className="mb-3"><Notice tone="warn" title="À vérifier"><ul className="ml-4 list-disc" data-drm-alertes="">{drmAlertesReunies(al).map((L, i) => <li key={i}>{L.length < 3 ? <DrmMsg c={L[0]} /> : <DrmMsg c={{ nom: L.map((c) => c.nom).join(' · '), texte: L[0].texte }} />}</li>)}</ul></Notice></div> : null}
       <DrmPoints calc={calc} onPeriode={(k) => { if (periodes.includes(k)) setCle(k); }} onReglages={() => setReglages(true)} />
       <Sec title="Balance des stocks en droits suspendus (hL)">
         {!actifs.length ? <Empty>Aucun stock ni mouvement sur cette période.</Empty> : (
@@ -121,13 +123,13 @@ function DrmView() {
       <Sec title="Bouteilles finies sorties du chai (équivalent 75 cl)" className="mt-5">
         <p className="help mb-2">À saisir à chaque DRM, sauf les cartons dont le régime est choisi ci-dessus : ils sont déjà comptés. Les bouteilles dégorgées restent dans votre stock (droits suspendus) jusqu’à leur sortie : ventes en France sous capsules (CRD), expéditions export ou UE (DAE), dégustations. Un magnum compte pour 2.</p>
         {!saisissables.length ? <Empty>Aucun produit de vins mousseux : ajoutez-en un dans les réglages de la DRM.</Empty> : (
-          <div className="tblwrap"><table className="tbl" data-drm-saisies="">
+          <div className="tblwrap tbl-cartes drm-saisies"><table className="tbl" data-drm-saisies="">
             <thead><tr><th style={{ minWidth: 200 }}>Produit</th><th className="r" style={{ whiteSpace: 'normal' }}>En stock au début</th>{DRM_SAISIES.map(([k, l]) => <th key={k} className="r" style={{ whiteSpace: 'normal' }}>{l}</th>)}{calc.periode.type === 'A' ? <th className="r" style={{ whiteSpace: 'normal' }}>Ventes France, année précédente</th> : null}<th>Observations</th></tr></thead>
             <tbody>{saisissables.map((x) => { const s = drmSaisieDe(db, key, x.produitId) || {}; const dis = lect || depose;
-              return (<tr key={x.produitId} data-drm-saisie={x.produitId}><td><span translate="no">{x.produit.libelle}</span></td><td className="r num"><span translate="no">{drmBt(x.f0 || 0)}</span></td>
-                {DRM_SAISIES.map(([k, l]) => <td key={k} className="r"><DrmCase valeur={s[k]} disabled={dis} label={`${l} — ${x.produit.libelle}`} onCommit={(v) => saisir(x.produitId, k, v)} /></td>)}
-                {calc.periode.type === 'A' ? <td className="r"><DrmCase valeur={s.ventesFranceAnt} disabled={dis} label="Ventes France, année précédente" onCommit={(v) => saisir(x.produitId, 'ventesFranceAnt', v)} /></td> : null}
-                <td><DrmObs valeur={s.obs || ''} disabled={dis} onCommit={(v) => saisir(x.produitId, 'obs', v)} /></td></tr>); })}</tbody></table></div>)}
+              return (<tr key={x.produitId} data-drm-saisie={x.produitId}><td className="tc-titre font-semibold"><span translate="no">{x.produit.libelle}</span></td><td className="r num"><span className="tc-l">En stock au début</span><span translate="no">{drmBt(x.f0 || 0)}</span></td>
+                {DRM_SAISIES.map(([k, l]) => <td key={k} className="r"><span className="tc-l">{l}</span><DrmCase valeur={s[k]} disabled={dis} label={`${l} — ${x.produit.libelle}`} onCommit={(v) => saisir(x.produitId, k, v)} /></td>)}
+                {calc.periode.type === 'A' ? <td className="r"><span className="tc-l">Ventes France, année précédente</span><DrmCase valeur={s.ventesFranceAnt} disabled={dis} label="Ventes France, année précédente" onCommit={(v) => saisir(x.produitId, 'ventesFranceAnt', v)} /></td> : null}
+                <td className="tc-titre"><span className="tc-l">Observations</span><DrmObs valeur={s.obs || ''} disabled={dis} onCommit={(v) => saisir(x.produitId, 'obs', v)} /></td></tr>); })}</tbody></table></div>)}
       </Sec>
       <div className="mt-5 flex flex-wrap gap-2" data-drm-actions="">
         <Btn onClick={() => setImp(true)}>🖨 Imprimer…</Btn><Btn onClick={csv}>⬇ Exporter (CSV)</Btn>
