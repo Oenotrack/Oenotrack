@@ -87,7 +87,7 @@ const daNomLigne = (x) => (x.libelle ? <span translate="no">{x.libelle}</span> :
 function DaReel({ d, x, lect }) {
   const { act, uid } = useApp(); const set = (v) => act((y) => daDeclValeur(y, d.id, x.k, 'reel', v, uid));
   if (lect) return <span className="num">{x.reel === null ? '—' : daVol(x.reel)}</span>;
-  return (<span className="inline-flex items-center gap-1"><NIB valeur={daChampHL(x.reel)} onValide={(v) => { const n = daEnLitres(v); if (n === '' ? x.corrige.reel : x.reel === null || Math.abs(n - x.reel) >= 1) set(n); }} aria-label={`Stock réel — ${x.libelle || 'lots non rattachés'} (hL)`} className="inp num w-24 shrink-0" data-champ={`v:${x.k}:reel`} data-da-reel={x.k} />
+  return (<span className="inline-flex flex-wrap items-center gap-x-2"><NIB valeur={daChampHL(x.reel)} onValide={(v) => { const n = daEnLitres(v); if (n === '' ? x.corrige.reel : x.reel === null || Math.abs(n - x.reel) >= 1) set(n); }} aria-label={`Stock réel — ${x.libelle || 'lots non rattachés'} (hL)`} className="inp num w-24 shrink-0" data-champ={`v:${x.k}:reel`} data-da-reel={x.k} />
     {x.corrige.reel ? <button type="button" className="linkish" title="Revenir à la valeur calculée" aria-label="Revenir à la valeur calculée" onClick={() => set('')} data-da-recalculer={`${x.k}:reel`}>↺</button> : <button type="button" className="linkish" title="Aucun écart constaté : reprendre le stock théorique" aria-label="Aucun écart constaté : reprendre le stock théorique" onClick={() => set(x.theorique)} data-da-egal={x.k}>= théorique</button>}</span>);
 }
 function DaTable({ d, L, lect, onDetail }) {
