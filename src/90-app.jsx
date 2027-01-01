@@ -203,7 +203,7 @@ function App() {
 
   // 0.206.0-alpha.1 (audit L6a-01) : saisie de l'instant que « Annuler » défait — le message qui l'annonce (celui d'act ou celui du formulaire) porte le bouton
   const annulerRef = useRef(null);
-  const toast = useCallback((msg, kind, action) => { const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' && (!a.offert || a.offert()) ? a.fn : null, id: Date.now() }); }, []);
+  const toast = useCallback((msg, kind, action) => { if (kind === 'bad') sigRefusNoter(msg); const a = annulerRef.current; setToastMsg({ msg, kind, action, annuler: a && kind !== 'bad' && (!a.offert || a.offert()) ? a.fn : null, id: Date.now() }); }, []);
   // mot de passe de chiffrement demandé au besoin (sauvegarde, restauration, Drive chiffré) : (en-tête, raison) → clé ou null (0.29.0-alpha.1)
   useEffect(() => { CHIFFRE_DEMANDER = (entete, raison) => new Promise((res) => setMdpDlg({ mode: 'saisir', entete: entete || {}, raison, res })); return () => { CHIFFRE_DEMANDER = null; }; }, []);
   const dangerRef = useRef(0); // 0.48.0-alpha.1 : action dangereuse confirmée → la modification qui suit peut être annulée pendant 10 s
@@ -229,7 +229,7 @@ function App() {
     if (!(opts && opts.systeme)) fichesDater(avant, d); // 0.219.0-alpha.1 (contrôle L2-05) : chaque fiche changée porte sa propre date (32g)
     d.meta.modifLe = new Date().toISOString(); // départage les conflits de synchronisation (la modification la plus récente gagne)
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
-    dbRef.current = d; setDb(d);
+    dbRef.current = d; setDb(d); if (!(opts && opts.systeme)) sigRefusReussi();
     if (!(opts && opts.systeme)) { // 0.206.0-alpha.1 : « Annuler » dix secondes après une saisie — défait sur la base en cours, élément par élément (34i)
       if (annulerRef.current && annulerRef.current.lacher) annulerRef.current.lacher();
       const an = annulable || (opts && opts.annuler) ? null : sjAnnulable(avant, d);
@@ -585,6 +585,7 @@ function App() {
             {/* 0.76.0-alpha.1 (audit d'ergonomie) : en-tête sur une ligne au bureau — opérateur et Drive gardés en vue, aide et Paramètres en
                 boutons, le reste (sauvegarde, stockage, visite, plein écran, thème) derrière « ⋯ » à toutes les largeurs */}
             {!etroit ? <span className="hdr-vif flex items-center gap-2 text-xs">{secu ? <UtilisateurChip /> : <OperateurChip />}<CloudChip /></span> : null}
+            <BetaSignalerBouton />{/* 0.226.0-beta.1 */}
             <button type="button" className="btn btn-sm hdr-aide" onClick={() => { setHdrPlus(false); setAide(true); }} title="Guides pas à pas et assistant IA" aria-label="Comment faire ?" data-aide-bouton=""><span aria-hidden="true">?</span><span className="hdr-aide-t">Comment faire ?</span></button>
             {visibles.includes('params') ? <button type="button" className={cx('btn btn-sm hdr-params', nav.tab === 'params' && 'actif')} id="tab-params" aria-current={nav.tab === 'params' ? 'page' : undefined} onClick={() => { setHdrPlus(false); setTab('params'); }} title="Paramètres" aria-label="Paramètres"><span aria-hidden="true">⚙</span><span className="hdr-params-t">Paramètres</span></button> : null}
             <button type="button" className="btn btn-sm hdr-plus" aria-expanded={hdrPlus} aria-controls="hdr-status" onClick={() => setHdrPlus(!hdrPlus)} title="Sauvegarde, opérateur, thème, visite guidée" aria-label={nQuar ? `Autres réglages de l’en-tête — ${nQuar} changement(s) de sécurité à décider` : 'Autres réglages de l’en-tête'} data-hdr-plus="">⋯{nQuar ? <span className="hdr-plus-n" aria-hidden="true" data-hdr-plus-n={nQuar}>{nQuar}</span> : null}</button>
@@ -614,7 +615,7 @@ function App() {
         <CloudAttenteBandeau />{/* 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil — choix attendu avant toute réunion */}
         <CloudOuverture verrouille={verrouille} accueil={!!accueil} />
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}
-        <SigAttente nav={nav} /><StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
+        <SigAttente nav={nav} /><SigHote /><StabiliteBandeau incidents={stab.incidents} onVus={stab.vus} />{/* 0.84.0-alpha.1 : enregistreur de stabilité */}
         <RappelSauvegarde /><PlanAnciennesBandeau voir={!questionnaire && !verrouille && visibles.includes('previsions')} />{/* 0.217.0-alpha.1 : une seule fois pour l'équipe */}
         <ConfigAFinir cache={!!questionnaire} /><AccueilPersonne cache={!!questionnaire || !!(uSession && uSession.doitChanger) || verrouille} />{/* 0.209.0-alpha.1 (audit L6b-01, L6a-17) */}
         {repares.length ? <div className="wrap pb-3" data-base-reparee={repares.map((x) => `${x.coll}:${x.n}`).join()}><Notice tone="warn" title="Des données abîmées ont été réparées à l’ouverture"><p>Ces éléments étaient vides ou illisibles : ils ont été écartés, le reste de la base est intact.</p><p>{repares.map((x, i) => <Fragment key={x.coll}>{i ? ' · ' : null}<span className="num">{x.n}</span>{' '}<span>{baseReparationNom(x)}</span></Fragment>)}</p><p>Vérifiez vos dernières saisies ; s’il manque quelque chose, reprenez un point de restauration ou une sauvegarde (Paramètres › Sauvegarde & Drive). <button type="button" className="linkish" onClick={() => setRepares([])} data-base-reparee-masquer="">Masquer</button></p></Notice></div> : null}{/* 0.203.0-alpha.1 (audit L2-10) */}
