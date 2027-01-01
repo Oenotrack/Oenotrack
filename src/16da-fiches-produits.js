@@ -150,7 +150,7 @@ const FP_RUBRIQUES_UNIQUES = [/^doses? (?:d.emploi|d.utilisation|recommandees?|c
 const fpPlusieursProduits = (F) => FP_RUBRIQUES_UNIQUES.filter((re) => (F || []).filter((l) => re.test(String(l).trim())).length >= 2).length >= 2;
 const FP_PLUSIEURS_TEXTE = 'Ce document semble décrire plusieurs produits : seul le premier est lu. Vérifiez chaque valeur, ou déposez un document par produit.';
 function fpLire(texte, o = {}) {
-  const T = String(texte || '').replace(/\r/g, '').replace(/[  ]/g, ' '); const base = ficheAnalyser(T, { titre: o.titre, fichier: o.fichier });
+  const T = lectureTexteSur(texte, { fiche: true }).replace(/\r/g, '').replace(/[  ]/g, ' '); const base = ficheAnalyser(T, { titre: o.titre, fichier: o.fichier });
   const genre = o.genre || base.genre; const lignes = T.split('\n').map((x) => x.replace(/^\s*[·•▪●◦]\s*/, '').replace(/\s+$/, '')); const F = lignes.map((x) => plier(x));
   const v = {}; const pose = (k, x) => { if (!fpVide(x) && fpVide(v[k])) v[k] = x; };
   pose('nom', base.nom); pose('fabricant', base.fabricant);

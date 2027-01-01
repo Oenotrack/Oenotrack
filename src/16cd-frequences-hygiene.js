@@ -172,7 +172,7 @@ const HYG_FREQ_MOTS = [
 ];
 function hygFreqReconnaitre(texte) {
   const out = [];
-  String(texte || '').replace(/\bavant\s*(?:&|et)\s*apr[eè]s\s+((?:les?\s+)?\S+)/gi, 'avant $1 ; après $1')
+  lectureTexteSur(texte).replace(/\bavant\s*(?:&|et)\s*apr[eè]s\s+((?:les?\s+)?\S+)/gi, 'avant $1 ; après $1')
     .split(/\s*(?:[;\n]|\s&\s|\s\+\s|,?\s+(?:et|ou)\s+(?=(?:à|a|après|apres|avant|en|chaque|lors|dès|des|min\.?|au moins|tous|toutes)\s)|,\s+(?=(?:après|apres|avant|en cas|dès|chaque|lors|tous|toutes)\s)|\s\/\s(?=(?:après|apres|avant|en cas|selon|dès|chaque)\s))\s*/i).map((s) => s.trim()).filter(Boolean).forEach((s) => {
     const p = typeof plier === 'function' ? plier(s) : s.toLowerCase(); let trouve = null;
     for (const [type, re] of HYG_FREQ_MOTS) { if (type === 'eauSale' || type === 'salissuresTenaces') continue; const m = re.exec(p); if (m) { trouve = [type, m]; break; } }
@@ -289,7 +289,7 @@ function hygQualiteChange(av, ap) {
 // parId (0.206.0-alpha.1) : opérations par identifiant déjà rangées (toute une campagne de pressurages)
 function hygQualitePressurage(db, op, parId) {
   let noir = false; let blanc = false;
-  (op.charges || []).forEach((c) => { const a = (parId ? parId.get(c.apportId) : (db.ops || []).find((x) => x.id === c.apportId)) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
+  (Array.isArray(op.charges) ? op.charges : []).filter(Boolean).forEach((c) => { const a = (parId ? parId.get(c.apportId) : (db.ops || []).find((x) => x.id === c.apportId)) || {}; const L = typeof apportCepages === 'function' ? apportCepages(a) : [a.cepageId]; L.filter(Boolean).forEach((cp) => { if (typeof cepageEstBlanc === 'function' && cepageEstBlanc(db, cp)) blanc = true; else noir = true; }); });
   return { couleur: noir ? 1 : blanc ? 2 : 0, frac: 0 };
 }
 

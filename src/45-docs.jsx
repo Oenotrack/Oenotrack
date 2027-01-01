@@ -225,7 +225,8 @@ function DocEpingle({ d }) {
     title={fds ? 'FDS en vigueur : toujours gardée sur cet appareil' : on ? 'Gardé sur cet appareil : jamais libéré quand la place manque' : 'Garder ce document sur cet appareil : il ne sera jamais libéré quand la place manque'}>{busy ? 'Téléchargement…' : on ? '✓ gardé ici' : 'Garder ici'}</button>;
 }
 // filtre / extra (0.34.0-alpha.1) : documents montés (ceux d'un partenaire d'une entrée de moûts) et champs donnés aux fichiers ajoutés
-function DocsPanel({ cible, kind = 'op', locked, deposer: deposerPerso, aide, filtre, extra, inputLabel, catDefaut }) {
+function DocsPanel({ cible, kind = 'op', locked: fige, deposer: deposerPerso, aide, filtre, extra, inputLabel, catDefaut }) {
+  const horsSite = useDocsSite(cible); const locked = fige || !!horsSite; // 1.0.0-beta.2 (45d)
   const { db, act } = useApp(); const tous = docsOf(db, cible.type, cible.id).filter((d) => !filtre || filtre(d)); const list = tous.filter((d) => !d.archive); const arch = tous.filter((d) => d.archive).sort((a, b) => String(b.revision || b.date).localeCompare(String(a.revision || a.date)));
   const { add, download, remove } = useDocActions();
   const cats = DOC_CATS[kind] || DOC_CATS.op; const [cat, setCat] = useState(catDefaut && cats.some((c) => c[0] === catDefaut) ? catDefaut : cats[0][0]); const [catVue, setCatVue] = useState(false); const [view, setView] = useState(null); const [busy, setBusy] = useState(false);
@@ -243,6 +244,7 @@ function DocsPanel({ cible, kind = 'op', locked, deposer: deposerPerso, aide, fi
     </li>);
   return (
     <div className="space-y-2" {...dep.props} data-docs-panel="">
+      <DocsSiteRaison raison={horsSite} />
       {list.length ? <ul className="divide-y divide-[var(--line)] rounded-md border border-line">{list.map((d) => ligne(d, false))}</ul> : <div className="text-sm text-ink2">Aucun document joint.</div>}
       {arch.length ? <details className="rounded-md border border-line" data-docs-archives=""><summary className="cursor-pointer px-3 py-2 text-sm">Versions précédentes archivées <Chip>{arch.length}</Chip></summary><ul className="divide-y divide-[var(--line)] border-t border-line">{arch.map((d) => ligne(d, true))}</ul></details> : null}
       {!locked ? <div className="flex flex-wrap items-center gap-2">

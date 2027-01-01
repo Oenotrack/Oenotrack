@@ -2,7 +2,8 @@
    Fiche technique, certificat d'alimentarité, notice, certificat de conformité, rapport de contrôle… joints à un équipement ou à un
    contenant (cuve, fût, foudre…), rangés par catégorie, ouverts (visionneuse), téléchargés et reclassés depuis la fiche.
    Les fichiers restent dans ce navigateur (IndexedDB, chiffrés par le coffre) ; leurs fiches (db.docs) suivent la synchronisation. */
-function DocsMateriel({ cible, kind, locked, titre }) {
+function DocsMateriel({ cible, kind, locked: fige, titre }) {
+  const horsSite = useDocsSite(cible); const locked = fige || !!horsSite; // 1.0.0-beta.2 (45d)
   const { db, act } = useApp(); const { add, download, remove } = useDocActions();
   const cats = DOC_CATS[kind] || MATERIEL_DOC_CATS; const [cat, setCat] = useState(cats[0][0]); const [catVue, setCatVue] = useState(false); const [view, setView] = useState(null); const [busy, setBusy] = useState(false);
   const docs = docsOf(db, cible.type, cible.id); const groupes = docsParCategorie(docs, cats); const n = groupes.reduce((a, g) => a + g.docs.length, 0);
@@ -11,6 +12,7 @@ function DocsMateriel({ cible, kind, locked, titre }) {
   const catOpts = (cur) => [...cats.map(([v, l]) => ({ value: v, label: l })), ...(cats.some((c) => c[0] === cur) ? [] : [{ value: cur, label: docCatLabel(kind, cur) }])];
   return (
     <div className="space-y-2" {...dep.props} data-docs-materiel={cible.type}>
+      <DocsSiteRaison raison={horsSite} />
       {!n ? <div className="text-sm text-ink2" data-docs-materiel-vide="">{titre ? <span>{`Aucun document joint à « ${titre} ».`}</span> : 'Aucun document joint.'}</div> : null}
       {groupes.map((g) => (
         <div key={g.cat} data-docs-cat={g.cat}>

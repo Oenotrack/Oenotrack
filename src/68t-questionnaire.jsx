@@ -33,6 +33,7 @@ function QuestionChamp({ q, v, set, err, r }) {
     <Field label="Nom affiché"><TI value={c.nom || ''} onChange={(x) => sc('nom', x)} placeholder="ex. Julien Morel" aria-label="Nom affiché" /></Field>
     <Field label="Mot de passe"><MdpInput value={c.mdp || ''} onChange={(x) => sc('mdp', x)} label="Mot de passe" autoComplete="new-password" /><MdpJauge mdp={c.mdp || ''} min={8} /></Field>
     <Field label="Confirmer le mot de passe"><MdpInput value={c.mdp2 || ''} onChange={(x) => sc('mdp2', x)} label="Confirmer le mot de passe" autoComplete="new-password" /></Field>
+    <ComptesPresents garder={c.garder} onChange={(x) => sc('garder', x)} />
   </div>); }
   return <TI value={v || ''} onChange={set} aria-label={q.texte} autoFocus />;
 }

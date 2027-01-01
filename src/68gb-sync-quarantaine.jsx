@@ -6,14 +6,15 @@ function SyncQuarantaineBandeau() {
   const { db, act, uid, secu, confirm } = useApp(); const Q = syncQuarantaineDe(db); if (!Q.length) return null;
   const admin = !secu || estAdmin(db, uid);
   const accepter = async (q) => {
-    if (!(await confirm({ title: 'Accepter ce changement reçu ?', body: `${syncSensibleNom(q.cle)} : ${syncQuarantaineResume(q).join(' · ')}. Le changement est appliqué sur cet appareil et noté au journal des accès.`, ok: 'Accepter', danger: q.cle === 'settings.chiffrement' || q.cle === 'settings.securite' }))) return;
+    const grave = syncComptesDetail(db, q).some((c) => c.grave); // 1.0.0-beta.2 : détail par compte (32h)
+    if (!(await confirm({ title: 'Accepter ce changement reçu ?', body: syncComptesDetail(db, q).length ? <div className="space-y-2"><p><b>{syncSensibleNom(q.cle)}</b></p><SyncComptesDetail q={q} /><p>Le changement est appliqué sur cet appareil et noté au journal des accès.</p></div> : `${syncSensibleNom(q.cle)} : ${syncQuarantaineResume(q).join(' · ')}. Le changement est appliqué sur cet appareil et noté au journal des accès.`, ok: 'Accepter', danger: grave || q.cle === 'settings.chiffrement' || q.cle === 'settings.securite' }))) return;
     act((d) => syncQuarantaineAccepter(d, q.id, uid), 'Changement reçu accepté.');
   };
   const refuser = (q) => act((d) => syncQuarantaineRefuser(d, q.id, uid), 'Changement reçu refusé : la version de cet appareil sera renvoyée au dossier partagé.');
   return (
     <div data-sync-quarantaine="">
       <Notice tone="warn" title={`Changements de sécurité reçus en attente (${Q.length})`}>
-        {secu ? <><p className="text-sm">Un autre appareil (ou un fichier déposé dans le dossier partagé) a modifié des réglages de sécurité. Ils ne sont pas appliqués ici tant qu’un administrateur ne les a pas acceptés ; le reste des données se synchronise normalement.</p>{Q.some((q) => ['utilisateurs', 'profils'].includes(q.cle)) ? <p className="mt-1 text-sm" data-sync-quarantaine-donne="">Un accès retiré ailleurs est déjà retiré ici. Seul ce qui donne un accès attend votre accord.</p> : null}</>
+        {secu ? <><p className="text-sm">Un autre appareil (ou un fichier déposé dans le dossier partagé) a modifié des réglages de sécurité. Ils ne sont pas appliqués ici tant qu’un administrateur ne les a pas acceptés ; le reste des données se synchronise normalement.</p>{Q.some((q) => ['utilisateurs', 'profils'].includes(q.cle)) ? <p className="mt-1 text-sm" data-sync-quarantaine-donne="">Un accès retiré ailleurs est déjà retiré ici. Ce qui donne un accès attend votre accord, comme le retrait d’un administrateur ou de plus de deux comptes.</p> : null}</>
           : Q.every((q) => ['ecrituresChaine', 'settings.qr'].includes(q.cle)) ? null : <p className="text-sm" data-sync-quarantaine-sans-identifiants="">Un autre appareil (ou un fichier déposé dans le dossier partagé) veut changer un réglage de sécurité : identifiants, chiffrement de l’équipe, assistant IA commun ou documents expérimentaux. Rien n’est appliqué ici sans votre accord : acceptez seulement si vous savez qui l’a fait. Le reste des données se synchronise normalement.</p>}
         {Q.some((q) => q.cle === 'ecrituresChaine') ? <p className="mt-1 text-sm" data-sync-quarantaine-ecritures="">Une suite d’écritures reçue remplacerait un mois validé ici. Tant que rien n’est décidé, celle de cet appareil reste retenue ; la suite écartée est toujours gardée, et ses écritures sont à inscrire de nouveau.</p> : null}{/* 0.199.0-alpha.1 (audit S-07) */}
         {Q.some((q) => q.cle === 'settings.qr') ? <p className="mt-1 text-sm" data-sync-quarantaine-qr="">L’adresse écrite dans les QR codes des étiquettes a été changée ailleurs. Acceptez seulement si vous reconnaissez la nouvelle adresse : une étiquette collée reste des années.</p> : null}{/* 0.203.0-alpha.1 */}
@@ -23,6 +24,7 @@ function SyncQuarantaineBandeau() {
             <b>{syncSensibleNom(q.cle)}</b>{syncQuarantaineResume(q).map((t, i) => <span key={i} className="text-sm">{t}</span>)}
             {q.source ? <span className="text-xs text-ink2" translate="no">{q.source}</span> : null}{q.le ? <span className="text-xs text-ink2">{fmtQuand(q.le)}</span> : null}
             <span className="ml-auto flex gap-1"><Btn size="sm" kind="primary" onClick={() => accepter(q)} data-sync-quarantaine-accepter="">Accepter</Btn><Btn size="sm" onClick={() => refuser(q)} data-sync-quarantaine-refuser="">Refuser</Btn></span>
+            <SyncComptesDetail q={q} />
           </li>))}</ul>
           : <p className="mt-2 text-sm" data-sync-quarantaine-attente="">Un administrateur doit se connecter sur cet appareil pour les accepter ou les refuser.</p>}
       </Notice>

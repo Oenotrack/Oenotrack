@@ -207,8 +207,8 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   // à la validation, il est recalculé tout de suite s'il est en retard (un dépassement de plafond n'est jamais manqué)
   const [builtPv, setBuiltPv] = useState(built);
   useEffect(() => { if (builtPv === built) return undefined; const t = setTimeout(() => setBuiltPv(built), 250); return () => clearTimeout(t); }, [built]);
-  const pv = useMemo(() => (builtPv.spec && !ligne ? previewOp(db, builtPv.spec, editId) : null), [builtPv, db, editId]);
-  const pvAJour = () => (ligne ? null : builtPv === built ? pv : built.spec ? previewOp(db, built.spec, editId) : null);
+  const pv = useMemo(() => (builtPv.spec && !ligne ? previewOp(db, builtPv.spec, editId, { Ravant: getR(db) }) : null), [builtPv, db, editId]);
+  const pvAJour = () => (ligne ? null : builtPv === built ? pv : built.spec ? previewOp(db, built.spec, editId, { Ravant: getR(db) }) : null);
   // 0.99.0-alpha.1 : autres contenants — une spécification par contenant (mêmes règles que le premier), dépassements simulés sur toute la saisie
   // 0.102.0-alpha.1 : autres mouvements (transfert, soutirage, débourbage) — même chemin : une spécification par mouvement
   const mouvsM = mouvOK ? mouvRemplis(f).filter((m) => !(cat.id === 'ouillage' && ouillageLignePleine(db, RdDe(ligneDate(f, m)), f, m))) : []; const estMouv = mouvsM.length > 0; const btsM = btOK ? btRemplies(f) : []; const estBt = btsM.length > 0; const cleL = estMouv ? 'mouvs' : estBt ? 'btLots' : 'multi';
@@ -324,7 +324,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
     const spec0 = plan0 && plan0.schema && !old ? { ...spec00, schema: plan0.schema } : spec00; // étape d'un schéma de vinification (0.31.0-alpha.1)
     const spec = depsV.length ? { ...spec0, depassement: depassementSpec(depsV, motifDep, uid) } : old && old.depassement ? { ...spec0, depassement: null } : spec0;
     // 0.58.0-alpha.2 (choix validé « dépendances = confirmation ») : modification qui casse des opérations enregistrées ensuite → confirmation qui les liste
-    const depV = (old && pvV && pvV.ok && pvV.dependants) || []; if (depV.length && !(await depConfirmerModif(confirm, depV))) return;
+    const depV = (pvV && pvV.ok && pvV.dependants) || []; if (depV.length && !(await depConfirmerModif(confirm, depV))) return;
     // 0.73.0-alpha.1 : entrée de vin / reprise de stock dans plusieurs contenants (une opération par contenant, en saisie groupée)
     const autresR = !old && type === 'reprise' && f.kind === 'vin' && Array.isArray(f.autres) && f.autres.length ? f.autres : null;
     if (autresR) {

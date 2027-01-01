@@ -56,15 +56,17 @@ function gardeIdb() {
 }
 const gardeRun = (mode, fn) => gardeIdb().then((d) => new Promise((res, rej) => { const tx = d.transaction(GARDE_RETOURS, mode); const rq = fn(tx.objectStore(GARDE_RETOURS)); tx.oncomplete = () => res(rq ? rq.result : undefined); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }));
 // la base est copiée tout de suite (texte), puis rangée ; on garde les 5 derniers points
-function pointRetourEcrire(db, motif) {
-  let texte; try { texte = JSON.stringify(db); } catch (e) { return Promise.resolve(false); }
-  const x = { id: `pr${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, date: new Date().toISOString(), motif: String(motif || 'Base remplacée').slice(0, 160), resume: { contenants: (db.contenants || []).length, lots: (db.lots || []).length, ops: (db.ops || []).length, docs: (db.docs || []).length }, taille: texte.length, db: texte };
+// 1.0.0-beta.2 : brut = texte d'une base illisible, gardé tel quel (44da)
+function pointRetourEcrire(db, motif, brut) {
+  let texte; try { texte = brut || JSON.stringify(db); } catch (e) { return Promise.resolve(false); }
+  const x = { id: `pr${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, date: new Date().toISOString(), motif: String(motif || 'Base remplacée').slice(0, 160), ...(brut ? { brut: true } : {}), resume: brut ? { contenants: 0, lots: 0, ops: 0, docs: 0 } : { contenants: (db.contenants || []).length, lots: (db.lots || []).length, ops: (db.ops || []).length, docs: (db.docs || []).length }, taille: texte.length, db: texte };
   return (async () => {
     try {
       x.db = await coffreTexteChiffrer(texte); // 0.38.0-alpha.1 : point de restauration chiffré par le coffre de l'appareil
       await gardeRun('readwrite', (s) => s.put(x));
       const all = (await gardeRun('readonly', (s) => s.getAll())) || [];
-      for (const y of all.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(GARDE_RETOURS_MAX)) await gardeRun('readwrite', (s) => s.delete(y.id));
+      all.sort((a, b) => (a.date < b.date ? 1 : -1)); // une base illisible gardée telle quelle ne part pas avec les points ordinaires
+      for (const y of [...all.filter((p) => !p.brut).slice(GARDE_RETOURS_MAX), ...all.filter((p) => p.brut).slice(2)]) await gardeRun('readwrite', (s) => s.delete(y.id));
       return true;
     } catch (e) { return false; }
   })();
@@ -72,7 +74,7 @@ function pointRetourEcrire(db, motif) {
 const pointsRetourLire = async () => {
   try {
     const L = ((await gardeRun('readonly', (s) => s.getAll())) || []).sort((a, b) => (a.date < b.date ? 1 : -1));
-    for (const p of L) { try { p.db = await baseTexteOuvrir(await coffreTexteDechiffrer(p.db)); } catch (e) { p.db = ''; p.illisible = true; if (e && (e.tropRecent || e.abime)) p.raison = e.message; } } // 0.224.0-beta.1 (33l) : base compressée lue
+    for (const p of L) { try { p.db = p.brut ? await coffreTexteDechiffrer(p.db) : await baseTexteOuvrir(await coffreTexteDechiffrer(p.db)); } catch (e) { p.db = ''; p.illisible = true; if (e && (e.tropRecent || e.abime)) p.raison = e.message; } } // 0.224.0-beta.1 (33l) : base compressée lue
     return L;
   } catch (e) { return []; }
 };
@@ -154,7 +156,7 @@ function GardeView() {
     const ok = await confirm({ title: 'Revenir à ce point de restauration ?', danger: true, ok: 'Revenir', body: `La base de cet appareil sera remplacée par celle du ${fmtQuand(p.date)} (${p.motif}) : ${p.resume.contenants} contenant(s), ${p.resume.lots} lot(s), ${p.resume.ops} opération(s). La base actuelle est gardée comme nouveau point de restauration.${securiteActive(db) ? ' Les comptes, les droits et les mots de passe restent ceux d’aujourd’hui.' : ''}` });
     if (!ok) return; const j = jsonSur(p.db); if (!j.ok) { toast(j.msg, 'bad'); return; }
     let nd; try { nd = importObj(j.valeur); } catch (e) { toast(e.message, 'bad'); return; }
-    replaceDb(nd, 'Base revenue au point de restauration.' + accesGardesMsg(accesRetraitsNoms(db, nd)), 'Retour à un point de restauration'); setTimeout(() => pointsRetourLire().then(setPoints), 400);
+    await replaceDb(nd, 'Base revenue au point de restauration.' + accesGardesMsg(accesRetraitsNoms(db, nd)), 'Retour à un point de restauration'); setPoints(await pointsRetourLire());
   };
   const vider = async () => { if (await confirm({ title: 'Vider le journal de sécurité ?', body: 'Les entrées sont supprimées sur tous les appareils synchronisés.', ok: 'Vider', danger: true })) act((d) => gardeJournalVider(d), 'Journal de sécurité vidé.'); };
   const L = tout ? J : J.slice(0, 30);
@@ -193,8 +195,8 @@ function GardeView() {
         {points === null ? <div className="text-sm text-ink2">Chargement…</div> : !points.length ? <Empty>Aucun point de restauration pour l’instant.</Empty>
           : <Tbl rows={points} cols={[
             { h: 'Date', r: (p) => <span className="num">{fmtQuand(p.date)}</span> }, { h: 'Avant', r: (p) => p.motif },
-            { h: 'Contenu', r: (p) => <span className="text-sm">{p.resume.contenants} contenant(s) · {p.resume.lots} lot(s) · {p.resume.ops} opération(s) · {p.resume.docs} document(s)</span> },
-            { h: '', r: (p) => <div className="flex gap-1"><Btn size="sm" onClick={() => revenir(p)} disabled={!admin}>Revenir</Btn><Btn size="sm" kind="ghost" onClick={async () => { await pointRetourSuppr(p.id); setPoints(await pointsRetourLire()); }}>Effacer</Btn></div> }]} />}
+            { h: 'Contenu', r: (p) => p.brut ? <span className="text-sm" data-point-brut="">{`Gardée telle quelle (${fmtSize(p.taille)})`}</span> : <span className="text-sm">{p.resume.contenants} contenant(s) · {p.resume.lots} lot(s) · {p.resume.ops} opération(s) · {p.resume.docs} document(s)</span> },
+            { h: '', r: (p) => <div className="flex gap-1"><Btn size="sm" onClick={() => revenir(p)} disabled={!admin}>Revenir</Btn>{p.brut && p.db ? <Btn size="sm" disabled={!admin} onClick={() => saveFile(baseBruteNom(), new Blob([p.db], { type: 'application/json' }), 'application/json')} data-point-telecharger="">⬇ Télécharger</Btn> : null}<Btn size="sm" kind="ghost" onClick={async () => { await pointRetourSuppr(p.id); setPoints(await pointsRetourLire()); }}>Effacer</Btn></div> }]} />}
       </Sec>
     </div>
   );

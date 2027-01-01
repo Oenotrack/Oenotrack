@@ -31,6 +31,19 @@ function essaisEchec(etat, maintenant) {
   return { n, jusqua: s ? t + s * 1000 : 0, le: t, attente: s };
 }
 const essaisAttente = (etat, maintenant) => { const t = maintenant || Date.now(); const e = essaisNorm(etat, t); return e.jusqua > t ? Math.ceil((e.jusqua - t) / 1000) : 0; };
+// 1.0.0-beta.2 : en plus du compteur de l'appareil, un compteur par compte (etat.comptes = { [id du compte] : { n, jusqua, le } }) — la connexion
+// d'une personne remet à zéro celui de l'appareil et le sien, jamais celui d'un autre compte. cle '' : identifiant inconnu (appareil seul).
+// Une version antérieure lit le compteur de l'appareil et ignore « comptes ».
+const ESSAIS_COMPTES_MAX = 300;
+function essaisComptes(etat, maintenant) { const C = etat && typeof etat === 'object' && etat.comptes && typeof etat.comptes === 'object' && !Array.isArray(etat.comptes) ? etat.comptes : {}; const out = {}; Object.keys(C).slice(0, ESSAIS_COMPTES_MAX).forEach((k) => { const e = essaisNorm(C[k], maintenant); if (e.n) out[k] = e; }); return out; }
+function essaisAssembler(e, comptes) { const x = { n: e.n, jusqua: e.jusqua, le: e.le }; return Object.keys(comptes).length ? { ...x, comptes } : x.n ? x : null; }
+function essaisEchecCompte(etat, cle, maintenant) {
+  const t = maintenant || Date.now(); const { attente: a, ...e } = essaisEchec(etat, t); const C = essaisComptes(etat, t); let b = 0;
+  if (cle) { const { attente, ...x } = essaisEchec(C[cle], t); C[cle] = x; b = attente; }
+  return { etat: essaisAssembler(e, C), attente: Math.max(a, b) };
+}
+const essaisAttenteCompte = (etat, cle, maintenant) => Math.max(essaisAttente(etat, maintenant), cle ? essaisAttente(essaisComptes(etat, maintenant)[cle], maintenant) : 0);
+function essaisReussite(etat, cle, maintenant) { const C = essaisComptes(etat, maintenant); if (cle) delete C[cle]; return essaisAssembler({ n: 0, jusqua: 0, le: 0 }, C); }
 const ESSAIS_MESSAGES = { 30: '5 essais manqués : patientez 30 secondes.', 60: 'Nouvel essai manqué : patientez 1 minute.', 120: 'Nouvel essai manqué : patientez 2 minutes.', 300: 'Nouvel essai manqué : patientez 5 minutes.', 900: 'Trop d’essais manqués : patientez 15 minutes.' };
 const essaisMessage = (attente) => ESSAIS_MESSAGES[attente] || '';
 const mdpARecalculer = (e) => !!(e && e.algo === 'PBKDF2-SHA256' && e.sel && e.cle && num(e.iter) > 0 && num(e.iter) < MDP_ITER);
@@ -190,11 +203,15 @@ function securiteActiver(db, s) {
   if (!db.profils.some((p) => p.id === 'pf_admin')) db.profils.unshift(PROFILS_DEFAUT()[0]);
   if (!Array.isArray(db.utilisateurs)) db.utilisateurs = [];
   let u = utilisateurParIdentifiant(db, ident);
+  // 1.0.0-beta.2 : un compte déjà présent repris par l'administrateur repart de son seul mot de passe (anciennes clés d'accès à accepter de nouveau)
+  if (u) { ['sites', 'profilPlafond', 'audit', 'retireLe', 'clesEnregistrer'].forEach((k) => { delete u[k]; }); if (Array.isArray(u.cles)) u.cles = u.cles.map((k) => (k && k.acceptee !== false ? { ...k, acceptee: false, revoquePar: u.id, revoqueLe: new Date().toISOString() } : k)); }
   if (u) Object.assign(u, { nom: s.nom || u.nom || ident, profilId: 'pf_admin', actif: true, mdp: s.mdp, doitChanger: false, operateurId: s.operateurId || u.operateurId || '' });
   else { u = { id: nid(db, 'usr'), identifiant: ident, nom: String(s.nom || '').trim() || ident, operateurId: s.operateurId || '', profilId: 'pf_admin', actif: true, mdp: s.mdp, doitChanger: false, creeLe: todayISO() }; db.utilisateurs.push(u); }
   db.settings.securite = { ...(db.settings.securite || {}), actif: true, verrouMin: hasNum((db.settings.securite || {}).verrouMin) ? db.settings.securite.verrouMin : 15, longueurMin: (db.settings.securite || {}).longueurMin || 8, secours: s.secours || null, activeLe: todayISO() };
-  return okr({ id: u.id });
+  return okr({ id: u.id, desactives: comptesPresentsFermer(db, u.id, s.garder) }); // 1.0.0-beta.2 : comptes déjà présents, gardés seulement s'ils sont cochés (32h)
 }
+// 1.0.0-beta.2 : identifiants rallumés par un administrateur déjà vérifié (mot de passe contrôlé par l'appelant) ; garder : [ids] des autres comptes gardés
+function securiteReactiver(db, uid, garder) { if (!estAdmin(db, uid)) return fail('Identifiant ou mot de passe d’administrateur incorrect.'); db.settings.securite = { ...(db.settings.securite || {}), actif: true }; return okr({ id: uid, desactives: comptesPresentsFermer(db, uid, garder) }); }
 function securiteDesactiver(db) { if (!db.settings.securite) return okr(); db.settings.securite = { ...db.settings.securite, actif: false }; return okr(); } // utilisateurs et profils gardés pour une réactivation
 function securiteRegler(db, patch) { const s = db.settings.securite || {}; const p = {}; if (patch.verrouMin != null) p.verrouMin = Math.max(0, Math.min(480, Math.round(num(patch.verrouMin)))); if (patch.longueurMin != null) p.longueurMin = Math.max(6, Math.min(32, Math.round(num(patch.longueurMin)))); if (patch.secours) p.secours = patch.secours; db.settings.securite = { ...s, ...p }; return okr(); }
 function utilisateurSave(db, s, id) {
@@ -273,7 +290,10 @@ function diffParId(a, b, ignore, cle) {
 }
 // 0.164.0-alpha.1 : dessiner un plan se fait en de nombreux gestes — une seule entrée au journal par personne, par plan et par jour
 const planAuditRecent = (db, id, uid) => { const j = new Date().toISOString().slice(0, 10); const A = Array.isArray(db.audit) ? db.audit : []; return A.slice(-200).some((a) => a && a.cibleId === id && a.uid === uid && a.action === 'modification' && String(a.date || '').slice(0, 10) === j); };
-function gardeDroits(avant, apres, uid) {
+// 1.0.0-beta.2 : une liste qui n'est plus une liste après le geste compte comme une liste vide (droit « Supprimer » et trace au journal)
+function gardeListesEntieres(avant, apres) { let out = apres; Object.keys(avant || {}).forEach((k) => { if (!Array.isArray(avant[k]) || (apres && Array.isArray(apres[k]))) return; if (out === apres) out = { ...apres }; out[k] = []; }); return out; }
+function gardeDroits(avant, apres0, uid) {
+  const apres = gardeListesEntieres(avant, apres0);
   const db = avant; const refus = (m) => ({ ok: false, msg: `Droits insuffisants : ${m}.` });
   const u = utilisateurDe(db, uid); if (!u || u.actif === false) return refus('aucun utilisateur connecté');
   const p = profilDe(db, u); const nomP = p ? `« ${profilNomAffiche(p)} »` : '(sans profil)'; const admin = estAdmin(db, uid);

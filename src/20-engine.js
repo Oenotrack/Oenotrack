@@ -36,9 +36,13 @@ function rejouer(db, upTo, opts) {
   const R = { upTo: upTo || null, volTraite: {}, fusions: {}, alias: {}, lots: {}, portions: {}, pinfo: {}, contVol: {}, preps: {}, tir: {}, raisins: {}, arrUsed: {}, apps: [], warn: {}, flows: [], prepUse: [], opsByLot: {}, capOver: {}, stadeHist: {},
     conc: {}, concDir: {}, concPrep: {}, tirVol: {}, so2Ev: {}, depass: {}, arrRegul: {}, mises: {}, etapeConts: {}, finiVol: {},
     concP: {}, prepLots: {}, liensAmont: {}, ouillages: {}, prises: {}, prepEntrees: {}, prepDans: [], liesApports: {}, liesJus: {}, finisRemis: {}, btEtapes: {}, enrichis: {}, volAjouts: {}, titres: {}, sortieFerm: {}, catOps: 0 }; // 0.88.0-alpha.1 (audit, lot 4) : intrants par portion, lots d'origine des préparations, liens, ouillages, volumes réellement prélevés
+  // 1.0.0-beta.2 : ce qui manque à chaque opération (21b) — information à côté de l'état : jamais parcourue ni copiée avec lui
+  Object.defineProperty(R, 'manques', { value: {} });
   const IX = rejeuIndex(R); // 0.206.0-alpha.1 : portions par cuve et par lot (20a)
+  // 1.0.0-beta.2 : opts.apresOp reçoit ce qui a pu changer (cuves, lots, pesées) — le journal des registres exigés ne relit que cela
+  const SV = opts && opts.apresOp ? { cuves: new Set(), lots: new Set(), pesees: new Set(), deCuve: IX.deCuve, rang: IX.rang } : null; if (SV) IX.suivre(SV.cuves);
   // régularisations manuelles de stock (0.36.0-alpha.1) : ajoutées au restant de leur lot fournisseur, à leur date
-  const regAv = {}; (Array.isArray(db.regulStocks) ? db.regulStocks : []).forEach((x) => { if (!x || !x.arrivageId || !isoOK(x.date) || (upTo && x.date > upTo)) return; R.arrRegul[x.arrivageId] = (R.arrRegul[x.arrivageId] || 0) + num(x.qty); (regAv[x.arrivageId] = regAv[x.arrivageId] || []).push(x); });
+  const regAv = Object.create(null); (Array.isArray(db.regulStocks) ? db.regulStocks : []).forEach((x) => { if (!x || !x.arrivageId || !isoOK(x.date) || (upTo && x.date > upTo)) return; R.arrRegul[x.arrivageId] = (R.arrRegul[x.arrivageId] || 0) + num(x.qty); (regAv[x.arrivageId] = regAv[x.arrivageId] || []).push(x); });
   const regulAu = (aid, date) => sum((regAv[aid] || []).filter((x) => x.date <= date), (x) => x.qty); // cumul des intrants, SO₂ ajouté, dépassements (0.30.0-alpha.1)
   for (const l of db.lots || []) {
     if (!l || !l.id) continue; // 0.58.0-alpha.2 : élément vide d'une base abîmée ignoré
@@ -52,7 +56,7 @@ function rejouer(db, upTo, opts) {
     const ns = stade || L.stade, nc = couleur || L.couleur; if (ns === L.stade && nc === L.couleur) return;
     // 0.204.0-alpha.1 : fin de la fermentation d'un lot — un titre analysé avant (sucres d'un moût) ne vaut plus pour le vin fini (16lb)
     if (ns !== L.stade && ['mout', 'ferm'].includes(stadePhase(db, L.stade)) && ['vin', 'bout'].includes(stadePhase(db, ns)) && !R.sortieFerm[lotId]) R.sortieFerm[lotId] = op.date;
-    L.stade = ns; L.couleur = nc; (R.stadeHist[lotId] = R.stadeHist[lotId] || []).push({ date: op.date, stade: ns, couleur: nc, opId: op.id });
+    if (SV) SV.lots.add(lotId); L.stade = ns; L.couleur = nc; (R.stadeHist[lotId] = R.stadeHist[lotId] || []).push({ date: op.date, stade: ns, couleur: nc, opId: op.id });
   };
   // 0.103.0-alpha.1 (lot 6 de l'audit des opérations) : bouteilles suivies par tas (format × stade × emplacement) — voir 16jf-bouteilles.js
   const btR = btRangs(db);
@@ -66,7 +70,7 @@ function rejouer(db, upTo, opts) {
   const portion = (id) => (id && (R.portions[id] || R.portions[R.alias[id]])) || null;
   const L0 = (a) => (Array.isArray(a) ? a.filter((x) => x && typeof x === 'object') : []); // sous-liste sans élément vide
   const warn = (op, m) => { (R.warn[op.id] = R.warn[op.id] || []).push(m); };
-  const touch = (op, lotId) => { if (!lotId) return; const a = (R.opsByLot[lotId] = R.opsByLot[lotId] || []); if (!a.includes(op.id)) a.push(op.id); };
+  const touch = (op, lotId) => { if (!lotId) return; if (SV) SV.lots.add(lotId); const a = (R.opsByLot[lotId] = R.opsByLot[lotId] || []); if (!a.includes(op.id)) a.push(op.id); };
   const pq = (pid) => { const pi = R.pinfo[pid]; return pi && R.lots[pi.lotId] ? R.lots[pi.lotId].qualif : null; };
   const mixWarn = (op, qs, what) => { const u = uniq(qs.filter(Boolean)); if (u.length > 1) warn(op, `Revendications mélangées (${u.map(qLabel).join(' + ')}) : ${what} hérite de ${qLabel(minQualif(u))} (rang le plus bas).`); };
   const flow = (op, kind, L, extra) => { if (Math.abs(L) > 1e-9) R.flows.push({ date: op.date, opId: op.id, kind, L, ...extra }); };
@@ -128,11 +132,13 @@ function rejouer(db, upTo, opts) {
     if (others.length && !(op && cuvesAuto.has(`${op.id}|${cid}`)) && !(op && op.lie && op.lie.pour === 'lies')) warn(op, `${cont[cid] ? cont[cid].nom : 'Contenant'} contient déjà un autre lot (${others.map((q) => (R.lots[q.lotId] || {}).code).join(', ')}).`);
     return p;
   };
+  // 1.0.0-beta.2 : ce qui manque à une opération pour être faite en entier (voulu, pris ; L de vin, fl flacons, cuve absente) — 21b-suite-saisies.js
+  const manque = (op, u, voulu, pris) => { if (!(num(voulu) - num(pris) > 1e-9)) return; const M = (R.manques[op.id] = R.manques[op.id] || {}); const x = (M[u] = M[u] || { voulu: 0, pris: 0 }); x.voulu += num(voulu); x.pris += num(pris); };
   const take = (op, portionId, vol) => {
     const p = portion(portionId);
-    if (!p) { warn(op, 'Cuve source introuvable ou déjà vidée à cette date.'); return null; }
+    if (!p) { manque(op, 'L', Math.max(0, num(vol)), 0); warn(op, 'Cuve source introuvable ou déjà vidée à cette date.'); return null; }
     if (num(vol) < 0) warn(op, `Volume négatif (${fmtL(vol)}) ignoré.`); // 0.58.0-alpha.2 : jamais un volume ajouté par une sortie
-    const v = Math.max(0, Math.min(num(vol), p.vol));
+    const v = Math.max(0, Math.min(num(vol), p.vol)); manque(op, 'L', num(vol), v);
     if (num(vol) > p.vol + 0.5) warn(op, `Volume demandé (${fmtL(vol)}) supérieur au stock de la cuve (${fmtL(p.vol)}).`);
     const res = { lotId: p.lotId, contenantId: p.contenantId, vol: v, before: p.vol, conc: { ...(R.concP[p.id] || R.conc[p.lotId] || {}) } }; // 0.88.0-alpha.1 : intrants de la cuve prélevée
     IX.noter(p.contenantId); p.vol -= v;
@@ -203,8 +209,9 @@ function rejouer(db, upTo, opts) {
   };
   const usePrep = (op, u, lotId) => {
     const p = R.preps[u.prepId];
-    if (!p) { warn(op, 'Préparation introuvable.'); return null; }
+    if (!p) { manque(op, 'L', Math.max(0, num(u.volL)), 0); warn(op, 'Préparation introuvable.'); return null; }
     p.remaining -= num(u.volL); if (p.titreReel && op.type !== 'alimentation') warn(op, `Liqueur ${p.code || ''} : titre recalculé ${fmt(p.titreReel, 0)} g/L au lieu de ${fmt(p.titreGL, 0)} g/L noté : les sucres calculés ici sont à revoir.`); // 0.204.0-alpha.1 (audit L4-04)
+    if (p.remaining < 0) manque(op, 'L', num(u.volL), Math.max(0, num(u.volL) + p.remaining));
     if (p.remaining < -0.01) warn(op, `Préparation ${p.code} : volume utilisé supérieur au restant.`);
     R.prepUse.push({ opId: op.id, date: op.date, prepId: p.id, volL: num(u.volL), lotId: lotId || null });
     return p;
@@ -222,12 +229,13 @@ function rejouer(db, upTo, opts) {
     try {
     switch (op.type) {
       case 'apport':
+        if (SV) SV.pesees.add(op.id);
         // 0.200.0-alpha.1 : raisins vendus, jamais reçus en cave
         if (estVenteRaisins(op)) break;
         R.raisins[op.id] = { id: op.id, date: op.date, cepageId: op.cepageId, ...(apportComplante(op) ? { complantation: apportCepages(op) } : {}), kg: peseeRefusee(op) ? 0 : num(op.kg), ...(peseeRefusee(op) ? { refusee: true, kgRefuses: num(op.kg) } : {}), qualifId: op.qualifId, apporteurId: op.apporteurId || '', cruId: op.cruId || '', parcelleId: op.parcelleId || '', ref: op.ref || '', used: 0 };
         break;
       case 'pressurage': {
-        L0(op.charges).forEach((c) => { const r = R.raisins[c.apportId]; if (!r) { warn(op, 'Apport de vendange introuvable.'); return; } if (r.refusee) warn(op, `Pesée du ${fmtDate(r.date)} refusée à la réception : elle ne peut pas être pressée.`); r.used += num(c.kg); if (r.used > r.kg + 0.5) warn(op, `Apport du ${fmtDate(r.date)} : plus de raisin pressé (${fmt(r.used)} kg) que reçu (${fmt(r.kg)} kg).`); });
+        L0(op.charges).forEach((c) => { if (SV) SV.pesees.add(c.apportId); const r = R.raisins[c.apportId]; if (!r) { warn(op, 'Apport de vendange introuvable.'); return; } if (r.refusee) warn(op, `Pesée du ${fmtDate(r.date)} refusée à la réception : elle ne peut pas être pressée.`); r.used += num(c.kg); if (r.used > r.kg + 0.5) warn(op, `Apport du ${fmtDate(r.date)} : plus de raisin pressé (${fmt(r.used)} kg) que reçu (${fmt(r.kg)} kg).`); });
         touch(op, op.parentLotId);
         { const aq = L0(op.charges).map((c) => (R.raisins[c.apportId] || {}).qualifId).filter(Boolean); const want = (op.parentSpec || {}).qualifId; if (aq.length && want && rang(want) > rang(minQualif(aq))) warn(op, `Revendication choisie (${qLabel(want)}) supérieure à celle d’un apport pressé (${qLabel(minQualif(aq))}).`); }
         L0(op.fractions).forEach((f) => { if (num(f.volL) <= 0) return; touch(op, f.lotId); addPortion(op, f.lotId, f.contenantId, num(f.volL), f.portionId, {}); flow(op, 'entree', num(f.volL), { lotId: f.lotId }); checkCap(op, f.contenantId); });
@@ -266,7 +274,7 @@ function rejouer(db, upTo, opts) {
       }
       case 'intrant': case 'froid': case 'filtration': case 'suivi': {
         const p = portion(op.portionId);
-        if (!p) { warn(op, 'Cuve visée introuvable ou vidée à cette date.'); break; }
+        if (!p) { manque(op, 'cuve', 1, 0); warn(op, 'Cuve visée introuvable ou vidée à cette date.'); break; }
         touch(op, p.lotId);
         // 0.160.0-alpha.1 : volume traité (usage du matériel, plan de maintenance), jamais gardé
         if (opEquipIds(op).length) R.volTraite[op.id] = p.vol;
@@ -285,7 +293,7 @@ function rejouer(db, upTo, opts) {
         break;
       }
       case 'jaugeage': {
-        const p = portion(op.portionId); if (!p) { warn(op, 'Cuve visée introuvable ou vidée à cette date.'); break; }
+        const p = portion(op.portionId); if (!p) { manque(op, 'cuve', 1, 0); warn(op, 'Cuve visée introuvable ou vidée à cette date.'); break; }
         touch(op, p.lotId);
         // 0.58.0-alpha.2 : jaugeage de recalage (mutage, encuvage) — volume de la cuve différent de celui noté à la saisie : signalé ;
         // jaugeage d'ajout du mutage avec recalage.ajoutL : l'alcool ajouté s'ajoute au volume rejoué (une sortie saisie ensuite, plus tôt, compte)
@@ -323,7 +331,7 @@ function rejouer(db, upTo, opts) {
           if (tb && tb.nb > 0 && btTas(tb).length) {
             const fini = hasNum(op.nb) && num(op.nb) > 0; const F = btFiltreOp(op, op.newStade && !op.deStade && fini ? { sauf: op.newStade } : {}); const vers = btPlaceChamp(op.versPlace);
             const P = fini ? btEtapePrendre(tb, op, num(op.nb), F, btR) /* 0.175.0-alpha.1 : caisses par format */ : btTasPrendre(tb, btDispo(tb, F), F, btR, 'peu', true); const pris = sum(P, (c) => c.nb);
-            if (fini && pris < num(op.nb) - 1e-9) warn(op, `Étape sur ${fmt(op.nb)} flacons pour ${fmt(pris)} en stock.`);
+            if (fini) manque(op, 'fl', op.nb, pris); if (fini && pris < num(op.nb) - 1e-9) warn(op, `Étape sur ${fmt(op.nb)} flacons pour ${fmt(pris)} en stock.`);
             const rg = btRangTas(btRangementDe(op)); P.forEach((c) => btTasAjouter(tb, c.format, op.newStade || c.stade, vers !== undefined ? vers : c.place, c.nb, btRangPour(rg, c.format, c))); btCaler(tb, op.lotId); // 0.146.0-alpha.1 : rangement (pupitre, caisses) demandé, sinon gardé
             R.btEtapes[op.id] = { nb: pris, de: P.map((c) => ({ format: c.format, stade: c.stade, place: c.place, nb: c.nb })) };
             setStade(op, op.lotId, btStadeLot(tb, btR) || op.newStade, op.couleur);
@@ -383,9 +391,9 @@ function rejouer(db, upTo, opts) {
         const t = R.tir[op.sourceLotId];
         // 0.88.0-alpha.1 (audit M-M5) : format des bouteilles dégorgées (choisi, sinon le seul format encore sur lattes) ; contenance du lot fini
         const fm = tirFormatDe(t, op.format); const Lb = tirFormatL(t, fm, op.volBouteilleL, R.tirVol[op.sourceLotId]);
-        if (!t) warn(op, 'Lot de tirage introuvable (aucun flacon en stock à cette date).');
+        if (!t) { manque(op, 'fl', num(op.nb) + btEcartTotal(op), 0); warn(op, 'Lot de tirage introuvable (aucun flacon en stock à cette date).'); }
         else { const ecN = btEcartTotal(op); const prisN = num(op.nb) + ecN; // 0.104.0-alpha.1 : bouteilles écartées au dégorgement (par motif) — sorties du stock en plus des bouteilles dégorgées
-          if (prisN > t.nb) warn(op, ecN > 0 ? `Dégorgement de ${fmt(op.nb)} flacons et ${fmt(ecN)} écarté(s) pour ${fmt(t.nb)} en stock.` : `Dégorgement de ${fmt(op.nb)} flacons pour ${fmt(t.nb)} en stock.`); const avantDeg = t.nb; t.nb = Math.max(0, t.nb - prisN); t.deg = (t.deg || 0) + num(op.nb);
+          manque(op, 'fl', prisN, Math.min(prisN, t.nb)); if (prisN > t.nb) warn(op, ecN > 0 ? `Dégorgement de ${fmt(op.nb)} flacons et ${fmt(ecN)} écarté(s) pour ${fmt(t.nb)} en stock.` : `Dégorgement de ${fmt(op.nb)} flacons pour ${fmt(t.nb)} en stock.`); const avantDeg = t.nb; t.nb = Math.max(0, t.nb - prisN); t.deg = (t.deg || 0) + num(op.nb);
           btSortir(op, t, Math.min(prisN, avantDeg), 'avance', fm ? { format: fm } : {}); // 0.103.0-alpha.1 : les bouteilles les plus avancées (sur pointes) d'abord
           if (ecN > 0) { const ee = Math.max(0, Math.min(ecN, avantDeg - Math.min(num(op.nb), avantDeg))); if (ee > 0) { t.sortis = t.sortis || {}; t.sortis.ecart = (t.sortis.ecart || 0) + ee; flow(op, 'casse', -ee * Lb, { lotId: op.sourceLotId, nb: ee, format: fm || '', nature: 'ecart' }); } }
           if (t.nb <= 0) { if (op.sousType !== SANS_DEGORGEMENT) setStade(op, op.sourceLotId, stadeRole(db, 'degorgement')); } else if (btTas(t).length) setStade(op, op.sourceLotId, btStadeLot(t, btR));
@@ -419,9 +427,9 @@ function rejouer(db, upTo, opts) {
           if (nn > 0 || !aj) flow(op, 'casse', -nn * Lb, { lotId: fi.sourceLotId, nb: nn, format: op.format || '', motif: op.motif || '', finiId: fi.id, fini: true, ...(natS !== 'casse' ? { nature: natS } : {}) });
           break; }
         touch(op, op.sourceLotId); const t = R.tir[op.sourceLotId];
-        if (!t) { warn(op, 'Lot de tirage introuvable (aucun flacon sur lattes à cette date).'); break; }
+        if (!t) { manque(op, 'fl', op.nb, 0); warn(op, 'Lot de tirage introuvable (aucun flacon sur lattes à cette date).'); break; }
         const n = Math.max(0, Math.round(num(op.nb))); const fm = tirFormatDe(t, op.format); const Lb = tirFormatL(t, fm, op.volBouteilleL, R.tirVol[op.sourceLotId]);
-        if (n > t.nb) warn(op, `Casse de ${fmt(n)} flacons pour ${fmt(t.nb)} sur lattes.`);
+        manque(op, 'fl', n, Math.min(n, t.nb)); if (n > t.nb) warn(op, `Casse de ${fmt(n)} flacons pour ${fmt(t.nb)} sur lattes.`);
         const nn = Math.min(n, t.nb); t.nb -= nn; const natS = btSortieNature(db, op); // 0.103.0-alpha.1 : casse, prélèvement, vente ou cession sur lattes
         if (natS === 'casse') t.casseLattes = (t.casseLattes || 0) + nn; else { t.sortis = t.sortis || {}; t.sortis[natS] = (t.sortis[natS] || 0) + nn; }
         if (t.restants && fm) t.restants[fm] = Math.max(0, num(t.restants[fm]) - nn);
@@ -456,9 +464,9 @@ function rejouer(db, upTo, opts) {
           if (s.kind === 'fini') { const nb = Math.max(0, num(s.nb)); R.finisRemis[s.finiId] = (R.finisRemis[s.finiId] || 0) + nb; const v = nb * (num(s.L) || 0.75);
             if (s.lotId) { touch(op, s.lotId); (R.liesApports[op.lotId] = R.liesApports[op.lotId] || []).push({ opId: op.id, date: op.date, lotId: s.lotId, volL: v }); remParts.push({ lotId: s.lotId, vol: v }); }
             flow(op, 'remise', -v, { lotId: s.lotId || '', nb, finiId: s.finiId, remise: true }); return; }
-          const t = R.tir[s.lotId]; touch(op, s.lotId); if (!t) { warn(op, 'Remise en cercle : lot de flacons introuvable à cette date.'); return; }
+          const t = R.tir[s.lotId]; touch(op, s.lotId); if (!t) { manque(op, 'fl', s.nb, 0); warn(op, 'Remise en cercle : lot de flacons introuvable à cette date.'); return; }
           const fm = tirFormatDe(t, s.format); const Lb = tirFormatL(t, fm, s.L, R.tirVol[s.lotId]); const n = Math.max(0, Math.round(num(s.nb)));
-          if (n > t.nb) warn(op, `Remise en cercle de ${fmt(n)} flacons pour ${fmt(t.nb)} en stock.`);
+          manque(op, 'fl', n, Math.min(n, t.nb)); if (n > t.nb) warn(op, `Remise en cercle de ${fmt(n)} flacons pour ${fmt(t.nb)} en stock.`);
           const nn = Math.min(n, t.nb); t.nb -= nn; t.remis = (t.remis || 0) + nn; if (t.restants && fm) t.restants[fm] = Math.max(0, num(t.restants[fm]) - nn);
           btSortir(s, t, nn, 'peu', fm ? { format: fm } : {}); if (t.nb > 0 && btTas(t).length) setStade(op, s.lotId, btStadeLot(t, btR));
           (R.liesApports[op.lotId] = R.liesApports[op.lotId] || []).push({ opId: op.id, date: op.date, lotId: s.lotId, volL: nn * Lb }); // lignée : lots parents du lot créé (db.lots, lue par toutes les versions)
@@ -479,7 +487,7 @@ function rejouer(db, upTo, opts) {
     } catch (e) { warn(op, `Opération illisible, ignorée en partie au rejeu (${String((e && e.message) || e).slice(0, 120)}) : à corriger ou supprimer.`); (R.illisibles = R.illisibles || []).push(op.id); }
     if (evOp) { evenementsOp(R, op, IX); IX.fin(); }
     // 0.189.0-alpha.1 : état relevé après chaque opération (comptes par produit et par site, 25f-registres-exiges.js) ; jamais avec un état gardé par getR
-    if (opts && opts.apresOp) opts.apresOp(op, R);
+    if (opts && opts.apresOp) opts.apresOp(op, R, SV);
   }
   const pa = Object.values(R.portions);
   R.lotVol = {}; pa.forEach((p) => { R.lotVol[p.lotId] = (R.lotVol[p.lotId] || 0) + p.vol; });

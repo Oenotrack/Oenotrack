@@ -11,7 +11,7 @@ const CLOUD_INFOS = {
 };
 
 // champs de suivi d'une synchronisation (reportés sur l'état courant, voir reporter)
-const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */, 'compresse', 'versionConnue', 'versionsADire', 'annonce', 'annonceDepuis', 'annonceEssai' /* 0.225.0-beta.1 (33m) */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
+const CLOUD_CHAMPS_SUIVI = ['rev', 'syncId', 'lignee', 'empreinteDistante', 'docsDistants', 'docsCle', 'ecritPar', 'ecritLe', 'ecritVersion', 'versionsVues' /* 0.219.0-alpha.1 */, 'historiqueJour', 'docsRefuses', 'docsRemettre' /* 0.211.0-alpha.1 */, 'fil' /* 0.103.0-alpha.2 : fil du fichier du dossier */, 'docsLiberes', 'clairRetire', 'clairBilan', 'solide', 'candidate', 'averifier', 'doubles', 'modif', 'chaines', 'docsIncomplets' /* 1.0.0-beta.2 */, 'histoElague' /* 0.203.0-alpha.1 : versions communes sûres, envois à contrôler, ménage de historique/ */, 'compresse', 'versionConnue', 'versionsADire', 'annonce', 'annonceDepuis', 'annonceEssai' /* 0.225.0-beta.1 (33m) */]; // 0.100.0-alpha.1 : docsLiberes ; 0.125.0-alpha.1 : copies en clair retirées du dossier
 // 0.203.0-alpha.1 : nouveau départ avec un dossier — plus aucune version ni panne d'avant
 const CLOUD_ETAT_NEUF = { rev: null, syncId: null, lignee: [], fil: '', attente: null, empreinteDistante: '', solide: null, candidate: null, averifier: null, doubles: null, modif: null, chaines: null, histoElague: '', versionsVues: null, versionsDepuis: '' /* 0.224.0-beta.1 */, compresse: 0, versionConnue: null, versionsADire: 0, annonce: '', annonceDepuis: '', annonceEssai: '' /* 0.225.0-beta.1 */, ecritVersion: '', dernierEnvoi: null /* 0.206.0-alpha.1 */, echecDepuis: '', echecMotif: '', echecMessage: '' };
 const cloudHorlogeDite = { fait: false }; // avertissement d'horloge dit une fois par ouverture
@@ -108,6 +108,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
       if (r && r.rechiffres) toast(`${pl(r.rechiffres, 'document du dossier rechiffré', 'documents du dossier rechiffrés')} avec le nouveau mot de passe de l’équipe.`);
       if (r && r.docsRemis) toast(`${pl(r.docsRemis, 'document remis', 'documents remis')} à sa place dans le dossier : un fichier y avait été déplacé ou remplacé.`); // 0.211.0-alpha.1
       if (r && (r.docsAutreCle || []).length) toast(r.docsAutreCle.length === 1 ? 'Un document du dossier n’est pas encore rechiffré avec le nouveau mot de passe : il arrivera après son rechiffrement par un autre appareil.' : `${r.docsAutreCle.length} documents du dossier ne sont pas encore rechiffrés avec le nouveau mot de passe : ils arriveront après leur rechiffrement par un autre appareil.`, 'warn');
+      if (r && r.docsEchecs) toast(r.docsEchecs === 1 ? 'Un document du dossier n’a pas pu être reçu : nouvel essai dans quelques minutes.' : `${r.docsEchecs} documents du dossier n’ont pas pu être reçus : nouvel essai dans quelques minutes.`, 'warn'); // 1.0.0-beta.2
       if (r && r.protege) toast(`🛡 Synchronisation : ${r.protege.manquants} des ${r.protege.total} éléments manquaient d’un côté. Rien n’a été supprimé : les deux versions ont été réunies.`, 'warn');
       if (r.adopte) { toast(`Données du dossier « ${e.dossier.nom} » reprises sur cet appareil.`); appareilDocsPurger(dbRef.current); } // 0.82.0-alpha.1 : documents de l'ancienne base (jeu d'exemple) effacés
       else if (r.recu && !r.recu.identique && r.recu.nRecus) toast(`☁ ${P.nom} : ${syncResume(r.recu.recus)} reçu${r.recu.nRecus > 1 ? 's' : ''}${e.ecritPar ? ` (${e.ecritPar})` : ''}${r.recu.conflits.length ? ` · ${pl(r.recu.conflits.length, 'conflit')} au journal` : ''}.`);
@@ -205,7 +206,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
     const P = CLOUD_FOURNISSEURS[fid]; let compte = etatRef.current.compteAttente || null; try { compte = await P.compte(); } catch (e) { /* facultatif */ }
     setEtat({ fournisseur: fid, dossier, compte, ...CLOUD_ETAT_NEUF, docsDistants: {}, historiqueJour: '', derniereSync: '', suspendu: false, compteAttente: null });
     setChoix(null); setMessage('');
-    const r = await synchroRef.current({ adopter: mode === 'adopter', reunir: mode === 'reunir' /* 0.203.0-alpha.1 (audit L1-01) */, remplacer: mode === 'remplacer' }); // 0.124.0-alpha.1 : « remplacer »
+    const r = await synchroRef.current({ adopter: mode === 'adopter', reunir: mode === 'reunir' /* 0.203.0-alpha.1 (audit L1-01) */, remplacer: mode === 'remplacer' || mode === 'remplacerRecent', remplacerRecent: mode === 'remplacerRecent' }); // 0.124.0-alpha.1 : « remplacer »
     // 0.126.0-alpha.2 : mise en attente dès le reliage (le dossier contient le jeu d'exemple…) — dite aussitôt, jamais « relié »
     if (r && r.attente) { const t = syncRemplacementTexte(r.attente, dossier.nom); if (t) toast(t.texte, 'bad'); return; }
     if (r && !r.adopte && !r.remplace) toast(r.recu && !r.recu.identique ? `Dossier « ${dossier.nom} » relié : données réunies avec celles de cet appareil. Pour revenir en arrière : Paramètres › Sécurité des importations › Points de restauration, « Avant réunion sans version commune avec le dossier ».` : `Dossier « ${dossier.nom} » relié : Œnotrack y enregistre maintenant ses données.`);
@@ -258,7 +259,7 @@ function useCloud({ db, dbRef, applyDb, toast, uidRef }) {
   const delier = () => { setEtat(() => ({})); setStatut(''); setMessage(''); setClair(false); setChoix(null); setPorteeCourte(false); };
   const reprendre = async (mode) => {
     setEtat({ ...CLOUD_ETAT_NEUF, suspendu: false });
-    const r = await synchroRef.current({ adopter: mode === 'adopter', reunir: mode === 'reunir', remplacer: mode === 'remplacer' });
+    const r = await synchroRef.current({ adopter: mode === 'adopter', reunir: mode === 'reunir', remplacer: mode === 'remplacer' || mode === 'remplacerRecent', remplacerRecent: mode === 'remplacerRecent' });
     // 0.126.0-alpha.2 (choix validé) : rappel du retour en arrière après une réunion sans version commune
     if (r && !r.attente && r.premier && r.recu && !r.recu.identique) toast('Données réunies avec celles du dossier. Pour revenir en arrière : Paramètres › Sécurité des importations › Points de restauration, « Avant réunion sans version commune avec le dossier ».');
   }; // 0.124.0-alpha.1 : « remplacer » (administrateurs) // 0.103.0-alpha.2 : « réunir » est un choix exprès (plus de mise en attente)
@@ -380,8 +381,9 @@ function DossierChiffrerAvant() {
 }
 // 0.124.0-alpha.1 (choix validé « administrateur seulement ») : « Remplacer le contenu du dossier par les données de cet appareil » — la
 // confirmation exige de taper le nom du dossier ; l'ancien contenu est copié dans historique/ avant (sinon rien n'est remplacé)
-function RemplacerDossierSheet({ nom, onConfirmer, onClose }) {
-  const [tape, setTape] = useState(''); const [busy, setBusy] = useState(false); const ok = syncNomConfirme(tape, nom);
+// 1.0.0-beta.2 : recent — le fichier annonce une version plus récente d'Œnotrack : case à cocher en plus
+function RemplacerDossierSheet({ nom, recent, onConfirmer, onClose }) {
+  const [tape, setTape] = useState(''); const [busy, setBusy] = useState(false); const [vu, setVu] = useState(false); const ok = syncNomConfirme(tape, nom) && (!recent || vu);
   const go = async () => { if (!ok || busy) return; setBusy(true); try { await onConfirmer(); } finally { setBusy(false); } };
   return (
     <Sheet title="Remplacer le contenu du dossier ?" sub={nom} onClose={onClose} footer={<><Btn onClick={onClose} data-remplacer-annuler="">Annuler</Btn><Btn kind="danger" disabled={!ok || busy} onClick={go} data-remplacer-ok="">{busy ? 'Remplacement…' : 'Remplacer le contenu du dossier'}</Btn></>}>
@@ -391,6 +393,7 @@ function RemplacerDossierSheet({ nom, onConfirmer, onClose }) {
           <span className="mt-1 block">Une copie de l’ancien contenu est d’abord gardée dans le dossier, sous « historique ». Sans cette copie, rien n’est remplacé.</span>
           <span className="mt-1 block">Les autres appareils le verront à leur prochaine synchronisation : chacun choisira de reprendre les nouvelles données ou de les réunir avec les siennes.</span>
         </Notice>
+        {recent ? <div data-remplacer-recent=""><Notice tone="bad" title="Ce dossier annonce une version plus récente d’Œnotrack"><span className="block">Un autre appareil, déjà mis à jour, l’a peut-être écrit : vérifiez-le d’abord. Si c’est le cas, mettez plutôt cet appareil à jour.</span><span className="mt-2 block" data-remplacer-recent-case=""><Check checked={vu} onChange={setVu} label="J’ai vérifié : aucun appareil n’utilise une version plus récente" /></span></Notice></div> : null}
         <Field label={`Pour confirmer, tapez le nom du dossier : ${nom}`}><input className="inp" value={tape} onChange={(e) => setTape(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} aria-label="Nom du dossier à confirmer" data-remplacer-nom="" autoComplete="off" /></Field>
       </div>
     </Sheet>
@@ -426,7 +429,7 @@ function DossierChoix() {
     </Sheet>);
   const compte = cloud.etat.compteAttente || cloud.etat.compte;
   const permis = syncRemplacerPermis(db, uid); // 0.124.0-alpha.1
-  const pied = courant ? (info && dosRecent ? <Btn onClick={cloud.fermerChoix}>Fermer</Btn> : info && dosEx ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
+  const pied = courant ? (info && dosRecent ? <><Btn onClick={cloud.fermerChoix}>Fermer</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</> : info && dosEx ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
     : info && !vide ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn>{permis ? <Btn kind="danger" disabled={busy} onClick={() => setRemplacer(true)} data-dossier-remplacer="">Remplacer le contenu du dossier…</Btn> : null}<Btn kind="danger" disabled={busy} onClick={() => utiliser('adopter')}>Utiliser seulement les données du dossier</Btn><Btn kind="primary" disabled={busy} onClick={() => utiliser('reunir')}>Réunir avec cet appareil</Btn></>
     // 0.126.0-alpha.2 (choix validé « ne jamais l'envoyer ») : le jeu d'exemple ne va jamais dans un dossier vide — pas de bouton « Utiliser »
     : exemple && info === false ? <><Btn onClick={cloud.fermerChoix}>Annuler</Btn><Btn kind="primary" disabled={busy} onClick={() => { cloud.fermerChoix(); resetEmpty(); }} data-dossier-exemple-vider="">Réinitialiser à vide…</Btn></>
@@ -446,7 +449,7 @@ function DossierChoix() {
         {adrEssai() ? <div data-essai-dossier=""><Notice tone="warn" title="Vous êtes sur le site de test">{ADR_ESSAI_DOSSIER}</Notice></div> : null}
         {P.id === 'reseau' && courant && reseauCorrespond(dossierReseau(db).chemin, courant.nom) === false ? <div data-reseau-ecart=""><Notice tone="warn" title="Ce n’est peut-être pas le dossier de l’entreprise">{`Le dossier choisi s’appelle « ${courant.nom} » ; le dossier réseau de l’entreprise est « ${dossierReseau(db).chemin} ». Vérifiez avant de valider, sinon vos données ne seront pas partagées avec les autres postes.`}</Notice></div> : null}
         {courant ? (info === undefined ? <p className="help">Vérification du dossier « {courant.nom} »…</p>
-          : info && dosRecent ? <div data-dossier-trop-recent=""><Notice tone="warn" title="Mettez cet appareil à jour">{comprFichierSeul() ? 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut ni le lire, ni le remplacer. Remplacez votre fichier Œnotrack par le plus récent, au même endroit et sous le même nom, puis ouvrez-le.' : 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut ni le lire, ni le remplacer. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion.'}</Notice></div>
+          : info && dosRecent ? <div data-dossier-trop-recent=""><Notice tone="warn" title="Mettez cet appareil à jour">{comprFichierSeul() ? 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut pas le lire. Remplacez votre fichier Œnotrack par le plus récent, au même endroit et sous le même nom, puis ouvrez-le.' : 'Ce dossier vient d’une version plus récente d’Œnotrack : cet appareil ne peut pas le lire. Fermez Œnotrack, puis ouvrez-le de nouveau avec une connexion.'}</Notice></div>
           : info && dosEx ? <div data-dossier-contient-exemple=""><Notice tone="warn" title={`« ${courant.nom} » contient le jeu d’exemple`}>{permis ? 'Ce dossier contient le jeu d’exemple d’Œnotrack (des données fictives) : ses données ne sont jamais reprises ni réunies avec celles de cet appareil. Choisissez un autre dossier, ou remplacez son contenu par les données de cet appareil (l’ancien contenu est d’abord copié dans historique/).' : 'Ce dossier contient le jeu d’exemple d’Œnotrack (des données fictives) : ses données ne sont jamais reprises ni réunies avec celles de cet appareil. Choisissez un autre dossier, ou demandez à un administrateur de remplacer son contenu.'}</Notice></div>
           : info ? <Notice tone="info" title={`« ${courant.nom} » contient déjà des données Œnotrack`}>{vide ? 'Cet appareil est vide ou contient le jeu d’exemple : il reprend les données du dossier.' : permis ? 'Choisissez : réunir les données de cet appareil avec celles du dossier (rien n’est supprimé), utiliser seulement celles du dossier (les données de cet appareil sont remplacées), ou remplacer le contenu du dossier par les données de cet appareil (réservé aux administrateurs).' : 'Choisissez : réunir les données de cet appareil avec celles du dossier (rien n’est supprimé), ou utiliser seulement celles du dossier (les données de cet appareil sont remplacées).'}{vide ? null : <span className="mt-1 block" data-dossier-point-retour="">Avant de réunir ou de reprendre, Œnotrack garde un point de restauration de cet appareil (Paramètres › Sauvegarde & Drive). Un dossier qui contient le jeu d’exemple n’est jamais réuni.</span>}</Notice>
             : info === null ? <Notice tone="bad">Ce dossier n’est pas accessible : choisissez-en un autre.</Notice>
@@ -454,7 +457,7 @@ function DossierChoix() {
                 : <><DossierChiffrerAvant /><Notice tone="ok" title={`« ${courant.nom} » est prêt`}>Œnotrack y enregistrera ses données (oenotrack-base.json, documents, historique) et les tiendra à jour automatiquement.</Notice></>)
           : <p className="help">Ouvrez le dossier à utiliser (ou créez-en un), puis validez en bas. Partagez ce dossier avec les autres personnes : chacune s’y connecte avec son propre compte.</p>}
       </div>
-      {remplacer && courant ? <RemplacerDossierSheet nom={courant.nom} onClose={() => setRemplacer(false)} onConfirmer={async () => { setRemplacer(false); await utiliser('remplacer'); }} /> : null}
+      {remplacer && courant ? <RemplacerDossierSheet nom={courant.nom} recent={dosRecent} onClose={() => setRemplacer(false)} onConfirmer={async () => { setRemplacer(false); await utiliser(dosRecent ? 'remplacerRecent' : 'remplacer'); }} /> : null}
     </Sheet>
   );
 }
@@ -509,7 +512,7 @@ function CloudAttenteBandeau() {
       : seul ? <Btn kind="primary" size="sm" onClick={() => cloud.reprendreMienne()} data-cloud-attente-miennes="">Reprendre la synchronisation</Btn> : <><Btn kind="primary" size="sm" onClick={() => cloud.reprendre('adopter')} data-cloud-attente-reprendre="">Reprendre les données du dossier</Btn>{a.motif === 'exemple' ? null : <Btn size="sm" onClick={() => cloud.reprendre('reunir')} data-cloud-attente-reunir="">Réunir quand même avec cet appareil</Btn>}</>;
   return (<div className="wrap pb-3 no-print" data-cloud-attente={a.motif}>
     <Notice tone="warn" title={t.titre}>
-      <span className="block">{t.texte}</span>
+      <span className="block">{t.texte}</span>{t.detail ? <><span className="block" data-cloud-attente-detail="">{t.detail}</span><span className="block">{t.suite}</span></> : null}
       {t.quoi && t.quoi.length ? <span className="block" data-cloud-attente-quoi=""><span>Déjà réglé sur cet appareil :</span> {t.quoi.map((x, i) => <span key={x}>{i ? ', ' : ''}<span>{x}</span></span>)}</span> : null}{/* 0.203.0-alpha.1 (audit L1-01) */}
       {seul ? null : a.motif === 'exempleDossier' ? <span className="block text-xs text-ink2">{syncRemplacerPermis(db, uid) ? 'La synchronisation attend votre choix : rien n’est envoyé ni reçu. Si vous remplacez le contenu du dossier, l’ancien contenu est gardé dans son sous-dossier « historique ».' : 'La synchronisation attend : rien n’est envoyé ni reçu. Remplacer le contenu du dossier est réservé aux administrateurs.'}</span>
         : a.motif === 'exempleSeul' ? <span className="block text-xs text-ink2">La synchronisation attend : rien n’est envoyé ni reçu.</span>
@@ -590,6 +593,7 @@ function GoogleDurable({ onConnecter }) {
 }
 function CloudCard() {
   const { cloud, confirm, db, uid } = useApp(); const c = cloud; const seul = !!(c.etat.attente && c.etat.attente.motif === 'exempleSeul' && !(db.meta && db.meta.exemple)); const e = c.etat.attente ? { ...c.etat, attente: syncAttenteActuelle(c.etat.attente, db) } : c.etat; /* 0.184.0-alpha.1 : marque du jeu d'exemple retirée ici */ const cfg = c.config; const reseau = dossierReseau(db); const [remplacerOuvert, setRemplacerOuvert] = useState(false); // 0.124.0-alpha.1
+  const recent = c.statut === 'erreur' && e.echecMotif === 'recent' && syncRemplacerPermis(db, uid); // 1.0.0-beta.2 : fichier du dossier annoncé par une version plus récente
   // 0.95.0-alpha.1 : connexion Google permanente possible quand le site a son relais (connu après sa réponse)
   const [durableDispo, setDurableDispo] = useState(() => GD.durable());
   useEffect(() => { let vivant = true; if (!c.integre) GD.sonderRelais().then(() => { if (vivant) setDurableDispo(GD.durable()); }); return () => { vivant = false; }; }, [cfg.google.clientId, cfg.google.relais]);
@@ -627,12 +631,12 @@ function CloudCard() {
       {c.porteeCourte && c.F.portees ? <div data-cloud-portee-courte=""><Btn kind="primary" size="sm" onClick={() => changer(limiteMs ? 'reduite' : 'etendue')}>{limiteMs ? 'Ouvrir l’accès à vos fichiers' : 'Passer à l’accès étendu'}</Btn></div> : null}
       <div className="mt-1 flex flex-wrap gap-2">
         {e.suspendu && seul ? <Btn kind="primary" size="sm" onClick={() => c.reprendreMienne()} data-cloud-reprendre-miennes="">Reprendre la synchronisation</Btn> : e.suspendu ? <>{e.attente && (e.attente.motif === 'exempleDossier' || e.attente.motif === 'exempleSeul') ? null : <Btn kind="primary" size="sm" onClick={() => c.reprendre('adopter')}>Reprendre les données du dossier</Btn>}{e.attente && /^exemple/.test(e.attente.motif) ? null : <Btn size="sm" onClick={() => c.reprendre('reunir')}>Réunir avec cet appareil</Btn>}{syncRemplacerPermis(db, uid) ? <Btn kind="danger" size="sm" onClick={() => setRemplacerOuvert(true)} data-cloud-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>
-          : c.statut === 'reconnecter' ? <Btn kind="primary" size="sm" data-cloud-reco="" onClick={c.reconnecter}>Se reconnecter à {c.F.nom}</Btn> : c.statut === 'chiffre' && c.clair ? <CloudClairBouton /> : c.statut === 'chiffre' ? <CloudMdpBouton /> : <Btn size="sm" onClick={c.synchroniser} disabled={c.statut === 'synchro'}>⇅ Synchroniser maintenant</Btn>}
+          : c.statut === 'reconnecter' ? <Btn kind="primary" size="sm" data-cloud-reco="" onClick={c.reconnecter}>Se reconnecter à {c.F.nom}</Btn> : c.statut === 'chiffre' && c.clair ? <CloudClairBouton /> : c.statut === 'chiffre' ? <CloudMdpBouton /> : <><Btn size="sm" onClick={c.synchroniser} disabled={c.statut === 'synchro'}>⇅ Synchroniser maintenant</Btn>{recent ? <Btn kind="danger" size="sm" onClick={() => setRemplacerOuvert(true)} data-cloud-remplacer="">Remplacer le contenu du dossier…</Btn> : null}</>}
         {!c.F.local ? <Btn size="sm" onClick={c.changerDossier}>Changer de dossier</Btn> : <Btn size="sm" onClick={() => c.connecter(c.F.id)}>Changer de dossier</Btn>}
         <HistoriqueDossierBtn />{/* 0.203.0-alpha.1 (audit L2-04) */}
         <Btn size="sm" kind="ghost" onClick={async () => { if (await confirm({ title: `Ne plus utiliser ${c.F.nom} ?`, body: `Les données restent sur cet appareil et dans le dossier « ${e.dossier.nom} ». Les autres appareils reliés continuent de l’utiliser.`, ok: 'Se déconnecter' })) { const x = await c.deconnecter(); /* 0.100.0-alpha.1 : documents gardés seulement dans ce dossier */ if (x && x.bloque && await confirm({ title: `${x.bloque} document(s) ne sont que dans ce dossier`, danger: true, ok: 'Se déconnecter quand même', body: 'Leur copie sur cet appareil a été libérée et ils n’ont pas pu y être remis (connexion au dossier nécessaire). Sans ce dossier, ils ne s’ouvriront plus sur cet appareil tant qu’il n’est pas relié de nouveau.' })) c.deconnecter({ forcer: true }); } }} data-cloud-deconnecter="">Se déconnecter</Btn>
       </div>
-      {remplacerOuvert ? <RemplacerDossierSheet nom={e.dossier.nom} onClose={() => setRemplacerOuvert(false)} onConfirmer={async () => { setRemplacerOuvert(false); await c.reprendre('remplacer'); }} /> : null}
+      {remplacerOuvert ? <RemplacerDossierSheet nom={e.dossier.nom} recent={recent} onClose={() => setRemplacerOuvert(false)} onConfirmer={async () => { setRemplacerOuvert(false); await c.reprendre(recent ? 'remplacerRecent' : 'remplacer'); }} /> : null}
     </div>) : null;
   return (
     <section className="card sync-card p-4" aria-labelledby="svc">

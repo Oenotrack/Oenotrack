@@ -152,7 +152,8 @@ function journalAjouter(db, e) {
   x.h = journalEmpreinte(x); db.journalPressoir.push(x); return x;
 }
 // lignes du journal dont le contenu ne correspond plus à leur empreinte (modifiées hors de l'application)
-const journalAlteres = (db) => (db.journalPressoir || []).filter((j) => !j || j.h !== journalEmpreinte(j));
+// 1.0.0-beta.2 : une ligne gardée en double à la réunion de deux bases (« <n°>-r… », 32h) porte l'empreinte de son n° d'origine
+const journalAlteres = (db) => (db.journalPressoir || []).filter((j) => !j || (j.h !== journalEmpreinte(j) && j.h !== journalEmpreinte({ ...j, id: String(j.id).replace(/-r[0-9a-z]+$/, '') })));
 const journalTrie = (db) => [...(db.journalPressoir || [])].filter(Boolean).sort((a, b) => (String(a.quand) < String(b.quand) ? -1 : String(a.quand) > String(b.quand) ? 1 : 0));
 // pesées et marcs validés dont le contenu diffère de leur dernière validation ou correction au journal
 // (modifiés par une version antérieure d'Œnotrack, ou à la main dans un fichier) : à vérifier

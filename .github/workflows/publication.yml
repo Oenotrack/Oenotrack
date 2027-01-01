@@ -1,16 +1,18 @@
 # Page publiée = sources ? — 0.205.0-alpha.1 (audit L3a-07).
 # Le site sert les fichiers de la racine du dépôt (index.html, app/ — programme, données et langues —, sw.js, vendor/…), recopiés à chaque livraison. Ce contrôle les
-# reconstruit depuis les sources et les compare octet par octet : à chaque demande de fusion, et après chaque envoi sur la branche principale
+# reconstruit depuis les sources et les compare octet par octet : à chaque demande de fusion, et après chaque envoi sur une branche publiée
 # (un envoi direct, sans demande de fusion, est ainsi signalé par un e-mail de GitHub). Lecture seule, aucun secret, environ cinq minutes.
 # 0.219.0-alpha.1 (audit L8-07) : une fois ce contrôle réussi sur la branche principale, l'étiquette « vX.Y.Z-alpha.N » de la version est posée sur
 # l'envoi publié, si elle n'existe pas encore ; jamais déplacée ni effacée. Elle sert à retrouver une version (docs/revenir-en-arriere/REVENIR.md).
 # Seul ce second travail peut écrire dans le dépôt, et il ne tourne jamais pour une demande de fusion.
+# 1.0.0-beta.2 : les deux branches publiées sont contrôlées, `main` (site de test) et `validee` (oenotrack.fr), chacune avec ses propres fichiers : leur
+# config.json diffère exprès (un identifiant Google par site), chaque page est construite et comparée depuis la branche elle-même.
 # En cas d'échec : livraison oubliée (recopier dist/web/oenotrack-web/ à la racine), ou fichier de la racine changé à la main (ne pas publier).
 name: Publication
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, validee]
   workflow_dispatch:
 permissions:
   contents: read

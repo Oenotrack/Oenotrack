@@ -299,7 +299,7 @@ const FDS_EPI_LIB = [['gants', /protection des mains|hand protection|^\s*gants\b
 const FDS_EPI_REQ = /\bport(?:er|ez|e|ent|ant)\b|\bport d|\butilis(?:er|ez)\b|\bequiper|\bmunir|\bwear|\buse\b|\bmust\b|\bdoi(?:t|vent)\b|necessaire|obligatoire|requis|exige|indispensable|recommand|conseill|\bsont? (?:a )?(?:porter|prevoir)|^\s*-?\s*(?:des |un |une )?(?:gants|lunettes|bottes|tablier|combinaison|masque|ecran facial|visiere|demi-masque)\b/;
 const FDS_EPI_NEG = /\b(?:non|pas)\s+(?:necessaire|requise?|obligatoire|indispensable|applicable|exigee?|prevue?|utile)s?\b|\baucune?\b|sans objet|n'est pas (?:necessaire|requis)|not (?:required|necessary|needed)|no special|^\s*-?\s*$/;
 function fdsAnalyser(texte) {
-  const T = String(texte || '').replace(/\r/g, '').replace(/[  ]/g, ' ');
+  const T = lectureTexteSur(texte, { fiche: true }).replace(/\r/g, '').replace(/[  ]/g, ' ');
   const lignes = T.split('\n').map((x) => x.replace(/\s+$/, '').replace(/^\s*[·•▪●◦]\s*/, '')); // puces de liste retirées (« · 1.3 », « • Fabricant : »)
   const F = lignes.map((x) => plier(x)); const rep = fdsLignesRepetees(lignes); const repete = (i) => rep.has(fdsCleRepet(lignes[i]));
   // rubriques 1 à 16 (« RUBRIQUE 2 : … », « RUBRIQUE 02: », « SECTION 2 », « 2. Identification des dangers ») et sous-rubriques « 1.3 »

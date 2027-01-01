@@ -95,13 +95,21 @@ const equipHorsService = (e) => (e && e.etat === 'reforme' ? 'réformé' : e && 
 const equipLibelle = (e) => (equipHorsService(e) ? `${e.label} (${equipHorsService(e)})` : (e && e.label) || '');
 const equipementsProposes = (db, garder) => { const G = Array.isArray(garder) ? garder : garder ? [garder] : []; return ((db && db.lists && db.lists.equipements) || []).filter((e) => e && e.id && (equipActif(e) || G.includes(e.id))); };
 const locauxProposes = (db, garder) => { const G = Array.isArray(garder) ? garder : garder ? [garder] : []; return locauxDe(db).filter((l) => l && l.id && ((localActif(l) && !elemSepare(db, l)) || G.includes(l.id))); }; // 0.164.0-alpha.1 : un élément suivi par endroit laisse la place à ses sous-éléments
+// mot du nom (1.0.0-beta.2) → (nom) => bool : du texte, tel quel, sans casse ni accents ; « | » = ou. Une expression simple garde son sens (« ^pressoir » :
+// commence par ; « remu.*gyro », « barriques? », « cuve (inox|bois) »), toute autre écriture est cherchée comme du texte
+function hygMotCle(mot) {
+  const m = plier(mot).slice(0, 200); const reste = m.replace(/\.\*|\\[bdsw.]/g, ''); const nb = (x) => m.split(x).length - 1; let re = null;
+  if (!/[*+{\\]|\(\?/.test(reste) && nb('.*') <= 1 && nb('?') <= 3 && nb('(') <= 2 && nb('[') <= 2) { try { re = new RegExp(m); } catch (e) { re = null; } }
+  const L = m.split('|').filter((x) => x.trim());
+  return (nom) => { const n = plier(nom).slice(0, 300); return (!!re && re.test(n)) || L.some((x) => (x[0] === '^' ? x.length > 1 && n.startsWith(x.slice(1)) : n.includes(x))); };
+}
 // cibles concrètes d'une ligne du plan : contenants (par type ou choisis), équipements (choisis ou d'après un mot du nom), locaux
 // o.tous : toutes les cibles désignées, même hors service (historique, rattachement des interventions)
 function hygCibles(db, cible, o) {
   const tous = !!(o && o.tous);
   const c = cible || {}; const ids = Array.isArray(c.ids) ? c.ids.filter(Boolean) : [];
   if (c.type === 'contenants') { const F = Array.isArray(c.formes) ? c.formes : []; return (db.contenants || []).filter((x) => x.statut !== 'archive' && (ids.length ? ids.includes(x.id) : !F.length || F.includes(x.type))).map((x) => ({ type: 'contenant', id: x.id, nom: x.nom })); }
-  if (c.type === 'equipements') { let re = null; try { re = c.motCle ? new RegExp(plier(c.motCle)) : null; } catch (e) { re = null; } return ((db.lists && db.lists.equipements) || []).filter((x) => x && (tous || equipActif(x)) && (ids.length ? ids.includes(x.id) : re ? re.test(plier(x.label || '')) : false)).map((x) => ({ type: 'equipement', id: x.id, nom: x.label })); }
+  if (c.type === 'equipements') { const mot = c.motCle ? hygMotCle(c.motCle) : null; return ((db.lists && db.lists.equipements) || []).filter((x) => x && (tous || equipActif(x)) && (ids.length ? ids.includes(x.id) : mot ? mot(x.label) : false)).map((x) => ({ type: 'equipement', id: x.id, nom: x.label })); }
   if (c.type === 'locaux') return elemCibles(db, locauxDe(db).filter((x) => x && (tous || localActif(x))), ids, tous).map((x) => ({ type: 'local', id: x.id, nom: x.label }));
   return [];
 }
@@ -233,7 +241,7 @@ function hygTaches(db, today, E) {
         }
         if (q.type === 'apresAssemblages' || q.type === 'apresTirage') {
           const T = opsCamp(q.type === 'apresTirage' ? 'tirage' : 'assemblage').filter((o) => o.date >= depuis && t >= addDays(o.date, 3) && t <= addDays(o.date, HYG_ECHUES_JOURS));
-          const sources = (o) => (o.sources || []).map((s) => (ev.R.pinfo[s.portionId] || {}).contenantId).filter(Boolean);
+          const sources = (o) => (Array.isArray(o.sources) ? o.sources : []).map((s) => (ev.R.pinfo[(s || {}).portionId] || {}).contenantId).filter(Boolean);
           const derniere = T[T.length - 1]; const apres = (o) => (q.type === 'apresTirage' ? `${c.nom} — ${act} après le tirage du ${fmtDate(o.date)}.` : `${c.nom} — ${act} après l’assemblage du ${fmtDate(o.date)}.`);
           if (c.type === 'contenant') { const o = [...T].reverse().find((x) => sources(x).includes(c.id)); if (o && evDe(c.id).some((x) => x.type === 'vidange' && x.date >= o.date && x.date <= t) && !hygFait(I, k, e.actionId, o.date)) P(e, { ...base, cle: `pn:${e.id}:${q.type}:${c.id}:${o.id}`, etat: t > addDays(o.date, 30) ? 'retard' : 'afaire', date: o.date, opId: o.id, msg: apres(o) }); }
           else if (derniere && !hygFait(I, k, e.actionId, derniere.date)) P(e, { ...base, cle: `pn:${e.id}:${q.type}:${c.id}:${derniere.id}`, etat: t > addDays(derniere.date, 30) ? 'retard' : 'afaire', date: derniere.date, opId: derniere.id, msg: apres(derniere) });
