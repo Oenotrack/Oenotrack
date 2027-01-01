@@ -11,10 +11,10 @@ function ConformiteRegistre({ liste }) {
   const ecarts = (db.conformiteEcarts || []).filter((e) => e && R.lots[e.lotId]);
   return (
     <div className="space-y-3" data-conformite-registre="">
-      <Notice tone={liste.some((x) => x.alertes.some(confCompte)) ? 'bad' : 'info'} title="Conformité des lots au référentiel réglementaire">
+      <Aide id="conformite" resume="Intrants, doses et SO₂ de chaque lot, comparés aux référentiels de sa revendication.">
         <span>Recalculée à chaque modification : intrants ajoutés ou hérités, revendication changée (déclassement, passage en bio…), labels visés. Valeurs d’exemple à vérifier (Intrants › Labels & cahiers des charges).</span>
         <span className="mt-1 block text-xs">Sans analyse de SO₂ total, le SO₂ ajouté n’est qu’une information à confirmer par une analyse. Charbon, bentonite, PVPP, colles et adjuvants de filtration se jugent traitement par traitement. Une alerte écartée avec son motif revient si la valeur augmente.</span>
-      </Notice>
+      </Aide>
       {ctrlSansCertificats(db) ? <p className="help" data-conformite-sans-certificats="">{CTRL_SANS_CERTIFICATS}</p> : null}
       <div className="flex flex-wrap items-center gap-3"><span data-conformite-tout=""><Check checked={tout} onChange={setTout} label={`Voir aussi les informations et les alertes écartées (${nAutres} lot(s))`} /></span></div>
       <TblCartes data-trace-tbl="" rows={vus.map((x) => ({ ...x, id: x.lotId }))} empty="Aucun lot en alerte." cols={[
@@ -161,8 +161,8 @@ function DocumentsRecherche() {
   const L = q.trim() ? res : g ? T.filter((x) => x.groupe === g) : T.filter((x) => x.rapport); const G = DOCS_IMPRIMABLES.map(([n]) => [n, T.filter((x) => x.groupe === n).length]).filter((x) => x[1]);
   return (
     <div data-sommaire-impression={L.length}>
-      <Field label="Quel document cherchez-vous ?" help={`${fmt(T.length)} documents à imprimer ou à enregistrer en PDF, dans tous les modules.`}><input className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex. carnet de pressoir, étiquettes, plan de nettoyage" aria-label="Chercher un document à imprimer" data-documents-recherche="" /></Field>
-      {q.trim() ? null : <div className="trace-filtres trace-filtres-ligne my-3" role="group" aria-label="Familles de documents" data-documents-familles="">{[['', 0], ...G].map(([n, k]) => <button key={n || 'rapports'} type="button" className={cx('trf', g === n && 'on')} aria-pressed={g === n} onClick={() => setG(n)} data-documents-famille={n || 'rapports'}><span>{n || 'Rapports à composer'}</span>{k ? ` (${k})` : ''}</button>)}</div>}
+      <Field label="Quel document cherchez-vous ?" help={`${fmt(T.length)} documents à imprimer ou à enregistrer en PDF, dans tous les modules.`}><input className="inp" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ex. carnet de pressoir, étiquettes" aria-label="Chercher un document à imprimer" data-documents-recherche="" /></Field>
+      {q.trim() ? null : <FiltresLigne actif={g} className="my-3" role="group" aria-label="Familles de documents" data-documents-familles="">{[['', 0], ...G].map(([n, k]) => <button key={n || 'rapports'} type="button" className={cx('trf', g === n && 'on')} aria-pressed={g === n} onClick={() => setG(n)} data-documents-famille={n || 'rapports'}><span>{n || 'Rapports à composer'}</span>{k ? ` (${k})` : ''}</button>)}</FiltresLigne>}
       <div className="mt-3">{L.length ? <DocumentsListe L={L} /> : <Empty>Aucun document ne correspond : essayez un autre mot.</Empty>}</div>
     </div>
   );

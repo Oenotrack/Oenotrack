@@ -63,7 +63,8 @@ const onglet = async (page, re) => { await page.click('#tab-equipements'); await
 }
 {
   const { browser, page, errors } = await open({ mobile: true, viewport: { width: 390, height: 844 }, init: init(true) });
-  await onglet(page, /Maintenance/); const t = await txt(page.locator('[data-plan-maintenance]'));
+  await onglet(page, /Maintenance/); await page.locator('[data-plan-maintenance] details.repli-tel > summary').first().click(); await page.waitForTimeout(200); // 0.227 : réglages du plan repliés au téléphone
+  const t = await txt(page.locator('[data-plan-maintenance]'));
   ok('8. anglais au téléphone : échéances, avancement et boutons traduits', /500 h on the meter/.test(t) && /Alerts of the whole plan|Alerts for the whole plan/i.test(t) && /Calendar/.test(t) && /after harvest/i.test(t) && /check to do/i.test(t), t.slice(0, 700));
   ok('8. aucune page plus large que l’écran', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await page.screenshot({ path: SC + '/shots/t240-tel-en.png' });
   await page.locator('[data-maint-remise-ouvrir]').first().click(); await page.waitForTimeout(500); const F = await txt(page.locator('.overlay').last());

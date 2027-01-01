@@ -119,7 +119,10 @@ function FdFournisseurSheet({ domaine, id, onClose, onModifier }) {
   const produits = fdProduitsFiche(db, domaine, id); const seule = fdMarqueSeule(fo); // 0.155.0-alpha.1 : produits de la fiche
   return (<Sheet wide title={fo.nom} sub={seule ? 'Fiche de la marque' : fo.marque ? 'Fournisseur et marque' : (fdDomaineDef(domaine) || [])[1]} onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn></>}>
     <div className="space-y-4" data-fd-fiche={id}>
-      <ArchiveBloc domaine={domaine} id={id} geste={!lect} />{/* 0.216.0-alpha.1 (43f) */}
+      <ArchiveBloc domaine={domaine} id={id} geste={false} />{/* 0.216.0-alpha.1 (43f) ; 0.227.0-beta.1 : fiche déjà archivée dite en tête, « Archiver… » en fin de fiche */}
+      <div className="flex flex-wrap items-start justify-between gap-2"><dl className="kv min-w-0">{fo.contact ? <><dt>Contact</dt><dd translate="no">{fo.contact}</dd></> : null}{fdAutresNoms(fo).length ? <><dt>Aussi reconnue sous</dt><dd translate="no" data-fd-autres-noms="">{fdAutresNoms(fo).join(', ')}</dd></> : null}
+        {rev.length ? <><dt>Revendu par</dt><dd data-fd-revendeurs={rev.length}>{rev.map((r, k) => <span key={r.id}>{k ? ', ' : ''}<button type="button" className="linkish" onClick={() => setAutre(r.id)} translate="no">{r.nom}</button></span>)}</dd></> : null}</dl>
+        {onModifier && !lect ? <Btn size="sm" onClick={onModifier}>Modifier le fournisseur</Btn> : null}</div>
       {seule ? <div data-fd-fiche-marque="marque"><Notice tone="info" title="Fiche commune de la marque">
         <div>Ses documents, saisis une seule fois, valent pour ses produits achetés chez chacun de ses revendeurs.</div>
         {lect ? null : <span className="mt-1 inline-block" data-fd-marque-direct=""><Check checked={!!fo.direct} onChange={(v) => act((d) => fdMarqueDirect(d, domaine, id, v, uid), v ? 'La marque est aussi proposée comme fournisseur.' : 'La marque n’est plus proposée comme fournisseur.')} label="Acheter aussi en direct chez cette marque (proposée comme fournisseur des produits et des arrivages)" /></span>}
@@ -128,9 +131,6 @@ function FdFournisseurSheet({ domaine, id, onClose, onModifier }) {
         {fo.marque ? <div className="text-xs text-ink2 mt-1">Ses documents valent aussi pour ses produits achetés chez d’autres revendeurs ; elle est proposée comme fabricant.</div> : null}
       </div>}
       {fo.marque ? <FdMarqueCommuneSec domaine={domaine} id={id} lect={lect} /> : null}
-      <dl className="kv">{fdAutresNoms(fo).length ? <><dt>Aussi reconnue sous</dt><dd translate="no" data-fd-autres-noms="">{fdAutresNoms(fo).join(', ')}</dd></> : null}{fo.contact ? <><dt>Contact</dt><dd translate="no">{fo.contact}</dd></> : null}
-        {rev.length ? <><dt>Revendu par</dt><dd data-fd-revendeurs={rev.length}>{rev.map((r, k) => <span key={r.id}>{k ? ', ' : ''}<button type="button" className="linkish" onClick={() => setAutre(r.id)} translate="no">{r.nom}</button></span>)}</dd></> : null}</dl>
-      {onModifier && !lect ? <Btn size="sm" onClick={onModifier}>Modifier le fournisseur</Btn> : null}
       <Sec title={`Produits (${produits.length})`}><div data-fd-produits-fiche={produits.length}>
         {produits.length ? <Tbl id="fiche-fournisseur-produits" perso={false} rows={produits} onRow={(x) => setProd(x.id)} rowProps={(x) => ({ 'data-fd-produit-fiche': x.id })} cols={[
           { h: 'Produit', r: (x) => <b translate="no">{x.nom}</b> },
@@ -142,6 +142,7 @@ function FdFournisseurSheet({ domaine, id, onClose, onModifier }) {
       <CertifBioBloc domaine={domaine} id={id} />{/* 0.215.0-alpha.1 */}
       <FdDocsBloc domaine={domaine} fid={id} lect={lect} titre={seule ? 'Documents et certifications de la marque' : fo.marque ? 'Documents et certifications (fournisseur et marque)' : 'Documents et certifications'} />
       <FdAutresListes domaine={domaine} id={id} />
+      {lect || estArchive(fo) ? null : <ArchiveBloc domaine={domaine} id={id} />}
       {prod && domaine === 'intrants' ? <ProduitForm id={prod} onClose={() => setProd(null)} /> : prod && domaine === 'hygiene' ? <HygProduitSheet id={prod} onClose={() => setProd(null)} /> : prod ? <MaintProduitForm id={prod} onClose={() => setProd(null)} /> : null}
       {autre ? <FdFournisseurSheet domaine={domaine} id={autre} onClose={() => setAutre(null)} /> : null}
     </div>
@@ -304,11 +305,13 @@ function FournisseursDocsVue({ domaine, colonnes, onNouveau, onModifier, onSuppr
     {A.length ? <div className="mb-4" data-fd-a-traiter={A.length}><Notice tone={A.some((r) => r.etat === 'expire') ? 'bad' : 'warn'} title={`Documents à renouveler (${A.length})`}>
       <ul className="mt-1 space-y-1">{A.map((r) => <li key={r.x.id} data-fd-a-traiter-doc={r.x.id}><button type="button" className="linkish" onClick={() => setFiche(r.x.fournisseurId)} translate="no">{fdNomFournisseur(db, domaine, r.x.fournisseurId) !== '—' ? fdNomFournisseur(db, domaine, r.x.fournisseurId) : ((db.fournisseurs || []).find((f) => f.id === r.x.fournisseurId) || {}).nom}</button>{' · '}{fdTypeNom(r.x.type)}{' · '}<FdEtatChip x={r.x} date={today} /></li>)}</ul>
     </Notice></div> : null}
-    <Sec title={(fdDomaineDef(domaine) || [])[1]} right={<div className="flex flex-wrap gap-2">
-      <CbToutBouton domaines={[domaine]} lect={lect} />{/* 0.215.0-alpha.1 */}
+    <Sec title={(fdDomaineDef(domaine) || [])[1]} >
+      <BarreOutils chercher={<TI value={q} onChange={setQ} style={{ minWidth: 200, maxWidth: 420, flex: '1 1 260px' }} placeholder="Rechercher : nom, marque revendue, produit…" aria-label="Rechercher un fournisseur" data-fd-recherche="" />}
+        filtres={<ArchivesBascule domaine={domaine} voir={arch} setVoir={setArch} />}
+        outils={<><CbToutBouton domaines={[domaine]} lect={lect} />{/* 0.215.0-alpha.1 */}
       <Btn onClick={() => setSynth(true)} data-fd-synthese-ouvrir="">🖨 Fiche de synthèse</Btn>
-      {lect ? null : <><Btn onClick={() => setTypes(true)} data-fd-types-ouvrir="">⚙ Types de documents</Btn><Btn onClick={() => setDepot(true)} data-fd-depot-ouvrir="">📥 Déposer des documents</Btn><Btn kind="primary" onClick={nouveau} data-fd-nouveau="">＋ Nouveau fournisseur</Btn></>}</div>}>
-      <div className="mb-2" style={{ maxWidth: 420 }}><TI value={q} onChange={setQ} placeholder="Rechercher : nom, marque revendue, produit…" aria-label="Rechercher un fournisseur" data-fd-recherche="" /></div><div className="mb-2"><ArchivesBascule domaine={domaine} voir={arch} setVoir={setArch} /></div>
+      {lect ? null : <><Btn onClick={() => setTypes(true)} data-fd-types-ouvrir="">⚙ Types de documents</Btn><Btn onClick={() => setDepot(true)} data-fd-depot-ouvrir="">📥 Déposer des documents</Btn></>}</>}
+        principal={lect ? null : <Btn kind="primary" onClick={nouveau} data-fd-nouveau="">＋ Nouveau fournisseur</Btn>} />
       <Tbl rows={LF} id={`fournisseurs-${domaine}`} parentDe={(x) => x.revendeur || ''} rowProps={(x) => (x.revendeur ? { 'data-fd-ligne-marque': x.fiche, 'data-fd-ligne-revendeur': x.revendeur } : null)} onRow={(x) => setFiche(x.fiche || x.id)} empty={empty || <VideAction data={`fournisseurs-${domaine}`} titre="Aucun fournisseur" texte="Ajoutez vos fournisseurs pour ranger leurs certificats et attestations." action="＋ Nouveau fournisseur" onAction={lect ? null : nouveau} />} cols={[
         { h: 'Nom', r: (x) => (x.revendeur ? <span className="pl-5" data-fd-marque-ligne={x.fiche}><span aria-hidden="true">↳ </span><b translate="no">{x.nom}</b><Chip className="ml-1" data-fd-est-marque={x.fiche}>{x.direct ? 'marque, achat en direct' : 'marque'}</Chip></span>
           : <span>{x.nbMarques ? <button type="button" className="linkish mr-1" aria-expanded={!replies.includes(x.id)} aria-label={replies.includes(x.id) ? `Déplier les marques de ${x.nom}` : `Replier les marques de ${x.nom}`} onClick={(e) => { e.stopPropagation(); replier(x.id); }} data-fd-replier={x.id}>{replies.includes(x.id) ? '▸' : '▾'}</button> : null}<b translate="no">{x.nom}</b>{x.marque ? <Chip className="ml-1" data-fd-est-marque={x.id}>{x.direct ? 'marque, achat en direct' : 'marque'}</Chip> : null}</span>) }, { h: 'Contact', r: (x) => <>{x.contact ? <span translate="no">{x.contact}</span> : '—'}<ArchiveChip f={x} /></> },
