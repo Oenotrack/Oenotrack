@@ -33,6 +33,7 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
         <p className="accueil-intro">Œnotrack est un logiciel <b>gratuit</b> qui aide à enregistrer et à tracer le travail de la cave, de l’entrée de la vendange jusqu’au flacon.</p>
         <div className="accueil-action">{ouvrir('accueil-btn')}<span className="text-sm text-ink2">{revoir ? 'Vos données sont restées telles quelles.' : 'Au premier lancement, un jeu de données d’exemple permet de tout essayer.'}</span></div>
         <p className="accueil-installable" data-accueil-installable=""><span aria-hidden="true">📲 </span><span>S’installe comme une application sur Windows, macOS, iPhone et iPad, Android et Linux — gratuit, sans magasin d’applications.</span> <button type="button" className="linkish" onClick={() => { try { document.getElementById('accueil-installer').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignoré */ } }} data-accueil-installer-lien="">Comment l’installer ?</button></p>{/* 0.66.0-alpha.1 */}
+        <BetaEncadre />
         <section aria-labelledby="accueil-fonctions"><h2 id="accueil-fonctions" className="accueil-h2">Ce que fait Œnotrack</h2>
           <ul className="accueil-grille">{ACCUEIL_FONCTIONS.map(([ic, t, d]) => <li key={t} className="accueil-carte"><span className="accueil-ic" aria-hidden="true">{ic}</span><b>{t}</b><span>{d}</span></li>)}</ul>
         </section>
@@ -49,19 +50,20 @@ function AccueilPage({ revoir, onOuvrir, onLegal }) {
           <InstallerGuide />
         </section>
         <section className="accueil-donnees" aria-labelledby="accueil-donnees"><h2 id="accueil-donnees" className="accueil-h2">Vos données</h2>
-          <p>Œnotrack ne reçoit aucune de vos données : pas de publicité, pas de mesure d’audience, pas de cookie. Si vous le reliez à votre Google Drive (ou à OneDrive, Dropbox), cet accès sert uniquement à lire et écrire les fichiers d’Œnotrack dans le dossier choisi, directement depuis votre navigateur ; vous pouvez le retirer à tout moment. Détails dans la <button type="button" className="linkish" onClick={() => onLegal('confidentialite')}>politique de confidentialité</button>.</p>
+          <p>Œnotrack ne reçoit aucune de vos données : pas de publicité, pas de cookie, aucun programme de suivi. L’hébergeur compte seulement les visites du site. Si vous le reliez à votre Google Drive (ou à OneDrive, Dropbox), cet accès sert uniquement à lire et écrire les fichiers d’Œnotrack dans le dossier choisi, directement depuis votre navigateur ; vous pouvez le retirer à tout moment. Détails dans la <button type="button" className="linkish" onClick={() => onLegal('confidentialite')}>politique de confidentialité</button>.</p>
           <p data-accueil-relais="">Pour Google, un relais du site transmet seulement l’autorisation de connexion : il ne la garde pas et ne voit aucun fichier.</p>{/* 0.210.0-alpha.1 (audit L7-01) */}
           <p data-accueil-carte="">La carte du cadastre télécharge des données publiques seulement quand vous le demandez : seuls le code de la commune et son emprise sont envoyés, et ces données restent sur votre appareil.</p>{/* 0.55.0-alpha.2 */}
         </section>
         <section aria-labelledby="accueil-fabrication" data-accueil-fabrication=""><h2 id="accueil-fabrication" className="accueil-h2">Qui a fait Œnotrack ?</h2>{/* 0.221.0-beta.1 : 18e-fabrication.js */}
           <FabricationTexte />
         </section>
+        <SoutienCarte />
         <div className="accueil-action accueil-action-bas">{ouvrir('')}</div>
       </main>
       <footer className="accueil-pied">
         <LegalLiens onOuvrir={onLegal} />
-        <span className="sig-liens"><SignalerBouton brut /><ProblemesBouton brut /></span><SoutienLien phrase />
-        <span>Logiciel gratuit · tous droits réservés · {versionEtapeTexte()} {APP_VERSION}{siteOfficielIci(hote) ? '' : <> · site officiel : <a className="linkish" href={adrSite()} target="_blank" rel="noopener noreferrer">{adrNom(adrSite())}</a></>}</span>
+        <span className="sig-liens"><SignalerBouton brut /><ProblemesBouton brut /></span>
+        <span><span>Logiciel gratuit · tous droits réservés</span> · <span>{versionEtapeTexte()}</span> <span translate="no">{APP_VERSION}</span>{siteOfficielIci(hote) ? '' : <> <span>· site officiel :</span> <a className="linkish" href={adrSite()} target="_blank" rel="noopener noreferrer">{adrNom(adrSite())}</a></>}</span>
       </footer>
     </div>
   );

@@ -80,7 +80,7 @@ function mutageSave(db, s, editId, opts) {
   const old = editId ? (db.ops || []).find((o) => o.id === editId) : null; if (editId && !estMutage(old)) return fail('Opération introuvable.');
   if (!isoOK(s.date)) return fail('Date invalide.', { champ: 'date' });
   // 0.225 : mutage d'une partie d'un lot — sous-lot créé juste avant s'il est demandé (16nda) ; il suit la date du mutage corrigé
-  const opsAvant = db.ops.slice(); const lotsAvant = (db.lots || []).slice(); const annuler = (r) => { db.ops = opsAvant; db.lots = lotsAvant; return r; }; if (old) sousLotSuivre(db, s, old);
+  const annuler = sousLotSauver(db); if (old) sousLotSuivre(db, s, old);
   const seqM = opSeqPour(db, s, old, old ? [old.recalageId] : []); const R0 = replayAvant(db, { date: s.date, seq: seqM }, old ? [editId, old.recalageId] : []); // 0.58.0-alpha.2 : état juste avant le mutage (avant : fin de journée)
   const p = R0.portions[s.portionId]; if (!p || !(p.vol > 0)) return annuler(fail('Choisissez la cuve à muter.', { champ: 'portionId' }));
   const pr = (db.produits || []).find((x) => x.id === s.produitId); if (!pr) return annuler(fail('Choisissez l’alcool de mutage (produit des intrants).', { champ: 'produitId' }));
@@ -91,7 +91,8 @@ function mutageSave(db, s, editId, opts) {
   if (hasNum(s.sucres) && !(num(s.sucres) >= 0 && num(s.sucres) <= 600)) return annuler(fail('Sucres du vin invalides (g/L).', { champ: 'sucres' }));
   const an = mutageValeursLot(db, p.lotId, s.date, p.contenantId, R0); const repris = !hasNum(s.tav) && an.tav !== null; if (repris) s = { ...s, tav: an.tav }; // TAV non saisi : celui de la dernière analyse, daté
   const c = mutageCalcul({ volL: p.vol, tav: s.tav, sucres: s.sucres, titre, alcoolL: s.alcoolL, tavVise: s.tavVise }, db); if (!c.ok) return annuler(fail(c.msg, { champ: c.champ || 'alcoolL' }));
-  let sousLot = null; if (!old && s.sousLot === true && catSousLotAutres(R0, s.portionId)) { if (sousLotMemeCode(R0, s.portionId, s.sousLotCode)) return annuler(fail(SOUS_LOT_MEME, { champ: 'sousLotCode' })); sousLot = catSousLotCreer(db, R0, s, 'mutage'); if (!sousLot.ok) return annuler(sousLot); s = { ...s, portionId: sousLot.portionId }; }
+  let sousLot = null; if (!(old && old.sousLotId) && s.sousLot === true && !(opts && opts.apercu) && sousLotAutres(R0, s.portionId)) { sousLot = sousLotPoser(db, R0, s, 'mutage', { seq: seqM, exclure: old ? [editId, old.recalageId] : [], code: s.sousLotCode }); // 0.226 : aussi à la correction
+    if (!sousLot.ok) return annuler(sousLot); s = { ...s, portionId: sousLot.portionId }; }
   if (old && old.recalageId) db.ops = db.ops.filter((o) => o.id !== old.recalageId);
   const qui = Array.isArray(s.operateurs) ? s.operateurs : [];
   // 0.58.0-alpha.2 : recalage.ajoutL — le rejeu ajoute l'alcool au volume de la cuve à cette date (une sortie saisie ensuite, plus tôt, compte) ;
@@ -105,10 +106,10 @@ function mutageSave(db, s, editId, opts) {
     recalageId, operateurs: qui, notes: String(s.notes || '').slice(0, 1000), ...(s.motifDepassement ? { motifDepassement: s.motifDepassement } : {}) };
   // 0.204.0-alpha.1 (audit L4-15, L6c-05) : le vin muté passe au stade « Vin muté » (il restait en fermentation) ; seulement si la cuve mutée fait
   // l'essentiel du lot ; un mutage d'avant corrigé garde ce qu'il avait
-  if (old) { if (old.stade) spec.stade = old.stade; } else { const st = stadeOrigine(db, 'mute'); const vl = sum(Object.values(R0.portions).filter((x) => x.lotId === p.lotId), (x) => x.vol); if (st && vl > 0 && (sousLot || p.vol >= vl / 2)) spec.stade = st; }
+  if (old && !sousLot) { if (old.stade) spec.stade = old.stade; } else { const st = stadeOrigine(db, 'mute'); const vl = sum(Object.values(R0.portions).filter((x) => x.lotId === p.lotId), (x) => x.vol); if (st && vl > 0 && (sousLot || p.vol >= vl / 2)) spec.stade = st; }
   formPropreSpec(db, spec, 'mutage', 'mutage', s, old); // 0.115.0-alpha.1 : champs personnalisés
   const slId = sousLot ? sousLot.op.id : (old && old.sousLotId) || ''; if (slId) spec.sousLotId = slId; // 0.225
-  const r2 = opSave(db, spec, editId, opts); return r2.ok ? r2 : annuler(r2);
+  const r2 = opSave(db, spec, editId, opts); if (!r2.ok) return annuler(r2); if (!sousLot) return r2; const fin = sousLotFinir(db, sousLot.ctx, opts); return fin.ok ? r2 : annuler(fin);
 }
 
 /* ---------- tries ---------- */

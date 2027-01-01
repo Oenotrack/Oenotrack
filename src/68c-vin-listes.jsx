@@ -6,11 +6,11 @@ function RichRow({ k, x, i, n, children }) {
       <ColorInp label={`Couleur de ${x.label}`} value={x.couleur || '#8C9792'} onChange={(v) => ed({ couleur: v })} />
       <input className="inp" style={{ flex: '2 1 180px', width: 'auto', minWidth: 140 }} defaultValue={x.label} key={`l${x.label}`} aria-label="Libellé" onBlur={(e) => { if (e.target.value.trim() && e.target.value.trim() !== x.label) ed({ label: e.target.value }, 'Libellé modifié.'); }} />
       {children(ed)}
-      <div className="ml-auto flex gap-1">
+      <SiEcrit><div className="ml-auto flex gap-1">
         <Btn size="sm" disabled={i === 0} aria-label={`Monter ${x.label}`} onClick={() => act((d) => richListCont(d, k, 'up', x.id))}>↑</Btn>
         <Btn size="sm" disabled={i === n - 1} aria-label={`Descendre ${x.label}`} onClick={() => act((d) => richListCont(d, k, 'down', x.id))}>↓</Btn>
         <Btn size="sm" kind="danger" aria-label={`Supprimer ${x.label}`} onClick={() => suppr(`Supprimer « ${x.label} » ?`, (d) => richListCont(d, k, 'del', x.id), 'Supprimé.')}>✕</Btn>
-      </div>
+      </div></SiEcrit>
     </div>
   );
 }
@@ -18,11 +18,11 @@ function RichAdd({ k, placeholder, extra }) {
   const { act } = useApp(); const [v, setV] = useState(''); const [c, setC] = useState('#8C9792');
   const add = () => { const r = act((d) => richListCont(d, k, 'add', null, { label: v, couleur: c, ...(extra || {}) }), 'Ajouté.'); if (r && r.ok) setV(''); };
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+    <SiEcrit><div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
       <ColorInp label="Couleur du nouvel élément" value={c} onChange={setC} />
       <input className="inp" style={{ flex: '1 1 220px', width: 'auto' }} value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} placeholder={placeholder} aria-label={placeholder} />
       <Btn kind="primary" size="sm" onClick={add}>＋ Ajouter</Btn>
-    </div>
+    </div></SiEcrit>
   );
 }
 
@@ -39,7 +39,7 @@ function StadesEditor() {
           <Check checked={!!x.masque} onChange={(v) => ed({ masque: v })} label="masqué" />
         </>)}</RichRow>))}
       <RichAdd k="stades" placeholder="Nouveau stade (ex. Sur lies, En barrique, Macération…)" />
-      <Btn size="sm" onClick={() => act((d) => richListReset(d, 'stades'), 'Stades par défaut réajoutés.')}>Réajouter les stades par défaut manquants</Btn>
+      <SiEcrit><Btn size="sm" onClick={() => act((d) => richListReset(d, 'stades'), 'Stades par défaut réajoutés.')}>Réajouter les stades par défaut manquants</Btn></SiEcrit>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function CouleursEditor() {
       <RichAdd k="couleursVin" placeholder="Nouvelle couleur (ex. Gris, Orange / macéré…)" />
       <div className="flex flex-wrap items-center gap-2 pt-1"><span className="lbl mb-0">Couleur proposée par défaut aux moûts</span>
         <ListeSelect className="inp" style={{ width: 'auto' }} value={couleurDefaut(db)} onChange={(e) => act((d) => { d.settings.couleurDefaut = e.target.value; return okr(); }, 'Couleur par défaut enregistrée.')} aria-label="Couleur par défaut des moûts">{L.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</ListeSelect>
-        <Btn size="sm" onClick={() => act((d) => richListReset(d, 'couleursVin'), 'Couleurs par défaut réajoutées.')}>Réajouter blanc / rosé / rouge</Btn>
+        <SiEcrit><Btn size="sm" onClick={() => act((d) => richListReset(d, 'couleursVin'), 'Couleurs par défaut réajoutées.')}>Réajouter blanc / rosé / rouge</Btn></SiEcrit>
       </div>
     </div>
   );
@@ -125,14 +125,14 @@ function QualifsEditor() {
           <input className="inp" style={{ width: 96 }} defaultValue={x.court || ''} key={`c${x.court}`} maxLength={8} aria-label={`Abréviation de ${x.label}`} title="Abréviation (plan de cave, rapports)" onBlur={(e) => { if (e.target.value.trim().toUpperCase() !== (x.court || '')) ed(x.id, { court: e.target.value }); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
           <span className="chip">rang {i + 1}</span>{n ? <Chip title="Lots, opérations, déclassements…">{n}×</Chip> : null}
           {conv ? <span className="text-xs text-ink2">reste au rang 1</span> : <Check checked={!!x.masque} onChange={(v) => ed(x.id, { masque: v }, v ? 'Revendication masquée : elle n’est plus proposée à la saisie.' : 'Revendication de nouveau proposée.')} label="masquée" />}
-          <div className="ml-auto flex gap-1">
+          <SiEcrit><div className="ml-auto flex gap-1">
             <Btn size="sm" disabled={conv || i <= 1} aria-label={`Monter ${x.label}`} onClick={() => act((d) => richListCont(d, 'qualifs', 'up', x.id))}>↑</Btn>
             <Btn size="sm" disabled={conv || i === L.length - 1} aria-label={`Descendre ${x.label}`} onClick={() => act((d) => richListCont(d, 'qualifs', 'down', x.id))}>↓</Btn>
             <Btn size="sm" kind="danger" disabled={conv || n > 0} title={conv ? 'Rang 1 : se renomme mais ne se supprime pas' : n ? 'Utilisée : masquez-la plutôt' : 'Supprimer'} aria-label={`Supprimer ${x.label}`} onClick={() => del(x)}>✕</Btn>
-          </div>
+          </div></SiEcrit>
           {qualifEstBio(x) ? <QualifAgrement q={x} /> : null}
         </div>); })}
-      <div className="rounded-md border border-dashed border-line p-3" data-qualif-ajout="">
+      <SiEcrit><div className="rounded-md border border-dashed border-line p-3" data-qualif-ajout="">
         <div className="mb-2 text-sm font-semibold">Ajouter une revendication</div>
         <div className="flex flex-wrap items-end gap-2">
           <Group label="Couleur"><ColorInp label="Couleur de la nouvelle revendication" value={nv.couleur} onChange={(v) => setNv({ ...nv, couleur: v })} /></Group>
@@ -145,7 +145,7 @@ function QualifsEditor() {
           <Btn kind="primary" onClick={add}>＋ Ajouter</Btn>
         </div>
       </div>
-      <Btn size="sm" onClick={() => act((d) => { const r = richListReset(d, 'qualifs'); syncConfig(d); return r; }, 'Revendications d’origine réajoutées (en fin de liste).')}>Réajouter Conventionnel, BIO et Demeter s’ils manquent</Btn>
+      <Btn size="sm" onClick={() => act((d) => { const r = richListReset(d, 'qualifs'); syncConfig(d); return r; }, 'Revendications d’origine réajoutées (en fin de liste).')}>Réajouter Conventionnel, BIO et Demeter s’ils manquent</Btn></SiEcrit>
     </div>
   );
 }

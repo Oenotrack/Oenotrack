@@ -83,7 +83,7 @@ function FdDocForm({ domaine, fournisseurId, id, preset, fichier, maj, avis, apr
 // documents d'un fournisseur ou d'une fiche de marque : en vigueur, archives, « ＋ Document », nouvelles versions par l'IA (0.151.0-alpha.1 : bloc commun)
 function FdDocsBloc({ domaine, fid, lect, titre, cle = 'fournisseur', vide }) {
   const { db, toast } = useApp(); const [form, setForm] = useState(null); const [view, setView] = useState(null); const suppr = useSupprimer();
-  const ia = useIaUsage(); const [busy, setBusy] = useState(false); const [res, setRes] = useState(null);
+  const ia = useIaUsage(); const [busy, setBusy] = useState(false); const [res, setRes] = useState(null); const [depot, setDepot] = useState(false); /* 0.226 */
   const sansProd = domaine === 'partenaires' || domaine === 'exploitation' || domaine === CT_DOMAINE; const today = todayISO(); const D = fdDocsFiche(db, domaine, fid);
   // docId (0.182.0-alpha.1) : un seul document, depuis sa ligne
   const chercher = async (docId) => {
@@ -98,7 +98,7 @@ function FdDocsBloc({ domaine, fid, lect, titre, cle = 'fournisseur', vide }) {
     { h: 'Produits couverts', r: (x) => <span className="text-xs" translate={x.portee === 'produits' ? 'no' : undefined}>{fdPorteeTexte(db, x.domaine, x)}</span> },
     { h: 'Document', r: (x) => { const F = fdFichiers(db, x.id); return F.length ? <span className="inline-flex flex-wrap items-center gap-1"><button type="button" className="linkish" onClick={(e) => { e.stopPropagation(); setView(F[0]); }} data-fd-fichier-ouvrir={x.id}><DocNomAffiche d={F[0]} origine={false} /></button><DocRenommerBtn d={F[0]} locked={lect} />{docRenomme(F[0]) ? <span className="block w-full text-xs text-ink2" data-doc-fichier-origine={F[0].id}><span>fichier :</span>{' '}<span translate="no">{F[0].nom}</span></span> : null}</span> : '—'; } }, // 0.149.0-alpha.1 : nom du document, renommable,
     { h: '', r: (x) => (lect ? null : <LigneActions titre={fdTypeNom(x.type)} onModifier={() => ouvrirDoc(x)} onSupprimer={() => suppr(`Retirer « ${fdTypeNom(x.type)} » ?`, (d) => fdDocDelete(d, x.id), 'Document retiré.', { corps: domaine === 'exploitation' || domaine === CT_DOMAINE ? 'Le document et son fichier sont retirés.' : domaine === 'partenaires' ? 'Le document et son fichier sont retirés de la fiche du partenaire.' : 'Le document et son fichier sont retirés de la fiche du fournisseur.' })}>{fdRemplace(db, x) || sansProd ? null : (fermer) => <MenuItem ic="🤖" disabled={!!busy} onClick={() => { fermer(); chercher(x.id); }} data-fd-doc-chercher={x.id}>Chercher sa nouvelle version</MenuItem>}</LigneActions>) }].filter((c) => !sansProd || c.h !== 'Produits couverts');
-  const boutons = lect ? null : <div className="flex flex-wrap gap-2">{sansProd ? null : <IaBouton usage="docFournisseurMaj" busy={busy === true} onClick={() => chercher()} data-fd-ia-versions={cle === 'fournisseur' ? '' : fid}>Chercher les nouvelles versions</IaBouton>}<Btn kind="primary" onClick={() => setForm({})} data-fd-doc-nouveau={cle === 'fournisseur' ? '' : fid}>＋ Document</Btn></div>;
+  const boutons = lect ? null : <div className="flex flex-wrap gap-2">{sansProd ? null : <IaBouton usage="docFournisseurMaj" busy={busy === true} onClick={() => chercher()} data-fd-ia-versions={cle === 'fournisseur' ? '' : fid}>Chercher les nouvelles versions</IaBouton>}{domaine === 'partenaires' ? <Btn onClick={() => setDepot(true)} data-fd-depot-partenaire={fid}>📥 Déposer et lire un certificat</Btn> : null}<Btn kind="primary" onClick={() => setForm({})} data-fd-doc-nouveau={cle === 'fournisseur' ? '' : fid}>＋ Document</Btn></div>;
   const corps = (<>
     {typeof busy === 'string' && busy ? <p className="mb-2 flex items-center gap-2 text-sm" role="status"><Sablier taille={18} /><span>Recherche de la nouvelle version…</span></p> : null}
     <Tbl rows={D.actuels} id={`${cle}-documents`} perso={false} empty={vide || 'Aucun document : rangez ici les certificats (bio, ISO 22000…) et les attestations du fournisseur.'} onRow={lect ? null : ouvrirDoc} cols={cols} />
@@ -106,6 +106,7 @@ function FdDocsBloc({ domaine, fid, lect, titre, cle = 'fournisseur', vide }) {
       <div className="mt-2"><Tbl rows={D.archives} id={`${cle}-documents-archives`} perso={false} onRow={lect ? null : ouvrirDoc} cols={cols} /></div></details> : null}
     {form ? <FdDocForm domaine={form.dom || domaine} fournisseurId={form.fid || fid} id={form.id} preset={form.preset} onClose={() => setForm(null)} /> : null}
     {view ? <DocViewer doc={view} onClose={() => setView(null)} locked={lect} /> : null}
+    {depot ? <FdDepotSheet domaine={domaine} fid={fid} onClose={() => setDepot(false)} /> : null}
     {res ? <FdIaVersionsSheet domaine={domaine} res={res} onClose={() => setRes(null)} onPreparer={(p) => { setRes(null); setForm({ fid: p.fournisseurId, preset: { fournisseurId: p.fournisseurId, type: p.type, organisme: p.organisme, numero: p.numero, debut: p.debut, fin: p.fin, notes: p.url ? `Source : ${p.url}` : '', ia: { usage: 'docFournisseurMaj', le: new Date().toISOString() } } }); }} /> : null}
   </>);
   return titre ? <Sec title={`${titre} (${D.actuels.length})`} right={boutons}>{corps}</Sec> : <div className="space-y-2"><div className="flex flex-wrap justify-end">{boutons}</div>{corps}</div>;
@@ -214,19 +215,21 @@ function FdIaVersionsSheet({ domaine, res, onPreparer, onClose }) {
 async function fdFichierTexte(f) {
   try { const u8 = new Uint8Array(await f.arrayBuffer()); if (docTypeOctets(u8) !== 'pdf' && !/\.(txt|docx|odt)$/i.test(f.name || '')) return ''; const r = await codifDocLireFichier(f); return r && r.ok ? r.texte : ''; } catch (e) { return ''; }
 }
-function FdDepotSheet({ domaine, onClose }) {
+// fid (0.226) : dépôt depuis la fiche d'un partenaire — déjà choisi, et dit quand le document ne cite pas son nom
+function FdDepotSheet({ domaine, fid, onClose }) {
+  const part = domaine === 'partenaires'; const qui = part ? 'Partenaire' : 'Fournisseur';
   const { db, uid } = useApp(); const act = useActFiche(); const { add } = useDocActions(); const ia = useIaUsage(); const [L, setL] = useState([]); const [busy, setBusy] = useState(false);
   const fourn = sansArchives(domaine === 'intrants' ? db.fournisseurs : fdListe(db, domaine)).sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
   const lire = async (fs) => {
     setBusy(true); const out = [];
-    for (const f of fs) { const texte = await fdFichierTexte(f); const r = fdLire(db, domaine, texte, { fichier: f.name }); out.push({ cle: `${f.name}-${Date.now()}-${out.length}`, f, texte, coche: true, ...r }); }
+    for (const f of fs) { const texte = await fdFichierTexte(f); const r = fdDepotLu(db, fdLire(db, domaine, texte, { fichier: f.name }), fid, texte); out.push({ cle: `${f.name}-${Date.now()}-${out.length}`, f, texte, coche: !r.autreNom /* 0.226 : au nom d'un autre partenaire, à cocher soi-même */, ...r }); }
     setL((x) => [...x, ...out]); setBusy(false);
   };
   const lireIa = async (i, A) => { // A (0.197.0-alpha.1) : autre assistant
     const l = L[i]; setBusy(true);
     try {
       const images = l.texte ? [] : await iaImagesDepuisFichiers([l.f], { pages: 2 }); const P = iaPromptDocFournisseur(db, domaine, { texte: l.texte, fichier: l.f.name, images });
-      const R = await ia.demander('docFournisseur', { ...P, actif: A }); if (R) { const v = iaLireDocFournisseur(db, domaine, R.valeur || iaJson(R.texte)); setL((x) => x.map((y, j) => (j === i ? { ...fdReunirLectures(y, v), ia: { usage: 'docFournisseur', le: new Date().toISOString() }, iaNom: (A || iaPour('docFournisseur')).nom } : y))); }
+      const R = await ia.demander('docFournisseur', { ...P, actif: A }); if (R) { const v = iaLireDocFournisseur(db, domaine, R.valeur || iaJson(R.texte)); setL((x) => x.map((y, j) => (j === i ? { ...fdDepotLu(db, fdReunirLectures(y, v), fid, y.texte || 'ia', v), ia: { usage: 'docFournisseur', le: new Date().toISOString() }, iaNom: (A || iaPour('docFournisseur')).nom } : y))); }
     } finally { setBusy(false); }
   };
   const maj = (i, k, v) => setL((x) => x.map((y, j) => (j === i ? { ...y, [k]: v } : y)));
@@ -239,23 +242,24 @@ function FdDepotSheet({ domaine, onClose }) {
     }
     if (n) onClose();
   };
-  return (<Sheet wide title="Déposer des documents de fournisseurs" sub="Certificats et attestations : chaque fichier est lu (fournisseur, type, organisme, n°, dates), à vérifier avant d’enregistrer." onClose={onClose}
+  return (<Sheet wide title={part ? 'Déposer des certificats de partenaires' : 'Déposer des documents de fournisseurs'} sub={part ? 'Certificats et attestations : chaque fichier est lu (partenaire, type, organisme, n°, dates), à vérifier avant d’enregistrer.' : 'Certificats et attestations : chaque fichier est lu (fournisseur, type, organisme, n°, dates), à vérifier avant d’enregistrer.'} onClose={onClose}
     footer={<><Btn onClick={onClose}>Fermer</Btn><Btn kind="primary" disabled={!coches.length || busy} onClick={enregistrer} data-fd-depot-enregistrer="">{`Enregistrer (${coches.length})`}</Btn></>}>
     <div className="space-y-3" data-fd-depot={domaine}>
-      <ZoneDepot onFiles={lire} busy={busy} accept={DOC_ACCEPT} label="Déposer des fichiers" inputLabel="Documents des fournisseurs" />
+      <ZoneDepot onFiles={lire} busy={busy} accept={DOC_ACCEPT} label="Déposer des fichiers" inputLabel={part ? 'Certificats des partenaires' : 'Documents des fournisseurs'} />
       {L.map((l, i) => (
         <div key={l.cle} className="card p-3" data-fd-depot-ligne={i} data-fd-trouves={l.trouves.length}>
           <div className="flex flex-wrap items-center gap-2"><span data-fd-depot-coche=""><Check checked={l.coche} onChange={(v) => maj(i, 'coche', v)} label={<b translate="no">{l.f.name}</b>} /></span>
             <span className="text-xs text-ink2">{l.texte ? `Lu : ${l.trouves.length} information(s) sur 6` : 'Aucun texte (scan) : à compléter, ou lire avec l’IA'}</span>
             <span className="ml-auto"><IaBouton usage="docFournisseur" busy={busy} onClick={() => lireIa(i)} data-fd-depot-ia={i}>Lire avec l’IA</IaBouton></span></div>
           <div className="mt-2 grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))' }}>
-            <Field label="Fournisseur"><SI plain value={l.fournisseurId} onChange={(v) => maj(i, 'fournisseurId', v)} options={[{ value: '', label: l.fournisseurNom ? `Lu : ${l.fournisseurNom} (à choisir)` : 'Choisir…' }, ...fourn.map((x) => ({ value: x.id, label: x.nom }))]} aria-label={`Fournisseur ${i + 1}`} data-fd-depot-fournisseur={i} />{l.archiveId && !l.fournisseurId ? <ArchiveNomAvis domaine={domaine} archiveId={l.archiveId} onRemis={(x) => maj(i, 'fournisseurId', x)} /> : null}</Field>
+            <Field label={qui}><SI plain value={l.fournisseurId} onChange={(v) => maj(i, 'fournisseurId', v)} options={[{ value: '', label: l.fournisseurNom ? `Lu : ${l.fournisseurNom} (à choisir)` : 'Choisir…' }, ...fourn.map((x) => ({ value: x.id, label: x.nom }))]} aria-label={`${qui} ${i + 1}`} data-fd-depot-fournisseur={i} />{l.archiveId && !l.fournisseurId ? <ArchiveNomAvis domaine={domaine} archiveId={l.archiveId} onRemis={(x) => maj(i, 'fournisseurId', x)} /> : null}</Field>
             <Field label="Type"><ComboLibre value={l.typeTexte != null ? l.typeTexte : l.type ? fdTypeNom(l.type) : ''} onChange={(v) => maj(i, 'typeTexte', v)} options={fdTypesOptions(l.type).map((o) => ({ value: o.label, label: o.label }))} placeholder="Choisir ou saisir…" aria-label={`Type ${i + 1}`} data-fd-depot-type={i} /></Field>
             <Field label="Organisme"><TI value={l.organisme} onChange={(v) => maj(i, 'organisme', v)} aria-label={`Organisme ${i + 1}`} /></Field>
             <Field label="N°"><TI value={l.numero} onChange={(v) => maj(i, 'numero', v)} aria-label={`Numéro ${i + 1}`} data-fd-depot-numero={i} /></Field>
             <Field label="Du"><DI value={l.debut} onChange={(v) => maj(i, 'debut', v)} aria-label={`Début ${i + 1}`} data-fd-depot-debut={i} /></Field>
             <Field label="Au"><DI value={l.fin} onChange={(v) => maj(i, 'fin', v)} aria-label={`Fin ${i + 1}`} data-fd-depot-fin={i} /></Field>
           </div>
+          {l.autreNom != null && l.fournisseurId === fid ? <p className="mt-1 text-sm text-warn" data-fd-depot-autre={i}>{l.autreNom ? <><span>Le document cite un autre partenaire :</span> <b translate="no">{l.autreNom}</b></> : 'Le nom de ce partenaire n’a pas été trouvé dans le document : vérifiez que c’est bien le sien.'}</p> : null}{/* 0.226 */}
           <FdVerif x={{ type: l.typeTexte != null ? fdTypeDeTexte(l.typeTexte) : l.type, debut: l.debut, fin: l.fin }} />
           <div className="mt-2"><Field label="Nom du document" help="Proposé d’après le type, l’organisme et les dates ; affiché à la place du nom du fichier."><input className="inp" value={l.nom != null ? l.nom : fdDocNomPropose(db, { ...l, ...(l.typeTexte != null ? { type: fdTypeDeTexte(l.typeTexte) || l.typeTexte } : {}), domaine })} maxLength={DOC_TITRE_MAX} onChange={(e) => maj(i, 'nom', e.target.value)} aria-label={`Nom du document ${i + 1}`} data-fd-depot-nom={i} /></Field></div>
           {l.ia ? <div className="flex flex-wrap items-center gap-2"><IaTrace propose /><IaRelire usage="docFournisseur" fait={l.iaNom} nom={l.f.name} disabled={busy} onRelire={(A) => lireIa(i, A)} /></div> : null}

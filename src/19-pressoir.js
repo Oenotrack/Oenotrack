@@ -126,10 +126,10 @@ const estMarc = (o) => !!(o && o.type === 'pressurage' && o.marc);
 const heureOK = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 const heureNow = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const instantDe = (date, heure) => (isoOK(date) ? new Date(`${date}T${heureOK(heure) ? heure : '00:00'}:00`).getTime() : NaN);
-// numéros des pesées et des marcs : suite continue par année (annulés compris, gardés au journal)
+// numéros des pesées et des marcs : suite continue par vendange (annulés compris, gardés au journal) ; 0.226 : suite notée avec la saisie (10d)
 function numerosPris(db, objet, annee, sauf) {
   const t = objet === 'pesee' ? 'apport' : 'pressurage'; const n = [];
-  (db.ops || []).forEach((o) => { const x = o[objet]; if (o.type === t && o.id !== sauf && x && num(x.num) > 0 && yearOf(o.date) === annee) n.push(num(x.num)); });
+  (db.ops || []).forEach((o) => { const x = o[objet]; if (o.type === t && o.id !== sauf && x && num(x.num) > 0 && regSerie(o) === annee) n.push(num(x.num)); });
   (db.journalPressoir || []).forEach((j) => { if (j.objet === objet && j.action === 'annulation' && num(j.annee) === annee && num(j.num) > 0) n.push(num(j.num)); });
   return n;
 }
@@ -163,7 +163,7 @@ function registreEcarts(db) {
 // n° en double (saisies faites en même temps sur deux appareils, puis réunies par la synchronisation)
 function registreDoublons(db, objet, annee) {
   const t = objet === 'pesee' ? 'apport' : 'pressurage'; const m = new Map(); // 0.203.0-alpha.1 : « A-12 » et « B-12 » ne sont pas en double
-  (db.ops || []).forEach((o) => { if (o.type === t && o[objet] && num(o[objet].num) > 0 && yearOf(o.date) === annee) { const n = regNum(o); const k = String(n); if (m.has(k)) m.get(k).ops.push(o); else m.set(k, { num: typeof n === 'string' ? n : num(n), ops: [o] }); } });
+  (db.ops || []).forEach((o) => { if (o.type === t && o[objet] && num(o[objet].num) > 0 && vendangeAn(o.date) === annee) { const n = regNum(o); const k = `${regSerie(o)}|${n}`; /* 0.226 : deux suites ne sont pas en double */ if (m.has(k)) m.get(k).ops.push(o); else m.set(k, { num: typeof n === 'string' ? n : num(n), ops: [o] }); } });
   return [...m.values()].filter((x) => x.ops.length > 1);
 }
 // appelé par opSave : numéros, marques de saisie, motif obligatoire et journal pour les pesées et marcs validés
@@ -178,11 +178,13 @@ function registreAvantEnregistrer(db, old, op, opts) {
   const p = pressoirParams(db, op);
   if (!op[objet] && !old && p.registre) op[objet] = {}; // profil réglementaire : toute nouvelle pesée, tout nouveau marc entre au registre
   if (!op[objet]) return okr();
-  const x = op[objet]; const annee = yearOf(op.date);
+  const x = op[objet]; const annee = vendangeAn(op.date); /* 0.226 */ const s0 = old && old[objet] ? regSerie(old) : annee;
   // 0.203.0-alpha.1 (audit L2-08) : un numéro déjà donné ne change plus quand la saisie est corrigée, même s'il est en double (il est
   // signalé au Journal : « Nouveau n° », avec son motif) ; seule une saisie nouvelle, sans numéro ou passée à une autre vendange en reçoit un
-  if (!(num(x.num) > 0) || (old && yearOf(old.date) !== annee)) regNumPoser(db, x, objet, annee);
-  else if (!(old && old[objet] && num(old[objet].num) > 0) && numerosPris(db, objet, annee, op.id).includes(num(x.num))) regNumPoser(db, x, objet, annee); // copie d'un autre appareil
+  // 0.226 : même vendange = même numéro (pesée de décembre corrigée en janvier) ; une saisie de janvier d'avant garde le sien
+  if (!(num(x.num) > 0) || (old && (vendangeAn(old.date) !== annee || (s0 !== annee && yearOf(old.date) !== yearOf(op.date))))) regNumDonner(db, op, objet);
+  else if (!(old && old[objet] && num(old[objet].num) > 0) && numerosPris(db, objet, annee, op.id).includes(num(x.num))) regNumDonner(db, op, objet); // copie d'un autre appareil
+  else regSerieNoter(op, objet, old && old[objet] && num(old[objet].num) > 0 ? s0 : annee);
   if (!old && opts.maintenant && !x.saisiLe) x.saisiLe = opts.maintenant;
   // pesée : poids net changé directement (formulaire des opérations) → brut et tare retirés (ils ne correspondent plus)
   if (objet === 'pesee' && hasNum(x.brutKg) && hasNum(x.tareKg) && Math.abs(r2(num(x.brutKg) - num(x.tareKg)) - num(op.kg)) > 0.01) { delete x.brutKg; delete x.tareKg; }
@@ -193,7 +195,7 @@ function registreAvantEnregistrer(db, old, op, opts) {
     const a = resumeRegistre(old); const b = resumeRegistre(op);
     if (JSON.stringify(a) !== JSON.stringify(b) && !opts.apercu) {
       if (!String(opts.motif || '').trim()) return fail(`${objet === 'pesee' ? 'Pesée' : 'Marc'} n° ${regNum(old)} validé${objet === 'pesee' ? 'e' : ''} : indiquez le motif de la correction (elle est gardée au journal du pressoir).`, { champ: 'motif' });
-      journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee, action: 'correction', motif: opts.motif, par: opts.par, avant: a, apres: b });
+      journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee: regSerie(op), action: 'correction', motif: opts.motif, par: opts.par, avant: a, apres: b });
     }
   }
   return okr();
@@ -204,7 +206,7 @@ function registreAvantSupprimer(db, op, opts) {
   if (!(estPesee(op) || estMarc(op))) return okr();
   const objet = op.type === 'apport' ? 'pesee' : 'marc'; const x = op[objet];
   if (x.valide && !String(opts.motif || '').trim()) return fail(`${objet === 'pesee' ? 'Pesée' : 'Marc'} n° ${regNum(op)} validé${objet === 'pesee' ? 'e' : ''} : annulez-l${objet === 'pesee' ? 'a' : 'e'} depuis l’onglet Pressoir, avec le motif de l’annulation (gardé au journal).`);
-  if (num(x.num) > 0) journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee: yearOf(op.date), action: 'annulation', motif: opts.motif || 'Saisie non validée supprimée', par: opts.par, avant: resumeRegistre(op) });
+  if (num(x.num) > 0) journalAjouter(db, { quand: opts.maintenant, objet, opId: op.id, num: x.num, numero: regNum(op), annee: regSerie(op), action: 'annulation', motif: opts.motif || 'Saisie non validée supprimée', par: opts.par, avant: { ...resumeRegistre(op), ...(objet === 'pesee' && x.siteId ? { siteId: x.siteId } : {}) } }); // 0.226 : site d'une pesée annulée (registre d'un site)
   return okr();
 }
 
@@ -294,17 +296,17 @@ function peseeSave(db, f, id, ctx) {
   { const e = marcsPoser(spec, f, old); if (e) return e; } // 0.199.0-alpha.1 : marcs de raisin sortis
   ['champs', 'jauges', 'sousType'].forEach((k) => { if (old && old[k] !== undefined && spec[k] === undefined) spec[k] = old[k]; });
   const s = opSave(db, spec, id || null, { motif: ctx.motif, par: ctx.par, maintenant: ctx.maintenant || new Date().toISOString(), ...(ctx.forcer ? { forcer: true } : {}) }); if (!s.ok) return s; // 0.58.0-alpha.2 : dépendances confirmées
-  if (ctx.valider !== false && !s.op.pesee.valide) { s.op.pesee.valide = { le: ctx.maintenant || new Date().toISOString(), par: ctx.par || '' }; journalAjouter(db, { quand: s.op.pesee.valide.le, objet: 'pesee', opId: s.op.id, num: s.op.pesee.num, numero: regNum(s.op), annee: yearOf(s.op.date), action: 'validation', par: ctx.par, apres: resumeRegistre(s.op) }); }
+  if (ctx.valider !== false && !s.op.pesee.valide) { s.op.pesee.valide = { le: ctx.maintenant || new Date().toISOString(), par: ctx.par || '' }; journalAjouter(db, { quand: s.op.pesee.valide.le, objet: 'pesee', opId: s.op.id, num: s.op.pesee.num, numero: regNum(s.op), annee: regSerie(s.op), action: 'validation', par: ctx.par, apres: resumeRegistre(s.op) }); }
   return okr({ op: s.op });
 }
 function peseeValider(db, id, ctx) {
   ctx = ctx || {}; const op = db.ops.find((o) => o.id === id); if (!op || op.type !== 'apport') return fail('Pesée introuvable.');
   if (estVenteRaisins(op)) return fail('Une vente de raisins ne s’inscrit pas au registre des pesées.'); // 0.200.0-alpha.1
-  if (!op.pesee) { const x = {}; regNumPoser(db, x, 'pesee', yearOf(op.date)); op.pesee = x; }
+  if (!op.pesee) { op.pesee = {}; regNumDonner(db, op, 'pesee'); }
   if (op.pesee.valide) return fail('Pesée déjà validée.');
   if (!heureOK(op.pesee.heure)) return fail('Indiquez d’abord l’heure de la pesée (Modifier).');
   op.pesee.valide = { le: ctx.maintenant || new Date().toISOString(), par: ctx.par || '' };
-  journalAjouter(db, { quand: op.pesee.valide.le, objet: 'pesee', opId: op.id, num: op.pesee.num, numero: regNum(op), annee: yearOf(op.date), action: 'validation', par: ctx.par, apres: resumeRegistre(op) });
+  journalAjouter(db, { quand: op.pesee.valide.le, objet: 'pesee', opId: op.id, num: op.pesee.num, numero: regNum(op), annee: regSerie(op), action: 'validation', par: ctx.par, apres: resumeRegistre(op) });
   return okr({ op });
 }
 // onglet Pressoir actif (0.25.0-alpha.2) : dans Opérations, la pesée de vendange et le pressurage s'ouvrent dans ses formulaires
@@ -360,7 +362,7 @@ function marcSpec(db, f, old) {
   const charges = (f.charges || []).filter((c) => c.apportId && num(c.kg) > 0).map((c) => ({ apportId: c.apportId, kg: r2(num(c.kg)) }));
   if (!charges.length) return fail('Affectez au moins une pesée au marc (poids chargé).', { champ: 'charges' });
   if (new Set(charges.map((c) => c.apportId)).size !== charges.length) return fail('Une même pesée apparaît deux fois dans le marc.', { champ: 'charges' });
-  for (const c of charges) { const a = opDe(db, c.apportId); if (a && yearOf(a.date) !== yearOf(f.date) && !sechPeseeAutreAnnee(db, f.sechages === undefined && old ? old : f, c.apportId) /* 0.223 : raisins séchés, pressés l'hiver */) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${yearOf(a.date)} : un marc ne presse que des raisins de la même vendange.`, { champ: 'charges' }); }
+  for (const c of charges) { const a = opDe(db, c.apportId); if (a && vendangeAn(a.date) !== vendangeAn(f.date) && !sechPeseeAutreAnnee(db, f.sechages === undefined && old ? old : f, c.apportId) /* 0.223 : raisins séchés, pressés l'hiver */) return fail(`La pesée n° ${regNum(a) || '?'} est de la vendange ${vendangeAn(a.date)} : un marc ne presse que des raisins de la même vendange.`, { champ: 'charges' }); }
   for (const c of charges) { const reste = peseeReste(db, c.apportId, old ? old.id : null); if (c.kg > reste + 0.5) { const a = opDe(db, c.apportId); return fail(`Pesée ${a && a.pesee ? `n° ${regNum(a)}` : ''} : ${fmt(c.kg)} kg chargés pour ${fmt(Math.max(0, reste))} kg restants.`, { champ: 'charges' }); } }
   const sech = sechMarcSpec(db, f, charges, old); if (sech.msg) return fail(sech.msg, { champ: sech.champ }); // 0.223 : raisins séchés, kilos pressés
   const code = String(f.code || '').trim(); if (!code) return fail('Indiquez le code du lot du marc (pressée).', { champ: 'code' });
@@ -385,7 +387,7 @@ function marcSpec(db, f, old) {
   // 0.70.0-alpha.1 : réunion au versement choisie dans le carnet (f.reunion posé à l'ouverture du formulaire, cases f.reunionCuves)
   const reunion = (f.reunion !== undefined || f.reunionCuves) && typeof reunionDeForm === 'function' ? reunionDeForm(f, old) : null;
   return okr({ spec: { type: 'pressurage', date: f.date, notes: String(f.notes || ''), ...(q.qui.length ? { operateurs: q.qui } : {}), ...vin, equipementId: f.equipementId, charges,
-    parentSpec: { code, designation: String(f.designation || '').trim() || code, millesime: String(f.millesime || '').trim() || sechMillesime(db, f, charges) || String(yearOf(f.date)), qualifId: f.qualifId || (qualifs.length ? minQualif(qualifs) : 'conv') }, fractions, marc, ...(reunion ? { reunion } : {}), ...(f.sechages !== undefined ? { sechages: sech.sechages } : {}) } });
+    parentSpec: { code, designation: String(f.designation || '').trim() || code, millesime: String(f.millesime || '').trim() || sechMillesime(db, f, charges) || String(vendangeAn(f.date)), qualifId: f.qualifId || (qualifs.length ? minQualif(qualifs) : 'conv') }, fractions, marc, ...(reunion ? { reunion } : {}), ...(f.sechages !== undefined ? { sechages: sech.sechages } : {}) } });
 }
 function marcSave(db, f, id, ctx) {
   ctx = ctx || {}; const old = id ? db.ops.find((o) => o.id === id) : null; if (id && !old) return fail('Marc introuvable.');
@@ -404,7 +406,7 @@ function marcSave(db, f, id, ctx) {
 // contrôles d'un marc : [{ niveau: 'bloquant' | 'alerte', code, msg }] ; R : état calculé (cadence sur les autres marcs)
 function marcControles(db, op, opts) {
   opts = opts || {}; const p = pressoirParams(db, op); const out = []; const B = (code, msg) => out.push({ niveau: 'bloquant', code, msg }); const A = (code, msg) => out.push({ niveau: 'alerte', code, msg });
-  const m = op.marc || {}; const kg = marcKg(op); const v = marcVolumes(db, op); const annee = yearOf(op.date); const pr = pressoirDe(db, op.equipementId);
+  const m = op.marc || {}; const kg = marcKg(op); const v = marcVolumes(db, op); const annee = vendangeAn(op.date); const pr = pressoirDe(db, op.equipementId);
   if (!heureOK(m.heureDebut)) B('heure', 'Heure du début du pressurage manquante.');
   if (!(kg > 0)) B('poids', 'Aucun poids chargé.');
   if (!(v.total > 0)) B('volumes', 'Volumes de moûts à renseigner.');
@@ -460,11 +462,11 @@ function pressoirPlafondBloquant(db, op, p) {
 }
 function marcValider(db, id, ctx) {
   ctx = ctx || {}; const op = db.ops.find((o) => o.id === id); if (!op || op.type !== 'pressurage') return fail('Marc introuvable.');
-  if (!op.marc) { const x = {}; regNumPoser(db, x, 'marc', yearOf(op.date)); op.marc = x; }
+  if (!op.marc) { op.marc = {}; regNumDonner(db, op, 'marc'); }
   if (op.marc.valide) return fail('Marc déjà validé.');
   const b = marcControles(db, op).filter((c) => c.niveau === 'bloquant'); if (b.length) return fail(`Marc n° ${regNum(op)} : ${b.map((c) => c.msg).join(' ')}`);
   op.marc.valide = { le: ctx.maintenant || new Date().toISOString(), par: ctx.par || '' }; op.marc.enCours = false;
-  journalAjouter(db, { quand: op.marc.valide.le, objet: 'marc', opId: op.id, num: op.marc.num, numero: regNum(op), annee: yearOf(op.date), action: 'validation', par: ctx.par, apres: resumeRegistre(op) });
+  journalAjouter(db, { quand: op.marc.valide.le, objet: 'marc', opId: op.id, num: op.marc.num, numero: regNum(op), annee: regSerie(op), action: 'validation', par: ctx.par, apres: resumeRegistre(op) });
   return okr({ op });
 }
 // nouveau n° (doublon après synchronisation) : le suivant de l'année, avec le motif, gardé au journal
@@ -472,8 +474,8 @@ function registreRenumeroter(db, id, ctx) {
   ctx = ctx || {}; const op = db.ops.find((o) => o.id === id); const objet = op && (op.type === 'apport' ? 'pesee' : op.type === 'pressurage' ? 'marc' : '');
   if (!objet || !op[objet]) return fail('Saisie introuvable.');
   const motif = String(ctx.motif || '').trim() || 'Numéro en double après synchronisation';
-  const avant = resumeRegistre(op); const de = regNum(op); regNumPoser(db, op[objet], objet, yearOf(op.date)); const n = regNum(op);
-  journalAjouter(db, { quand: ctx.maintenant, objet, opId: op.id, num: op[objet].num, numero: n, annee: yearOf(op.date), action: 'correction', motif: `${motif} : n° ${de || '—'} devient n° ${n}`, par: ctx.par, avant, apres: resumeRegistre(op) });
+  const avant = resumeRegistre(op); const de = regNum(op); regNumDonner(db, op, objet); const n = regNum(op);
+  journalAjouter(db, { quand: ctx.maintenant, objet, opId: op.id, num: op[objet].num, numero: n, annee: regSerie(op), action: 'correction', motif: `${motif} : n° ${de || '—'} devient n° ${n}`, par: ctx.par, avant, apres: resumeRegistre(op) });
   return okr({ num: n, de });
 }
 function registreAnnuler(db, id, ctx) {
@@ -484,10 +486,10 @@ function registreAnnuler(db, id, ctx) {
 
 /* ---------- campagne : registre, carnet, relevés, bilan ---------- */
 const parNumero = (a, b) => regNumCompare(a, b) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-const peseesDe = (db, annee) => (db.ops || []).filter((o) => o.type === 'apport' && yearOf(o.date) === annee && !estVenteRaisins(o)).sort((a, b) => parNumero(a, b, 'pesee'));
-const marcsDe = (db, annee) => (db.ops || []).filter((o) => o.type === 'pressurage' && o.sousType !== 'encuvage' && yearOf(o.date) === annee).sort((a, b) => parNumero(a, b, 'marc'));
-const annulesDe = (db, objet, annee) => (db.journalPressoir || []).filter((j) => j.objet === objet && j.action === 'annulation' && num(j.annee) === annee);
-const anneesPressoir = (db) => uniq([...(db.ops || []).filter((o) => o.type === 'apport' || o.type === 'pressurage').map((o) => yearOf(o.date)), yearOf(todayISO())]).filter(Boolean).sort((a, b) => b - a);
+const peseesDe = (db, annee) => (db.ops || []).filter((o) => o.type === 'apport' && vendangeAn(o.date) === annee && !estVenteRaisins(o)).sort((a, b) => parNumero(a, b, 'pesee'));
+const marcsDe = (db, annee) => (db.ops || []).filter((o) => o.type === 'pressurage' && o.sousType !== 'encuvage' && vendangeAn(o.date) === annee).sort((a, b) => parNumero(a, b, 'marc'));
+const annulesDe = (db, objet, annee) => (db.journalPressoir || []).filter((j) => j.objet === objet && j.action === 'annulation' && journalVendange(j) === annee);
+const anneesPressoir = (db) => uniq([...(db.ops || []).filter((o) => o.type === 'apport' || o.type === 'pressurage').map((o) => vendangeAn(o.date)), vendangeAn(todayISO())]).filter(Boolean).sort((a, b) => b - a);
 // relevé par apporteur (usage : répartition au prorata du poids net apporté dans chaque marc ; document commercial, pas réglementaire)
 function releveApporteurs(db, annee) {
   const T = {};
@@ -523,13 +525,14 @@ function bilanPressoir(db, annee, today) {
   const dts = p.dates[annee] || {};
   if (dts.remiseCarnets && auj > dts.remiseCarnets && marcs.some((o) => !(o.marc && o.marc.valide))) alertes.push({ niveau: 'alerte', msg: `Date de remise des carnets (${fmtDate(dts.remiseCarnets)}) passée : des marcs ne sont pas validés.` });
   [['pesee', 'Pesée'], ['marc', 'Marc']].forEach(([objet, nom]) => registreDoublons(db, objet, annee).forEach((x) => alertes.push({ niveau: 'alerte', msg: `${nom} n° ${x.num} en double (${x.ops.length} saisies, sans doute sur deux appareils) : donnez un nouveau numéro à l’une d’elles (bouton « Nouveau n° »).` })));
-  const ecarts = registreEcarts(db).filter((x) => yearOf(x.op.date) === annee);
+  bonsDoublons(db, annee).forEach((x) => alertes.push({ niveau: 'alerte', msg: `Bon n° ${x.ref} donné à plusieurs livraisons : ${x.ops.map(bonOpTexte).join(', ')}.` })); // 0.226
+  const ecarts = registreEcarts(db).filter((x) => vendangeAn(x.op.date) === annee);
   if (ecarts.length) alertes.push({ niveau: 'alerte', msg: `${ecarts.length} saisie(s) validée(s) modifiée(s) sans passer par le registre (version antérieure ou fichier modifié) : voir le journal.` });
   const nAlt = journalAlteres(db).length; if (nAlt) alertes.push({ niveau: 'bloquant', msg: `${nAlt} ligne(s) du journal du pressoir ne correspondent plus à leur empreinte : le fichier a été modifié hors d’Œnotrack.` });
   const toutes = peseesDe(db, annee); const pesees = toutes.filter((o) => !peseeRefusee(o)); const ref = toutes.filter(peseeRefusee); // 0.69.0-alpha.1 : refusées à part
   const nonValides = { pesees: p.registre ? pesees.filter((o) => !(o.pesee && o.pesee.valide)).length : 0, marcs: marcs.filter((o) => !(o.marc && o.marc.valide)).length };
   // 0.204.0-alpha.1 (audit L5-16) : raisins reçus et jamais pressés, bien après la récolte (ils restent dans le stock de raisins des registres)
-  { const N = raisinsNonPresses(db, null, auj).filter((x) => yearOf(x.op.date) === annee && x.op.sousType !== 'vente_raisins'); if (N.length) alertes.push({ niveau: 'alerte', msg: `${fmt(sum(N, (x) => x.reste))} kg de raisins reçus et jamais pressés depuis plus de ${RAISINS_DELAI_J} jours (pesée(s) n° ${N.map((x) => regNum(x.op) || '?').join(', ')}) : enregistrez le marc, corrigez la pesée ou notez son refus.` }); }
+  { const N = raisinsNonPresses(db, null, auj).filter((x) => vendangeAn(x.op.date) === annee && x.op.sousType !== 'vente_raisins'); if (N.length) alertes.push({ niveau: 'alerte', msg: `${fmt(sum(N, (x) => x.reste))} kg de raisins reçus et jamais pressés depuis plus de ${RAISINS_DELAI_J} jours (pesée(s) n° ${N.map((x) => regNum(x.op) || '?').join(', ')}) : enregistrez le marc, corrigez la pesée ou notez son refus.` }); }
   // relevés de réception : TAP moyen, pesées sous le minimum de richesse en sucre, pourriture acide
   const tap = tapPesees(db, pesees); const tapBas = p.tavpMin > 0 ? pesees.filter((o) => hasNum((o.pesee || {}).tap) && num(o.pesee.tap) < p.tavpMin) : [];
   if (tapBas.length) alertes.push({ niveau: 'alerte', msg: `${tapBas.length} pesée(s) sous le minimum de richesse en sucre (TAP inférieur à ${fmt(p.tavpMin, 1)} % vol.) : n° ${tapBas.map((o) => regNum(o) || '?').join(', ')}.` });

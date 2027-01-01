@@ -142,7 +142,7 @@ function hygTaches(db, today, E) {
   const depuis = planDepuis(db, t); const ev = E || hygEvenements(db); const I = hygIndex(db); const out = [];
   const vides = (cid) => (ev.R.contVol[cid] || 0) <= 0.5;
   const jours = ev.jours.filter((d) => d >= depuis && d <= t); const annee = yearOf(t);
-  const anneeJ = ev.jours.filter((d) => yearOf(d) === annee); const premierJ = anneeJ[0] || ''; const dernierJ = anneeJ[anneeJ.length - 1] || '';
+  const anneeJ = ev.jours.filter((d) => yearOf(d) === annee); const premierJ = anneeJ.find((d) => !vendangeTardive(d)) || ''; /* 0.226 : une pesée de janvier finit la vendange d'avant */ const dernierJ = anneeJ[anneeJ.length - 1] || '';
   const camp = (typeof campOf === 'function' ? campOf(db, t) : null) || null;
   // 0.58.0-alpha.2 (audit, lot F) : opérations de la campagne triées une fois par type (plus à chaque cible), événements indexés par contenant
   const opsCampC = {}; const opsCamp = (type) => opsCampC[type] || (opsCampC[type] = (db.ops || []).filter((o) => o.type === type && (!camp || (o.date >= camp.debut && o.date <= camp.fin)) && o.date <= t).sort(byDate));
@@ -224,7 +224,7 @@ function hygTaches(db, today, E) {
           if (ouvert && !hygFait(I, k, e.actionId, debut, premierJ || t)) P(e, { ...base, cle: `pn:${e.id}:av:${c.id}:${annee}`, etat: premierJ ? 'retard' : 'afaire', date: premierJ || '', msg: premierJ ? `${c.nom} — pas de « ${act} » au journal avant les vendanges (commencées le ${fmtDate(premierJ)}).` : `${c.nom} — ${act} avant les vendanges.` });
         }
         if (q.type === 'apresVendanges') {
-          if (dernierJ && dernierJ >= depuis && t >= addDays(dernierJ, 10) && !hygFait(I, k, e.actionId, dernierJ)) P(e, { ...base, cle: `pn:${e.id}:ap:${c.id}:${annee}`, etat: t > addDays(dernierJ, 30) ? 'retard' : 'afaire', date: dernierJ, echeance: addDays(dernierJ, 30), msg: `${c.nom} — ${act} après les vendanges (dernier jour le ${fmtDate(dernierJ)}).` });
+          if (dernierJ && dernierJ >= depuis && t >= addDays(dernierJ, 10) && !hygFait(I, k, e.actionId, dernierJ)) P(e, { ...base, cle: `pn:${e.id}:ap:${c.id}:${vendangeTardive(dernierJ) ? `${vendangeAn(dernierJ)}t` : annee}`, etat: t > addDays(dernierJ, 30) ? 'retard' : 'afaire', date: dernierJ, echeance: addDays(dernierJ, 30), msg: `${c.nom} — ${act} après les vendanges (dernier jour le ${fmtDate(dernierJ)}).` });
         }
         if (q.type === 'avantAssemblages') {
           const A = opsCamp('assemblage').filter((o) => o.date >= depuis);
@@ -264,7 +264,7 @@ function maintEtat(db, e, today) {
 // → tâches : préventive ou réglementaire échue, révision avant vendanges, panne signalée, vignette de la bascule
 function maintTaches(db, today, E) {
   const t = today || todayISO(); if (!planHygieneActif(db)) return []; const out = []; const annee = yearOf(t);
-  const ev = E || null; const jours = ev ? ev.jours : hygJoursVendange(db); const premierJ = jours.find((d) => yearOf(d) === annee) || '';
+  const ev = E || null; const jours = ev ? ev.jours : hygJoursVendange(db); const premierJ = jours.find((d) => yearOf(d) === annee && !vendangeTardive(d)) || '';
   for (const e of planMaintenance(db)) {
     if (!e || e.actif === false || !maintAlertesActives(e) || maintLigneHorsService(db, e)) continue; const s = maintEtat(db, e, t);
     maintLigneTaches(db, e, s, t).forEach((x) => out.push(x)); // 0.160.0-alpha.1 : calendrier, usage, compteur, moments

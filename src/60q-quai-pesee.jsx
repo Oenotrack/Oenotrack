@@ -27,10 +27,10 @@ function quaiClavier(e, finir) {
 
 /* ---------- pesée qui vient d'être enregistrée : dite en tête du formulaire resté ouvert ---------- */
 function QuaiDerniere({ der, n, onTicket, onModifier }) {
-  const { db } = useApp(); const o = db.ops.find((x) => x.id === der); if (!o) return null; 
+  const { db } = useApp(); const o = db.ops.find((x) => x.id === der); if (!o) return null; const B = bonPesees(db, o); // 0.226 : toutes les pesées du bon
   return (
     <div className="card flex flex-wrap items-center gap-2 p-2 text-sm" style={{ borderColor: "var(--ok)" }} role="status" data-quai-derniere={regNum(o) || ''}>
-      <Chip tone="ok">✓ enregistrée</Chip><b>{`Pesée n° ${regNum(o) || '—'}`}</b><span className="num">{kgTxt(o.kg)}</span><span className="text-ink2" translate="no">{o.apporteurId ? apporteurName(db, o.apporteurId) : ''}</span>
+      <Chip tone="ok">✓ enregistrée</Chip><b>{`Pesée n° ${bonNums(B)}`}</b><span className="num">{kgTxt(sum(B, (x) => num(x.kg)))}</span><span className="text-ink2" translate="no">{o.apporteurId ? apporteurName(db, o.apporteurId) : ''}</span>
       {n > 1 ? <span className="text-ink2">{`${n} pesées à la suite`}</span> : null}
       <span className="ml-auto flex gap-1"><Btn size="sm" onClick={() => onTicket(o.id)} data-quai-ticket="">🖨 Ticket</Btn><Btn size="sm" onClick={() => onModifier(o.id)} data-quai-modifier="">Modifier</Btn></span>
     </div>
@@ -59,14 +59,15 @@ function useTicketsSortie(out, ids) {
 // plusieurs tickets : un seul aperçu, un ticket par page
 function TicketsSheet({ ids, onClose }) {
   const { db } = useApp(); const ref = useRef(null);
-  const L = useMemo(() => { const m = new Map(db.ops.map((o) => [o.id, o])); return uniq(ids).map((id) => m.get(id)).filter(estPesee).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : regNumCompare(a, b))).slice(0, TICKETS_LOT_MAX); }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
-  const annees = useMemo(() => { const m = {}; L.forEach((o) => { const a = yearOf(o.date); if (!m[a]) m[a] = peseesDe(db, a); }); return m; }, [L]); // eslint-disable-line react-hooks/exhaustive-deps
-  const out = useTicketsSortie(useReportOutput(ref, `tickets-pesee-${todayISO()}`, { units: (r) => [...r.querySelectorAll('.rpt-item')].map((el) => ({ el, orientation: 'portrait', fit: 'width' })) }), L.map((o) => o.id));
-  const corps = useMemo(() => L.map((o) => <div key={o.id} className="rpt-item" data-ticket-lot={regNum(o) || ''}><TicketCorps o={o} pesees={annees[yearOf(o.date)]} /></div>), [L]); // eslint-disable-line react-hooks/exhaustive-deps
+  const L0 = useMemo(() => { const m = new Map(db.ops.map((o) => [o.id, o])); return bonTickets(db, uniq(ids).map((id) => m.get(id)).filter(estPesee).map((o) => bonPesees(db, o)[0] || o)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : regNumCompare(a, b))); }, [ids]); const L = useMemo(() => L0.slice(0, TICKETS_LOT_MAX), [L0]); // 0.226 : un ticket par bon // eslint-disable-line react-hooks/exhaustive-deps
+  const annees = useMemo(() => { const m = {}; L.forEach((o) => { const a = vendangeAn(o.date); if (!m[a]) m[a] = peseesDe(db, a); }); return m; }, [L]); // eslint-disable-line react-hooks/exhaustive-deps
+  const papier = useTicketsPapier(ref, `tickets-pesee-${todayISO()}`, bonTicketIds(db, L), { units: (r) => [...r.querySelectorAll('.rpt-item')].map((el) => ({ el, orientation: 'portrait', fit: 'width' })) }); const { out, F, etiq } = papier; // 0.226 : papier de l'imprimante
+  const corps = useMemo(() => L.map((o) => etiq ? <TicketEtiquette key={o.id} o={o} pesees={annees[vendangeAn(o.date)]} format={F.id} /> : <div key={o.id} className="rpt-item" data-ticket-lot={regNum(o) || ''}><TicketCorps o={o} pesees={annees[vendangeAn(o.date)]} /></div>), [L, F.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Sheet wide title={`Tickets de pesée (${L.length})`} sub="Un ticket par page, à remettre aux apporteurs" onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} /></>}>
-      {uniq(ids).length > L.length ? <Notice tone="warn">{`${TICKETS_LOT_MAX} tickets au plus en une fois : les suivants restent à imprimer.`}</Notice> : null}
-      <div ref={ref} className="report bon" data-tickets-lot={L.length}>{corps}</div>
+    <Sheet wide title={`Tickets de pesée (${L.length})`} sub={`Un ticket par page · ${apporteurMots(db).remettre}`} onClose={onClose} footer={<><Btn onClick={onClose} className="mr-auto">Fermer</Btn><BoutonsSortie out={out} /></>}>
+      <TicketFormatChoix papier={papier} />
+      {L0.length > L.length ? <Notice tone="warn">{`${TICKETS_LOT_MAX} tickets au plus en une fois : les suivants restent à imprimer.`}</Notice> : null}
+      <div ref={ref} className={etiq ? 'report tickets-etiq' : 'report bon'} data-tickets-lot={L.length}>{corps}</div>
     </Sheet>
   );
 }

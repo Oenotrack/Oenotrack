@@ -290,7 +290,7 @@ function TitreDialogue({ dlg, onClose, onOuvrir }) {
 // entrée de menu d'une opération du journal : son titre, ou « Préparer le titre de mouvement »
 function TitreMenuOp({ op, fermer }) {
   const { db, openTitre } = useApp(); if (!docExpActif(db, 'titresMouvement') || !tmOpTitrable(op)) return null; const t = tmDeOp(db, op.id);
-  return <MenuItem ic="🚚" onClick={() => { fermer(); openTitre(t ? { id: t.id } : { opIds: [op.id] }); }} aria-label={t ? `Titre de mouvement ${t.numero}` : 'Préparer le titre de mouvement'} data-titre-op-menu={op.id}>{t ? `Titre de mouvement ${t.numero}` : op.type === 'entree_mout' || op.type === 'apport' ? 'Préparer le titre d’enlèvement (MVV)' : 'Préparer le titre de mouvement'}</MenuItem>;
+  return <MenuItem ic="🚚" onClick={() => { fermer(); openTitre(t ? { id: t.id } : { opIds: [op.id] }); }} aria-label={t ? `Titre de mouvement ${t.numero}` : 'Préparer le titre de mouvement'} data-titre-op-menu={op.id}>{t ? `Titre de mouvement ${t.numero}` : op.type === 'entree_mout' || (op.type === 'apport' && !estVenteRaisins(op)) ? 'Préparer le titre d’enlèvement (MVV)' : 'Préparer le titre de mouvement'}</MenuItem>;
 }
 // 0.203.0-alpha.1 (audit L5-08) : saisie corrigée après le dépôt de son titre — dit sur la saisie, sur le titre et dans la liste ; jamais corrigé d'office
 function TitreEcartChip({ op }) {

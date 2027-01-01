@@ -21,8 +21,8 @@ const taLattes = (db, R) => ({ lattes: Object.keys((R && R.tir) || {}).filter((i
 const TA_ELEMENTS = {
   'module:previsions': (db) => ({ previsions: (db.previsions || []).filter(taPrevue).length }),
   // dernières vendanges seulement, comme les pastilles du Pressoir
-  'module:pressoir': (db) => { const P = (db.ops || []).filter((o) => o && (o.type === 'apport' || (o.type === 'pressurage' && o.sousType !== 'encuvage'))); const an = P.reduce((m, o) => (yearOf(o.date) > m ? yearOf(o.date) : m), 0);
-    return { pesees: pressoirParams(db).registre ? P.filter((o) => o.type === 'apport' && yearOf(o.date) === an && !(o.pesee && o.pesee.valide)).length : 0, marcs: marcsDe(db, an).filter((o) => !(o.marc && o.marc.valide)).length }; },
+  'module:pressoir': (db) => { const P = (db.ops || []).filter((o) => o && (o.type === 'apport' || (o.type === 'pressurage' && o.sousType !== 'encuvage'))); const an = P.reduce((m, o) => (vendangeAn(o.date) > m ? vendangeAn(o.date) : m), 0);
+    return { pesees: pressoirParams(db).registre ? P.filter((o) => o.type === 'apport' && vendangeAn(o.date) === an && !(o.pesee && o.pesee.valide)).length : 0, marcs: marcsDe(db, an).filter((o) => !(o.marc && o.marc.valide)).length }; },
   'module:intrants': (db, R) => ({ ddm: (db.arrivages || []).filter((a) => a && arrivalRest(R, a) > 0.0001 && ['expire', 'bientot'].includes(dluoState(a.dluo).k)).length }),
   'module:hygiene': (db) => ({ hygiene: tachesNonVues(db, planTachesMemo(db, todayISO())).filter((x) => x.origine !== 'maintenance' && (x.etat === 'retard' || x.etat === 'nonconforme')).length }),
   'module:equipements': (db) => ({ maintenance: tachesNonVues(db, equipTaches(db, todayISO(), { memo: true })).length }),

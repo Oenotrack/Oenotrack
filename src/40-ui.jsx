@@ -292,7 +292,7 @@ function Sheet({ title, sub, onClose, onBack, backLabel, onCloseAll, children, f
   useErreurSousChamp(ov, marque, err, errId);
   // le champ en erreur est modifié : son message disparaît
   const saisie = (e) => { const m = marque.current; if (err && m && m.el.contains(e.target)) setErr(null); };
-  const alerte = err ? <div className="sheet-erreur" role="alert" data-sheet-erreur="">{err.msg}</div> : null;
+  const alerte = err ? <div className="sheet-erreur" role="alert" data-sheet-erreur="">{err.msg}{typeof SigRefusLien === 'function' ? <SigRefusLien key={err.msg} msg={err.msg} /> : null}</div> : null;
   const pied = footer ? (tel ? <SheetPiedTel footer={footer} onClose={onClose} /> : footer) : null;
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Fiche'} ref={ov}>

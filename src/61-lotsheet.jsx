@@ -69,7 +69,7 @@ function IaHistoireSheet({ lotId, rep, onClose }) {
   const { db, R, toast } = useApp(); const ref = useRef(null); const code = lotCode(db, R, lotId);
   const texte = [rep.titre, ...rep.paragraphes].filter(Boolean).join('\n\n');
   const copier = async () => { try { await navigator.clipboard.writeText(texte); toast('Histoire du lot copiée.'); } catch (e) { toast('Copie impossible : sélectionnez le texte pour le copier.', 'bad'); } };
-  const imprimer = () => { if (ref.current) imprimerZone(ref.current, { titre: rep.titre || code, orientation: 'portrait' }); };
+  const zoneO = { titre: rep.titre || code, orientation: 'portrait' }; useCtrlP(() => (ref.current ? { racine: ref.current, els: ref.current, o: zoneO } : null)); /* 0.226 */ const imprimer = () => { if (ref.current) imprimerZone(ref.current, zoneO); };
   return (
     <Sheet title="Histoire du lot" sub={code} onClose={onClose} footer={<><Btn onClick={copier} data-ia-histoire-copier="">📋 Copier</Btn><Btn onClick={imprimer} data-ia-histoire-imprimer="">🖨 Imprimer</Btn><Btn kind="primary" onClick={onClose}>Fermer</Btn></>}>
       <div className="no-print mb-3"><Notice tone="warn" title="Texte rédigé par l’IA : relisez-le">Rédigé d’après la chaîne de traçabilité du lot ; il n’est pas enregistré dans Œnotrack. Les codes des lots ont été remis sur cet appareil (l’IA ne les a pas reçus).</Notice></div>

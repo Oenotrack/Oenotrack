@@ -112,7 +112,8 @@ function OpCatForm({ id, onClose }) {
   );
 }
 
-function OperationsView() {
+function OperationsView() { return <ParamsZone droit="technique"><OperationsCorps /></ParamsZone>; } // 0.226 : consultation sans bouton de modification
+function OperationsCorps() {
   const { db, act, confirm } = useApp(); const [ed, setEd] = useState(null); const [q, setQ] = useState(''); const [voir, setVoir] = useState(true); const [fe, setFe] = useState(null);
   const L = opList(db); const D = DEFAULT_OPERATIONS(); const M = fichesModeles(db);
   const modif = (x) => { const d = D.find((y) => y.id === x.id); if (!d) return false; const k = ['label', 'groupe', 'icone', 'aide', 'motif', 'masque', 'menu', 'ficheId']; return k.some((c) => (x[c] || '') !== (d[c] || '')) || JSON.stringify(x.stadeAuto || null) !== JSON.stringify(d.stadeAuto || null) || opCouleursNorm(x.couleurs).join() !== opCouleursNorm(d.couleurs).join() || opPhasesNorm(x.phases).join() !== opPhasesNorm(d.phases).join(); };
@@ -129,12 +130,12 @@ function OperationsView() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Btn kind="primary" onClick={() => setEd({ id: null })}>＋ Nouvelle opération</Btn>
         <CatalogueEchangeBoutons />{/* 0.118.0-alpha.1 : export / import du catalogue */}
-        <TI value={q} onChange={setQ} placeholder="Rechercher une opération…" style={{ width: 240 }} aria-label="Rechercher une opération" />
-        <Check checked={voir} onChange={setVoir} label="Afficher les opérations masquées" />
+        <TI value={q} onChange={setQ} placeholder="Rechercher une opération…" style={{ width: 240 }} aria-label="Rechercher une opération" data-consultation-libre="" />
+        <span data-consultation-libre=""><Check checked={voir} onChange={setVoir} label="Afficher les opérations masquées" /></span>
       </div>
       <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2"><OpCouleursFiltre value={coul} onChange={setCoul} /><OpPhasesFiltre value={phase} onChange={setPhase} bouteilles /></div>
       {!groupes.length ? <Empty>Aucune opération ne correspond.</Empty> : groupes.map((g) => (
-        <Sec key={g.title} title={g.title} right={OP_GROUPES.includes(g.title) ? null : <span className="flex gap-1" data-op-groupe-place={g.title}><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, -1))} disabled={opGroupesTitres(db)[0] === g.title} aria-label={`Monter le groupe ${g.title}`}>↑</Btn><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, 1))} disabled={opGroupesTitres(db).slice(-1)[0] === g.title} aria-label={`Descendre le groupe ${g.title}`}>↓</Btn></span>}>
+        <Sec key={g.title} title={g.title} right={OP_GROUPES.includes(g.title) ? null : <SiEcrit><span className="flex gap-1" data-op-groupe-place={g.title}><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, -1))} disabled={opGroupesTitres(db)[0] === g.title} aria-label={`Monter le groupe ${g.title}`}>↑</Btn><Btn size="sm" onClick={() => act((d) => opGroupeDeplacer(d, g.title, 1))} disabled={opGroupesTitres(db).slice(-1)[0] === g.title} aria-label={`Descendre le groupe ${g.title}`}>↓</Btn></span></SiEcrit>}>
           <div className="space-y-2">{g.items.map((id) => { const x = opDef(db, id); const n = opCatUsage(db, id); const fi = modeleFor(db, x.base, { sousType: x.id === x.base ? '' : x.id }); const sa = x.stadeAuto;
             return (
               <div key={id} className={cx('card flex flex-wrap items-center gap-2 p-3', x.masque && 'estompe')} data-op={id}>
@@ -152,12 +153,12 @@ function OperationsView() {
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <Btn size="sm" onClick={() => setEd({ id })}>Modifier</Btn>
-                  <Btn size="sm" onClick={() => setFe(opViaPressoir(db, { type: id }) === 'pesee' ? 'pesee' : id)} aria-label={`Formulaire de ${x.label}`} title="Champs affichés, obligatoires, valeurs par défaut, champs personnalisés">⚙ Formulaire</Btn>
-                  <Btn size="sm" aria-label={`Monter ${x.label}`} onClick={() => act((d) => opCatMove(d, id, -1))}>↑</Btn>
+                  <SiEcrit><Btn size="sm" onClick={() => setFe(opViaPressoir(db, { type: id }) === 'pesee' ? 'pesee' : id)} aria-label={`Formulaire de ${x.label}`} title="Champs affichés, obligatoires, valeurs par défaut, champs personnalisés">⚙ Formulaire</Btn></SiEcrit>
+                  <SiEcrit><Btn size="sm" aria-label={`Monter ${x.label}`} onClick={() => act((d) => opCatMove(d, id, -1))}>↑</Btn>
                   <Btn size="sm" aria-label={`Descendre ${x.label}`} onClick={() => act((d) => opCatMove(d, id, 1))}>↓</Btn>
                   <Btn size="sm" onClick={() => act((d) => opCatSave(d, { id, label: x.label, masque: !x.masque }), x.masque ? 'Opération de nouveau proposée.' : 'Opération masquée.')}>{x.masque ? 'Afficher' : 'Masquer'}</Btn>
                   {x.custom ? <LigneActions titre={x.label}>{(fermer) => <MenuItem ic="🗑" tone="bad" disabled={n > 0} title={n ? 'Déjà utilisée : masquez-la plutôt' : undefined} onClick={() => { fermer(); del(x); }} data-ligne-supprimer="">Supprimer…</MenuItem>}</LigneActions>
-                    : modif(x) ? <Btn size="sm" onClick={() => act((d) => opCatReset(d, id), 'Réglages d’origine rétablis.')}>Rétablir</Btn> : null}
+                    : modif(x) ? <Btn size="sm" onClick={() => act((d) => opCatReset(d, id), 'Réglages d’origine rétablis.')}>Rétablir</Btn> : null}</SiEcrit>
                 </div>
               </div>); })}</div>
         </Sec>))}
@@ -185,19 +186,19 @@ function StadesMelangesEditor() {
           {sel(x.a, (v) => act((d) => stadeMelangeSave(d, i, { ...x, a: v })), `Stade A de la règle ${i + 1}`)}<b aria-hidden="true">+</b>
           {sel(x.b, (v) => act((d) => stadeMelangeSave(d, i, { ...x, b: v })), `Stade B de la règle ${i + 1}`)}<b aria-hidden="true">=</b>
           {sel(x.r, (v) => act((d) => stadeMelangeSave(d, i, { ...x, r: v })), `Résultat de la règle ${i + 1}`)}
-          <Btn size="sm" kind="danger" aria-label={`Supprimer la règle ${i + 1}`} onClick={() => suppr(`Supprimer la règle ${i + 1} ?`, (d) => stadeMelangeDelete(d, i), 'Règle supprimée.')}>✕</Btn>
+          <SiEcrit><Btn size="sm" kind="danger" aria-label={`Supprimer la règle ${i + 1}`} onClick={() => suppr(`Supprimer la règle ${i + 1} ?`, (d) => stadeMelangeDelete(d, i), 'Règle supprimée.')}>✕</Btn></SiEcrit>
         </div>))}
-      <div className="mixrow border-t border-line pt-2">
+      <SiEcrit><div className="mixrow border-t border-line pt-2">
         {sel(n.a, (v) => setN({ ...n, a: v }), 'Nouvelle règle : stade A')}<b aria-hidden="true">+</b>{sel(n.b, (v) => setN({ ...n, b: v }), 'Nouvelle règle : stade B')}<b aria-hidden="true">=</b>{sel(n.r, (v) => setN({ ...n, r: v }), 'Nouvelle règle : résultat')}
         <Btn kind="primary" size="sm" onClick={add} aria-label="Ajouter la règle" title="Ajouter la règle">+</Btn>
-      </div>
+      </div></SiEcrit>
       <div className="flex flex-wrap items-center gap-2 pt-1"><span className="lbl mb-0">Sans règle</span>
         <ListeSelect className="inp" style={{ width: 'auto' }} value={dflt} onChange={(e) => act((d) => { d.settings.stadeMelangeDefaut = e.target.value; return okr(); }, 'Règle par défaut enregistrée.')} aria-label="Règle de mélange par défaut">
           <option value="auto">le stade le moins avancé (prudent)</option><option value="max">le stade le plus avancé</option>{opts.map((o) => <option key={o.value} value={o.value}>toujours « {o.label} »</option>)}
         </ListeSelect>
-        <Btn size="sm" onClick={() => act((d) => stadeMelangeReset(d), 'Règles par défaut réajoutées.')}>Réajouter les règles par défaut</Btn>
+        <SiEcrit><Btn size="sm" onClick={() => act((d) => stadeMelangeReset(d), 'Règles par défaut réajoutées.')}>Réajouter les règles par défaut</Btn></SiEcrit>
       </div>
-      <div className="rounded-md border border-dashed border-line p-2 text-sm" aria-label="Tester un mélange">
+      <div className="rounded-md border border-dashed border-line p-2 text-sm" aria-label="Tester un mélange" data-consultation-libre="">
         <div className="lbl">Tester un mélange</div>
         <div className="mixrow t">{sel(t.a, (v) => setT({ ...t, a: v }), 'Tester : stade A')}<b aria-hidden="true">+</b>{sel(t.b, (v) => setT({ ...t, b: v }), 'Tester : stade B')}<b aria-hidden="true">=</b>
           {res ? <span data-test="mix-resultat" className="min-w-0"><StadeChip id={res} /> <span className="text-xs text-ink2">{regle ? '(règle)' : t.a === t.b ? '(même stade)' : '(sans règle)'}</span></span> : <span className="text-ink2">—</span>}</div>

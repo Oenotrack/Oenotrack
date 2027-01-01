@@ -1,21 +1,22 @@
 /* ============ CHIFFRES JUSTES ET CAVE, SUITES (0.225) ============
    Moteur : 16nda-suites-225.js. SousLotChamp : une partie du lot change de catégorie (mutage, gazéification, désalcoolisation, édulcoration) ;
-   EtiquetteMentionNotice : termes d'étiquetage rappelés à l'habillage ; DrmRegimeProposeCell, DrmRegimesProposes : régime d'un carton d'après
+   EtiquetteMentionNotice : termes d'étiquetage rappelés à l'habillage et à la mise en carton (0.226) ; DrmRegimeProposeCell, DrmRegimesProposes : régime d'un carton d'après
    son titre ; VciSec, VciMouvForm : ce que devient le VCI ; EncuvageSechageAvis : pesées encore au séchage. Rien n'est jamais refusé ni rempli
    à la place de la personne. */
 
-// p : sousLotPropose ; f.sousLot (case, décochée au départ), f.sousLotCode ('' : n° proposé)
+// p : sousLotPropose ou sousLotProposeMulti (0.226 : plusieurs cuves, p.multi) ; f.sousLot (case, décochée au départ), f.sousLotCode ('' : n° proposé)
 function SousLotChamp({ p, f, upd }) {
   if (!p) return null; const on = f.sousLot === true; const noms = p.autres;
-  return (<div className="rounded-md border border-line p-3" data-sous-lot={on ? 'oui' : 'non'}>
-    <p className="text-sm"><span>{`Le lot ${p.lot} est aussi dans ${noms.length} autre(s) contenant(s) : cette opération ne change que cette cuve.`}</span> <span className="text-ink2" translate="no">{`(${noms.slice(0, 3).join(', ')}${noms.length > 3 ? '…' : ''})`}</span></p>
-    <Check checked={on} onChange={(v) => upd({ sousLot: v })} label="Donner son propre n° de lot au vin de cette cuve" />
-    {on ? <Field label="N° du nouveau lot" champ="sousLotCode" help="Laissez vide pour garder le n° proposé."><TI value={f.sousLotCode || ''} onChange={(v) => upd({ sousLotCode: v })} placeholder={p.code} aria-label="N° du nouveau lot" /></Field>
+  return (<div className="rounded-md border border-line p-3" data-champ="sousLot" data-sous-lot={on ? 'oui' : 'non'} data-sous-lot-n={p.multi ? p.n : 1}>
+    <p className="text-sm"><span>{p.multi ? `Le lot ${p.lot} est aussi dans ${noms.length} autre(s) contenant(s) : cette opération ne change que les cuves choisies.` : `Le lot ${p.lot} est aussi dans ${noms.length} autre(s) contenant(s) : cette opération ne change que cette cuve.`}</span> <span className="text-ink2" translate="no">{`(${noms.slice(0, 3).join(', ')}${noms.length > 3 ? '…' : ''})`}</span></p>
+    <Check checked={on} onChange={(v) => upd({ sousLot: v })} label={p.multi ? 'Donner son propre n° de lot au vin de chaque cuve choisie' : 'Donner son propre n° de lot au vin de cette cuve'} />
+    {on ? <><Field label={p.multi ? 'N° du premier nouveau lot' : 'N° du nouveau lot'} champ="sousLotCode" help={p.multi ? `${p.n} nouveaux lots, un par cuve. Laissez vide pour garder les n° proposés ; sinon les suivants reprennent ce n° avec -2, -3…` : 'Laissez vide pour garder le n° proposé.'}><TI value={f.sousLotCode || ''} onChange={(v) => upd({ sousLotCode: v })} placeholder={p.code} aria-label="N° du nouveau lot" /></Field>
+      {p.suivantes > 0 ? <p className="help" data-sous-lot-suivantes={p.suivantes}>{`${p.suivantes} opération(s) enregistrée(s) ensuite sur cette cuve suivront le nouveau n°, comme les analyses faites depuis.`}</p> : null}</>
       : <p className="help">Sans nouveau n°, les deux vins restent confondus sous le même n° dans vos registres.</p>}</div>);
 }
 
-function EtiquetteMentionNotice({ source }) {
-  const { db, R } = useApp(); const e = useMemo(() => etqMentions(db, R, source), [db, R, source && source.type, source && source.id]); if (!e) return null;
+function EtiquetteMentionNotice({ source, type }) {
+  const { db, R } = useApp(); const e = useMemo(() => etqRappel(db, R, source, type), [db, R, source && source.type, source && source.id, type]); if (!e) return null;
   return (<div data-etiquette-mentions={e.mentions.map((m) => m.id).join(' ')}><Notice tone="info" title="Étiquetage : termes à vérifier">
     <ul className="list-disc pl-5">{e.mentions.map((m) => <li key={m.id} data-etiquette-mention={m.id}>« <b translate="no">{m.terme}</b> » <span className="text-ink2">— <span>{m.texte}</span></span></li>)}</ul>
     {e.part < 0.995 ? <div>{`${fmt(e.part * 100, 0)} % du lot seulement est de cette catégorie.`}</div> : null}

@@ -125,14 +125,8 @@ function SigAttente({ nav }) {
   return <>{n && pret && !cache ? <div className="wrap pb-3 no-print" data-sig-bandeau={n}><Notice tone="info" title="Un signalement n’est pas encore parti"><span>Il attend sur cet appareil. Relisez-le, puis envoyez-le si vous le voulez toujours.</span><span className="mt-2 flex flex-wrap gap-2"><Btn libre size="sm" kind="primary" onClick={() => setVoir(true)} data-sig-bandeau-voir="">Voir</Btn><Btn libre size="sm" onClick={() => setCache(true)}>Plus tard</Btn></span></Notice></div> : null}{voir ? sigPorter(<ProblemesSheet onglet="miens" onClose={() => setVoir(false)} />) : null}</>;
 }
 
-/* ---------- soutenir le projet : rien n'est affiché tant qu'aucune adresse n'est écrite dans config.json ---------- */
-function useSoutien() { const lire = () => soutienDe(CLOUD_CONFIG_FICHIER); const [s, setS] = useState(lire); useEffect(() => { const h = () => setS(lire()); h(); window.addEventListener('oenotrack-config', h); return () => window.removeEventListener('oenotrack-config', h); }, []); return s; } // eslint-disable-line react-hooks/exhaustive-deps
-function SoutienLien({ className, phrase }) {
-  const s = useSoutien(); if (!s) return null;
-  return <span className={phrase ? className : undefined} data-soutien=""><a className={phrase ? 'linkish' : className} href={s.adresse} target="_blank" rel="noopener noreferrer" title={s.hote}>Soutenir le projet</a>{phrase ? <> <span>Œnotrack est gratuit et le reste. Un don est libre : il ne donne aucun droit ni aucune fonction de plus. Il se fait chez</span> <b translate="no">{s.nom}</b></> : null}</span>;
-}
+// soutenir le projet : 68xc-soutien.jsx
 // Paramètres › Affichage & application
 function RetoursCard() {
-  const s = useSoutien();
-  return <div className="card space-y-3 p-4" data-retours=""><p className="text-sm">Un problème, une idée ? Écrivez-le en quelques lignes : le message part directement à l’éditeur, avec un numéro de suivi.</p><div className="flex flex-wrap gap-2"><SignalerBouton /><ProblemesBouton /></div>{s ? <SoutienLien className="block text-sm" phrase /> : null}</div>;
+  return <div className="card space-y-3 p-4" data-retours=""><p className="text-sm">Un problème, une idée ? Écrivez-le en quelques lignes : le message part directement à l’éditeur, avec un numéro de suivi.</p><div className="flex flex-wrap gap-2"><SignalerBouton /><ProblemesBouton /></div><SoutienCarte /></div>;
 }

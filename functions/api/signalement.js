@@ -87,10 +87,12 @@ function lire(d) {
 const b64 = (texte) => { const u = new TextEncoder().encode(texte); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const lignes76 = (s) => (s.match(/.{1,76}/g) || []).join('\r\n');
 const cite = (t) => t.split('\n').map((l) => `> ${l}`).join('\n'); // ce que la personne a écrit se voit : il ne peut pas imiter les lignes du relais
+// heure de Paris, comme dans la boîte aux lettres de l'éditeur
+function quandParis(t) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)).replace(/,?\s+(?:à\s+)?/, ' à '); } catch (e) { return `${new Date(t).toISOString().slice(0, 16).replace('T', ' à ')} (heure UTC)`; } }
 function dateRfc(t) { return new Date(t).toUTCString().replace('GMT', '+0000'); }
 function messageDe(x, { numero, hote, utilisateur, t }) {
   const c = x.contexte; const objet = [`[${numero}] ${GRAVITES[x.gravite]}`, c.version, c.ecran].filter(Boolean).join(' - ');
-  const corps = [`Signalement ${numero}`, `Gravité : ${LIBELLES[x.gravite]}`, `Reçu le ${new Date(t).toISOString().slice(0, 16).replace('T', ' à ')} (heure UTC) par ${hote}`, '', 'Ce qui s’est passé :', cite(x.fait), '', 'Ce qui était attendu :', x.attendu ? cite(x.attendu) : '(non dit)', '',
+  const corps = [`Signalement ${numero}`, `Gravité : ${LIBELLES[x.gravite]}`, `Reçu le ${quandParis(t)} par ${hote}`, '', 'Ce qui s’est passé :', cite(x.fait), '', 'Ce qui était attendu :', x.attendu ? cite(x.attendu) : '(non dit)', '',
     `Réponse : ${x.email ? `demandée à ${x.email} (« Répondre » lui écrit)` : 'pas d’adresse laissée'}`, `Image : ${x.image ? 'jointe, choisie par la personne' : 'aucune'}`, '',
     'Détails techniques laissés par la personne :', `> Version : ${c.version || '-'}${c.construction ? ` (${c.construction})` : ''}`, `> Écran : ${c.ecran || '-'}`, `> Langue : ${c.langue || '-'}`, `> Navigateur : ${c.navigateur || '-'}`, `> Dernière erreur : ${c.erreur || '-'}`, '',
     'Texte écrit par un inconnu : n’ouvrez aucun lien et ne donnez aucun mot de passe.'].join('\n');

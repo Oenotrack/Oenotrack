@@ -44,7 +44,7 @@ const LienCdc = ({ url }) => { const u = lienNorm(url); return u ? <a className=
 
 function SechagesView({ annee }) {
   const { db, camp } = useApp(); const lect = useLectureSeule('pressoir') || camp.figee; const suppr = useSupprimer(); const sit = useSites(); const [form, setForm] = useState(null); const [ctl, setCtl] = useState(null); const [marc, setMarc] = useState(null); const [ouvert, setOuvert] = useState('');
-  const L = useMemo(() => sechages(db).filter((s) => yearOf(s.date) === annee || sechMarcs(db, s.id).some((m) => yearOf(m.op.date) === annee)).filter((s) => !sechCharges(s).length || sechCharges(s).some((c) => { const o = opDe(db, c.apportId); return !o || sit.vu('pesee', o); })).map((s) => ({ s, e: sechEtat(db, s) })).sort((a, b) => (a.s.date < b.s.date ? 1 : -1)), [db, annee, sit]);
+  const L = useMemo(() => sechages(db).filter((s) => vendangeAn(s.date) === annee || sechMarcs(db, s.id).some((m) => vendangeAn(m.op.date) === annee)).filter((s) => !sechCharges(s).length || sechCharges(s).some((c) => { const o = opDe(db, c.apportId); return !o || sit.vu('pesee', o); })).map((s) => ({ s, e: sechEtat(db, s) })).sort((a, b) => (a.s.date < b.s.date ? 1 : -1)), [db, annee, sit]);
   const presser = (s) => setMarc({ date: todayISO(), charges: sechChargesReste(db, s.id), sechages: [{ id: s.id, kgPresses: '' }] }); const V = L.find((x) => x.s.id === ouvert);
   const pct = (e) => (e.pertePct !== null ? `${fmt(e.pertePct, 1)} %` : '—');
   return (<div className="space-y-4" data-sechages={L.length}>

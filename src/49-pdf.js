@@ -300,6 +300,7 @@ async function htmlToPdfFabriquer(units, meta = {}) {
   const fil = units.map((u) => u.el && u.el.querySelector && u.el.querySelector('.doc-exp-filigrane.multi')).find(Boolean); if (fil) pdfFiligrane(doc, L, F, fil.textContent);
   const fin = (d) => { d.setTitle(pdfSafe(meta.title || 'Œnotrack')); d.setCreator('Œnotrack'); d.setProducer('Œnotrack'); d.setAuthor(pdfSafe(meta.author || 'Œnotrack')); return d.save(); };
   if (meta.affiche) return fin(await pdfAffiche(L, await doc.save(), meta.affiche));
+  await pdfJoindre(doc, L, F, units, meta); // 0.226 : fichiers joints à un dossier (67l)
   return fin(doc);
 }
 /* 0.101.0-alpha.1 — affiche en plusieurs A4 : la page unique de l'affiche (octets) est découpée en feuilles qui se recouvrent.
@@ -332,7 +333,7 @@ async function pdfOctets({ units, title, author, toast, root, affiche, entete })
   const fin = () => { if (host) host.classList.remove('pdf-mode'); if (cache) { cache.classList.remove('pdf-hors-ecran'); cache.style.width = ''; } };
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   let bytes;
-  try { bytes = await htmlToPdf(units, { title, author, affiche, entete }); } catch (e) { fin(); toast(`Création du PDF impossible : ${e.message}`, 'bad'); return null; }
+  try { bytes = await htmlToPdf(units, { title, author, affiche, entete, toast }); } catch (e) { fin(); toast(`Création du PDF impossible : ${e.message}`, 'bad'); return null; }
   fin();
   return bytes;
 }
@@ -399,7 +400,7 @@ function rapportOuvrir(fn) { RAPPORTS_OUVERTS.push(fn); return () => { const i =
 let _ctrlP = null;
 function rapportAvantImpression() {
   if (_impressionEnCours || _ctrlP || document.getElementById('zone-impression')) return;
-  for (let i = RAPPORTS_OUVERTS.length - 1; i >= 0; i -= 1) { let r = null; try { r = RAPPORTS_OUVERTS[i](); } catch (e) { r = null; } const L = r && r.racine.isConnected && r.racine.offsetParent !== null ? (Array.isArray(r.els) ? r.els : [r.els]).filter(Boolean) : []; if (L.length) { const titre0 = document.title; if (r.o.titre) document.title = r.o.titre; const Z = impressionPoser(L, r.o); _ctrlP = () => { Z.retirer(); document.title = titre0; }; return; } }
+  for (let i = RAPPORTS_OUVERTS.length - 1; i >= 0; i -= 1) { let r = null; try { r = RAPPORTS_OUVERTS[i](); } catch (e) { r = null; } const L = r && r.racine.isConnected && r.racine.offsetParent !== null ? (Array.isArray(r.els) ? r.els : [r.els]).filter(Boolean) : []; if (L.length) { const titre0 = document.title; if (r.o.titre) document.title = r.o.titre; const Z = impressionPoser(L, r.o); if (r.o.fait) setTimeout(r.o.fait, 0); /* 0.226 */ _ctrlP = () => { Z.retirer(); document.title = titre0; }; return; } }
 }
 function rapportApresImpression() { if (_ctrlP) { const f = _ctrlP; _ctrlP = null; f(); } }
 if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('beforeprint', rapportAvantImpression); window.addEventListener('afterprint', rapportApresImpression); }
