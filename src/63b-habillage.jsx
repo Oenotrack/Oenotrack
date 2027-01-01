@@ -37,7 +37,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
   const habDonnees = () => {
     const g = regle ? codifGenerer(db, stade, ctx) : null; const keep = old && old.codif && old.code === String(f.code).trim() ? old.codif : null;
     const tr = keep || codifTrace(g, String(f.code || '').trim(), f.codifChoix); const { codifAuto, codifChoix, ...h } = f;
-    return { ...h, ...(tr ? { codif: tr } : { codif: undefined }), nbCartons: T === 'carton' && !hasNum(f.nbCartons) && num(f.parCarton) > 0 && num(f.nb) > 0 ? String(Math.ceil(num(f.nb) / num(f.parCarton))) : f.nbCartons };
+    return { ...h, etiquetteVue: T === 'habillage' ? ((etqMentions(db, R, f.source) || {}).mentions || []).map((m) => m.id) : undefined, ...(tr ? { codif: tr } : { codif: undefined }), nbCartons: T === 'carton' && !hasNum(f.nbCartons) && num(f.parCarton) > 0 && num(f.nb) > 0 ? String(Math.ceil(num(f.nb) / num(f.parCarton))) : f.nbCartons };
   };
   const enregistrer = () => {
     if (!FP.verifier()) return;
@@ -59,7 +59,7 @@ function HabillageForm({ type, editId, preset, onClose, source, onFait }) {
       {expedie ? null : <><CF k="destinataire" label="Destinataire" help="Avec un destinataire, les cartons sont expédiés à cette date. Laissez vide pour les garder en stock."><ComboLibre value={f.destinataire || ''} onChange={(v) => upd({ destinataire: v })} options={acheteurDestinataires(db, 'flacons', habDestinataires(db)) /* 0.216.0-alpha.1 */} aria-label="Destinataire" /><DestFicheNote texte={f.destinataire} garde={old ? old.destRef : null} /></CF>
       <CF k="ref" label="Référence (commande, DAE…)"><TI value={f.ref} onChange={(v) => upd({ ref: v })} aria-label="Référence" /></CF></>}
     </div> : null}
-    {T === 'habillage' || (f.source && f.source.type === 'fini') ? <EtiquetteMentionNotice source={f.source} /> : null}{/* 0.225 */}
+    <EtiquetteMentionNotice source={f.source} type={T} />{/* 0.225 ; 0.226 : mise en carton aussi, sans répéter l'habillage */}
     {T === 'carton' && !expedie ? <ElevageCartonNotice source={f.source} date={f.date} expedie={!!String(f.destinataire || '').trim()} /> : null}{/* 0.224 */}
     {expedie ? <HabExpeditionsListe id={old.id} /> : null}{old ? <HabRecusListe id={old.id} /> : null}
     {T === 'carton' && !expedie ? <PcCompteCase type="carton" f={f} upd={upd} old={old} /> : null}

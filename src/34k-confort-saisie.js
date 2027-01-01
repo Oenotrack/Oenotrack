@@ -99,7 +99,7 @@ function csAnnuler(db, avant, apres, ctx) {
     const s = dependentsOf(db, x.apres, Rav).find((o) => !connues.has(o.id)); if (s) return fail(`Impossible d’annuler : « ${opNom(s)} » du ${fmtDate(s.date)} part déjà de cette saisie.`);
   }
   // 3. la valeur d'avant revient ; une correction inscrite au registre du pressoir y reste, l'annulation s'y ajoute
-  ops.modif.forEach((x) => { const objet = estPesee(x.apres) ? 'pesee' : estMarc(x.apres) ? 'marc' : ''; if (objet && (x.apres[objet] || {}).valide) journalAjouter(db, { quand: q.maintenant, objet, opId: x.apres.id, num: x.apres[objet].num, numero: regNum(x.apres), annee: yearOf(x.apres.date), action: 'correction', motif: q.motif, par: q.par, avant: resumeRegistre(x.apres), apres: resumeRegistre(x.avant) }); });
+  ops.modif.forEach((x) => { const objet = estPesee(x.apres) ? 'pesee' : estMarc(x.apres) ? 'marc' : ''; if (objet && (x.apres[objet] || {}).valide) journalAjouter(db, { quand: q.maintenant, objet, opId: x.apres.id, num: x.apres[objet].num, numero: regNum(x.apres), annee: regSerie(x.apres), action: 'correction', motif: q.motif, par: q.par, avant: resumeRegistre(x.apres), apres: resumeRegistre(x.avant) }); });
   X.C.forEach((x) => {
     const [B, c] = boite(x, true); if (!x.d) { if (x.a === undefined) delete B[c]; else B[c] = clone(x.a); return; } const id = cleDe(x); const cr = new Set(x.d.cree.map(id)); const M = new Map(x.d.modif.map((y) => [id(y.apres), y.avant]));
     const remis = (y) => { const z = clone(M.get(id(y))); if (typeof y.maj === 'string') z.maj = q.maintenant; return z; };

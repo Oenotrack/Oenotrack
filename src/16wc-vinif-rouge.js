@@ -64,7 +64,7 @@ function encuvageSpec(db, R, s) {
   if (s.couleur && !couleurDef(db, s.couleur)) return { error: 'Choisissez la couleur du vin.', champ: 'couleur' };
   const qs = C.map((c) => (R.raisins[c.apportId] || {}).qualifId).filter(Boolean);
   const spec = { type: 'pressurage', sousType: 'encuvage', date: s.date, heure: s.heure || '', charges: C.map((c) => ({ apportId: c.apportId, kg: num(c.kg) })), couleur: s.couleur || encuvageCouleur(db, R, C), stade: s.stade || '',
-    parentSpec: { code: `${code}-M`, designation: `${String(s.designation || code).trim()} – marc`, millesime: s.millesime || String(s.date).slice(0, 4), qualifId: s.qualifId || (qs.length ? minQualif(qs) : 'conv') },
+    parentSpec: { code: `${code}-M`, designation: `${String(s.designation || code).trim()} – marc`, millesime: s.millesime || String(vendangeAn(s.date)), qualifId: s.qualifId || (qs.length ? minQualif(qs) : 'conv') },
     fractions: [{ fractionId: 'vendange', contenantId: s.contenantId, volL: est.volL, code }], encuvage: { rendements: est.rendements, kg: est.kg, volEstimeL: est.volL },
     operateurs: Array.isArray(s.operateurs) ? s.operateurs : [], notes: String(s.notes || '').slice(0, 1000) };
   if (!spec.stade) delete spec.stade;

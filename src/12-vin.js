@@ -179,7 +179,7 @@ function syncQualifs(db) {
 }
 
 function syncConfig(db) {
-  if (!db || !db.lists) return;
+  if (!db || !db.lists) return; vendangeConfig(db); // 0.226 : année des vendanges d'une date
   syncQualifs(db); if (typeof conditionnementsSync === 'function') conditionnementsSync(db); // 0.104.0-alpha.1 : conditionnements de la mise
   const L = echList(db).map((x, i) => ({ ...x, label: x.label || x.un || x.id, un: x.un || x.label || x.id, court: x.court || String(x.un || x.label || x.id).slice(0, 4).toUpperCase(), rang: num(x.rang) || i + 1 }))
     .sort((a, b) => a.rang - b.rang);

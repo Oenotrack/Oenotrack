@@ -16,6 +16,8 @@ function ModuleDroits({ mod, lectOp, droit, children }) {
   const v = useMemo(() => (!secu ? DROITS_LIBRES : { lect: lectOp ? opLectureSeule(db, uid, lectOp) : droit ? !droitEcrit(db, uid, droit) : consultActive(db, uid, mod), ecrit: (d) => droitEcrit(db, uid, d), suppr: peut(db, uid, 'supprimer'), profil: profilNom(db, uid) }), [db, uid, secu, mod, droit, lectOp && lectOp.type, lectOp && lectOp.id]);
   return <DroitCtx.Provider value={v}>{children}</DroitCtx.Provider>;
 }
+// 0.226 : partie d'une page montrée seulement à qui peut écrire (flèches, suppressions, ligne d'ajout…) ; droit : droit(s) propre(s)
+const SiEcrit = ({ droit, children }) => { const D = useContext(DroitCtx); return (droit ? D.ecrit(droit) : !D.lect) ? children : null; };
 // premier texte d'un bouton (les icônes et les fragments compris)
 const consultTexte = (x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : Array.isArray(x) ? x.map(consultTexte).join('') : x && x.props ? consultTexte(x.props.children) : '');
 // gestes d'une page qui écrivent dans la base sans « ＋ » (libellés de la règle du projet) ; dans une fiche, voir CONSULT_ENREGISTRE

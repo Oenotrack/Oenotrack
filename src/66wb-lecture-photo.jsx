@@ -26,7 +26,12 @@ function hslTourner(canvas, quarts) {
   const x = o.getContext('2d', { willReadFrequently: true }); x.translate(o.width / 2, o.height / 2); x.rotate((quarts * Math.PI) / 2); x.drawImage(canvas, -canvas.width / 2, -canvas.height / 2); return o;
 }
 function hslSensCanvas(canvas) { const W = canvas.width; const H = canvas.height; const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const E = new Uint8Array(W * H); for (let i = 0; i < E.length; i += 1) E[i] = d[i * 4] < 128 ? 1 : 0; return hslSensLignes(E, W, H); }
+// 0.226 : page un peu de biais redressée d'abord (66wd) ; si elle ne se lit pas mieux ainsi, l'image d'origine est lue
 const hslOcrPage = async (canvas, n) => {
+  const droite = hslRedresser(canvas); if (droite === canvas) return hslOcrCanvas(canvas, n); const texte = await hslOcrCanvas(droite, n); if (hslOcrNote(texte) > HSL_NOTE_FAIBLE) { canvas.width = 0; return texte; }
+  const avant = await hslOcrCanvas(canvas, n); return hslOcrNote(avant) > hslOcrNote(texte) ? avant : texte;
+};
+const hslOcrCanvas = async (canvas, n) => {
   const net = hslContraste(canvas); const lire = async (q) => { const c = hslTourner(net, q); const p = await ocrCanvas(nettoyerScan(c), n, 1); c.width = 0; return hslOcrPropre(fdsTexteDePages([p])); };
   const r = await hslLireRedresse(lire, hslSensCanvas(net)); canvas.width = 0; return r.texte;
 };

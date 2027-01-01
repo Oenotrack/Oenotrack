@@ -24,7 +24,7 @@ function MutageForm({ editId, preset, onClose, reprise }) {
   const an = lotId ? mutageValeursLot(db, lotId, f.date, p.contenantId, R0) : { tav: null }; const tavV = hasNum(s.tav) ? s.tav : an.tav; // 0.203.0-alpha.1 (audit L4-02)
   const c = p ? mutageCalcul({ volL: p.vol, tav: tavV, sucres: s.sucres, titre: s.titre, alcoolL: s.alcoolL, tavVise: s.tavVise }, db) : null;
   const alertes = c && c.ok ? mutageAlertes(db, R0, lotId, c) : [];
-  const pr = prods.find((x) => x.id === f.produitId); const slP = useMemo(() => (old ? null : sousLotPropose(db, R0, 'mutage', f.portionId, f.date)), [db, R0, f.portionId, f.date]); // eslint-disable-line react-hooks/exhaustive-deps -- 0.225
+  const pr = prods.find((x) => x.id === f.produitId); const slP = useMemo(() => sousLotPropose(db, R0, 'mutage', f.portionId, f.date, old), [db, R0, f.portionId, f.date]); // eslint-disable-line react-hooks/exhaustive-deps -- 0.225
   const enregistrer = () => act((d) => mutageSave(d, s, editId), 'Mutage enregistré : alcool tracé, volume et TAV de la cuve mis à jour.');
   return (
     <Sheet title="Mutage" sub="Alcool ajouté pour arrêter la fermentation : l’alcool sort du stock et son volume entre dans la cuve." onClose={fermer}

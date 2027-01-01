@@ -15,13 +15,13 @@ async function lireFicheProduit(file, { onEtape } = {}) {
       let ocr = false;
       if (pages.length && pages.every((p) => p.vide)) { // scan : reconnaissance de caractères des deux premières pages (nom, fournisseur, date)
         ocr = true; const max = Math.min(pages.length, 2);
-        for (let i = 0; i < max; i += 1) { et(`Scan : reconnaissance du texte, page ${i + 1} / ${max} (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 200); nettoyerScan(r.canvas); pages[i] = { ...(await ocrCanvas(r.canvas, i + 1, r.echelle)), n: i + 1 }; r.canvas.width = 0; }
+        for (let i = 0; i < max; i += 1) { et(`Scan : reconnaissance du texte, page ${i + 1} / ${max} (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 200); const cd = nettoyerScan(hslRedresser(r.canvas)); /* 0.226 */ pages[i] = { ...(await ocrCanvas(cd, i + 1, r.echelle)), n: i + 1 }; r.canvas.width = 0; }
         pages.splice(max);
       }
       const texte = fdsTexteDePages(pages); return { ...base, ...ficheAnalyser(texte, { titre: ficheTitreDePage(pages[0]), fichier: nom }), texte: texte.slice(0, 80000), ocr, nbPages: doc.numPages };
     });
   }
-  if (estImage(file)) { et('Photo : reconnaissance du texte (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(await imageCanvas(file)); const p = await ocrCanvas(c, 1, 1); const texte = fdsTexteDePages([p]); return { ...base, ...ficheAnalyser(texte, { titre: ficheTitreDePage(p), fichier: nom }), texte: texte.slice(0, 80000), ocr: true, nbPages: 1 }; }
+  if (estImage(file)) { et('Photo : reconnaissance du texte (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(hslRedresser(await imageCanvas(file))); const p = await ocrCanvas(c, 1, 1); const texte = fdsTexteDePages([p]); return { ...base, ...ficheAnalyser(texte, { titre: ficheTitreDePage(p), fichier: nom }), texte: texte.slice(0, 80000), ocr: true, nbPages: 1 }; }
   if (/^text\//.test(file.type || '') || /\.txt$/i.test(nom)) { const texte = await lectureFichier(file); return { ...base, ...ficheAnalyser(texte, { fichier: nom }), texte: String(texte || '').slice(0, 80000), nbPages: 1 }; }
   return { ...base, ...ficheAnalyser('', { fichier: nom }) }; // Word, OpenDocument… : type d'après le nom du fichier
 }

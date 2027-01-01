@@ -553,7 +553,7 @@ function habillageSave(db, h, id, ctx) { // 0.198.0-alpha.1 (audit E-m4) : chaqu
   const x = { ...(old || {}), ...h, id: old ? old.id : nid(db, 'hab'), type, source: s, date: h.date, heure: h.heure || '', nb: num(h.nb), code, designation: String(h.designation || '').trim(),
     ...(type === 'carton' ? { nbCartons: hasNum(h.nbCartons) ? num(h.nbCartons) : null, parCarton: hasNum(h.parCarton) ? num(h.parCarton) : null, destinataire: String(h.destinataire || '').trim(), ref: String(h.ref || '').trim() } : {}),
     notes: String(h.notes || '').trim(), operateurs: qui, ...(old ? { modifiePar: ctx.par || '', modifieLe: new Date().toISOString() } : { par: ctx.par || '', le: new Date().toISOString() }) };
-  if (!x.codif) delete x.codif;
+  if (!x.codif) delete x.codif; if (!(Array.isArray(x.etiquetteVue) && x.etiquetteVue.length)) delete x.etiquetteVue; // 0.226 : termes d'étiquetage rappelés dans ce formulaire
   if (h.champs !== undefined) { delete x.champs; formPropreSpec(db, x, type, type, h, old); } // 0.179.0-alpha.1 : champs ajoutés au formulaire (absents : ceux d'avant gardés)
   // 0.165.0-alpha.1 : expéditions saisies à part gardées ; leur destinataire et leur référence restent ceux de la mise en carton
   if (type === 'carton' && old && Array.isArray(old.expeditions) && old.expeditions.length) { x.expeditions = old.expeditions; x.destinataire = old.destinataire || ''; x.ref = old.ref || ''; } else delete x.expeditions;

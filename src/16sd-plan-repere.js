@@ -125,9 +125,10 @@ function planRepLot(db, lotId, R0) {
   const autres = (e, i, j) => E.slice(Math.min(i, j) + 1, Math.max(i, j)).some((x) => x.def && x.opId !== e.opId);
   const poser = (e, ok, meme) => { for (const f of F) { if ((f.id === e.opId) !== meme || !ok(f.rang)) continue; const L = planRepCouvre(e, f); if (!L) continue; f.pris = true; L.forEach((l) => { l.pris = true; }); e.fait = { opId: f.op.id, date: f.op.date, rang: f.rang, lotId: f.lotId, autreOp: meme ? '' : opNom(f.op), lignes: L.map((l) => planRepCompare(e, l)) }; return; } };
   const T = E.map((e, i) => ({ e, i, av: e.def ? voisine(e, i, -1) : -1, ap: e.def ? voisine(e, i, 1) : -1 })).filter((x) => x.e.def); const seule = (x) => x.av < 0 && x.ap < 0;
-  T.filter(seule).forEach((x) => poser(x.e, () => true, true));
+  const C = planCoches(R, k.plan, planRepOrigines(R, ix, lotId)); // 0.226 : étapes notées faites à la main (16sg) — un passage répété d'abord, sinon après l'opération qui l'a faite
+  T.filter((x) => !seule(x)).forEach((x) => { const c = C.get(x.e.cle); if (c) x.e.fait = c; }); T.filter(seule).forEach((x) => poser(x.e, () => true, true)); E.forEach((e) => { if (!e.fait && C.has(e.cle)) e.fait = C.get(e.cle); });
   const bornes = (x) => { let bas = ''; if (x.av >= 0 && autres(x.e, x.i, x.av)) { const R1 = entre(x.e, x.i, x.av); if (!R1.length) return null; [bas] = R1; } const R2 = x.ap >= 0 ? entre(x.e, x.i, x.ap) : []; return { bas, haut: R2.length ? R2[R2.length - 1] : '~' }; };
-  T.filter((x) => !seule(x)).forEach((x) => { const y = bornes(x); if (y) poser(x.e, (r) => r > y.bas && r < y.haut, true); });
+  T.filter((x) => !seule(x) && !x.e.fait).forEach((x) => { const y = bornes(x); if (y) poser(x.e, (r) => r > y.bas && r < y.haut, true); });
   T.filter((x) => !x.e.fait).forEach((x) => { const y = seule(x) ? { bas: '', haut: '~' } : bornes(x); if (!y) return; const suite = E.slice(x.i + 1).filter((z) => z.fait).map((z) => z.fait.rang).sort()[0] || '~'; poser(x.e, (r) => r > y.bas && r < y.haut && r <= suite, false); });
   const S = E.filter((e) => e.def); let der = -1; S.forEach((e, i) => { if (e.fait) der = i; e.no = i + 1; }); planRepPhases(db, S, opPhaseLot(db, R, lotId)); S.forEach((e, i) => { e.sautee = !e.fait && (i < der || e.passee); });
   Object.assign(out, { etapes: E, n: S.length, faites: S.filter((e) => e.fait).length, prochaine: S.find((e, i) => i > der && !e.passee) || null }); return out;

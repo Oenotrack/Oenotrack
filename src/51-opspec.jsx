@@ -45,7 +45,7 @@ function moutVolAvant(Rd, f, i, j) { const cid = (((f.entrees || [])[i] || {}).d
 // contexte de codification d'une cuve de l'entrée de moûts (0.41.0-alpha.1) : moûts versés, au prorata des volumes
 function moutCodifCtx(db, f, t) {
   const add = (m, k, v) => { if (k) m[k] = (m[k] || 0) + v; }; const comp = { cepages: {}, fractions: {}, crus: {}, qualifs: {}, apporteurs: {}, echelles: {} }; const mil = {};
-  t.parts.forEach((p) => { add(comp.cepages, p.e.cepageId, p.vol); add(comp.fractions, p.e.fractionId, p.vol); add(comp.crus, p.e.cruId, p.vol); add(comp.qualifs, p.e.qualifId || 'conv', p.vol); add(comp.echelles, cruEchelle(db, p.e.cruId) || 'inconnu', p.vol); add(mil, String(p.e.millesime || f.millesime || yearOf(f.date)), p.vol); ((p.e.apporteurs || []).length ? p.e.apporteurs : [{ id: p.e.apporteurId || f.apporteurId }]).forEach((a) => add(comp.apporteurs, a && a.id, p.vol)); });
+  t.parts.forEach((p) => { add(comp.cepages, p.e.cepageId, p.vol); add(comp.fractions, p.e.fractionId, p.vol); add(comp.crus, p.e.cruId, p.vol); add(comp.qualifs, p.e.qualifId || 'conv', p.vol); add(comp.echelles, cruEchelle(db, p.e.cruId) || 'inconnu', p.vol); add(mil, String(p.e.millesime || f.millesime || vendangeAn(f.date)), p.vol); ((p.e.apporteurs || []).length ? p.e.apporteurs : [{ id: p.e.apporteurId || f.apporteurId }]).forEach((a) => add(comp.apporteurs, a && a.id, p.vol)); });
   const cepfrac = {}; t.parts.forEach((p) => { add(cepfrac, `${p.e.cepageId || '?'}|${p.e.fractionId || '?'}`, p.vol); }); // 0.63.0-alpha.1
   return { date: f.date, comp, cepfrac, millesimes: mil, qualif: minQualif(uniq(t.parts.map((p) => p.e.qualifId || 'conv'))), couleur: (t.parts[0] && (t.parts[0].e.couleur || moutLigneCouleur(db, t.parts[0].e))) || '', contenantId: t.contenantId, fractionId: t.fractions && t.fractions.length === 1 ? t.fractions[0] : '', choix: f.codifChoix || {} };
 }
@@ -223,7 +223,7 @@ function buildSpec0(type, f, db, Rd, old) {
         const an = {}; Object.keys(e.analyses || {}).forEach((k) => { if (hasNum(e.analyses[k])) an[k] = num(e.analyses[k]); });
         LI.push(i); const numLot = String(e.numLot || '').trim(); const tab = PF.find((p) => p.id === moutOngletDe(PF, e)) || PF[0];
         if (!aps.length && tab.apporteurId && multi) aps.push({ id: tab.apporteurId, pct: '' }); // partenaire de l'onglet, écrit dans le moût (lu aussi par les versions antérieures)
-        lines.push({ couleur: e.couleur || moutLigneCouleur(db, e), parcelleId: e.parcelleId || '', compartiment: String(e.compartiment || '').trim(), cepageId: e.cepageId, fractionId: e.fractionId, cruId: e.cruId || '', qualifId: e.qualifId || 'conv', millesime: String(e.millesime || '').trim() || String(f.millesime || '').trim() || String(yearOf(f.date)),
+        lines.push({ couleur: e.couleur || moutLigneCouleur(db, e), parcelleId: e.parcelleId || '', compartiment: String(e.compartiment || '').trim(), cepageId: e.cepageId, fractionId: e.fractionId, cruId: e.cruId || '', qualifId: e.qualifId || 'conv', millesime: String(e.millesime || '').trim() || String(f.millesime || '').trim() || String(vendangeAn(f.date)),
           apporteurId: (aps[0] || {}).id || tab.apporteurId || f.apporteurId || '', ...(aps.length ? { apporteurs: aps.map((a, k) => ({ id: a.id, ...(pcts[k] != null ? { pct: pcts[k] } : {}) })) } : {}), ...(numLot ? { numLot } : {}), ...(numLot && codifMoutTrace(e) ? { codif: codifMoutTrace(e) } : {}), ...(Object.keys(an).length ? { analyses: an, ...(e.echantillonId ? { echantillonId: e.echantillonId } : {}) /* 0.196.0-alpha.1 */ } : {}), ...(() => { const ch = ligneChampsValeurs(persoMout, e, e.champsAv); return ch.length ? { champs: ch } : {}; })() /* 0.179.0-alpha.1 : champs ajoutés de ce moût */, volL: r2(sum(dests, (d) => d.volL)), dests, ...(Array.isArray(e.marcs) && e.marcs.length ? { marcs: e.marcs.slice() } : {}), ...(multi ? { partId: tab.id } : {}) });
         // volume mesuré en cuve à l'épalement (hauteur ou creux après réception) : gardé avec l'opération (op.jaugesCuves)
         const ln = lines[lines.length - 1];
@@ -245,7 +245,7 @@ function buildSpec0(type, f, db, Rd, old) {
       const parts = PG.length > 1 ? { partenaires: PG.map((p) => ({ id: p.id, apporteurId: p.apporteurId || '', ref: String(p.ref || '').trim(), lignes: lines.filter((l) => l.partId === p.id).map(cleLigne) })) } : {};
       if (PG.length < 2) lines.forEach((l) => { delete l.partId; });
       const refs = uniq(PG.map((p) => String(p.ref || '').trim()).filter(Boolean));
-      return { spec: { ...base, apporteurId: PG[0].apporteurId || f.apporteurId || (lines[0] || {}).apporteurId || '', ref: refs.join(' / '), immat: String(f.immat || '').trim().toUpperCase(), millesime: f.millesime || String(yearOf(f.date)), entrees: lines, lots: plan.map((t) => ({ contenantId: t.contenantId, code: t.code, designation: t.designation })),
+      return { spec: { ...base, apporteurId: PG[0].apporteurId || f.apporteurId || (lines[0] || {}).apporteurId || '', ref: refs.join(' / '), immat: String(f.immat || '').trim().toUpperCase(), millesime: f.millesime || String(vendangeAn(f.date)), entrees: lines, lots: plan.map((t) => ({ contenantId: t.contenantId, code: t.code, designation: t.designation })),
         analyseModele: moutModeleImpose(db).id, pressages: ctFormSpec(f, PG) /* 0.218.0-alpha.1 : pressés chez un tiers */, ...((f.analysesPlus || []).length || (old && (old.analysesPlus || []).length) ? { analysesPlus: uniq(f.analysesPlus || []).filter((x) => (db.analysesParams || []).some((p) => p.id === x)) } : {}), ...parts, ...(JC.length ? { jaugesCuves: JC } : {}), ...jaugeTempMoutsSpec(J20, f0, lines, LI) } }; // modèle d'analyse imposé « Moût · Débourbage » (0.34.0-alpha.1) ; copie des compartiments (entreesExtra) : faite par opSave
     }
     case 'pressurage': {
@@ -260,7 +260,7 @@ function buildSpec0(type, f, db, Rd, old) {
       if (new Set(codes.map(norm)).size !== codes.length) return err('Les codes de lots de cette pressée doivent être différents.');
       const t = codes.find((c, k) => codePris(db, k ? 'fraction' : 'marc', f.date, c, own)); if (t) return err(`Le code de lot « ${t} » existe déjà.`);
       if (f.heureDebut && !heureOK(f.heureDebut)) return err('Heure du début du pressurage invalide (hh:mm).', 'heureDebut');
-      return { spec: { ...base, equipementId: f.equipementId, charges, parentSpec: { code, designation: f.designation.trim() || code, millesime: f.millesime || String(yearOf(f.date)), qualifId: f.qualifId }, fractions,
+      return { spec: { ...base, equipementId: f.equipementId, charges, parentSpec: { code, designation: f.designation.trim() || code, millesime: f.millesime || String(vendangeAn(f.date)), qualifId: f.qualifId }, fractions,
         ...(f.heureDebut || (old && old.marc) ? { marc: { ...((old && old.marc) || {}), ...(f.heureDebut ? { heureDebut: f.heureDebut } : {}) } } : {}) } }; // carnet de pressoir (0.24.0-alpha.1)
     }
     case 'debourbage': case 'soutirage': case 'transfert': {
