@@ -215,14 +215,14 @@ function SheetPiedTel({ footer, onClose }) {
   const [ouvert, setOuvert] = useState(false); const box = useRef(null);
   useRetourCouche(ouvert, () => setOuvert(false)); // 0.152.0-alpha.1
   useEffect(() => { if (!ouvert) return undefined; const k = (e) => { if (box.current && !box.current.contains(e.target)) setOuvert(false); }; document.addEventListener('pointerdown', k, true); return () => document.removeEventListener('pointerdown', k, true); }, [ouvert]);
-  const L = filsPlats(footer); const estBtn = (c) => !!c && (c.type === Btn || c.type === 'button');
+  const L = filsPlats(footer); const estFiche = (c) => !!c && typeof FicheBrouillonBtn === 'function' && c.type === FicheBrouillonBtn; const estBtn = (c) => !!c && (c.type === Btn || c.type === 'button' || estFiche(c)); // 1.0.0-beta.1 : « 🖨 Fiche à remplir » range aussi ses voisins dans « ⋯ »
   const prim = L.filter((c) => estBtn(c) && c.props.kind === 'primary'); const autres = L.filter((c) => !prim.includes(c));
   if (!prim.length || autres.length < 2 || !autres.every(estBtn)) return footer;
   const fin = autres.filter((c) => c.props.onClick === onClose); const menu = [...autres.filter((c) => !fin.includes(c)).reverse(), ...fin];
   return (<>
     <div className="sheet-plus mr-auto" ref={box} onKeyDown={(e) => { if (e.key === 'Escape' && ouvert) { e.preventDefault(); e.stopPropagation(); setOuvert(false); } }}>
       <Btn className="sheet-plus-btn" aria-haspopup="menu" aria-expanded={ouvert} aria-label="Autres actions" title="Autres actions" onClick={() => setOuvert(!ouvert)} data-sheet-plus="">⋯</Btn>
-      {ouvert ? <div className="sheet-plus-menu" role="menu" data-sheet-plus-menu="">{menu.map((c, i) => React.cloneElement(c, { key: c.key || `m${i}`, role: 'menuitem', className: cx(String(c.props.className || '').replace(/\bmr-auto\b/g, '').trim(), 'sheet-plus-item'), onClick: (e) => { setOuvert(false); if (c.props.onClick) c.props.onClick(e); } }))}</div> : null}
+      {ouvert ? <div className="sheet-plus-menu" role="menu" data-sheet-plus-menu="">{menu.map((c, i) => estFiche(c) ? <div key={c.key || `m${i}`} className="sheet-plus-fiche" onClick={() => setOuvert(false)}>{React.cloneElement(c, { className: 'sheet-plus-item' })}</div> : React.cloneElement(c, { key: c.key || `m${i}`, role: 'menuitem', className: cx(String(c.props.className || '').replace(/\bmr-auto\b/g, '').trim(), 'sheet-plus-item'), onClick: (e) => { setOuvert(false); if (c.props.onClick) c.props.onClick(e); } }))}</div> : null}
     </div>
     {prim}
   </>);
