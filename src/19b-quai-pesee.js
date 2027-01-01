@@ -42,7 +42,7 @@ const peseeSiteDe = (db, o) => { const S = quaiSites(db); return quaiSiteOk(db, 
 // site d'un marc : celui de son pressoir, sinon celui de ses pesées quand elles viennent toutes du même
 function marcSiteDe(db, o) {
   const e = equipementsDe(db).find((x) => x && x.id === (o && o.equipementId)); const s = quaiSiteOk(db, e && e.siteId); if (s) return s;
-  const L = uniq(((o && o.charges) || []).map((c) => peseeSiteDe(db, (db.ops || []).find((x) => x && x.id === c.apportId)))); return L.length === 1 ? L[0] : '';
+  const L = uniq(((o && o.charges) || []).map((c) => peseeSiteDe(db, opDe(db, c.apportId)))); return L.length === 1 ? L[0] : '';
 }
 // base réduite aux pesées et aux marcs d'un site (bilan du pressoir) ; site vide : la base telle quelle
 function pressoirDuSite(db, siteId) {

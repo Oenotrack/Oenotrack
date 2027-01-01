@@ -14,9 +14,9 @@ function rejeuIndex(R) {
   const oter = (M, k, p) => { const L = M.get(k); const i = L ? L.indexOf(p) : -1; if (i >= 0) { if (L.length === 1) M.delete(k); else L.splice(i, 1); } };
   const deCuve = (cid) => parCuve.get(cid) || VIDE; const deLot = (lotId) => parLot.get(lotId) || VIDE;
   // cuves touchées par l'opération en cours : volume et première portion d'avant (événements des plans d'hygiène)
-  let touchees = null;
+  let touchees = null; let suivi = null; // suivi (0.228.0) : ensemble des cuves dont une portion a bougé, relu par l'appelant
   const lire = (cid) => { let v; let tete = null; for (const p of deCuve(cid)) if (p.vol) { v = (v || 0) + p.vol; if (!tete) tete = p; } return { v, tete }; };
-  const noter = (cid) => { if (touchees && !touchees.has(cid)) { const x = lire(cid); touchees.set(cid, x.tete ? { v: x.v, id: String(x.tete.id), rang: rangs.get(String(x.tete.id)) } : { v: undefined }); } };
+  const noter = (cid) => { if (suivi) suivi.add(cid); if (touchees && !touchees.has(cid)) { const x = lire(cid); touchees.set(cid, x.tete ? { v: x.v, id: String(x.tete.id), rang: rangs.get(String(x.tete.id)) } : { v: undefined }); } };
   const poser = (id, p) => {
     noter(p.contenantId); const k = String(id); const a = R.portions[id];
     if (a) { noter(a.contenantId); oter(parCuve, a.contenantId, a); oter(parLot, a.lotId, a); } else { rangs.set(k, suite); suite += 1; }
@@ -33,7 +33,9 @@ function rejeuIndex(R) {
     const cmpPortion = (p, q) => { const ep = rjEntier(p.id); const eq = rjEntier(q.id); if (ep >= 0 || eq >= 0) return ep < 0 ? 1 : eq < 0 ? -1 : ep - eq; return p.rang - q.rang; };
     return out.sort((p, q) => p.groupe - q.groupe || (p.entier >= 0 || q.entier >= 0 ? (p.entier < 0 ? 1 : q.entier < 0 ? -1 : p.entier - q.entier) : cmpPortion(p, q)));
   };
-  return { deCuve, deLot, noter, poser, retirer, changees, debut: () => { touchees = new Map(); }, fin: () => { touchees = null; }, cuves: () => [...parCuve.keys()] };
+  // place d'une portion dans l'ordre de R.portions (un nombre : plus petit = avant)
+  const rang = (id) => { const e = rjEntier(String(id)); return e >= 0 ? e - 4294967296 : rangs.get(String(id)); };
+  return { rang, suivre: (S) => { suivi = S; }, deCuve, deLot, noter, poser, retirer, changees, debut: () => { touchees = new Map(); }, fin: () => { touchees = null; }, cuves: () => [...parCuve.keys()] };
 }
 // 0.223.0-beta.1 : liqueurs stockées en cuve, rangées par cuve pendant un rejeu — le volume de chaque cuve relisait toutes les préparations de
 // la base (560 pour dix campagnes) à chaque opération. naitre(id) avant l'écriture d'une préparation dans R.preps, noter(cid, id) quand elle est

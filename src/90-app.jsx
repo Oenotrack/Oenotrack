@@ -215,7 +215,7 @@ function App() {
     const avant = dbRef.current; const d = clone(avant); let r;
     try { r = fn(d); } catch (e) { console.error(e); r = fail('Erreur interne : ' + e.message); }
     if (r && r.ok === false) { if (!(r.archive && archiveProposer(r, () => actRef.current(fn, okMsg, opts)))) /* 0.216.0-alpha.1 : suppression refusée → archiver ; fournisseur archivé → remettre (43f) */ toast(r.msg, 'bad'); try { ficheErreur(r); } catch (e) { /* ignoré */ } return r; } // 0.48.0-alpha.1 : erreur aussi dans la fiche ouverte (sous le champ)
-    if (!(opts && opts.systeme)) { const bl = blocageIntercepter(avant, d, sessionRef.current); if (bl) return bl; } // 0.190.0-alpha.1 : emploi ou expédition d'un lot bloqué à confirmer (69g)
+    const blocA = BLOC_AUTORISATION; const motifsA = new Map(ECR_MOTIFS); if (!(opts && opts.systeme)) { const bl = blocageIntercepter(avant, d, sessionRef.current); if (bl) return bl; } // 0.190.0-alpha.1 : emploi ou expédition d'un lot bloqué à confirmer (69g)
     // identifiants activés : chaque modification est contrôlée (droits du profil) puis tracée (journal, saisi / corrigé par)
     if (!(opts && opts.systeme) && securiteActive(avant)) {
       let g; try { g = gardeDroits(avant, d, sessionRef.current); } catch (e) { console.error(e); g = { ok: false, msg: 'Erreur interne (droits) : ' + e.message }; }
@@ -227,6 +227,8 @@ function App() {
     // 0.191.0-alpha.1 : corrections gardées (ancienne et nouvelle valeur), écritures d'un mois validé (34e) ; motif manquant : rien n'est enregistré
     if (typeof ecrNoter === 'function') { const e = ecrNoter(avant, d, { par: securiteActive(avant) ? sessionRef.current : '', op: moiLire() }); if (!e.ok) { toast(e.msg, 'bad'); try { syncConfig(avant); ficheErreur(e); } catch (x) { /* ignoré */ } ecrMotifDemander(() => actRef.current(fn, okMsg, opts)); return e; } }
     if (!(opts && opts.systeme)) fichesDater(avant, d); // 0.219.0-alpha.1 (contrôle L2-05) : chaque fiche changée porte sa propre date (32g)
+    // 0.228.0 : une opération déjà enregistrée ensuite n'aurait plus assez de vin → question (44d) ; l'état rejoué sert ensuite à l'affichage
+    if (!(opts && (opts.systeme || opts.annuler))) { const su = suiteIntercepter(avant, d, confirm, toast, () => actRef.current(fn, okMsg, opts)); if (su) { BLOC_AUTORISATION = blocA; ECR_MOTIFS.clear(); motifsA.forEach((v, c) => ECR_MOTIFS.set(c, v)); try { syncConfig(avant); } catch (e) { /* listes globales remises */ } return su; } }
     d.meta.modifLe = new Date().toISOString(); // départage les conflits de synchronisation (la modification la plus récente gagne)
     const annulable = dangerRef.current && Date.now() - dangerRef.current < 15000 && !(opts && opts.systeme); dangerRef.current = 0;
     dbRef.current = d; setDb(d); if (!(opts && opts.systeme)) sigRefusReussi();
@@ -240,10 +242,10 @@ function App() {
       toast(okMsg || 'Modification enregistrée.', null, { label: 'Annuler', fn: () => { if (dbRef.current !== d) { toast('Impossible d’annuler : la base a changé depuis.', 'bad'); return; } actRef.current((x) => { const seq = num(x.meta && x.meta.seq); const jx = { audit: x.audit, auditArchives: x.auditArchives }; ['fiches', 'ecritures', 'ecrituresChaine', 'ecrituresAvant'].forEach((k) => { jx[k] = x[k]; }); /* 0.205.0-alpha.1 : aussi en ajout seul */ /* 0.198.0-alpha.1 (audit S-06) : journal des accès gardé, sinon « Annuler » était refusé avec les identifiants */ Object.keys(x).forEach((k) => { delete x[k]; }); Object.assign(x, clone(avant)); Object.keys(jx).forEach((k) => { if (jx[k] !== undefined) x[k] = jx[k]; }); x.meta = { ...x.meta, seq: Math.max(num(x.meta && x.meta.seq), seq) }; return okr(); }, 'Suppression annulée.'); /* 0.66.0-alpha.4 : le compteur des identifiants ne revient jamais en arrière */ } });
     } else if (okMsg) toast(okMsg);
     return r || okr();
-  }, [toast]);
+  }, [toast, confirm]);
   const actRef = useRef(null); actRef.current = act;
   const applyDb = useCallback((nd) => { dbRef.current = nd; setDb(nd); }, []); // remplacement en douceur (synchronisation) : les fiches ouvertes restent
-  const sync = useDriveSync({ db, dbRef, applyDb, toast, uidRef: sessionRef });
+  const sync = useDriveSync({ db, dbRef, applyDb, toast, uidRef: sessionRef, avantRemplacer: (d, m) => retourPret(d, m) });
   const cloud = useCloud({ db, dbRef, applyDb, toast, uidRef: sessionRef }); // 0.58.0-alpha.2 : qui est connecté (adoption d'un dossier par un non-administrateur) // stockage dans un dossier Google Drive / OneDrive / Dropbox / de l'ordinateur
   // 0.100.0-alpha.1 : le navigateur signale que la place manque et un dossier est relié → copies locales de documents déjà envoyés libérées d'office
   const liberationAuto = useRef(0);
@@ -458,13 +460,15 @@ function App() {
   // 0.198.0-alpha.1 (audit S-03) : des mois d'écritures sont validés → seul un administrateur remplace toute la base
   const adminIci = () => !securiteActive(dbRef.current) || estAdmin(dbRef.current, sessionRef.current);
   const remplacementPermis = () => { if (!autoriseBase()) return false; if (!ecrRemplacementReserve(dbRef.current, adminIci())) return true; toast('Des mois d’écritures sont validés : seul un administrateur peut remplacer toute la base.', 'bad'); return false; };
+  // 0.228.0 (44da) : copie de retour écrite avant tout remplacement ; impossible → arrêt expliqué, copie proposée, seconde confirmation
+  const retourPret = (d, motif) => sansRetourControler({ db: d, motif, confirm, toast, peutCopier: !securiteActive(d) || peut(d, sessionRef.current, 'sauvegarde') });
   const resetEmpty = async () => {
     if (!remplacementPermis()) return;
     // 0.209.0-alpha.1 (audit L6b-01) : les réponses du questionnaire peuvent être gardées sur l'appareil, au choix (rien n'est appliqué)
     const gardees = configBrouillonDeBase(dbRef.current); const garder = { current: false }; const sans = { current: false }; const corps = 'Tout est effacé de ce navigateur : contenants, lots, opérations, analyses, stocks, hygiène, équipements, plans de nettoyage et de maintenance, crus, parcelles, sites et zones, documents joints et réglages. Seuls les comptes et la sécurité sont gardés. Le dossier de synchronisation est délié sans être modifié. Le journal des corrections, les mois validés et les déclarations déposées restent lisibles dans Registres › Écritures et corrections. Un point de restauration permet d’annuler (Paramètres › Sécurité des importations) ; pensez aussi à exporter la base complète avant.';
     const ok = await confirm({ title: 'Réinitialiser à vide ?', body: <><p>{corps}</p>{gardees ? <ReinitGarderReponses garder={garder} /> : null}<ReinitSansRetour sans={sans} /></>, ok: 'Tout effacer', danger: true });
     if (!ok) return;
-    const av = dbRef.current; await pointRetourEcrire(av, 'Remise à zéro de la base');
+    const av = dbRef.current; if (!sans.current && !(await retourPret(av, 'Remise à zéro de la base'))) return;
     const d = baseReinitialisee(av, { uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), admin: adminIci() });
     loadDbDebloquer(); dbRef.current = d; setDb(d); setStack([]); setMoi(''); cloud.delier(); await sync.delier(true);
     await logoOccupation(() => appareilReinitialiser(d)); if (gardees && garder.current) configBrouillonEcrire(gardees);
@@ -474,14 +478,14 @@ function App() {
   const loadSample = async () => {
     if (!remplacementPermis()) return;
     const ok = await confirm({ title: 'Recharger le jeu d’exemple ?', body: 'Les données actuelles seront remplacées par le jeu de démonstration : une maison fictive à deux vignobles (Champagne et Val de Loire), trois sites, des vendanges aux flacons expédiés.', ok: 'Recharger l’exemple', danger: true });
-    if (ok) { pointRetourEcrire(dbRef.current, 'Chargement du jeu d’exemple'); const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
+    if (ok && (loadDbIllisible() || (await retourPret(dbRef.current, 'Chargement du jeu d’exemple')))) { const d = preuveGarder(dbRef.current, gardeJournalGarder(dbRef.current, garderSecurite(normalizeDb(jeuExemple()), 'Jeu d’exemple chargé (comptes gardés)')), { motif: 'exemple', par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire(), appareil: appareilNom() }); /* 0.209.0-alpha.1 (audit L5-06) */ dbRef.current = d; setDb(d); setStack([]); sync.suspendre(); cloud.suspendre(); toast('Jeu d’exemple rechargé.'); }
   };
   // point de restauration (0.27.0-alpha.1) : la base de l'appareil est gardée avant d'être remplacée (Paramètres › Sécurité des importations)
-  ctx.replaceDb = (nd0, msg, motif) => { if (!autoriseBase()) return false; loadDbDebloquer(); pointRetourEcrire(dbRef.current, motif || 'Base remplacée'); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée', motif === 'Retour à un point de restauration')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
+  ctx.replaceDb = async (nd0, msg, motif) => { if (!autoriseBase() || !(await retourPret(dbRef.current, motif || 'Base remplacée'))) return false; loadDbDebloquer(); const nd = gardeJournalGarder(dbRef.current, garderSecurite(nd0, 'Sauvegarde restaurée', motif === 'Retour à un point de restauration')); nd.meta = { ...(nd.meta || {}), seq: Math.max(num(nd.meta && nd.meta.seq), num(dbRef.current && dbRef.current.meta && dbRef.current.meta.seq)), restaureLe: new Date().toISOString() }; idsSeqPlancher(nd); /* 0.87.0-alpha.1 : base restaurée exprès — les marques de suppression plus anciennes ne retirent pas ses éléments */ /* 0.66.0-alpha.4 : jamais un n° déjà donné sur cet appareil */ if (motif === 'Retour à un point de restauration') { ecrRestaurer(dbRef.current, nd, { par: securiteActive(dbRef.current) ? sessionRef.current : '', op: moiLire() }); preuveDepotsRemettre(dbRef.current, nd); } /* 0.198.0-alpha.1 (audit S-03) ; 0.209.0-alpha.1 (audit L5-06) : dépôts gardés aussi */ dbRef.current = nd; setDb(nd); setStack([]); sync.suspendre(); cloud.suspendre(); if (msg) toast(msg); return true; };
   // 0.82.0-alpha.1 (choix validé « remplacement total ») : import d'une sauvegarde — tout vient du fichier (données, réglages, journaux) ;
   // exceptions de sécurité dans baseImportee ; documents de l'ancienne base et instantanés de synchronisation effacés, dossier délié
   ctx.importerBase = async (nd0, msg, o) => {
-    if (!remplacementPermis()) return false; const av = dbRef.current; loadDbDebloquer(); await pointRetourEcrire(av, 'Import d’une sauvegarde (toute la base remplacée)');
+    if (!remplacementPermis()) return false; const av = dbRef.current; if (!(await retourPret(av, 'Import d’une sauvegarde (toute la base remplacée)'))) return false; loadDbDebloquer();
     const nd = baseImportee(av, nd0, { admin: !securiteActive(av) || estAdmin(av, sessionRef.current), uid: sessionRef.current, op: moiLire(), appareil: appareilNom(), fichier: o && o.fichier });
     nd.meta = { ...(nd.meta || {}), restaureLe: new Date().toISOString() }; // 0.87.0-alpha.1 : les marques de suppression plus anciennes ne retirent pas ses éléments
     dbRef.current = nd; setDb(nd); setStack([]); cloud.delier(); await sync.delier(true);
@@ -613,6 +617,7 @@ function App() {
         <CloudClairBandeau />{/* 0.92.0-alpha.1 (audit S-M4) : dossier de synchronisation en clair */}
         <CloudBandeau />{/* 0.74.0-alpha.2 : connexion au Drive à renouveler, visible sur tous les écrans */}
         <MdpFacileBandeau />{/* 0.228 (48h) */}
+        <ReunionAvis />{/* 0.228.0 (68gg) : saisies qui ont pris le même vin, lots remis */}
         <CloudAttenteBandeau />{/* 0.103.0-alpha.2 : dossier remplacé depuis un autre appareil — choix attendu avant toute réunion */}
         <CloudOuverture verrouille={verrouille} accueil={!!accueil} />
         <SitesBandeau />{/* 0.201.0-alpha.1 : droits limités à un site — les sites de la personne */}

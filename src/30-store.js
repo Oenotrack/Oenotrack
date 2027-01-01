@@ -93,6 +93,8 @@ function normalizeDb(d) {
   const e = emptyDb(); const old = (d.schema || 1) < 2; // sauvegardes de la v1 « Cuverie champenoise » : migration automatique
   const out = { ...e, ...d, meta: { ...e.meta, ...(d.meta || {}) }, settings: { ...e.settings, ...(d.settings || {}) }, lists: { ...e.lists, ...(d.lists || {}) } };
   ['campagnes', 'contenants', 'lots', 'lotsFinis', 'ops', 'alertes', 'fournisseurs', 'produits', 'arrivages', 'regles', 'analyses', 'analysesParams', 'analysesModeles', 'hygiene', 'sites', 'apporteurs', 'parcelles', 'docs', 'previsions', 'fiches', 'modelesFiches', 'operateurs', 'utilisateurs', 'profils', 'audit', 'formulaires', 'baremes', 'produitsHygiene', 'journalPressoir', 'planNettoyage', 'planMaintenance', 'maintenance', 'hygieneAcquits', 'reglesFrequence'].forEach((k) => { if (Array.isArray(out[k])) return; if (out[k]) out[`${k}Illisible`] = out[k]; /* 0.203.0-alpha.1 (audit L2-10) : gardé à part, comme pour les autres collections */ out[k] = e[k]; });
+  // 0.228.0 : même règle pour les listes des réglages — ce qui n'est pas une liste est gardé à part (« <nom>Illisible »), la liste d'origine sert
+  [...new Set([...Object.keys(e.lists), 'conditionnements', ...HYG_LISTES_DEF.map((x) => x.key)])].forEach((k) => { const v = out.lists[k]; if (Array.isArray(v) || v === undefined) return; if (v) out.lists[`${k}Illisible`] = v; if (e.lists[k]) out.lists[k] = e.lists[k]; else delete out.lists[k]; });
   normSansVides(out); // 0.58.0-alpha.2 : éléments vides (null) retirés des collections et des sous-listes connues (copies : la base reçue n'est pas modifiée)
   if (out.settings.charte === 'craie') out.settings.charte = 'oenotrack'; // « Craie & Champagne » est devenue la charte Œnotrack par défaut
   // 0.207.0-alpha.1 : une charte inconnue ou retirée n'est plus réécrite ; charteDef (10e) montre le thème le plus proche
@@ -100,6 +102,9 @@ function normalizeDb(d) {
   if (!Array.isArray(d.crus)) out.crus = DEFAULT_CRUS();
   if (!out.campagnes.length) out.campagnes = e.campagnes;
   if (!out.campagnes.find((c) => c.id === out.settings.campagneActive)) out.settings.campagneActive = out.campagnes[out.campagnes.length - 1].id;
+  // 0.228.0 : base d'avant les plans de nettoyage — le suivi part de la dernière modification de la base (même date sur tous les appareils), pas du jour
+  if (!isoOK((d.settings || {}).planHygieneDepuis)) { const m = d.meta || {}; const J = (x) => String(x || '').slice(0, 10); const der = (out.ops || []).reduce((a, o) => (o && isoOK(o.date) && o.date > a ? o.date : a), '');
+    const v = [J(m.modifLe), der, J(m.creeLe)].find((x) => isoOK(x)); if (v) out.settings.planHygieneDepuis = v > '2026-11-21' ? v : '2026-11-21'; } // jamais avant la sortie de ces plans (0.26) : aucune alerte sur le passé
   // listes : types de contenants (forme) et matières (couleur, finition)
   const dl = DEFAULT_LISTS(); const mergeList = (key, extra) => {
     // 0.58.0-alpha.2 : liste illisible (texte, objet) → valeurs par défaut ; éléments vides ignorés
@@ -183,6 +188,7 @@ function normalizeDb(d) {
   if (typeof plansVinifConvertirSchemas === 'function') plansVinifConvertirSchemas(out); // 0.43.0-alpha.2 : schémas → variantes du plan de vinification (une fois)
   if (typeof refMigrerLabels === 'function') refMigrerLabels(out); // 0.43.0-alpha.1 : AVN → VMN (Vin Méthode Nature), bascule tracée
   bioMigrerLibelle(out); // 0.45.0-alpha.1 : nom d'exemple « FR-BIO-01 » → « BIO » (une fois, tracé dans settings.bioLibelle)
+  if (!out.settings.frequences077) syncQualifs(out); // 0.228.0 : revendications de cette base, pas de la dernière ouverte
   if (typeof hygFrequencesMigrer === 'function') hygFrequencesMigrer(out); // 0.77.0-alpha.1 : fréquences structurées du plan de nettoyage (textes libres convertis une fois, tracé dans settings.frequences077)
   if (typeof hygEauAssurer === 'function') hygEauAssurer(out); // 0.83.0-alpha.1 : l'eau, produit de nettoyage de base (une fois, tracé dans settings.eauHygiene083)
   if (typeof nomsCasseMigrer === 'function') nomsCasseMigrer(out); // 0.76.0-alpha.1 : noms d'intrants, de produits et de fournisseurs tout en capitales mis en forme (une fois, tracé dans settings.nomsCasse076)
@@ -204,6 +210,7 @@ function normalizeDb(d) {
   repliCuveReparer(out); // 0.176.0-alpha.1 : repli d'une cuve corrigé par une version antérieure
   finisRepliAppliquer(out); // 0.196.0-alpha.1 : revendication d'un lot fini replié
   if (typeof repriseLotsReparer === 'function') repriseLotsReparer(out); // 0.73.0-alpha.1 : lots répartis corrigés par une version antérieure
+  lotsRemisReparer(out); // 0.228.0 : lot absent alors que son opération est là (32h)
   if (typeof transvasageApportsReparer === 'function') transvasageApportsReparer(out); // 0.165.0-alpha.1 : transvasage versé dans un lot fini existant
   if (typeof transvasageFinisReparer === 'function') transvasageFinisReparer(out); // 0.104.0-alpha.1 : lot fini d'un transvasage corrigé par une version antérieure
   if (typeof auditArchivesAppliquer === 'function') auditArchivesAppliquer(out); // 0.86.0-alpha.1 : entrées archivées (registre de l'appareil) retirées du journal
@@ -640,7 +647,8 @@ function opDelete(db, id, opts) {
 function opToggleVerified(db, id) { const o = db.ops.find((x) => x.id === id); if (o) o.verifie = !o.verifie; return okr(); }
 
 /* ---------- aperçu sans enregistrer (avertissements, alertes, qualification résultante) ---------- */
-function previewOp(db, spec, editingId) {
+// ctx.Ravant : état rejoué de la base d'avant, quand l'écran l'a déjà (sinon rejoué seulement si une opération est enregistrée ensuite)
+function previewOp(db, spec, editingId, ctx) {
   const d = clone(db);
   const r = opSave(d, spec, editingId, { apercu: true });
   if (!r.ok) return { ok: false, msg: r.msg, champ: r.champ || '', warnings: [], alerts: [], lot: null };
@@ -651,7 +659,10 @@ function previewOp(db, spec, editingId) {
   Object.keys(R.so2Ev || {}).filter((k) => R.so2Ev[k].some((x) => x.opId === r.op.id)).forEach((lotId) => { const e = so2TotalEstime(d, R, lotId);
     if (e.depasse) depassements.push({ type: 'so2t', opId: r.op.id, lotId, valeur: e.estime, max: e.plafond.valeur, unite: 'mg/L', qualif: (R.lots[lotId] || {}).qualif, aVerifier: !!e.plafond.aVerifier, justifie: just, estimation: e }); });
   const old0 = editingId ? db.ops.find((o) => o && o.id === editingId) : null; // 0.58.0-alpha.2 : opérations qui en dépendent, cassées par la modification (rejeu direct : la base peut changer sur place)
-  const dependants = old0 && opCreeQuelqueChose(old0) ? opDependantsCasses(d, replay(db), R, r.op.id) : [];
+  // 0.228.0 : aussi pour une nouvelle saisie — opérations enregistrées ensuite qui n'auraient plus assez de vin (21b)
+  const suite = suiteAControler(db, r.op, old0); const Rav = suite || (old0 && opCreeQuelqueChose(old0)) ? (ctx && ctx.Ravant) || replay(db) : null;
+  const dependants = old0 && opCreeQuelqueChose(old0) ? opDependantsCasses(d, Rav, R, r.op.id) : [];
+  if (suite) { const S = suiteCompare(db, Rav, d, R).filter((x) => x.id !== r.op.id); S.forEach((x) => { if (!dependants.some((y) => y.id === x.id)) dependants.push(x); }); dependants.sort(byDate); }
   const reunion = typeof reunionCandidats === 'function' && cuveAutoTypeOk(r.op) ? reunionCandidats(d, r.op) : []; // 0.70.0-alpha.1
   if (typeof liesDe === 'function' && typeof reunionCandidats === 'function') liesDe(d, r.op.id).filter((x) => x.type === 'transfert').forEach((x) => { try { reunionCandidats(d, x).forEach((c) => { if (!reunion.some((y) => y.cid === c.cid)) reunion.push(c); }); } catch (e) { /* aperçu seulement */ } }); // 0.102.0-alpha.1 : transferts liés
   return { ok: true, dependants, cuveAuto: r.cuveAuto || null, reunion, lies: r.lies || [], op: r.op, warnings: [...(R.warn[r.op.id] || []), ...(enrAjoutDe(d, r.op) ? R.warn[r.op.recalageId] || [] : []), ...avisCapaciteLies(d, R, r.op.id)], alerts: d.alertes.filter((a) => a.opId === r.op.id && a.statut === 'attente' && !before.has(a.id)), lot: r.op.lotId ? (R.lots[r.op.lotId] || null) : null, R, depassements };

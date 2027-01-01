@@ -63,6 +63,37 @@ async function cloudDocsDesarmes(f, dossier, e, h, docsR, res) {
   }
   if (faits.length) h.docsDesarmesFaits(faits); return docsR;
 }
+/* 0.228.0 : documents cités par la base et absents de cet appareil. « e.docsIncomplets » est posé avant de commencer et retiré à la fin : une
+   coupure en route laisse la marque, et la synchronisation suivante reprend ce qui manque. Un document que le service refuse n'arrête pas les
+   suivants : il est redemandé dix minutes plus tard (date gardée dans la marque), ou tout de suite sur demande. */
+const CLOUD_DOCS_REESSAI_MS = 600000;
+const cloudDocsAReprendre = (e, h, opts) => e.docsIncomplets === true || (typeof e.docsIncomplets === 'string' && (!!(opts && opts.revoir) || e.docsIncomplets <= h.maintenant()));
+async function cloudDocsRecevoir(f, dossier, e, h, docsR, res) {
+  docsRemettreRelire(h, e); // 0.211.0-alpha.1
+  const D = h.lireLocale().docs || []; const manquants = []; e.docsIncomplets = true;
+  for (const d of D) if (!(e.docsLiberes && e.docsLiberes[d.id]) && !(await h.docLocal(d.id))) manquants.push(d); // 0.100.0-alpha.1 : copie locale libérée exprès (document « à la demande »)
+  let echecs = 0;
+  if (manquants.length) {
+    docsR = await f.listerDocs(dossier); const parId = {}; Object.keys(docsR).forEach((n) => { const id = docIdDistant(n); if (!parId[id] || /\.chiffre$/i.test(n)) parId[id] = docsR[n]; }); // copie chiffrée d'abord (0.29.0-alpha.1)
+    for (const d of manquants) {
+      if (h.interrompu && h.interrompu()) return docsR;
+      const ref = parId[d.id]; if (!ref || e.docsRefuses[d.id] === ref) continue;
+      try {
+        const b = await f.lireDoc(dossier, ref); if (!b) continue;
+        const x = h.docRecu ? await h.docRecu(b, d) : b;
+        const blob = x && typeof x === 'object' && 'blob' in x ? x.blob : x; if (x && x.garde) res.docsGardes[d.id] = x.garde;
+        if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); if (x && x.autreDoc) (res.docsDeplaces = res.docsDeplaces || []).push(String(d.id)); if (x && x.refus) (res.docsRaisons = res.docsRaisons || {})[d.id] = x.refus; continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
+        await h.docEcrire(d.id, blob); e.docsDistants[d.id] = ref; delete e.docsRefuses[d.id]; if (e.docsLiberes) delete e.docsLiberes[d.id]; res.docsRecus += 1;
+      } catch (er) {
+        if (er && er.autreCle) { res.docsAutreCle.push(d.id); continue; } // 0.124.0-alpha.1 : pas encore rechiffré avec le nouveau mot de passe — repris plus tard
+        if (!er || er.auth || er.reseau || er.chiffre) throw er;
+        echecs += 1;
+      }
+    }
+  }
+  if (echecs) { e.docsIncomplets = new Date((Date.parse(h.maintenant()) || Date.now()) + CLOUD_DOCS_REESSAI_MS).toISOString(); res.docsEchecs = echecs; } else e.docsIncomplets = false;
+  return docsR;
+}
 async function cloudSynchroniser(f, dossier, e, h, opts) {
   opts = opts || {}; const res = { recu: null, adopte: false, envoye: false, docsRecus: 0, docsEnvoyes: 0, essais: 0, premier: false, quarantaine: null, docsRefuses: [], docsGardes: {}, clairEcrase: false, docsAutreCle: [], rechiffres: 0, rechiffreAbsents: 0, clairDocs: 0, clairHistorique: 0, clairEchecs: 0 };
   let souchePosee = false; let conflitsEcriture = 0; let reprises = 0; const autres = []; // 0.203.0-alpha.1 : versions recouvertes par notre envoi, à réunir
@@ -134,23 +165,12 @@ async function cloudSynchroniser(f, dossier, e, h, opts) {
         e.ecritPar = (sync && sync.appareilNom) || ''; e.ecritLe = (sync && sync.ecritLe) || '';
         e.ecritVersion = version || (sync && sync.version) || ''; if (sync) e.versionsVues = appareilsVersionsNoter(e.versionsVues, { appareil: sync.appareil, nom: sync.appareilNom, version: e.ecritVersion, le: sync.ecritLe }, h.maintenant()); // 0.219.0-alpha.1 (contrôle L2-13)
         comprRecevoir(e, sync, r.texte, h); // 0.225.0-beta.1 (33m)
-        // documents cités par la base et absents de cet appareil
-        docsRemettreRelire(h, e); // 0.211.0-alpha.1
-        const D = h.lireLocale().docs || []; const manquants = [];
-        for (const d of D) if (!(e.docsLiberes && e.docsLiberes[d.id]) && !(await h.docLocal(d.id))) manquants.push(d); // 0.100.0-alpha.1 : copie locale libérée exprès (document « à la demande »)
-        if (manquants.length) {
-          docsR = await f.listerDocs(dossier); const parId = {}; Object.keys(docsR).forEach((n) => { const id = docIdDistant(n); if (!parId[id] || /\.chiffre$/i.test(n)) parId[id] = docsR[n]; }); // copie chiffrée d'abord (0.29.0-alpha.1)
-          for (const d of manquants) {
-            const ref = parId[d.id]; if (!ref || e.docsRefuses[d.id] === ref) continue; const b = await f.lireDoc(dossier, ref); if (!b) continue;
-            let x; try { x = h.docRecu ? await h.docRecu(b, d) : b; } catch (er) { if (er && er.autreCle) { res.docsAutreCle.push(d.id); continue; } throw er; } // 0.124.0-alpha.1 : pas encore rechiffré avec le nouveau mot de passe — repris plus tard
-            const blob = x && typeof x === 'object' && 'blob' in x ? x.blob : x; if (x && x.garde) res.docsGardes[d.id] = x.garde;
-            if (!blob) { e.docsRefuses[d.id] = ref; res.docsRefuses.push(d.id); if (x && x.autreDoc) (res.docsDeplaces = res.docsDeplaces || []).push(String(d.id)); if (x && x.refus) (res.docsRaisons = res.docsRaisons || {})[d.id] = x.refus; continue; } // 0.58.0-alpha.2 (audit A1, A4) : document refusé, jamais écrit
-            await h.docEcrire(d.id, blob); e.docsDistants[d.id] = ref; delete e.docsRefuses[d.id]; if (e.docsLiberes) delete e.docsLiberes[d.id]; res.docsRecus += 1;
-          }
-        }
+        docsR = await cloudDocsRecevoir(f, dossier, e, h, docsR, res);
       }
     } else if (!info) { e.rev = null; } // dossier vide (ou fichier supprimé) : on (ré)écrit tout
     else if (e.syncId) cloudSolideSuivre(e, [e.syncId, ...(e.lignee || [])], h.maintenant()); // 0.203.0-alpha.1 : notre version est toujours celle du dossier
+    // 0.228.0 : documents restés en route la fois d'avant (réseau coupé, page fermée) — repris même si le fichier du dossier n'a pas changé
+    if (!opts.remplacer && info && info.rev === e.rev && !res.recu && cloudDocsAReprendre(e, h, opts)) docsR = await cloudDocsRecevoir(f, dossier, e, h, docsR, res);
     // 0.203.0-alpha.1 (audit L2-01, L2-12) : versions recouvertes par notre envoi et fichiers en double réunis avant d'envoyer
     if (!opts.remplacer) {
       if (autres.length) await cloudAutresReunir(h, e, res, autres.splice(0).map((texte) => ({ texte })), { toutGarder: !!opts.reunir });

@@ -313,7 +313,7 @@ function syncObjet(cle, B, L, R, ctx) {
 }
 // 0.87.0-alpha.1 (audit, migrations datées) : traces d'une migration faite une fois par chaque appareil (même conversion, autre date) —
 // la plus ancienne est gardée, sans conflit au journal
-const SYNC_TRACES = ['settings.stades204', 'settings.catalogue204' /* 0.204.0-alpha.1 */, 'settings.profils200' /* 0.200.0-alpha.1 */, 'settings.ops131', 'settings.ops117', 'settings.ops113', 'settings.termes047', 'settings.termes095', 'settings.termes105', 'settings.nomsCasse076', 'settings.frequences077', 'settings.eauHygiene083', 'settings.typeBelon097', 'settings.moduleMise050', 'settings.stadeMise050', 'settings.bioLibelle', 'settings.schemasConvertis'];
+const SYNC_TRACES = ['settings.lotsRemis' /* 0.228.0 */, 'settings.stades204', 'settings.catalogue204' /* 0.204.0-alpha.1 */, 'settings.profils200' /* 0.200.0-alpha.1 */, 'settings.ops131', 'settings.ops117', 'settings.ops113', 'settings.termes047', 'settings.termes095', 'settings.termes105', 'settings.nomsCasse076', 'settings.frequences077', 'settings.eauHygiene083', 'settings.typeBelon097', 'settings.moduleMise050', 'settings.stadeMise050', 'settings.bioLibelle', 'settings.schemasConvertis'];
 const syncTraceDate = (x) => (x && typeof x === 'object' && typeof x.le === 'string' ? x.le : '');
 function syncTraceGarder(l, r) { if (l === undefined) return r; if (r === undefined) return l; const a = syncTraceDate(l); const b = syncTraceDate(r); return a && b ? (b < a ? r : l) : a ? l : b ? r : l; }
 const SYNC_OBJETS = ['settings', 'entreprise', 'apparence', 'lists', 'catalogueReglage', 'planNettoyageImpression' /* 0.203.0-alpha.1 (audit L1-05) */];
@@ -333,6 +333,7 @@ function syncConflitsBorner(liste) {
   const garde = []; const debord = []; let n = 0; let taille = 0;
   (Array.isArray(liste) ? liste : []).forEach((c) => {
     if (!c || typeof c !== 'object') return;
+    if (c.nature === 'volume') { garde.push(c); return; } // 0.228.0 : gardé jusqu'à la correction (32h)
     if (c.autre == null && n >= 60) return; // simple mention au-delà des 60 plus récentes : rien à reprendre
     let t = 0; try { t = JSON.stringify(c).length; } catch (e) { t = 0; }
     if (garde.length >= SYNC_CONFLITS_MAX || taille + t > SYNC_CONFLITS_OCTETS) { if (c.autre != null) debord.push(c); return; }
@@ -572,6 +573,7 @@ function syncFusion(B, L, R, opts) {
   const remis = syncMarquesElaguer(syncMarquesReunir(ctx.remisL, ctx.remisR), now); Object.keys(remis).forEach((k) => { if (marques[k] && marques[k].le < remis[k].le && out[k.split('|')[0]] && syncElementsPar({ [k.split('|')[0]]: out[k.split('|')[0]] }).has(k)) delete marques[k]; else if (marques[k]) delete remis[k]; });
   const parMarques = (B && !incertaine) || opts.marques === false ? { retires: 0, gardes: 0 } : syncMarquesAppliquer(out, marques, ctx, L); st.supprRecues += parMarques.retires;
   st.supprRecues = Math.max(0, st.supprRecues - registresReunir(out, L, R, ctx)); registreSansTrace(out, L, R, ctx); // 0.228 : journal du pressoir et fiches imprimées réunis sans perte (32h)
+  syncLotsRemettre(out, B, L, R); // 0.228.0 : une opération gardée garde ses lots (32h)
   { const presents = syncElementsPar(out); Object.keys(marques).forEach((k) => { if (presents.has(k) || SYNC_MARQUES_HORS.includes(k.split('|')[0])) delete marques[k]; }); } // une marque ne décrit qu'un élément absent : élément gardé ou remis → marque oubliée
   if (typeof ecrSyncReunir === 'function') ecrSyncReunir(out, L, R); // 0.191.0-alpha.1 : corrections et écritures numérotées, en ajout seul
   syncListesRemettre(out, B, L, R, ctx); const dedoublonnes = syncDedoublonner(out);
@@ -595,6 +597,8 @@ function syncFusion(B, L, R, opts) {
   const doublesL = new Set(syncCodesDoubles(L).map((x) => x.k)); const doublesR = new Set(syncCodesDoubles(R).map((x) => x.k)); const doubles = syncCodesDoubles(out).filter((x) => !doublesL.has(x.k) && !doublesR.has(x.k));
   const doublons = uniq(doubles.filter((x) => x.cle === 'lots').map((x) => x.code));
   doubles.forEach((x) => conflits.push({ cle: x.cle === 'mouts' ? 'ops' : x.cle, id: x.code, libelle: `${x.nom} « ${x.code} » en double`, garde: 'appareil', nature: 'doublon', autre: null }));
+  // 0.228.0 : deux saisies faites chacune de son côté sur la même cuve — une des deux n'a plus tout son vin (32h)
+  { const mvt = (st.recus.ops || st.supprRecues) && (st.envoyes.ops || st.supprEnvoyees); if (mvt) conflits.push(...syncVolumesConflits(out, L, R)); }
   const nb = (o) => Object.values(o).reduce((a, n) => a + n, 0);
   // 0.205.0-alpha.1 : jamais rendus appliqués pour autant — la valeur d'ici revient, l'attente reste (seul un nouveau changement reçu passe)
   if (Lici !== L) syncQuarantaineDe(Lici).forEach((q) => { if (SYNC_SENSIBLES.includes(q.cle) && canon(syncSensibleLire(out, q.cle)) === canon(syncSensibleLire(L, q.cle))) { const v = syncSensibleLire(Lici, q.cle); syncSensibleEcrire(out, q.cle, v === undefined ? undefined : clone(v)); } });

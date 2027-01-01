@@ -3,7 +3,7 @@
    Moteur : 25g-rappel-blocage.js. RappelVue (choix du lot, clients livrés, ce qui reste, liste à prévenir, exercice daté), pastille d'un lot
    bloqué, et confirmation demandée quand une saisie emploie ou expédie un lot bloqué : posée en un seul endroit (act, 90-app) pour tous les
    formulaires ; une fois le motif donné, le bouton de validation est actionné de nouveau et la confirmation est gardée avec la saisie. */
-let BLOC_AUTORISATION = null; let BLOC_DEMANDER = null; const BLOC_CLICS = []; const BLOC_AUTORISATION_MS = 120000;
+let BLOC_AUTORISATION = null; let BLOC_DEMANDER = null; let BLOC_CLIC_LE = 0; let SUITE_BOUTON = null; const BLOC_CLICS = []; const BLOC_AUTORISATION_MS = 120000;
 // appelée par act avant d'enregistrer : null = rien à confirmer (ou déjà confirmé), sinon refus provisoire et fenêtre de confirmation
 function blocageIntercepter(avant, apres, uid) {
   if (!blocagesActifs(apres).length) return null; let U = [];
@@ -17,7 +17,7 @@ function blocageIntercepter(avant, apres, uid) {
 function BlocageHote() {
   const { db, toast } = useApp(); const [dem, setDem] = useState(null);
   useEffect(() => {
-    BLOC_DEMANDER = setDem; const clic = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || b.closest('[data-blocage-confirmer]')) return; { const ici = BLOC_CLICS.filter((x) => x.isConnected).slice(-5); BLOC_CLICS.splice(0, BLOC_CLICS.length, ...ici, b); } /* 0.206.0-alpha.1 (audit L8-10) : les fenêtres fermées ne restent pas en mémoire */ };
+    BLOC_DEMANDER = setDem; const clic = (e) => { const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || b.closest('[data-blocage-confirmer]')) return; BLOC_CLIC_LE = Date.now(); if (!b.closest('[role="alertdialog"]')) SUITE_BOUTON = b; { const ici = BLOC_CLICS.filter((x) => x.isConnected).slice(-5); BLOC_CLICS.splice(0, BLOC_CLICS.length, ...ici, b); } /* 0.206.0-alpha.1 (audit L8-10) : les fenêtres fermées ne restent pas en mémoire */ };
     document.addEventListener('click', clic, true); return () => { BLOC_DEMANDER = null; document.removeEventListener('click', clic, true); };
   }, []);
   if (!dem) return null;

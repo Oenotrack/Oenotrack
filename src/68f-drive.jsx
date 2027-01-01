@@ -74,7 +74,7 @@ const baseVide = (db) => baseVierge(db);
 // 0.38.0-alpha.3 : encodage reconnu (UTF-8, UTF-16, Windows-1252), voir texteDeOctets
 const lectureFichier = async (f) => { if (f && typeof f.arrayBuffer === 'function') return texteDeOctets(new Uint8Array(await f.arrayBuffer())); return typeof f.text === 'function' ? f.text() : new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result)); rd.onerror = () => rej(rd.error); rd.readAsText(f); }); };
 
-function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
+function useDriveSync({ db, dbRef, applyDb, toast, uidRef, avantRemplacer }) {
   const [etat, setEtat0] = useState(etatLire); const etatRef = useRef(etat);
   const setEtat = useCallback((p) => { const n = typeof p === 'function' ? p(etatRef.current) : { ...etatRef.current, ...p }; etatRef.current = n; etatEcrire(n); setEtat0(n); }, []);
   const [lien, setLien0] = useState(null); const lienRef = useRef(null); const setLien = useCallback((l) => { lienRef.current = l; setLien0(l); }, []);
@@ -118,6 +118,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   // 0.225.0-beta.1 (33m) : versions des appareils vus dans ce fichier
   const vuesDe = (a) => ({ versionsVues: syncFichierVersions(etatRef.current.versionsVues, a.sync, (a.s.head && a.s.head.appVersion) || '', appareilInfo().tag, nowISO()) });
   const appliquerAnalyse = async (a, choix, h, lm) => {
+    if (choix !== 'fusion' && avantRemplacer && !(await avantRemplacer(dbRef.current, 'Base remplacée par le fichier du Drive'))) return null; // 0.228.0 (44da)
     // d'abord les fichiers joints et la version commune (asynchrone), puis la base en une fois sur l'état le plus récent
     const docsR = new Set(((a.remote && a.remote.docs) || []).map((x) => x.id)); const fich = (a.s.fichiers || []).filter((x) => docsR.has(x.id));
     const rap = sauvRapport(); if (fich.length) await ecrireFichiers(fich, rap, { sauterPresents: choix === 'fusion' }); // chaque fichier vérifié (garde des importations) ; 0.85.0-alpha.1 : ceux déjà sur l'appareil sautés
@@ -128,7 +129,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const fus = choix === 'fusion' && a.fusion; const admin = !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '');
     let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin, dossier: true, le: nowISO(), source: a.fichier || '' });
     const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q; if (fus) profils200Migrer(nd); // 0.205.0-alpha.1 (audit L1-08)
-    sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { pointRetourEcrire(L, 'Base remplacée par le fichier du Drive'); nd = gardeJournalGarder(L, nd) || nd; }
+    sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { nd = gardeJournalGarder(L, nd) || nd; }
     if (fus && a.fusion.conflits.length) { const bo = syncConflitsBorner([...a.fusion.conflits.map((c) => ({ ...c, date: nowISO(), fichier: a.fichier, appareil: (a.sync && a.sync.appareilNom) || '', ici: (appareil && appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = bo.garde; if (bo.debord.length) await syncConflitsArchiver(bo.debord); }
     nd.meta.derniereSync = todayISO();
     setEtat({ fichierNom: a.fichier || etatRef.current.fichierNom, syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || '', fichierEcritLe: (a.sync && a.sync.ecritLe) || (a.s.head && a.s.head.exporteLe) || '', suspendu: false, exportEnAttente: false, erreur: '', ...vuesDe(a), ...(lm ? { fichierModifie: lm } : {}) });
@@ -158,7 +159,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   const appliquer = async (choix) => {
     const r = rapport; if (!r) return; setOccupe('application');
     try {
-      await appliquerAnalyse(r, choix, r.handle, r.lastModified);
+      if (!(await appliquerAnalyse(r, choix, r.handle, r.lastModified))) { setOccupe(''); return; }
       setRapport(null);
       const f = r.fusion; const msg = choix !== 'fusion' || !f ? `Base du Drive reprise sur cet appareil (« ${r.fichier} »).` : f.identique ? 'Déjà à jour : rien à recevoir ni à envoyer.' : `Synchronisé : ${syncResume(f.recus) || 'rien'} reçu${f.nRecus > 1 ? 's' : ''}${f.nEnvoyes ? ` · ${syncResume(f.envoyes)} à renvoyer` : ''}${f.conflits.length ? ` · ${f.conflits.length} conflit(s) au journal` : ''}.`;
       toast(msg); accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
