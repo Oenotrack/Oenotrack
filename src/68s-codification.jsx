@@ -571,7 +571,7 @@ function CodificationView() {
           </div> : <CodifNavStades db={db} stade={stade} setStade={setStade} etat={etat} perso={perso} opsPerso={opsPerso} lect={lect} />}
           <div className="min-w-0 flex-1"><CodifStadeEditeur key={stade} stade={stade} lect={lect} /></div>
         </div>)}
-      <div className="mt-6 border-t border-line pt-4"><CodifImportExport lect={lect} /></div>{/* 0.227.0-beta.1 (audit d'ergonomie) : après les règles (avant : en tête de la page) */}
+      <div className="mt-6 border-t border-line pt-4"><CodifImportExport lect={lect} /></div>{/* 1.0.0-beta.1 (audit d'ergonomie) : après les règles (avant : en tête de la page) */}
     </Sec>
   </div></CodifNav.Provider>);
 }

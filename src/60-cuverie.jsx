@@ -217,7 +217,7 @@ function PlanView({ site, conts, edit, onOpen, onMenu, onZone, sel, zones: zones
 
 // légende du plan : contour, couleur de l'intérieur et motif ; seulement les valeurs présentes en cuve (sauf revendication / classement)
 const lotsEnCuve_ = (R) => uniq(Object.values(R.portions).filter((p) => p.vol > 0.5).map((p) => p.lotId));
-// 0.227.0-beta.1 : la légende ne cite que les cépages des vins en cuve (tous tant qu'aucune composition n'est connue)
+// 1.0.0-beta.1 : la légende ne cite que les cépages des vins en cuve (tous tant qu'aucune composition n'est connue)
 function cepagesEnCave(db, R, lots) { const vus = new Set(valeursPresentes(db, R, lots, 'cepage')); const L = db.lists.cepages.filter((c) => vus.has(c.id)); return L.length ? L : db.lists.cepages; }
 function PlanLegend() {
   const { db, R, setTab } = useApp(); const ap = db.apparence; const mc = ap.contourMode || 'qualif'; const mi = ap.interieurMode || 'cepage'; const mm = ap.interieurMotif || '';
@@ -238,7 +238,7 @@ function PlanLegend() {
 }
 // 0.76.0-alpha.1 : au téléphone, la légende est dans « 🎨 Affichage et légende » (repliée) ; au bureau, sous la barre d'outils
 function LegendeBureau() { const tel = useTel(); const serre = useEtroit(1100); return tel || serre ? null : <PlanLegend />; }
-// 0.227.0-beta.1 : repli des outils de la cuverie, au téléphone et à la tablette (même dessin que RepliTel)
+// 1.0.0-beta.1 : repli des outils de la cuverie, au téléphone et à la tablette (même dessin que RepliTel)
 function CuvRepli({ titre, children, ...p }) { return <details className="repli-tel" {...p}><summary>{titre}</summary><div className="repli-tel-c">{children}</div></details>; }
 function LegendeTel() { const tel = useTel(); return tel ? <PlanLegend /> : null; }
 // 0.58.0-alpha.2 : libellé + liste du choix de la vue, déclaré au niveau global (jamais dans le rendu d'un autre composant)
@@ -349,7 +349,7 @@ function TabCuverie() {
   const contsListe = contsTries.flatMap((c) => [c, ...compDe(db, c.id).filter((k) => contOkF(k) || !q)]).concat(contsF.filter((c) => c.compDe && !conts.some((p) => p.id === c.compDe)));
   // 0.48.0-alpha.1 : première utilisation (aucun contenant dans la base) ≠ site sans contenant ≠ filtre sans résultat
   const tel = useTel(); // 0.199.0-alpha.1 (audit n° 2, E-M9)
-  const serre = useEtroit(1100); // 0.227.0-beta.1 : la tablette reçoit aussi la barre repliée — le plan commençait sous le premier écran
+  const serre = useEtroit(1100); // 1.0.0-beta.1 : la tablette reçoit aussi la barre repliée — le plan commençait sous le premier écran
   const cuverieVide = !db.contenants.length; const filtre = filter !== 'actif' || depF || !!q;
   const effacerFiltre = () => { setFilter('actif'); setDepF(false); setQ(''); };
   const voirDepasses = () => { setDepF(true); setFilter('tous'); setQ(''); if (sub !== 'plan' && sub !== 'cartes' && sub !== 'liste') setSub('liste'); };
@@ -445,7 +445,7 @@ function TabCuverie() {
       {sub === 'plan' && !cuverieVide ? (<>
         {!edit ? <SuiviLegende suivi={suivi} /> : null}{edit ? <div className="mb-3"><Notice tone="info" title="Plan déverrouillé">Glissez les contenants (ou les zones) pour reproduire l’organisation réelle ; au clavier : flèches. Un toucher ouvre la fiche. Quand c’est fini, « Verrouiller le plan » pour éviter tout déplacement accidentel.</Notice></div> : <LegendeBureau />}
         {!edit && (selMode || !serre) ? <div className="mb-2 text-xs text-ink2">{selMode ? 'Sélection multiple : touchez les cuves à traiter ensemble, puis choisissez l’opération en bas de l’écran.' : '« ⋯ », clic droit, appui long ou touche Menu sur un contenant : opérations directes. Clic : fiche avec composition et intrants.'}</div> : null}
-        {/* 0.227.0-beta.1 : au téléphone et à la tablette, l'aide et les contenants masqués passent sous le plan */}
+        {/* 1.0.0-beta.1 : au téléphone et à la tablette, l'aide et les contenants masqués passent sous le plan */}
         <div className="cuv-plans">
         {masques.length ? <div className="cuv-masques mb-2 no-print"><Btn size="sm" onClick={() => setMasquesDlg(true)} data-plan-masques={masques.length} title="Contenants qui ne sont pas dessinés sur le plan ; ils restent dans les cartes et la liste">{`🙈 Contenants masqués du plan (${masques.length})`}</Btn></div> : null}
         <div className="cuv-plans-liste space-y-5">
@@ -579,7 +579,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
       <CadreFicheBloc c={c} />
       {lit('ops', 'trace') ? <LiesCuveBloc contId={id} /> : null}{/* 0.170.0-alpha.1 */}
       {lit('analyses', 'trace') ? <AnaRappelCuve contId={id} /> : null}{/* 0.217.0-alpha.1 : paramètres attendus à ce stade */}
-      <div className="cont-tete mb-5 flex flex-wrap items-center gap-5">{/* 0.227.0-beta.1 : au téléphone, dessin et vin côte à côte ; zone, plan et apparence repliés */}
+      <div className="cont-tete mb-5 flex flex-wrap items-center gap-5">{/* 1.0.0-beta.1 : au téléphone, dessin et vin côte à côte ; zone, plan et apparence repliés */}
         <ContainerGlyph db={db} R={R} c={c} width={Math.max(96, tileSize(db, c).sw)} />
         <div className="cont-tete-infos"><dl className="kv"><dt>Contenu</dt><dd className="num">{fmtL(vol)} / {fmtL(c.volMax)} ({pct(vol / c.volMax)})</dd>{c.statut === 'archive' ? <><dt>Statut</dt><dd>Archivé</dd></> : null}
           {ps.length ? <><dt>Stade</dt><dd className="flex flex-wrap gap-1" data-stade-cuve="">{uniq(ps.map((p) => (R.lots[p.lotId] || {}).stade).filter(Boolean)).map((st) => <StadeChip key={st} id={st} />)}</dd><dt>Revendication</dt><dd className="flex flex-wrap gap-1">{uniq(ps.map((p) => (R.lots[p.lotId] || {}).qualif)).map((qq) => <QChip key={qq} id={qq} />)}</dd><dt>{ECH.nom}</dt><dd><EChip info={ei} /></dd></> : null}

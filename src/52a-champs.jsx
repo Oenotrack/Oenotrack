@@ -83,7 +83,7 @@ function CfTelReplie({ k, label, n, children }) {
   const [o, setO] = useState(n > 0);
   return <details className="cf-tel-replie" open={o} onToggle={(ev) => setO(ev.currentTarget.open)} data-cf-tel={k}><summary><span>{label}</span><span className="cf-tel-n"> ({n})</span></summary><div className="mt-2">{children}</div></details>;
 }
-// 0.227.0-beta.1 : « Autres mouvements » et « Autres contenants » repliés au téléphone tant qu'ils sont vides (cinq boutons et un paragraphe
+// 1.0.0-beta.1 : « Autres mouvements » et « Autres contenants » repliés au téléphone tant qu'ils sont vides (cinq boutons et un paragraphe
 // passaient avant l'opérateur) ; ouverts dès qu'une ligne existe
 function SaisieReplieTel({ k, label, n, children }) {
   const tel = useTel(); const [o, setO] = useState(n > 0); const plein = n > 0; useEffect(() => { if (plein) setO(true); }, [plein]);

@@ -40,7 +40,7 @@ function AssistantAide({ onClose, guide0: demande }) {
         <div className="text-xs text-ink2"><span aria-hidden="true">{`${guideTheme(g.theme).icone} `}</span><span>{guideTheme(g.theme).label}</span></div>
         <h3 className="gd-titre" tabIndex={-1}>{g.titre}</h3>
         <p className="help mb-3">{g.resume}</p>
-        {tel ? <div className="mb-3 flex flex-wrap gap-2">{gestes}</div> : null}{/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, le titre du guide d'abord */}
+        {tel ? <div className="mb-3 flex flex-wrap gap-2">{gestes}</div> : null}{/* 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, le titre du guide d'abord */}
         <GuideEtapes g={g} onAller={aller} onMontrer={montrer} />
       </div> : <>
         {gid ? <Notice tone="warn"><span data-guide-indisponible="">Ce guide parle d’une page qui n’est pas affichée ou pas permise pour vous.</span></Notice> : null}
@@ -51,7 +51,7 @@ function AssistantAide({ onClose, guide0: demande }) {
             : <GuidesAccueil guides={guides} ici={ici} tab={nav.tab} onGuide={setGid} onTheme={voirVue} onMetier={() => voirVue('metier')} onImprimer={() => setPapier({ id: '' })} />}
         {!vue && !q.trim() ? <SoutienCarte className="mt-4" /> : null}
       </>}
-      {tel ? <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4" data-aide-soucis=""><SignalerBouton /><ProblemesBouton /></div> : null}{/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, en bas du texte (avant : deux rangées fixes en bas de l'écran) */}
+      {tel ? <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4" data-aide-soucis=""><SignalerBouton /><ProblemesBouton /></div> : null}{/* 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, en bas du texte (avant : deux rangées fixes en bas de l'écran) */}
     </div>
   </Sheet>);
 }

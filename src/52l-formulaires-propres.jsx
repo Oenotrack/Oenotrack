@@ -25,7 +25,7 @@ function useFormPropre(catId, type, f, setF, old) {
   const debut = <ChampsPerso defs={cfg.perso.filter((p) => p.position === 'debut')} tous={cfg.perso} f={f} upd={upd} type={type} />;
   // 0.191.0-alpha.1 : corrections gardées et motif (le carnet de pressoir a déjà le motif de son registre)
   const fin = <><ChampsPerso defs={cfg.perso.filter((p) => p.position !== 'debut')} tous={cfg.perso} f={f} upd={upd} type={type} /><EqHabituelHors catId={catId} type={type} f={f} upd={upd} />{/* 0.223.0-alpha.1 */}<ChampsPlusBloc />{old && old.id && type !== 'marc' ? <EcrSuivi kind={catId === 'habillage' || catId === 'carton' ? 'hab' : 'op'} id={old.id} date={old.date} /> : null}</>;
-  const tel = useTel(); // 0.227.0-beta.1 : au téléphone, le réglage du formulaire suit les champs au lieu de les précéder
+  const tel = useTel(); // 1.0.0-beta.1 : au téléphone, le réglage du formulaire suit les champs au lieu de les précéder
   const editeur = <>{tel ? barre : null}{ed ? <FormulaireEditor catId={catId} type={type} onClose={() => setEd(false)} /> : null}</>;
   // contrôle avant l'enregistrement : faux (rien à enregistrer, l'erreur est montrée sous le champ) ou vrai
   const verifier = () => { const e = formPropreErreur(db, catId, type, f, old); if (e) { erreur(e.msg, e.champ); return false; } return true; };

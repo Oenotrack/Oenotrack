@@ -33,7 +33,7 @@ function DegLiqueur({ db, Rd, f, upd, lecture }) {
   const doseDeMl = !tv && titre > 0 && hasNum(f.liqueurMl) ? degDoseFinale(f.liqueurMl, titre, cL, res) : null; const ecart = doseDeMl != null && hasNum(f.dosageGL) && Math.abs(doseDeMl - num(f.dosageGL)) > 0.2;
   const tel = useTel(); const [dose0] = useState(() => [f.liqueurTitre, f.liqueurMl, f.liqueurResiduel, f.dosageGL].some((x) => hasNum(x)) || !!u0);
   const reporter = () => { const U = (f.prepUses || []).slice(); const i = U.findIndex((u) => u && u.prepId); if (i < 0 || totalL == null) return; U[i] = { ...U[i], volL: degTxt(totalL, 2) }; upd({ prepUses: U }); };
-  // 0.227 : au téléphone, calcul replié tant que rien n'est dosé ; le résultat reste écrit dans le titre
+  // 1.0.0-beta.1 : au téléphone, calcul replié tant que rien n'est dosé ; le résultat reste écrit dans le titre
   const mlTitre = !tv && c.mlCol != null ? ` : ${degNb(c.mlCol)} mL` : tv && totalL != null ? ` : ${degNb(totalL)} L` : '';
   return (<div className="grid gap-2" data-deg-liqueur="">
     {tel ? null : <div className="lbl" style={{ margin: 0 }}>Liqueur par flacon</div>}

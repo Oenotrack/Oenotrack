@@ -130,7 +130,7 @@ function RechercheGlobale() {
     else if (e.key === 'Enter') { e.preventDefault(); if (sel < res.length) ouvrir(res[sel]); else if (trace) toutVoir(); }
     else if (e.key === 'Escape') { setOuvert(false); }
   };
-  const trace = voirTrace; const bureauG = !useEtroit(1240); // 0.227.0-beta.1 : Ctrl+K annoncé au bureau seulement ; suit un téléphone qu'on tourne
+  const trace = voirTrace; const bureauG = !useEtroit(1240); // 1.0.0-beta.1 : Ctrl+K annoncé au bureau seulement ; suit un téléphone qu'on tourne
   return (
     <div className="recherche-g" ref={ref} data-recherche-globale="">
       <input ref={champ} className="inp" type="search" value={q} placeholder={bureauG ? 'Rechercher (Ctrl+K)' : 'Rechercher'} aria-label="Rechercher un lot, une cuve, une pesée, un réglage…" role="combobox" aria-expanded={ouvert && q.trim().length >= 2} aria-controls="recherche-g-liste" aria-autocomplete="list" aria-activedescendant={ouvert && q.trim().length >= 2 && (res.length || trace) ? `recherche-g-o${sel}` : undefined}

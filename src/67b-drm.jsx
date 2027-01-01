@@ -30,7 +30,7 @@ function DrmPoints({ calc, onPeriode, onReglages }) {
     <ul className="ml-4 list-disc space-y-1" data-drm-points={P.length}>{P.map((c, i) => <li key={i} data-drm-point={c.k}><DrmMsg c={c} />{c.lien ? <button type="button" className="linkish ml-1" onClick={() => ouvrir(c, i)} aria-expanded={c.lien.type === 'ops' ? vus === i : undefined} data-drm-point-ouvrir={c.k}>{c.lien.cartons ? 'Voir les cartons' : LIB[c.lien.type]}</button> : null}
       {vus === i && c.lien && c.lien.type === 'ops' ? <ul className="mt-1 space-y-1">{c.lien.ids.map((id) => (db.ops || []).find((o) => o && o.id === id)).filter(Boolean).map((o) => <li key={o.id}><button type="button" className="linkish text-left" onClick={() => openOp(o.type, null, o.id)} data-drm-point-op={o.id}><span className="num">{fmtDate(o.date)}</span>{' · '}<span translate="no">{opNom(o)}</span>{o.volL ? <span className="num">{` · ${fmt(num(o.volL) / 100, 2)} hL`}</span> : null}</button></li>)}</ul> : null}</li>)}</ul></Notice></div>);
 }
-// 0.227 : la même remarque pour trois produits ou plus se lit une seule fois, avec la liste des produits
+// 1.0.0-beta.1 : la même remarque pour trois produits ou plus se lit une seule fois, avec la liste des produits
 function drmAlertesReunies(al) { const par = {}; const out = []; al.forEach((c) => { const n = c.nom ? al.filter((x) => x.nom && x.texte === c.texte).length : 0; if (n < 3) { out.push([c]); return; } if (!par[c.texte]) { par[c.texte] = []; out.push(par[c.texte]); } par[c.texte].push(c); }); return out; }
 // case de saisie (bouteilles) : enregistrée à la sortie du champ
 function DrmCase({ valeur, onCommit, disabled, label }) {

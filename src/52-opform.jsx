@@ -62,7 +62,7 @@ const nextFini = (db, date) => `LF-${pad(yearOf(date) % 100)}-${pad((db.lotsFini
 
 function SourcesEditor({ db, Rd, sources, onChange, label = 'Cuves sources', filter }) {
   const upd = (i, patch) => onChange(sources.map((s, k) => (k === i ? { ...s, ...patch } : s)));
-  const chosen = sources.map((s) => s.portionId); const tel = useTel(); // 0.227.0-beta.1 : au téléphone, la cuve sur sa ligne, le volume dessous (il ne tenait pas dans 40 px)
+  const chosen = sources.map((s) => s.portionId); const tel = useTel(); // 1.0.0-beta.1 : au téléphone, la cuve sur sa ligne, le volume dessous (il ne tenait pas dans 40 px)
   return (
     <div className="space-y-2" data-champ="sources">
       {/* 0.48.0-alpha.1 : en-têtes de colonnes au-dessus des lignes ; chaque champ a son libellé (lecteurs d'écran) */}
@@ -726,7 +726,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
         {sansD ? null : <><CF k="prepUses" group label="Liqueur d’expédition utilisée"><PrepUsesEditor db={db} Rd={Rd} uses={f.prepUses} onChange={(v) => upd({ prepUses: v })} types={['liqueur_exp']} /></CF>
         <DegDepot db={db} Rd={Rd} f={f} upd={upd} lecture={lecture} />{/* 0.170.0-alpha.1 : dépôt gardé dans une cuve à lies ou envoyé en distillerie */}
         <DegDoseRetenue db={db} Rd={Rd} f={f} upd={upd} lecture={lecture || !!old} />{/* 0.180.0-alpha.1 : dose retenue à la dégustation du lot */}
-        <G>{sousType === TRANSVASAGE_SOUS_TYPE ? null : <DegMentionVisee db={db} f={f} upd={upd} lecture={lecture} />}<CF k="dosageGL" label="Dosage (g/L)"><NI value={f.dosageGL} onChange={(v) => upd({ dosageGL: v })} placeholder="facultatif" /></CF></G>{/* 0.227 : mention et dosage avant le volume de liqueur qu’ils donnent */}
+        <G>{sousType === TRANSVASAGE_SOUS_TYPE ? null : <DegMentionVisee db={db} f={f} upd={upd} lecture={lecture} />}<CF k="dosageGL" label="Dosage (g/L)"><NI value={f.dosageGL} onChange={(v) => upd({ dosageGL: v })} placeholder="facultatif" /></CF></G>{/* 1.0.0-beta.1 : mention et dosage avant le volume de liqueur qu’ils donnent */}
         <DegLiqueur db={db} Rd={Rd} f={f} upd={upd} lecture={lecture} /></>}{/* 0.104.0-alpha.1 : liqueur par bouteille (dose ⇄ mL) */}
         <CF k="lignes" group label="Bouchon, muselet… (avec n° de lot fournisseur)" replieTel={(f.lignes || []).filter((l) => l.produitId).length}><LignesEditor {...lignesProps} qualif={null} vol={0} hideDose cats={['sec', 'oeno', 'aux']} /></CF>
         {sousType === TRANSVASAGE_SOUS_TYPE ? <TransvasageArrivee db={db} f={f} upd={upd} old={old} lecture={lecture} /> : null}{/* 0.165.0-alpha.1 : nouveau lot fini, ou lot fini existant du même lot de tirage */}
@@ -806,7 +806,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
         {(() => { const ids = type === 'entree_mout' ? moutOnglets(f).map((p) => p.id) : []; const gen = ids.length ? (d) => !d.partId || !ids.includes(d.partId) : undefined; // entrée de moûts : documents des partenaires dans leur onglet (0.34.0-alpha.1)
           return old ? <DocsPanel cible={{ type: 'op', id: old.id }} kind="op" locked={isLocked(db, old.date)} filtre={gen} /> : prevId && plan0 ? <DocsPanel cible={{ type: 'prev', id: prevId }} kind="op" filtre={gen} /> : <DocsAttente items={pieces} onChange={setPieces} filtre={(d) => !d.ligneCle && (!gen || gen(d))} />; })()}
       </CF>}
-      {telF ? barreForm : null}{/* 0.227.0-beta.1 : au téléphone, le réglage du formulaire après les champs, plus avant la date */}
+      {telF ? barreForm : null}{/* 1.0.0-beta.1 : au téléphone, le réglage du formulaire après les champs, plus avant la date */}
       </FormCfgCtx.Provider>
       {cfgEd ? <FormulaireEditor catId={cat.id} type={type} onClose={() => setCfgEd(false)} /> : null}
       {(() => { const y = detail ? builtM.find((x) => x.a.cle === detail) : null; if (!y) return null; // 0.99.0-alpha.1 : détail d'un autre contenant (fiche empilée)

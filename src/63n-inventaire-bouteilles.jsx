@@ -33,9 +33,9 @@ function BtInventaireSheet({ onClose }) {
   return (
     <FormSheet wide title="Inventaire des flacons" sub={`${L.length} ligne(s) · ${fmt(sum(L, (l) => l.attendu))} flacons attendus`} onClose={onClose} onSave={valider} saveLabel={`✓ Enregistrer les écarts (${res.n + nCaisses})`}
       extraFooter={tel ? null : <span className="mr-auto"><ImprimerListe nom="inventaire-bouteilles" titre="Feuille d’inventaire des flacons" sub={`Cave · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></span>}>
-      {tel ? <div className="flex justify-end"><ImprimerListe nom="inventaire-bouteilles" titre="Feuille d’inventaire des flacons" sub={`Cave · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></div> : null}{/* 0.227 : la feuille s'imprime avant de compter */}
+      {tel ? <div className="flex justify-end"><ImprimerListe nom="inventaire-bouteilles" titre="Feuille d’inventaire des flacons" sub={`Cave · ${fmtDate(date)}`} sections={sections} label="🖨 Feuille d’inventaire" /></div> : null}{/* 1.0.0-beta.1 : la feuille s'imprime avant de compter */}
       <div data-bt-inventaire={L.length} className="grid gap-3">
-        {/* 0.227 : on compte debout dans la cave — la liste d'abord, qui a compté et les notes à la fin */}
+        {/* 1.0.0-beta.1 : on compte debout dans la cave — la liste d'abord, qui a compté et les notes à la fin */}
         <div className="grid gap-3 items-end" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,220px),1fr))' }}>
           <Field label="Date de l’inventaire" champ="date"><DI value={date} onChange={setDate} /></Field>
           {L.length > 8 ? <Field label="Chercher dans la liste"><input type="search" className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Lot ou emplacement…" data-bt-inventaire-chercher="" /></Field> : null}

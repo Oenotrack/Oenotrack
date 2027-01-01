@@ -21,7 +21,7 @@ function EchantillonForm({ id, preset, onClose }) {
   };
   return (
     <FormSheet title={e ? `Échantillon ${e.code}` : 'Prélever des échantillons'} sub="Un code par échantillon : écrit sur l’étiquette et repris par le laboratoire" onClose={onClose} onSave={save} saveLabel={e ? 'Enregistrer' : `✓ Prélever (${f.lignes.length})`} wide>
-      <div data-ech-form="" className="space-y-4">{/* 0.227 : la cuve d’abord, le laboratoire ensuite */}
+      <div data-ech-form="" className="space-y-4">{/* 1.0.0-beta.1 : la cuve d’abord, le laboratoire ensuite */}
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))' }}><Field label="Date du prélèvement" champ="date"><DI value={f.date} onChange={(v) => set('date', v)} /></Field><Field label="Heure (facultative)" champ="heure"><TI value={f.heure} onChange={(v) => set('heure', v)} placeholder="hh:mm" data-ech-heure="" /></Field></div>
         <Group label={e ? 'Prélevé dans' : 'Prélevés dans'} champ="lignes">
           <div className="space-y-2" data-ech-lignes={f.lignes.length}>
@@ -74,7 +74,7 @@ function EchantillonsVue() {
   const suppr = async (e) => { const ok = await confirm({ title: `Supprimer l’échantillon ${e.code} ?`, body: 'Son code ne sera plus reconnu à l’import du fichier du laboratoire.', ok: 'Supprimer', danger: true }); if (ok) act((d) => echantillonDelete(d, e.id), 'Échantillon supprimé.'); };
   const envoi = () => { const ids = choix.length ? choix : rows.map((e) => e.id); return [{ head: echEnvoiEntetes(db, ids), rows: echEnvoiTable(db, R, ids) }]; };
   const cmdes = uniq((choix.length ? rows.filter((e) => choix.includes(e.id)) : rows).map((e) => e.commande || '').filter(Boolean));
-  // 0.227 : au téléphone, les boutons de la sélection suivent au bas de l'écran (en haut, ils étaient hors de vue dès la deuxième carte)
+  // 1.0.0-beta.1 : au téléphone, les boutons de la sélection suivent au bas de l'écran (en haut, ils étaient hors de vue dès la deuxième carte)
   const actionsSel = <>{lecture ? null : <Btn size="sm" site={sit.limite ? choix.map((id) => sit.raison('echantillon', echDe(db, id))).find(Boolean) || '' : ''} disabled={!choix.length} onClick={() => setEnvoiS(choix)} data-ech-envoyer="">{`📤 Marquer envoyés (${choix.length})`}</Btn>}<Btn size="sm" disabled={!choix.length} onClick={() => setEtiq(choix)} data-ech-etiquettes-ouvrir="">{`🖨 Étiquettes (${choix.length})`}</Btn></>;
   return (
     <div data-echantillons={tous.length}>

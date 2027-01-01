@@ -1,4 +1,4 @@
-// 0.227.0-beta.1 : audit d'ergonomie — Paramètres, présentation, configuration, visite, « Comment faire ? », « Ma journée ». Mesures à 360, 483, 820
+// 1.0.0-beta.1 : audit d'ergonomie — Paramètres, présentation, configuration, visite, « Comment faire ? », « Ma journée ». Mesures à 360, 483, 820
 // et 1 280 px (rien ne déborde, ne se recouvre ni ne se coupe), puis les corrections importantes au téléphone. Données fictives (jeu d'exemple).
 import { open } from './ui.mjs'; import { mesurer } from './mesures-ecran.mjs'; import fs from 'fs';
 const SC = (process.env.OENOTRACK_TESTS || '/tmp/oenotrack-tests'); fs.mkdirSync(SC + '/shots', { recursive: true });

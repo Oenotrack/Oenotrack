@@ -1,4 +1,4 @@
-// 0.227 (audit d'ergonomie, chantier a) : Pressoir, Cuverie & Lots, Opérations, À réaliser, Plan de vinification, fiches d'une cuve et d'un lot —
+// 1.0.0-beta.1 (audit d'ergonomie, chantier a) : Pressoir, Cuverie & Lots, Opérations, À réaliser, Plan de vinification, fiches d'une cuve et d'un lot —
 // mesures à 360, 483, 820 et 1280 px (rien qui déborde, se recouvre, s'écrase ou se coupe) et corrections de l'audit. Données fictives (jeu
 // d'exemple). T361=360|483|820|1280 : une seule largeur ; T361=de : allemand au téléphone.
 import { open } from './ui.mjs'; import { mesurer } from './mesures-ecran.mjs'; import fs from 'fs';

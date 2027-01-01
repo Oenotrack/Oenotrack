@@ -44,7 +44,7 @@ const sous = async (page, re) => { await page.click('#tab-hygiene'); await page.
 { // 5. anglais au téléphone
   const { browser, page, errors } = await open({ viewport: { width: 390, height: 800 }, mobile: true, date: '2026-11-12T10:00:00', init: { content: "try { if (!localStorage.getItem('oenotrack-langue')) localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" } });
   await sous(page, /Cleaning plan/);
-  // 0.227 : réglages du plan repliés au téléphone
+  // 1.0.0-beta.1 : réglages du plan repliés au téléphone
   await page.locator('main details[data-outils-tel] > summary').first().click(); await page.waitForTimeout(200);
   const t = await txt(page.locator('main'));
   ok('5. anglais : interrupteurs traduits', /🔔 Alerts/.test(t) && /Switch all off/.test(t) && /Alerts of the whole plan/.test(t), t.slice(0, 500));

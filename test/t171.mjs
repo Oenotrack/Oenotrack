@@ -135,7 +135,7 @@ const choisirPortion = async (page, input, nom) => { await input.click(); await 
   const C = await occupes(page);
   await ouvrirOp(page, 'froid'); let f = ov();
   await choisirPortion(page, f.locator('[data-champ="portionId"] input').first(), C[0].nom);
-  await f.locator('details[data-cf-tel="multi"] > summary').click(); // 0.227 : replié au téléphone tant qu'il est vide
+  await f.locator('details[data-cf-tel="multi"] > summary').click(); // 1.0.0-beta.1 : replié au téléphone tant qu'il est vide
   await f.locator('[data-op-autre-ajouter]').click(); await page.waitForTimeout(300);
   await choisirPortion(page, f.locator('[data-op-autre="0"] input').first(), C[1].nom);
   const t = await txt(f.locator('details[data-cf-tel="multi"]')); const tf = await txt(f.locator('.sheet-f'));

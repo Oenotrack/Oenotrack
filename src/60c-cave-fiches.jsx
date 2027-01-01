@@ -68,7 +68,7 @@ const COURBE_COUL = ['var(--accent)', '#C2577A', '#2E6F9E', '#6A4C9C', '#2C7C78'
 function CourbeFermentation({ points, parCuve }) {
   const { db } = useApp(); const lg = useLangue(); // infobulles des points : données (jamais traduites) + « analyse » traduit ici
   const series = useMemo(() => { const g = {}; points.forEach((p) => { const k = parCuve ? (p.contId || '-') : '-'; (g[k] = g[k] || []).push(p); }); return Object.keys(g).map((k, i) => ({ k, nom: k === '-' ? '' : contName(db, k), pts: g[k], c: COURBE_COUL[i % COURBE_COUL.length] })); }, [points, parCuve]);
-  const tel = useTel(); const W = tel ? 360 : 640; const H = tel ? 200 : 230; const mg = { g: 50, d: tel ? 30 : 44, h: 12, b: 30 }; // 0.227.0-beta.1 : au téléphone, le dessin prend la largeur de l’écran (chiffres de 12 px, plus de 6)
+  const tel = useTel(); const W = tel ? 360 : 640; const H = tel ? 200 : 230; const mg = { g: 50, d: tel ? 30 : 44, h: 12, b: 30 }; // 1.0.0-beta.1 : au téléphone, le dessin prend la largeur de l’écran (chiffres de 12 px, plus de 6)
   const jour0 = points[0].date; const xj = (p, i, arr) => { const j = joursEntre(jour0, p.date); const meme = arr.filter((q) => q.date === p.date); const k = meme.indexOf(p); return j + (meme.length > 1 ? (k / meme.length) * 0.8 : 0); };
   const xs = points.map((p, i) => xj(p, i, points)); const xmax = Math.max(1, ...xs);
   const ds = points.filter((p) => p.densite != null).map((p) => p.densite); const ts = points.filter((p) => p.temp != null).map((p) => p.temp);

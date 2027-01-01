@@ -1,4 +1,4 @@
-// 0.227.0-beta.1 (audit d'ergonomie) : intrants, hygiène, équipements, traçabilité et registres — pages et fiches mesurées à quatre largeurs,
+// 1.0.0-beta.1 (audit d'ergonomie) : intrants, hygiène, équipements, traçabilité et registres — pages et fiches mesurées à quatre largeurs,
 // outils repliés au téléphone, action principale d'abord, champs nommés, pastille en service toujours à l'écran, DRM lisible au téléphone.
 import { open, tracabilite, registre, declaration } from './ui.mjs';
 import { mesurer } from './mesures-ecran.mjs';

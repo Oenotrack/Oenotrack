@@ -32,7 +32,7 @@ function PrevisionsView() {
     if (r && r.ok) (r.docs || []).forEach((id) => { docDel(id).catch(() => { /* déjà absent */ }); });
   };
   const sameDay = (date) => setSel(uniq([...sel, ...list.filter((p) => p.date === date && p.statut === 'prevue').map((p) => p.id)]));
-  // 0.227.0-beta.1 : une étape sans date appartient à un projet d'assemblage ou à un plan : « ＋ toutes ses étapes » les choisit ensemble
+  // 1.0.0-beta.1 : une étape sans date appartient à un projet d'assemblage ou à un plan : « ＋ toutes ses étapes » les choisit ensemble
   const suiteDe = (p) => (p.fictif || {}).id || (p.schema || {}).id || ''; const memeSuite = (p) => setSel(uniq([...sel, p.id, ...list.filter((x) => x.sansDate && x.statut === 'prevue' && suiteDe(x) && suiteDe(x) === suiteDe(p)).map((x) => x.id)]));
   const ouvrir = (p) => openOp(p.type, clone(p.f), null, { prevId: p.id });
   return (

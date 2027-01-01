@@ -19,7 +19,7 @@ function ProfilViticoleView({ etape }) {
   const items = VIGNOBLE_ETAPES.map(([id, l]) => ({ id, label: id === 'crus' ? (champ ? '4. Crus (villages)' : l) : id === 'appellations' ? `${l} · ${nApp}` : id === 'parcelles' ? `${l} · ${(db.parcelles || []).length}` : l }));
   return (
     <div className="space-y-4" data-profil="" data-vignoble="">
-      {/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, l'explication et le profil actuel à la première étape seulement (avant : un demi-écran répété aux six étapes) */}
+      {/* 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, l'explication et le profil actuel à la première étape seulement (avant : un demi-écran répété aux six étapes) */}
       {tel && e !== 'region' ? null : <><Aide id="vignoble" resume="Région, appellations, types de vins, communes et parcelles : Œnotrack s’adapte aussitôt.">
         <span>Choisissez votre région puis vos appellations : les types de vins en sont déduits, et Œnotrack affiche aussitôt les onglets, opérations et fractions qui vous concernent.</span>{' '}
         <span>Rien n’est supprimé : un élément masqué revient dès qu’il redevient utile, et chacun peut être forcé « toujours affiché » ou « toujours masqué » à l’étape des adaptations.</span>
@@ -147,7 +147,7 @@ function VignobleAppellationsEtape() {
   const autres = useMemo(() => (q.trim() ? appChercher(q, { region: RR[0], limite: 20 }).filter((a) => !RR.includes(a.region)) : []), [q, cleR]);
   const dejaDe = (a) => pris.has(a.id) || prisNom.has(norm(a.nom));
   const vdf = appVinDeFrance(); const france = RR.some((g) => (profilRegionDef(g) || {}).pays === 'France');
-  // 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, la recherche d'une appellation suit aussitôt « Vos appellations » (avant : trois écrans plus bas), une région à la fois
+  // 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, la recherche d'une appellation suit aussitôt « Vos appellations » (avant : trois écrans plus bas), une région à la fois
   const reglages = (<>
       {RR.includes('champagne') ? <div className="card grid gap-1 p-3" data-champagne-rose="">{/* 0.63.0-alpha.1 */}
         <Check checked={!!(db.settings.profilViticole || {}).champagneRose} disabled={lect} onChange={(v) => act((d) => champagneRoseSet(d, v, uid), v ? 'Champagne rosé : vinification en rouge proposée.' : 'Option Champagne rosé retirée.')} label="Champagne rosé (rosé d’assemblage et rosé de saignée)" />

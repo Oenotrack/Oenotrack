@@ -183,7 +183,7 @@ function SauvegardeView() {
       <div className={cx('card flex flex-wrap items-center gap-x-6 gap-y-2 p-4', joursDepuis(der) > rappel && 'sauv-alerte')}>
         <div><div className="lbl mb-0">Dernière sauvegarde</div><div className="text-lg font-semibold">{der ? `${fmtDate(der)} (${ilYa(der)})` : 'jamais'}</div></div>
         <div><div className="lbl mb-0">Votre base</div><div className="text-sm">{resumeBase(db)}{tailleDocs ? ` (${fmtSize(tailleDocs)})` : ''}{db.entreprise && db.entreprise.logo ? ' · logo' : ''}</div></div>
-        {/* 0.227.0-beta.1 (audit d'ergonomie) : le geste à côté du constat (avant : quatre écrans plus bas au téléphone) */}
+        {/* 1.0.0-beta.1 (audit d'ergonomie) : le geste à côté du constat (avant : quatre écrans plus bas au téléphone) */}
         <Btn kind="primary" onClick={exporter} disabled={!!busy} data-sauvegarder-ici="">⬇ Sauvegarder maintenant</Btn>
         <label className="ml-auto flex items-center gap-2 text-sm">Me rappeler de sauvegarder tous les
           <ListeSelect className="inp" style={{ width: 'auto' }} value={rappel} onChange={(e) => act((d) => { d.settings.rappelSauvegardeJours = num(e.target.value); return okr(); })} aria-label="Fréquence du rappel de sauvegarde">{[1, 3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} jour{n > 1 ? 's' : ''}</option>)}</ListeSelect></label>

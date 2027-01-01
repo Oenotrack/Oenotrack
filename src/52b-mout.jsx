@@ -188,7 +188,7 @@ function moutIaAppliquer(f0, lu, nvLigne, actif, trace) {
 }
 function MoutIaLecture({ f, setF, nvLigne, actif }) {
   const { db, toast } = useApp(); const ia = useIaUsage(); const [busy, setBusy] = useState(false); const [lu, setLu] = useState(null);
-  const tel = useTel(); // 0.227.0-beta.1
+  const tel = useTel(); // 1.0.0-beta.1
   const lire = async (files) => {
     setBusy(true);
     try {

@@ -62,7 +62,7 @@ function PeseeIaLecture({ upd, lu, setLu, ia: trace }) {
       toast('Document lu : pesée préremplie, à vérifier avant de la valider.');
     } catch (e) { toast((e && e.message) || 'Lecture impossible.', 'bad'); } finally { setBusy(false); }
   };
-  if (tel && !busy && !trace && !lu && ia.refus('pesee')) return null; // 0.227.0-beta.1 : au téléphone, pas de boutons grisés avant la date
+  if (tel && !busy && !trace && !lu && ia.refus('pesee')) return null; // 1.0.0-beta.1 : au téléphone, pas de boutons grisés avant la date
   return (
     <div className="space-y-2" data-pesee-ia="">
       <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le ticket / le bon / le MVV</IaFichierBouton>{trace ? <IaTrace ia={trace} /> : null}</div>
@@ -402,7 +402,7 @@ function PeseesView({ annee }) {
         <Kpi label="Reste à presser" value={kgTxt(sum(L, reste))} sub={`${L.filter((o) => reste(o) > 0.5).length} pesée(s)`} tone={sum(L, reste) > 0.5 ? 'warn' : undefined} />
         {P.registre ? <Kpi label="À valider" value={aValider} tone={aValider ? 'warn' : 'ok'} sub={aValider ? 'pesées non validées' : 'registre à jour'} /> : null}
       </div>
-      <Sec title={`Registre des pesées ${annee}`} right={<>{/* 0.227.0-beta.1 : les boutons avec le titre, tous les filtres réunis dessous */}{L0.length > 1 && !choix ? <Btn onClick={() => setChoix(new Set())} title="Imprimer les tickets de plusieurs pesées en une fois" data-tickets-choisir="">🖨 Plusieurs tickets…</Btn> : null}
+      <Sec title={`Registre des pesées ${annee}`} right={<>{/* 1.0.0-beta.1 : les boutons avec le titre, tous les filtres réunis dessous */}{L0.length > 1 && !choix ? <Btn onClick={() => setChoix(new Set())} title="Imprimer les tickets de plusieurs pesées en une fois" data-tickets-choisir="">🖨 Plusieurs tickets…</Btn> : null}
         {droits.ecrit ? <Btn kind="primary" disabled={camp.figee} onClick={() => setForm({})} data-nouvelle-pesee="">＋ Nouvelle pesée</Btn> : null}</>}>
         {L0.length ? <div className="pesees-filtres mb-3" data-pesees-filtres="">
           <input className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" aria-label="Rechercher une pesée" />

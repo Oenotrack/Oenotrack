@@ -277,7 +277,7 @@ function HygProduitSheet({ id, onClose }) {
   const { db, act, confirm, camp, uid } = useApp(); const p = hygDef(db, id); const [edit, setEdit] = useState(false); const [imp, setImp] = useState(false); const [depot, setDepot] = useState(null); const VL = useVeilleListe('produitHygiene');
   if (!p) return null;
   const C = hygConso(db, p.id, camp.debut, camp.fin); const T = hygConso(db, p.id); const E = hygUsages(db, p.id).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12);
-  const unite = hygLib(HYG_UNITES, p.unite); const cible = (h) => hygCiblesTexte(db, h); // 0.227.0-beta.1 : toutes les cibles de l'entrée, un local par son nom (avant : son identifiant)
+  const unite = hygLib(HYG_UNITES, p.unite); const cible = (h) => hygCiblesTexte(db, h); // 1.0.0-beta.1 : toutes les cibles de l'entrée, un local par son nom (avant : son identifiant)
   const suppr = async () => {
     if (!(await confirm({ title: `Supprimer « ${p.nom} » ?`, body: `Le produit et ses ${hygDocs(db, p.id, null, true).length} document(s) joint(s) sont supprimés.`, ok: 'Supprimer', danger: true }))) return;
     const r = act((d) => hygProduitDelete(d, p.id), 'Produit d’hygiène supprimé.'); if (r && r.ok) { (r.docs || []).forEach((k) => docDel(k).catch(() => { /* déjà absent */ })); onClose(); }

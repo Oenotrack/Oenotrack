@@ -196,7 +196,7 @@ function ApporteursCorps() {
         { h: '', r: (a) => <LigneActions titre={a.nom} onModifier={() => setForm({ id: a.id })} onSupprimer={() => suppr(`Supprimer « ${a.nom} » ?`, (d) => apporteurDelete(d, a.id), 'Partenaire supprimé.')}>{lectP ? null : (fermer) => <ArchiveMenuItem domaine="partenaires" f={a} fermer={fermer} />}</LigneActions> }]} />
       <div className="mt-4"><CentresSec /></div>{/* 0.218.0-alpha.1 (43g) */}
       {/* 0.200.0-alpha.1 : options propres à une activité, réunies dans Structure & affichage ; ici seulement pour qui elles servent.
-          0.227.0-beta.1 (audit d'ergonomie) : après la liste (avant : au-dessus, la liste commençait au deuxième écran du téléphone) */}
+          1.0.0-beta.1 (audit d'ergonomie) : après la liste (avant : au-dessus, la liste commençait au deuxième écran du téléphone) */}
       <Sec className="mt-6" title="Réglages des partenaires" data-partenaires-reglages="">
         {structureVisible(db, uid, 'option:clients') ? <PcReglageCard /> : null}
         {structureVisible(db, uid, 'option:contrats') ? <CaReglageCard /> : null}

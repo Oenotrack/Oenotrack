@@ -1,4 +1,4 @@
-// Audit mesuré de tous les écrans, à toutes les largeurs — 0.227.0-beta.1.
+// Audit mesuré de tous les écrans, à toutes les largeurs — 1.0.0-beta.1.
 //   node tools/audit-ecrans.mjs [--modules cuverie,ops] [--largeurs 320,390,483] [--sombre] [--images] [--sortie dossier]
 // Ouvre chaque module, chaque page et chaque rubrique des Paramètres sur le jeu d'exemple, puis change la largeur : un défaut qui n'existe
 // qu'entre deux tailles d'appareil se voit. Écrit <dossier>/mesures.json et un résumé ; --images garde une capture par écran et par largeur.

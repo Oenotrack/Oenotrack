@@ -10,7 +10,7 @@ const CONDITIONNEMENT_NOM_MAX = 40; const CONDITIONNEMENTS_MAX = 60; const CONDI
 const conditionnementGenreNom = (g) => (CONDITIONNEMENT_GENRES.find((x) => x.id === g) || CONDITIONNEMENT_GENRES[0]).label;
 const conditionnementsListe = (db) => (Array.isArray(db && db.lists && db.lists.conditionnements) ? db.lists.conditionnements.filter((x) => x && x.id) : []);
 // contenance en clair : centilitres sous le litre, litres au-dessus
-// 0.227 : décimales gardées (« 37,5 cL », « 1,5 L » ; avant : « 38 cL », « 2 L »)
+// 1.0.0-beta.1 : décimales gardées (« 37,5 cL », « 1,5 L » ; avant : « 38 cL », « 2 L »)
 const conditionnementNb = (v) => { const x = Math.round(num(v) * 100) / 100; return fmt(x, x % 1 ? (Math.abs(x * 10 - Math.round(x * 10)) > 1e-6 ? 2 : 1) : 0); };
 const conditionnementContenance = (L) => (num(L) < 1 ? `${conditionnementNb(num(L) * 100)} cL` : `${conditionnementNb(L)} L`);
 const conditionnementLabel = (nom, L) => (/\(\s*\d[^)]*\)\s*$/.test(String(nom || '')) ? String(nom).trim() : `${String(nom || '').trim()} (${conditionnementContenance(L)})`);

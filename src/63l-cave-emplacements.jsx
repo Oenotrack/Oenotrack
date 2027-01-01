@@ -73,7 +73,7 @@ function EmplacementsVue({ onForm }) {
   const arbre = useMemo(() => { const out = []; const va = (p, n) => emplacementEnfants(db, p, siteId).forEach((e) => { if (e.masque && !masques) return; out.push({ e, niveau: n }); va(e.id, n + 1); }); va('', 0); return out; }, [db, siteId, masques]);
   const nMasques = emplacements(db).filter((e) => e.masque && e.siteId === siteId).length; const N = useMemo(() => (sitM.masque ? sitesFlaconsNb(sitesRFlacons(db, sitM.L, R)) : { tot: sum(Object.values(R.tir || {}), (t) => Math.max(0, t.nb)), sans: occ.sans }), [db, R, occ, sitM]); // 0.211.0-alpha.1 : sans les flacons d'un site masqué
   const lotsDe = (id) => { const m = {}; ((occ.par[id] || {}).tas || []).forEach((c) => { m[c.lotId] = (m[c.lotId] || 0) + c.nb; }); return Object.keys(m).map((k) => ({ lotId: k, nb: m[k] })); };
-  const tel = useTel(); // 0.227 : au téléphone, scanner et ajouter restent visibles, le reste est replié
+  const tel = useTel(); // 1.0.0-beta.1 : au téléphone, scanner et ajouter restent visibles, le reste est replié
   const plus = <>{arbre.length ? <Btn onClick={() => setEtq(true)} data-emplacements-etiquettes="">🏷 Étiquettes QR</Btn> : null}{lect ? null : <Btn onClick={() => ouvrirSerie({ siteId })} data-emplacements-serie-ouvrir="">＋ Plusieurs emplacements</Btn>}</>;
   return (<SiteZone raison={sitM.siteRaison(siteId)}><div data-emplacements={arbre.length}>
     {sitM.siteRaison(siteId) ? <div className="mb-3" data-sites-hors="site"><Notice tone="info" title="Hors de vos sites : lecture seule">{sitM.siteRaison(siteId)}</Notice></div> : null}

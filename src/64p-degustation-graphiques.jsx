@@ -5,7 +5,7 @@
 const DG_NIVEAUX_VUE = [['tous', 'Toutes les fiches'], ['simple', 'Fiches simplifiées'], ['expert', 'Fiches expert'], ['comparer', 'Comparer les deux']];
 // axe de notes : graduations régulières (au plus 5 intervalles)
 const dgGraduations = (max) => { const pas = max <= 10 ? 2 : max <= 20 ? 5 : max <= 50 ? 10 : 25; const out = []; for (let v = 0; v <= max + 1e-9; v += pas) out.push(v); if (out[out.length - 1] < max) out.push(max); return out; };
-// 0.227 : dessin à la largeur réelle de l'écran — au téléphone, un dessin de 560 réduit de moitié écrivait les noms en 7 px
+// 1.0.0-beta.1 : dessin à la largeur réelle de l'écran — au téléphone, un dessin de 560 réduit de moitié écrivait les noms en 7 px
 function useDgLargeur() { const ref = useRef(null); const l = useLargeurParent(ref, true); return [ref, l ? Math.max(300, Math.min(560, l)) : 560]; }
 /* ---------- dispersion des notes du jury : une ligne par vin, un repère par dégustateur, la moyenne en trait ---------- */
 function DgDispersion({ E, B, nom, nomD, imprime }) {

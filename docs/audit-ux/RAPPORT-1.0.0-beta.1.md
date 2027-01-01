@@ -15,7 +15,7 @@ Demande de l’exploitation du 01/01/2027, après une capture de téléphone : d
 | 3 | Plan de cave | Légende : tous les cépages de la liste, même absents de la cave | moyen | Oui : seulement les cépages des vins en cuve |
 | 4 | Plan de cave | Aide parlant de clic droit et de touche Menu au téléphone ; au-dessus du plan | moyen | Oui : phrase pour le doigt, sous le plan |
 | 5 | Lots | Téléphone : longue phrase, pastilles de stade sur quatre rangées avant la liste | moyen | Oui : une rangée qui défile, phrase courte |
-| 6 | Lots, pressurages | Bureau : codes coupés en deux (« P25-/04-C », « BEL26-/01 ») | moyen | Oui dans ces tableaux ; ailleurs : partagé |
+| 6 | Lots, pressurages | Bureau : codes coupés en deux (« P25-/04-C », « BEL26-/01 ») | moyen | oui |
 | 7 | Fiche d'une cuve | Téléphone : statut, apparence, zone, plan, prêt avant les lots présents | gênant | Oui : contenu, stade, revendication d'abord ; le reste replié |
 | 8 | Fiche d'une cuve | Le bouton mis en avant était « Modifier », pas « Opérations » | moyen | Oui : « Opérations » est le bouton principal |
 | 9 | Fiche d'une cuve | 820 px : boutons « Agir » hors de l'écran ; 1 280 px : empilés et décalés | moyen | Oui : colonnes déjà dites en tête retirées quand il n'y a qu'un lot, boutons sur une rangée au bureau |
@@ -49,9 +49,9 @@ Demande de l’exploitation du 01/01/2027, après une capture de téléphone : d
 | 37 | Ordre d'affichage | « 10 » et « contenants » sur deux lignes | léger | Oui |
 | 38 | Inventaire | 360 px : pied sur deux rangées | léger | Non : trois actions utiles, tout se lit |
 | 39 | Ticket de pesée, bon de pressoir | Téléphone : l'aperçu défile à l'horizontale | léger | Non : papier à sa vraie taille (à décider) |
-| 40 | Registre des pesées | Téléphone : cartes longues, quatre relevés « — » sur chaque carte | moyen | Non : composant partagé (proposition dans le rapport) |
-| 41 | Aides repliables | Téléphone : titre et résumé côte à côte, sur colonne étroite | léger | Non : partagé |
-| 42 | Encuvage et autres | La case à cocher rétrécit quand son texte passe à la ligne | léger | Non : partagé |
+| 40 | Registre des pesées | Téléphone : cartes longues, quatre relevés « — » sur chaque carte | moyen | oui |
+| 41 | Aides repliables | Téléphone : titre et résumé côte à côte, sur colonne étroite | léger | oui |
+| 42 | Encuvage et autres | La case à cocher rétrécit quand son texte passe à la ligne | léger | oui |
 | 43 | Formulaires | « Choisissez la cuve concernée. — vous pouvez… » : point suivi d'un tiret | léger | Non : phrases du moteur communes à tous les messages |
 
 ## Analyses, dégustation, tirages, cave, dégorgement, mise en flacons
@@ -202,8 +202,8 @@ Demande de l’exploitation du 01/01/2027, après une capture de téléphone : d
 | d43 | Connexion | « (PBKDF2) » | léger | oui : retiré |
 | d44 | Utilisateurs, allemand | « Passwortan und sieht » : mot collé | léger | oui : traduction corrigée |
 | d45 | Société, Vignoble | « Cliquez » au téléphone | léger | oui : « Touchez » |
-| d46 | Toutes les fiches (partagé) | Le message rouge ou « c’est enregistré » couvre le titre de la fiche suivante, et reste d’une page à l’autre | moyen | non : partagé (proposition au rapport) |
-| d47 | Tableaux en fiches (partagé) | Étiquettes sans valeur (« À nettoyer », « Plan », « Bio ») ; case seule au-dessus du titre | léger | non : partagé |
-| d48 | Aides repliées (partagé) | Résumé écrasé dans une colonne étroite au téléphone | moyen | oui dans Paramètres ; ailleurs : partagé |
-| d49 | Bandeau d’exemple, consultation (partagé) | « Testez librement, puis repartez de zéro : » suivi de rien | léger | non : partagé |
+| d46 | Toutes les fiches (partagé) | Le message rouge ou « c’est enregistré » couvre le titre de la fiche suivante, et reste d’une page à l’autre | moyen | oui |
+| d47 | Tableaux en fiches (partagé) | Étiquettes sans valeur (« À nettoyer », « Plan », « Bio ») ; case seule au-dessus du titre | léger | oui |
+| d48 | Aides repliées (partagé) | Résumé écrasé dans une colonne étroite au téléphone | moyen | oui |
+| d49 | Bandeau d’exemple, consultation (partagé) | « Testez librement, puis repartez de zéro : » suivi de rien | léger | oui |
 | d50 | Choix d’une opération (autre agent) | « onglet Tirages / Cave / Dégorgement » se touchent ; « Vendange & moûts » × « onglet Pressoir » | moyen | non : signalé |

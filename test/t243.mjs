@@ -60,7 +60,7 @@ const aller = async (page) => { await page.click('#tab-equipements'); await page
   ok('aucune erreur de page', errs.length === 0, errs); await browser.close(); }
 // anglais, téléphone
 { const ctx = await open({ routes, init: init(true), viewport: { width: 390, height: 844 }, mobile: true }); const { page, browser, errors: errs } = ctx; await page.click('#tab-equipements'); await page.waitForTimeout(500); await page.locator('main [role=tab]', { hasText: 'Maintenance' }).first().click(); await page.waitForTimeout(500);
-  await page.locator('[data-outils-tel] > summary').first().click(); await page.waitForTimeout(200); // 0.227 : filtres et outils repliés au téléphone
+  await page.locator('[data-outils-tel] > summary').first().click(); await page.waitForTimeout(200); // 1.0.0-beta.1 : filtres et outils repliés au téléphone
   const t = await txt(page.locator('main')); ok('anglais : libellés traduits, aucun mot français', /Production consumables/.test(t) && /NSF certificates/.test(t) && !/Consommables|Certificats|à traiter|manquant/.test(t), (t.match(/Consommables[^.]{0,40}|Certificats[^.]{0,40}|à traiter|manquant/) || [t.slice(0, 300)])[0]);
   ok('… page jamais plus large que l’écran', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)); await page.screenshot({ path: SC + '/shots/t243-tel.png' });
   await page.locator('main .tbl-cartes tr, main table tr', { hasText: 'Colle fictive 163' }).first().click(); await page.waitForTimeout(500); const b = await txt(ov(page).locator('[data-nsf-fiche]')); ok('… fiche en anglais', /NSF certificate/.test(b) && /Registration/.test(b) && !/Certificat|annuaire|jamais/.test(b), b);

@@ -80,7 +80,7 @@ function PersoDescription({ onReponses }) {
 const visiteAttendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const visiteOnglets = () => [...document.querySelectorAll('main [role=tablist]')].find((x) => !x.closest('[data-onglet-groupe]') && x.getClientRects().length > 0) || null;
 // 0.158.0-alpha.1 : une liste de choix est mise en avant par son champ visible (la liste native, invisible, reste dans la page)
-const visiteCible1 = (sel) => { try { let el = sel === '@onglets' ? visiteOnglets() : document.querySelector(sel); if (el && el.classList && el.classList.contains('liste-natif') && el.parentElement) el = el.parentElement; const b = el && el.getClientRects()[0]; return b && (b.width > 3 || b.height > 3) ? el : null; } catch (x) { return null; } }; // 0.227.0-beta.1 : un élément réduit à un point (recherche de l'en-tête au téléphone) n'est pas une cible
+const visiteCible1 = (sel) => { try { let el = sel === '@onglets' ? visiteOnglets() : document.querySelector(sel); if (el && el.classList && el.classList.contains('liste-natif') && el.parentElement) el = el.parentElement; const b = el && el.getClientRects()[0]; return b && (b.width > 3 || b.height > 3) ? el : null; } catch (x) { return null; } }; // 1.0.0-beta.1 : un élément réduit à un point (recherche de l'en-tête au téléphone) n'est pas une cible
 const visiteCible = (sel) => { for (const s of String(sel || '').split('||')) { const el = visiteCible1(s.trim()); if (el) return el; } return null; };
 const VISITE_MARGE = 12;
 // position de la bulle (largeur W, hauteur h) autour du rectangle r de la cible, dans un écran vw × vh

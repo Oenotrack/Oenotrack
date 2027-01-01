@@ -183,7 +183,7 @@ function TabIntrants() {
   const fo = (id) => (db.fournisseurs.find((x) => x.id === id) || {}).nom || '—';
   const prodRows = db.produits.filter((p) => (!cat || p.categorie === cat) && (!q || norm(p.nom).includes(norm(q)))).sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
   const EC = useCpEcran('intrants', prodRows); // 0.182.0-alpha.1
-  const produitsVide = db.produits.length ? 'Aucun produit pour ces critères.' : <VideAction data="produits" titre="Aucun produit" texte="Créez vos intrants (sulfites, levures, bentonite, sucre…) : ils se choisissent ensuite dans les arrivages et les opérations." action="＋ Nouveau produit" onAction={() => setForm({ t: 'prod' })} />; // 0.227 : dit aussi au téléphone
+  const produitsVide = db.produits.length ? 'Aucun produit pour ces critères.' : <VideAction data="produits" titre="Aucun produit" texte="Créez vos intrants (sulfites, levures, bentonite, sucre…) : ils se choisissent ensuite dans les arrivages et les opérations." action="＋ Nouveau produit" onAction={() => setForm({ t: 'prod' })} />; // 1.0.0-beta.1 : dit aussi au téléphone
   return (
     <div>
       <div className="mb-5 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>

@@ -119,7 +119,7 @@ function FdFournisseurSheet({ domaine, id, onClose, onModifier }) {
   const produits = fdProduitsFiche(db, domaine, id); const seule = fdMarqueSeule(fo); // 0.155.0-alpha.1 : produits de la fiche
   return (<Sheet wide title={fo.nom} sub={seule ? 'Fiche de la marque' : fo.marque ? 'Fournisseur et marque' : (fdDomaineDef(domaine) || [])[1]} onClose={onClose} footer={<><Btn onClick={onClose}>Fermer</Btn></>}>
     <div className="space-y-4" data-fd-fiche={id}>
-      <ArchiveBloc domaine={domaine} id={id} geste={false} />{/* 0.216.0-alpha.1 (43f) ; 0.227.0-beta.1 : fiche déjà archivée dite en tête, « Archiver… » en fin de fiche */}
+      <ArchiveBloc domaine={domaine} id={id} geste={false} />{/* 0.216.0-alpha.1 (43f) ; 1.0.0-beta.1 : fiche déjà archivée dite en tête, « Archiver… » en fin de fiche */}
       <div className="flex flex-wrap items-start justify-between gap-2"><dl className="kv min-w-0">{fo.contact ? <><dt>Contact</dt><dd translate="no">{fo.contact}</dd></> : null}{fdAutresNoms(fo).length ? <><dt>Aussi reconnue sous</dt><dd translate="no" data-fd-autres-noms="">{fdAutresNoms(fo).join(', ')}</dd></> : null}
         {rev.length ? <><dt>Revendu par</dt><dd data-fd-revendeurs={rev.length}>{rev.map((r, k) => <span key={r.id}>{k ? ', ' : ''}<button type="button" className="linkish" onClick={() => setAutre(r.id)} translate="no">{r.nom}</button></span>)}</dd></> : null}</dl>
         {onModifier && !lect ? <Btn size="sm" onClick={onModifier}>Modifier le fournisseur</Btn> : null}</div>

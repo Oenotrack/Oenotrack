@@ -122,7 +122,7 @@ function PlanNettoyageView() {
             <MenuItem ic="📋" onClick={() => { fermer(); charger(); }} data-plan-type-ouvrir="">Charger un plan type</MenuItem>
             <MenuItem ic="🧩" onClick={() => { fermer(); setRegles(true); }} data-regles-frequence-ouvrir="">{`Règles de fréquence${nR ? ` (${nR})` : ''}`}</MenuItem>
             <MenuItem ic="🏖" onClick={() => { fermer(); setFerm(true); }} data-plan-fermetures-ouvrir="">{`Fermetures${nF ? ` (${nF})` : ''}`}</MenuItem></>}</MenuDeroulant>{P.length ? <HygLieuFiltre value={lieu} onChange={setLieu} /> : null}</> : null}
-        {/* 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, ce qu'on fait d'abord ; les réglages de tout le plan repliés (ouverts quand il est en pause) */}
+        {/* 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, ce qu'on fait d'abord ; les réglages de tout le plan repliés (ouverts quand il est en pause) */}
         <RepliTel titre="Alertes et mise en place du plan" ouvert={!actif} data-outils-tel=""><Check checked={actif} disabled={lect} onChange={(v) => act((d) => planReglages(d, { actif: v }), v ? 'Plans d’hygiène actifs.' : 'Plans d’hygiène en pause.')} label="Plans actifs (tâches et alertes)" />
         {P.length ? <PlanAlertesGroupe L={P} lect={lect} quoi="plan" /> : null}
         <span className="inline-flex items-center gap-2 text-sm"><span className="whitespace-nowrap">mis en place le</span><DI value={planDepuis(db)} disabled={lect} onChange={(v) => act((d) => planReglages(d, { depuis: v }))} aria-label="Date de mise en place du plan" /></span></RepliTel>
@@ -204,7 +204,7 @@ function PlanLigneTrace({ e }) {
   const { db } = useApp(); const x = planLigneTrace(e); if (!x) return null; const nom = !x.par ? '' : utilisateurDe(db, x.par) ? utilisateurNom(db, x.par) : operateurNom(db, x.par);
   return <div className="mt-1 text-xs text-ink2" data-plan-trace={e.id} data-plan-trace-verbe={x.verbe}><span>{x.verbe === 'modif' ? 'Modifiée le ' : 'Ajoutée le '}</span><span translate="no">{fmtDate(String(x.le).slice(0, 10))}</span>{nom ? <span><span> par </span><span translate="no">{nom}</span></span> : null}</div>;
 }
-// 0.227.0-beta.1 (audit d'ergonomie) : au-delà de quinze cibles, la liste se déplie — la fréquence n'est plus sous quarante pastilles
+// 1.0.0-beta.1 (audit d'ergonomie) : au-delà de quinze cibles, la liste se déplie — la fréquence n'est plus sous quarante pastilles
 function PlanCiblesRepli({ n, choisies, cle, children }) {
   const [ouvert, setOuvert] = useState(choisies > 0); if (n <= 15) return children;
   return <details key={cle} className="plan-cibles-repli" open={ouvert || undefined} onToggle={(e) => setOuvert(e.currentTarget.open)} data-plan-cibles-repli={n}><summary>{choisies ? `Cibles choisies une par une (${choisies})` : `Choisir une par une (${n})`}</summary>{children}</details>;

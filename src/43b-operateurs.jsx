@@ -149,7 +149,7 @@ function OperateursSection() {
           { h: 'Fonction', r: (o) => o.fonction || '—' }, ...(L.some((o) => o.contact) ? [{ h: 'Contact', cls: 'hm', r: (o) => <span className="text-sm">{o.contact || '—'}</span> }] : []),
           { h: `Opérations ${camp.nom}`, cls: 'r', r: (o) => <span className="num">{fmt(stat(o.id).camp)}</span> }, { h: 'Total', cls: 'r hm', r: (o) => <span className="num">{fmt(stat(o.id).tot)}</span> },
           { h: 'Dernière activité', cls: 'hm', r: (o) => { const d = stat(o.id).last; return d ? <span className="num">{fmtDate(d)}</span> : '—'; } },
-          ...(tel && !arch ? [] : [{ h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) }]), // 0.227.0-beta.1 : au téléphone, seulement avec les archivés (sinon « actif » sur chaque fiche)
+          ...(tel && !arch ? [] : [{ h: 'Statut', r: (o) => (o.actif === false ? <Chip>archivé</Chip> : <Chip tone="ok">actif</Chip>) }]), // 1.0.0-beta.1 : au téléphone, seulement avec les archivés (sinon « actif » sur chaque fiche)
           { h: '', r: (o) => <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
             <Btn size="sm" onClick={() => setForm({ id: o.id })}>Modifier</Btn>
             <SiEcrit>{o.actif === false ? <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, true), `${operateurPlein(o)} réactivé.`)}>Réactiver</Btn> : <Btn size="sm" onClick={() => act((d) => operateurActif(d, o.id, false), `${operateurPlein(o)} archivé : son historique reste visible.`)} title="Ne plus le proposer dans les opérations (son historique est conservé)">Archiver</Btn>}</SiEcrit>

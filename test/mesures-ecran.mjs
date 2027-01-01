@@ -1,4 +1,4 @@
-// 0.227.0-beta.1 (audit d'ergonomie) : mesures communes d'un écran, à n'importe quelle largeur. Employé par tools/audit-ecrans.mjs et par les
+// 1.0.0-beta.1 (audit d'ergonomie) : mesures communes d'un écran, à n'importe quelle largeur. Employé par tools/audit-ecrans.mjs et par les
 // essais d'écran. Chaque défaut : { type, quoi, px, detail }. Rien n'est jugé à l'œil ici : seulement ce qui se mesure.
 //   deborde   la page est plus large que l'écran, ou un élément sort de l'écran sans pouvoir défiler
 //   chevauche deux commandes (bouton, champ, lien) se recouvrent

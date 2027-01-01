@@ -75,7 +75,7 @@ function HygieneForm({ id, preset, onClose }) {
                 <div className="min-w-0 flex-1"><SI value={l.produitId} onChange={(v) => choisir(i, v)} placeholder="Produit d’hygiène…" options={prodOpts(f.produits.map((x) => x.produitId))} aria-label={`Produit ${i + 1}`} /></div>
                 <Btn size="sm" kind="danger" onClick={() => retirer(i)} aria-label={`Retirer le produit ${i + 1}`}>✕</Btn>
               </div>
-              {/* 0.227.0-beta.1 (audit d'ergonomie) : chaque nombre garde son nom au-dessus de lui (avant : « 0,5 % » et « 1 L » sans rien dire) */}
+              {/* 1.0.0-beta.1 (audit d'ergonomie) : chaque nombre garde son nom au-dessus de lui (avant : « 0,5 % » et « 1 L » sans rien dire) */}
               {p ? <div className="champs-ligne">
                 {(p.concUnite || '%') !== 'pur' ? <label><span className="champs-ligne-l"><span>Concentration</span> <span>{`(${p.concUnite || '%'})`}</span></span><NI value={l.conc} unite={p.concUnite || '%'} onChange={(saisi) => setL(i, { conc: saisi, ...hygSolutionMaj(p, saisi, l.solutionL) })} placeholder={hygPlage(p) || 'conc.'} data-hyg-conc={i} aria-label={`Concentration du produit ${i + 1}`} /></label> : <span><span className="champs-ligne-l">Concentration</span><span><Chip>pur</Chip></span></span>}
                 <label><span className="champs-ligne-l"><span>Quantité</span> <span>{`(${hygLib(HYG_UNITES, p.unite)})`}</span></span><NI value={l.quantite} unite={p.unite} onChange={(saisi) => setL(i, { quantite: saisi })} placeholder="quantité" aria-label={`Quantité du produit ${i + 1}`} /></label>
@@ -133,7 +133,7 @@ function HygProduitsCell({ h, onVoir }) {
   return (<span className="flex flex-wrap items-center gap-1">{h.produits.map((l, i) => { const p = hygDef(db, l.produitId); return <button key={i} type="button" className={cx('chip', p && p.mention === 'danger' && 'chip-warn')} onClick={(e) => { e.stopPropagation(); if (p) onVoir(p.id); }} title={p ? 'Fiche du produit' : 'Produit supprimé'}>{(p && p.nom) || l.nom || '?'}{hygConcTxt(l.conc, l.concUnite) ? ` ${hygConcTxt(l.conc, l.concUnite)}` : ''}</button>; })}{h.methode ? <span className="text-xs text-ink2">{h.methode}</span> : null}{hygLotsTexte(db, h) ? <span className="w-full text-xs text-ink2" data-hyg-lots={h.id}>{h.produits.filter((l) => l && l.numLot).map((l, i) => <span key={i} className="mr-2 inline-block"><span>lot</span> <span translate="no">{l.numLot}</span>{l.peremption ? <span>{` (à utiliser avant le ${fmtDate(l.peremption)})`}</span> : null}</span>)}</span> : null}</span>);
 }
 
-// quoi « hygiene » (0.227.0-beta.1) : les nombres du bandeau sont ceux de l'onglet « À faire », sans la maintenance rangée dans Équipements
+// quoi « hygiene » (1.0.0-beta.1) : les nombres du bandeau sont ceux de l'onglet « À faire », sans la maintenance rangée dans Équipements
 function HygJournal({ onAFaire, quoi }) {
   const { db, R, act, confirm, camp } = useApp(); const T = usePlanTaches(); const sit = useSites(); /* 0.201.0-alpha.1 : droits limités à un site */ const lect = useLectureSeule('hygiene'); // 0.211.0-alpha.1 : cartes en consultation
   const TN = quoi === 'hygiene' ? T.filter((x) => x.origine !== 'maintenance') : T; const nT = (k) => TN.filter((x) => x.etat === k).length; const RANG_T = { nonconforme: 0, retard: 1, afaire: 2 }; const tCible = {};

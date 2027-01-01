@@ -2,6 +2,18 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.1 — 01/01/2027
+
+- La bêta ouverte prend un nouveau numéro : 1.0.0-beta.1. Vos données et vos autres appareils ne sont pas touchés.
+- En-tête refait pour toutes les largeurs d’écran : la campagne se lit en entier et la recherche ne passe plus sous « Signaler ».
+- Au téléphone, les listes commencent par l’action principale et la recherche ; les filtres et les outils sont repliés.
+- Cuverie : toucher une cuve du plan ouvre sa fiche, qui montre d’abord son contenu. Dans les opérations, le volume se lit toujours en entier.
+- Cave : inventaire des flacons plus court, avec une recherche ; emplacements sans défilement de côté ; au dégorgement, le dosage passe avant la liqueur.
+- Dégustation : « Enregistrer et passer au suivant » toujours visible, graphiques et projets d’assemblage lisibles au téléphone.
+- Intrants, hygiène et registres : saisies plus claires, avec le nom et l’unité de chaque champ ; DRM en cartes au téléphone.
+- Paramètres, présentation et aide : pages raccourcies, l’essentiel en premier, explications repliées.
+- Corrigé : contenances arrondies dans les conditionnements (1,5 L s’affichait « 2 L »), point décimal dans certains champs en français, n° de lot coupés en deux.
+
 ## 0.226.0-beta.1 — 01/01/2027
 
 - Bêta ouverte : un bouton « Signaler » est toujours en haut de l’écran. Un souci, un mot mal choisi, une idée : quelques lignes suffisent.

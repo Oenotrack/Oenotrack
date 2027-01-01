@@ -242,7 +242,7 @@ function CompteSheet({ onClose }) {
 }
 
 /* ---------- Paramètres › Utilisateurs & droits ---------- */
-// 0.227.0-beta.1 (audit d'ergonomie) : le détail technique, à la demande
+// 1.0.0-beta.1 (audit d'ergonomie) : le détail technique, à la demande
 function IdentifiantsProtection() {
   return (<Aide id="identifiants-securite" replie titre="Mots de passe et protection" resume="Ce qu’Œnotrack garde, et ce que ces droits ne protègent pas."> Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive). </Aide>);
 }

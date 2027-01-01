@@ -1,4 +1,4 @@
-/* ============ BARRE D'OUTILS D'UNE LISTE (0.227.0-beta.1, audit d'ergonomie) ============ */
+/* ============ BARRE D'OUTILS D'UNE LISTE (1.0.0-beta.1, audit d'ergonomie) ============ */
 // Bureau : recherche et filtres à gauche, actions à droite, l'action principale en dernier ; quand la place manque, les actions passent ensemble à
 // la ligne. Téléphone : l'action principale d'abord, puis la recherche, puis « Filtres et outils » repliés — la liste se voit sans défiler.
 // filtresActifs : nombre de filtres en service, écrit dans le titre replié (un filtre oublié se voit).

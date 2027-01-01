@@ -1,4 +1,4 @@
-/* ============ TRADUCTIONS DE LA 0.227 (ergonomie) : pressoir, cuverie, opérations, à réaliser, plan de vinification ============ (fr, en, es, it, de, pt) */
+/* ============ TRADUCTIONS DE LA 1.0.0-beta.1 (ergonomie) : pressoir, cuverie, opérations, à réaliser, plan de vinification ============ (fr, en, es, it, de, pt) */
 TRAD_TABLE.push(...[
   ['Chercher…', 'Search…', 'Buscar…', 'Cercare…', 'Suchen…', 'Procurar…'],
   ['Touchez une cuve pour ouvrir sa fiche ; « ⋯ » ou un appui long ouvre ses opérations.', 'Tap a tank to open its record; “⋯” or a long press opens its operations.', 'Toque un depósito para abrir su ficha; «⋯» o una pulsación larga abre sus operaciones.', 'Toccate una vasca per aprirne la scheda; «⋯» o una pressione prolungata apre le sue operazioni.', 'Tank antippen, um seine Karte zu öffnen; „⋯“ oder langes Drücken öffnet die Arbeitsgänge.', 'Toque numa cuba para abrir a sua ficha; «⋯» ou um toque longo abre as suas operações.'],

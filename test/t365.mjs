@@ -1,4 +1,4 @@
-// 0.227.0-beta.1 (audit d'ergonomie) : l'en-tête à toutes les largeurs, de 320 à 1920 px — rien ne se recouvre, rien ne s'écrase, campagne lisible,
+// 1.0.0-beta.1 (audit d'ergonomie) : l'en-tête à toutes les largeurs, de 320 à 1920 px — rien ne se recouvre, rien ne s'écrase, campagne lisible,
 // recherche ouverte en entier depuis la barre du bas ; cibles au toucher. Données fictives (jeu d'exemple complet).
 import { open } from './ui.mjs'; import { mesurer } from './mesures-ecran.mjs';
 let ko = 0; const ok = (n, c, x) => { if (!c) ko++; console.log(c ? '✓' : '✗ ÉCHEC', n, x !== undefined && !c ? JSON.stringify(x).slice(0, 700) : ''); };

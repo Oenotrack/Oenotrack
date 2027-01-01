@@ -85,7 +85,7 @@ function ListCarteCorps({ meta, q, replie, onBasculer }) {
 /* 0.48.0-alpha.1 : recherche dans toutes les listes et repli liste par liste (souvenir sur cet appareil : oenotrack-listes-replis, jamais
    dans la base) ; une recherche déplie les listes qui contiennent le texte et masque les autres. */
 const LISTES_REPLIS_KEY = 'oenotrack-listes-replis';
-const listesReplisLire = () => { try { const v = JSON.parse(window.localStorage.getItem(LISTES_REPLIS_KEY) || (window.innerWidth <= 760 ? 'null' : '[]')); if (v === null) return null; /* 0.227.0-beta.1 : au téléphone, tout est replié la première fois (avant : seize écrans à faire défiler) */ return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
+const listesReplisLire = () => { try { const v = JSON.parse(window.localStorage.getItem(LISTES_REPLIS_KEY) || (window.innerWidth <= 760 ? 'null' : '[]')); if (v === null) return null; /* 1.0.0-beta.1 : au téléphone, tout est replié la première fois (avant : seize écrans à faire défiler) */ return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch (e) { return []; } };
 const listesReplisEcrire = (L) => { try { window.localStorage.setItem(LISTES_REPLIS_KEY, JSON.stringify(L)); } catch (e) { /* ignoré */ } };
 function ListeTete({ id, titre, n, replie, onBasculer }) {
   return (<button type="button" className="liste-tete" aria-expanded={!replie} onClick={onBasculer} data-liste-basculer={id}><span className="liste-fleche" aria-hidden="true">{replie ? '▸' : '▾'}</span><span>{titre}</span>{n != null ? <span className="chip">{n}</span> : null}</button>);
@@ -149,7 +149,7 @@ function IconesReglage() {
     </div>
   );
 }
-// 0.227.0-beta.1 (audit d'ergonomie) : d'abord ce qu'on voit (langue, clair ou sombre, thème), l'installation, puis la version et l'origine de l'application
+// 1.0.0-beta.1 (audit d'ergonomie) : d'abord ce qu'on voit (langue, clair ou sombre, thème), l'installation, puis la version et l'origine de l'application
 function BaseView() {
   const { db, setTab } = useApp();
   return (

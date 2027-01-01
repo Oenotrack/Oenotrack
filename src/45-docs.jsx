@@ -366,7 +366,7 @@ function EntrepriseView() {
           </div>
         </div>
       </Sec>
-      <OperateursSection />{/* 0.227.0-beta.1 (audit d'ergonomie) : ajouter une personne est ce qu'on vient faire le plus souvent ici */}
+      <OperateursSection />{/* 1.0.0-beta.1 (audit d'ergonomie) : ajouter une personne est ce qu'on vient faire le plus souvent ici */}
       <Sec title="Région et types de vins"><div className="card p-4" data-region-societe=""><ProfilResume /></div></Sec>
       <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
     </div>

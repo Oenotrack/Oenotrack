@@ -80,7 +80,7 @@ function DegFicheSaisie({ degId, ech0, dg0, voir, seul, onClose, niveau0, f0 }) 
   const aller = (e, g) => { if (sale && !lect && !enregistrer()) return; charge.current = ''; setEchId(e); setDgId(g); };
   const suivant = () => { const i = E.findIndex((x) => x.id === ech.id); const nx = E.slice(i + 1).find((x) => !fait(x.id, dg.id)) || E.find((x) => x.id !== ech.id && !fait(x.id, dg.id)); return nx || null; };
   const nx = suivant(); const intens = niveau === 'expert' && def.intensiteDescripteurs;
-  const tel = useTel(); // 0.227 : au téléphone, « passer au suivant » est le bouton principal tant qu'il reste un vin
+  const tel = useTel(); // 1.0.0-beta.1 : au téléphone, « passer au suivant » est le bouton principal tant qu'il reste un vin
   const lab = (c) => `${c.label}${c.obligatoire ? ' *' : ''}`;
   const rub = (r) => r.criteres.map((c) => {
     if (c.type === 'aromes') return <Group key={c.id} label={lab(c)} className="dg-large" champ="aromes"><DgDescripteurs nom="aromes" familles={ftAromes(db, def)} value={f.aromes} lect={lect} onChange={(v) => set({ aromes: v })} vide="Cochez les arômes perçus, famille par famille." exemple="Chercher (citron, brioche…)" />{intens && f.aromes.length ? <DgIntensites value={f.aromesIntensite} aromes={f.aromes} lect={lect} onChange={(v) => set({ aromesIntensite: v })} /> : null}{c.aide ? <p className="help">{c.aide}</p> : null}</Group>;
@@ -197,7 +197,7 @@ function DegForm({ id, preset, onClose, onFait }) {
         </div>
         <div className="mt-2 flex flex-wrap items-end gap-2"><Field label="Autre dégustateur (invité, client, conseiller)" help={secuF ? 'Un invité sans compte déguste sur l’appareil de l’animateur, avec un code de séance.' : undefined}><input className="inp" value={nomLibre} onChange={(e) => setNomLibre(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterNom(); } }} placeholder="Nom" aria-label="Autre dégustateur" data-dg-invite="" /></Field><Btn size="sm" onClick={ajouterNom} data-dg-invite-ajouter="">＋ Ajouter</Btn></div>
       </Sec>
-      {f.genre === 'fiche' ? <div className="mt-3"><RepliTel titre="Fiche, notation et questions" data-dg-form-plus=""><div className="w-full">{/* 0.227 : au téléphone, les choix déjà proposés d’office sont repliés */}
+      {f.genre === 'fiche' ? <div className="mt-3"><RepliTel titre="Fiche, notation et questions" data-dg-form-plus=""><div className="w-full">{/* 1.0.0-beta.1 : au téléphone, les choix déjà proposés d’office sont repliés */}
       <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
         <Field label="Fiche" champ="fiche" help={ftEstType(f.fiche) ? (ftDe(db, f.fiche) || {}).description || 'Fiche de l’exploitation (Dégustation › Réglages).' : 'Fiche rapide : arômes, acidité, altérations, note. Fiche complète : œil, nez, bouche.'}><ListeSelect className="inp" value={f.fiche} onChange={(e) => { const v = e.target.value; const t = ftDe(db, v); set({ fiche: v, ficheMain: true, ...(t ? { niveauDefaut: t.niveauDefaut || 'simple' } : {}) }); }} data-dg-modele="">
           <optgroup label="Fiches d’origine">{Object.keys(DG_FICHES).map((k) => <option key={k} value={k}>{DG_FICHES[k].label}</option>)}</optgroup>

@@ -1715,7 +1715,7 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
 @media print{.frise{-webkit-mask-image:none;mask-image:none}}
 /* pastille de la campagne : « Ouverte » / « Figée » en toutes lettres, aussi au téléphone */
 @media (max-width:1024px){.camp-menu .camp-ic{display:none}.camp-menu .camp-txt{display:inline}}
-/* 0.227.0-beta.1 (audit d'ergonomie) — en-tête jusqu'à 760 px : un seul bloc, à la place de huit règles empilées par largeur d'appareil (entre
+/* 1.0.0-beta.1 (audit d'ergonomie) — en-tête jusqu'à 760 px : un seul bloc, à la place de huit règles empilées par largeur d'appareil (entre
    481 et 560 px, la recherche n'avait plus que quelques pixels sous « Signaler »). La campagne prend la place qui reste ; la recherche est dans la
    barre du bas : son champ est rangé hors de vue et s'ouvre sur toute la largeur de l'en-tête quand elle l'appelle. À moins de 360 px,
    « Signaler » reste dans « ⋯ ». */
@@ -1762,7 +1762,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:1366px){.hdr-aide-t,.hdr-params-t{display:none}.hdr-aide,.hdr-params{min-width:36px;padding-left:0;padding-right:0}}
 @media (max-width:760px){.hdr-aide,.hdr-params{display:none}}
 .topbar{max-width:100%}.topbar>.wrap{min-width:0}
-/* 0.227.0-beta.1 (audit d'ergonomie) — à partir de 761 px : toujours une seule ligne, jamais rien de coupé à droite. C'est la recherche qui
+/* 1.0.0-beta.1 (audit d'ergonomie) — à partir de 761 px : toujours une seule ligne, jamais rien de coupé à droite. C'est la recherche qui
    cède la place, puis les pastilles d'état (nom long : points de suspension, entier au survol). « Comment faire ? » et Paramètres restent en
    icône tant que « Signaler » est là. */
 @media (min-width:761px){
@@ -2140,7 +2140,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .case-touch{min-width:44px;min-height:44px}
   button.linkish,a.linkish{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
   .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
-  /* 0.227.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
+  /* 1.0.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
      bas de « Cuve S8 » ouvrait la barrique écrite dessous */
   .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
   .menu-lat .menu-lat-item{min-height:44px}
@@ -2166,7 +2166,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
 @media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
 .liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
-/* 0.227.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
+/* 1.0.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
 .camp-fl{white-space:pre}
 @media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
 /* avis posés sous l'en-tête : fond clair de l'avis, donc les couleurs de la page et non celles du bandeau foncé (« Plus tard » y était illisible) */
@@ -2283,7 +2283,7 @@ button.chip[data-veille]{border-radius:8px}
 /* filtres d'une liste : côte à côte, jamais un par ligne */
 .ux-filtre{display:block;flex:1 1 150px;min-width:0}
 @media (min-width:768px){.ux-filtre{flex:0 1 190px;width:190px}:is([data-analyses-liste],[data-vg="cave-mouvements"]) .tbl td:last-child :is(.flex,[data-ligne-actions]){flex-wrap:nowrap}.tbl td.tc-nom>b{white-space:nowrap}[data-cave-places]{min-width:150px}}
-/* UX227-a — pressoir, cuverie, opérations, à réaliser, plan de vinification (0.227.0-beta.1) */
+/* UX227-a — pressoir, cuverie, opérations, à réaliser, plan de vinification (1.0.0-beta.1) */
 /* cuverie : outils à la suite des filtres, aide et contenants masqués rangés, listes lisibles */
 .cuv-outils-suite{display:contents}
 .cuv-site{margin-top:2px}

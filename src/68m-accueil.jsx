@@ -18,7 +18,7 @@ const ACCUEIL_FONCTIONS = [
   ['🧭', 'Prise en main guidée', 'Quelques questions configurent Œnotrack pour votre exploitation ; une visite guidée présente chaque module et des guides pas à pas « Comment faire ? » répondent aux questions courantes. En six langues.'],
 ];
 function AccueilPage({ revoir, onOuvrir, onLegal }) {
-  const tel = useTel(); // 0.227.0-beta.1 (audit d'ergonomie) : au téléphone, une ligne par fonction, le détail au toucher
+  const tel = useTel(); // 1.0.0-beta.1 (audit d'ergonomie) : au téléphone, une ligne par fonction, le détail au toucher
   let hote = ''; try { hote = window.location.hostname; } catch (e) { /* ignoré */ }
   const ouvrir = (cls) => <Btn kind="primary" className={cls} onClick={onOuvrir} data-accueil-ouvrir="">{revoir ? 'Revenir à Œnotrack' : 'Ouvrir Œnotrack'}</Btn>;
   return (
