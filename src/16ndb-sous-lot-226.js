@@ -21,11 +21,11 @@ function sousLotProposeMulti(db, R, sousType, L0, date) {
   if (!SOUS_LOT_OPS.includes(sousType)) return null; const M = (L0 || []).map((x) => (Array.isArray(x) ? x : [x, null])).map(([id, o]) => [sousLotPid(R, id), o || null]).filter(([id]) => (R.portions || {})[id]); const avec = uniq(M.map((x) => x[0]));
   const L = M.filter(([id, o]) => !(o && o.sousLotId) && sousLotAutres(R, id, avec)); if (!L.length) return null; const portions = L.map((x) => x[0]); const j = isoOK(date) ? date : R.upTo || todayISO();
   const lots = uniq(portions.map((x) => R.portions[x].lotId)); const autres = uniq(portions.flatMap((x) => sousLotAutres(R, x, avec).map((y) => contName(db, y.contenantId)))); const sauf = M.flatMap(([, o]) => (o ? [o.id, o.recalageId] : []));
-  return { lot: lots.map((id) => (R.lots[id] || {}).code || '').filter(Boolean).join(', '), code: catSousLotCode(db, R, portions[0], j).code, autres, portions, avec, n: portions.length, multi: true,
+  return { lot: lots.map((id) => (R.lots[id] || {}).code || '').filter(Boolean).join(', '), code: catSousLotCode(db, R, portions[0], j).code, autres, portions, avec, n: portions.length, multi: true, brut: Object.fromEntries((L0 || []).map((x) => (Array.isArray(x) ? x[0] : x)).filter(Boolean).map((id) => [id, sousLotPid(R, id)])),
     suivantes: sum(L, ([id, o]) => sousLotSuivantes(db, R, id, { date: j, seq: o && o.date === j ? o.seq : Infinity }, sauf)) };
 }
 // choix de sous-lot d'une ligne de la saisie (opsGroupeEnregistrer)
-const sousLotLigne = (p, portionId, code) => { const i = p.portions.indexOf(portionId); return { actif: i >= 0, code: sousLotCodeRang(code, i), avec: p.avec }; };
+const sousLotLigne = (p, portionId, code) => { const i = p.portions.indexOf(p.brut[portionId] || portionId); return { actif: i >= 0, code: sousLotCodeRang(code, i), avec: p.avec }; };
 
 /* pose le sous-lot juste avant l'opération et y relie les opérations suivantes de la cuve. R0 : état juste avant ; o : { seq (de l'opération),
    exclure: [ids écartés : l'opération, son jaugeage], code } → okr({ op, portionId, lotId, ctx }) ; à terminer par sousLotFinir une fois l'opération écrite */

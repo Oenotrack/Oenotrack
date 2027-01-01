@@ -50,6 +50,9 @@ function etqMentions(db, R, source) {
   const c = lotCategorie(db, R, fini.id); const ids = [c.prouvee ? c.id : '', ...c.mentions].filter((k) => ETQ_MENTIONS[k]); if (!ids.length) return null;
   const t = lotTitre(db, R, fini.sourceLotId, 'tav'); return { finiId: fini.id, mentions: ids.map((id) => ({ id, terme: ETQ_MENTIONS[id][0], texte: ETQ_MENTIONS[id][1] })), part: c.part, tav: t ? t.v : null };
 }
+// 0.226 : formulaire (type habillage ou carton) — un carton ne répète pas ce que l'habillage d'origine a déjà rappelé (habillages[].etiquetteVue)
+const etqVues = (db, source) => { const V = []; let h = source && source.type === 'habillage' ? habillageSource(db, source) : null; for (let i = 0; i < 50 && h; i += 1) { V.push(...(Array.isArray(h.etiquetteVue) ? h.etiquetteVue : [])); h = h.source && h.source.type === 'habillage' ? habillageSource(db, h.source) : null; } return V; };
+function etqRappel(db, R, source, type) { const e = etqMentions(db, R, source); if (!e || type !== 'carton') return e; const V = etqVues(db, source); return e.mentions.some((m) => !V.includes(m.id)) ? e : null; }
 
 /* ---------- 3. régime d'un carton proposé d'après son titre ---------- */
 // DAE : droits suspendus ; DSA : droits acquittés, en France ; un DAES (droits acquittés vers l'Union européenne) n'a pas sa rubrique ici

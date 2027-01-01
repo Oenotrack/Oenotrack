@@ -1,6 +1,6 @@
 /* ============ CHIFFRES JUSTES ET CAVE, SUITES (0.225) ============
    Moteur : 16nda-suites-225.js. SousLotChamp : une partie du lot change de catégorie (mutage, gazéification, désalcoolisation, édulcoration) ;
-   EtiquetteMentionNotice : termes d'étiquetage rappelés à l'habillage ; DrmRegimeProposeCell, DrmRegimesProposes : régime d'un carton d'après
+   EtiquetteMentionNotice : termes d'étiquetage rappelés à l'habillage et à la mise en carton (0.226) ; DrmRegimeProposeCell, DrmRegimesProposes : régime d'un carton d'après
    son titre ; VciSec, VciMouvForm : ce que devient le VCI ; EncuvageSechageAvis : pesées encore au séchage. Rien n'est jamais refusé ni rempli
    à la place de la personne. */
 
@@ -15,8 +15,8 @@ function SousLotChamp({ p, f, upd }) {
       : <p className="help">Sans nouveau n°, les deux vins restent confondus sous le même n° dans vos registres.</p>}</div>);
 }
 
-function EtiquetteMentionNotice({ source }) {
-  const { db, R } = useApp(); const e = useMemo(() => etqMentions(db, R, source), [db, R, source && source.type, source && source.id]); if (!e) return null;
+function EtiquetteMentionNotice({ source, type }) {
+  const { db, R } = useApp(); const e = useMemo(() => etqRappel(db, R, source, type), [db, R, source && source.type, source && source.id, type]); if (!e) return null;
   return (<div data-etiquette-mentions={e.mentions.map((m) => m.id).join(' ')}><Notice tone="info" title="Étiquetage : termes à vérifier">
     <ul className="list-disc pl-5">{e.mentions.map((m) => <li key={m.id} data-etiquette-mention={m.id}>« <b translate="no">{m.terme}</b> » <span className="text-ink2">— <span>{m.texte}</span></span></li>)}</ul>
     {e.part < 0.995 ? <div>{`${fmt(e.part * 100, 0)} % du lot seulement est de cette catégorie.`}</div> : null}
