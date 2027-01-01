@@ -44,3 +44,29 @@ async function pdfJoindre(doc, L, F, units, meta) {
   }
   return rates;
 }
+
+/* ---------- bilan par revendication : ventes saisies dans la DRM, rattachées à un lot à la demande ---------- */
+function VdlNotice({ c }) {
+  const { db } = useApp(); const [ouvert, setOuvert] = useState(false); const V = useMemo(() => vdlVentes(db, c.debut, c.fin), [db, c.debut, c.fin]); const r = sum(V, (v) => v.rattache); const m = sum(V, (v) => v.reste);
+  return (<div data-vdl={V.length} data-vdl-rattache={r} data-vdl-reste={m}><Notice tone="info" title="Ventes saisies dans la DRM">
+    {m || !V.length ? <div>Les ventes de flacons saisies seulement dans la DRM ne sont rattachées à aucun lot : elles ne figurent pas dans ce bilan.</div> : <div>Toutes les ventes de flacons saisies dans la DRM sont rattachées à un lot.</div>}
+    {r ? <div>{`${fmt(r)} flacon(s) rattaché(s) à un lot et compté(s) dans ce bilan ; ${fmt(m)} hors du bilan.`}</div> : null}
+    {V.length ? <div className="mt-2"><Btn size="sm" onClick={() => setOuvert(true)} data-vdl-ouvrir="">Rattacher ces ventes à des lots…</Btn></div> : null}</Notice>
+    {ouvert ? <VdlSheet c={c} onClose={() => setOuvert(false)} /> : null}</div>);
+}
+function VdlSheet({ c, onClose }) {
+  const { db } = useApp(); const V = useMemo(() => vdlVentes(db, c.debut, c.fin), [db, c.debut, c.fin]);
+  return (<Sheet wide title="Ventes de la DRM rattachées à des lots" sub={<span translate="no">{c.nom}</span>} onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}><div className="space-y-4" data-vdl-sheet={V.length}>
+    <p className="help">Choisissez le lot vendu pour que la vente compte dans sa revendication. La DRM et les stocks ne changent pas. Nombres en flacons de 75 cL, comme dans la DRM.</p>
+    {V.map((v) => <VdlVente key={v.cle} v={v} />)}</div></Sheet>);
+}
+function VdlVente({ v }) {
+  const { db, uid } = useApp(); const act = useActFiche(); const suppr = useSupprimer(); const lect = useLectureSeule('registres'); const lots = useMemo(() => vdlLots(db, v), [db, v]); const [f, setF] = useState(''); const [nb, setNb] = useState('');
+  const l = lots.find((x) => x.id === f); const ajouter = () => { const r = act((d) => vdlSave(d, { periode: v.periode, produitId: v.produitId, finiId: f, nb }, uid), 'Vente rattachée au lot.'); if (r && r.ok) { setF(''); setNb(''); } };
+  return (<div className="card p-3" data-vdl-vente={v.cle}><div className="flex flex-wrap items-center gap-2"><b translate="no">{`${vdlDoc(v.p)} · ${v.produit}`}</b><Chip>{`${fmt(v.nb)} flacon(s) vendu(s)`}</Chip>{v.reste ? <Chip tone="warn">{`${fmt(v.reste)} à rattacher`}</Chip> : <Chip tone="ok">tout est rattaché</Chip>}</div>
+    {v.lignes.length ? <ul className="mt-2 space-y-1 text-sm">{v.lignes.map((y) => <li key={y.l.id} className="flex flex-wrap items-center gap-2" data-vdl-ligne={y.l.id}>{y.f ? <span translate="no">{y.f.code}</span> : <span className="text-bad">lot introuvable</span>}<span className="num">{`${fmt(y.nb)} flacons`}</span>{y.nb < num(y.l.nb) ? <Chip tone="warn">{`${fmt(y.l.nb)} saisis, plus que la vente de la DRM`}</Chip> : null}{lect ? null : <Btn size="sm" kind="ghost" onClick={() => suppr('Retirer ce rattachement ?', (d) => vdlRetirer(d, y.l.id), 'Rattachement retiré.')} data-vdl-retirer={y.l.id}>Retirer</Btn>}</li>)}</ul> : null}
+    {lect || !v.reste ? null : lots.length ? <div className="mt-3 flex flex-wrap items-end gap-3"><Field label="Lot vendu" champ="finiId"><SI plain value={f} onChange={setF} options={[{ value: '', label: 'Choisir…' }, ...lots.map((x) => ({ value: x.id, label: [x.code, x.designation, x.qualif].filter(Boolean).join(' · ') }))]} aria-label="Lot vendu" data-vdl-lot={v.cle} /></Field>
+      <Field label="Flacons" champ="nb"><NI value={nb} onChange={setNb} aria-label="Flacons" data-vdl-nb={v.cle} /></Field><Btn kind="primary" onClick={ajouter} disabled={!f || !hasNum(nb)} data-vdl-ajouter={v.cle}>Rattacher</Btn>
+      {l && hasNum(nb) && num(nb) > l.reste ? <p className="help text-warn w-full" data-vdl-depasse="">{`Plus que ce qu’il reste de ce lot à cette date (${fmt(l.reste)} flacons) : vérifiez le lot.`}</p> : null}</div>
+      : <p className="help mt-2">Aucun lot fini de ce produit à cette date.</p>}</div>);
+}

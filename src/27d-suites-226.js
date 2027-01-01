@@ -40,3 +40,38 @@ function fdDepotLu(db, r, fid, texte, ia) {
   if (!fid) return r; const lu = ia ? ia.fournisseurId || '' : r.fournisseurId || ''; const nom = lu ? (fdFournisseur(db, 'partenaires', lu) || {}).nom || '' : ia ? ia.fournisseurNom || '' : '';
   return { ...r, fournisseurId: fid, archiveId: undefined, luId: lu, autreNom: lu === fid || (!texte && !ia) ? null : nom };
 }
+
+/* ---------- bilan par revendication : ventes saisies seulement dans la DRM, rattachées à un lot fini ----------
+   db.ventesDrmLots = [{ id, periode, produitId, finiId, nb (flacons de 75 cL, comme la DRM), par, le }]. Rien n'est rattaché d'office ;
+   la DRM et les stocks ne changent pas : seul le bilan par revendication compte ces ventes, dans la revendication du lot. */
+const vdlListe = (db) => (Array.isArray(db && db.ventesDrmLots) ? db.ventesDrmLots : []).filter((x) => x && x.id && x.finiId && num(x.nb) > 0);
+const vdlNb = (x) => num(x.ventesFrance) + num(x.ventesFranceAnt) + num(x.definitives);
+const vdlDoc = (p) => (p.type === 'M' ? `DRM ${String(p.mois).padStart(2, '0')}/${p.annee}` : `DRM ${p.campagne ? p.campagne.nom : p.annee}`);
+// ventes saisies : une par période et par produit ; une saisie annuelle dont la campagne a des saisies mensuelles n'est pas comptée deux fois
+function vdlVentes(db, debut, fin) {
+  const S = (db.drmSorties || []).filter((x) => x && x.produitId && vdlNb(x) > 0); const P = drmProduitsDe(db); const L = vdlListe(db);
+  return S.map((x) => ({ x, p: drmPeriode(db, x.periode) })).filter(({ p }) => p && p.type !== 'X' && (!debut || p.d2 >= debut) && (!fin || p.d2 <= fin))
+    .filter(({ x, p }) => p.type !== 'A' || !S.some((y) => { const q = y.produitId === x.produitId && drmPeriode(db, y.periode); return q && q.type === 'M' && q.d1 >= p.d1 && q.d2 <= p.d2; }))
+    .map(({ x, p }) => {
+      let reste = vdlNb(x); const lignes = L.filter((l) => l.periode === x.periode && l.produitId === x.produitId).sort((a, b) => (a.id < b.id ? -1 : 1)).map((l) => { const f = (db.lotsFinis || []).find((y) => y && y.id === l.finiId && y.sourceLotId) || null; const nb = f ? Math.min(num(l.nb), reste) : 0; reste -= nb; return { l, f, nb }; });
+      return { cle: `${x.periode}|${x.produitId}`, periode: x.periode, produitId: x.produitId, produit: (P.find((y) => y.id === x.produitId) || {}).libelle || '', p, nb: vdlNb(x), rattache: vdlNb(x) - reste, reste, lignes };
+    }).sort((a, b) => (a.p.d2 === b.p.d2 ? frCompareNum(a.produit, b.produit) : a.p.d2 < b.p.d2 ? 1 : -1));
+}
+// ce que le bilan compte : [{ date, lotId, L, nb, doc }] ; jamais plus que la saisie de la DRM
+const vdlEffets = (db) => (vdlListe(db).length ? vdlVentes(db).flatMap((v) => v.lignes.filter((y) => y.nb > 0).map((y) => ({ date: v.p.d2, lotId: y.f.sourceLotId, L: y.nb * DRM_BOUTEILLE_L, nb: y.nb, doc: vdlDoc(v.p) }))) : []);
+// lots finis de ce produit, avec ce qu'il en reste à la fin de la période (flacons de 75 cL), ventes déjà rattachées déduites
+function vdlLots(db, v, sauf) {
+  const R = getR(db); const P = drmProduitsDe(db); const cache = {}; const deja = {}; vdlListe(db).filter((l) => l.id !== sauf).forEach((l) => { deja[l.finiId] = (deja[l.finiId] || 0) + num(l.nb); });
+  return (db.lotsFinis || []).filter((f) => f && f.id && f.sourceLotId && (!f.date || f.date <= v.p.d2) && drmProduitDuLot(db, P, [R], f.sourceLotId, cache) === v.produitId)
+    .map((f) => ({ id: f.id, code: f.code || '', designation: f.designation || '', qualif: qLabel((R.lots[f.sourceLotId] || {}).qualif), reste: Math.max(0, Math.round(finiStockTotal(db, f, v.p.d2) * (num(f.volBouteilleL) || DRM_BOUTEILLE_L) / DRM_BOUTEILLE_L) - num(deja[f.id])) })).sort((a, b) => frCompareNum(a.code, b.code));
+}
+function vdlSave(db, s, uid, maintenant) {
+  const v = vdlVentes(db).find((x) => x.periode === s.periode && x.produitId === s.produitId); if (!v) return fail('Cette vente n’est plus dans la DRM.');
+  const f = vdlLots(db, v).find((x) => x.id === s.finiId); if (!f) return fail('Choisissez le lot fini vendu.', { champ: 'finiId' });
+  const nb = hasNum(s.nb) ? num(s.nb) : NaN; if (!(nb > 0) || !Number.isInteger(nb)) return fail('Nombre de flacons : entier supérieur à zéro.', { champ: 'nb' });
+  const id = `vdl-${hash36(`${v.cle}|${f.id}`)}`; const cur = v.lignes.find((y) => y.l.id === id); const libre = v.reste + (cur ? cur.nb : 0);
+  if (nb > libre) return fail(`Il reste ${fmt(libre)} flacon(s) de cette vente à rattacher.`, { champ: 'nb' });
+  if (!Array.isArray(db.ventesDrmLots)) db.ventesDrmLots = []; const o = { ...(cur ? cur.l : {}), id, periode: v.periode, produitId: v.produitId, finiId: f.id, nb, par: uid || '', le: maintenant || new Date().toISOString() };
+  const i = db.ventesDrmLots.findIndex((x) => x && x.id === id); if (i >= 0) db.ventesDrmLots[i] = o; else db.ventesDrmLots.push(o); return okr({ id, depasse: nb > f.reste + (cur ? cur.nb : 0) });
+}
+function vdlRetirer(db, id) { if (!vdlListe(db).some((x) => x.id === id)) return fail('Rattachement introuvable.'); db.ventesDrmLots = db.ventesDrmLots.filter((x) => !(x && x.id === id)); return okr(); }
