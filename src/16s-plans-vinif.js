@@ -147,7 +147,8 @@ function planVinifPourLot(db, R, p, lotId, volL) {
 function planVinifDepuisFeuille(db, rows0, merges0, o) {
   const rows = (Array.isArray(rows0) ? rows0 : []).map((r) => (Array.isArray(r) ? r.map((v) => (v == null ? '' : String(typeof v === 'number' ? String(v).replace('.', ',') : v).replace(/\s*\n\s*/g, ' ').trim())) : []));
   const merges = (Array.isArray(merges0) ? merges0 : []).filter((m) => m && m.s && m.e);
-  const fus = (r, c) => merges.find((m) => r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) || null;
+  const parLigne = new Map(); merges.forEach((m) => { for (let r = m.s.r; r <= Math.min(m.e.r, rows.length - 1); r += 1) { const L = parLigne.get(r); if (L) L.push(m); else parLigne.set(r, [m]); } }); // 0.228 : fusions rangées par ligne
+  const fus = (r, c) => (parLigne.get(r) || []).find((m) => c >= m.s.c && c <= m.e.c) || null;
   const cell = (r, c) => (rows[r] && rows[r][c]) || '';
   // valeur d'une cellule fusionnée : celle de son coin supérieur gauche
   const val = (r, c) => { const m = fus(r, c); return m ? cell(m.s.r, m.s.c) : cell(r, c); };

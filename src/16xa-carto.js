@@ -186,7 +186,7 @@ function cadRefsMorceaux(t) {
     const n1 = Number(a.r.numero); const n2 = Number(b.r.numero); if (!(n2 > n1) || n2 - n1 >= CAD_PLAGE_MAX) return null;
     return { d: a.d, L: Array.from({ length: n2 - n1 + 1 }, (_, i) => { const r = { ...a.d, numero: String(n1 + i) }; return { m: `${r.prefixe ? `${r.prefixe} ` : ''}${r.section.replace(/^0(?=[A-Z])/, '')} ${r.numero}`, r, ...(i === n2 - n1 && b.reste ? { reste: b.reste } : {}) }; }) }; };
   const out = [];
-  cadTexteMorceaux(t).forEach((m0) => { // « AB 12 / AB 13 », « AB 12 et 13 » : coupés seulement si chaque morceau est une référence (une note libre reste entière)
+  cadTexteMorceaux(lectureTexteSur(t)).forEach((m0) => { // « AB 12 / AB 13 », « AB 12 et 13 » : coupés seulement si chaque morceau est une référence (une note libre reste entière)
     const pl = plage(m0, der); if (pl) { der = pl.d; out.push(...pl.L); return; }
     const P = m0.split(CAD_COUPE_RE).map((x) => x.trim()).filter(Boolean);
     if (P.length > 1) { let d = der; const L = P.map((m) => { const y = lire(m, d); d = y.d; return { m, r: y.r, ...(y.r && y.reste ? { reste: y.reste } : {}) }; }); if (L.every((y) => y.r)) { der = d; out.push(...L); return; } }

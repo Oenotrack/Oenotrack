@@ -172,7 +172,7 @@ const HYG_FREQ_MOTS = [
 ];
 function hygFreqReconnaitre(texte) {
   const out = [];
-  String(texte || '').replace(/\bavant\s*(?:&|et)\s*apr[eè]s\s+((?:les?\s+)?\S+)/gi, 'avant $1 ; après $1')
+  lectureTexteSur(texte).replace(/\bavant\s*(?:&|et)\s*apr[eè]s\s+((?:les?\s+)?\S+)/gi, 'avant $1 ; après $1')
     .split(/\s*(?:[;\n]|\s&\s|\s\+\s|,?\s+(?:et|ou)\s+(?=(?:à|a|après|apres|avant|en|chaque|lors|dès|des|min\.?|au moins|tous|toutes)\s)|,\s+(?=(?:après|apres|avant|en cas|dès|chaque|lors|tous|toutes)\s)|\s\/\s(?=(?:après|apres|avant|en cas|selon|dès|chaque)\s))\s*/i).map((s) => s.trim()).filter(Boolean).forEach((s) => {
     const p = typeof plier === 'function' ? plier(s) : s.toLowerCase(); let trouve = null;
     for (const [type, re] of HYG_FREQ_MOTS) { if (type === 'eauSale' || type === 'salissuresTenaces') continue; const m = re.exec(p); if (m) { trouve = [type, m]; break; } }
