@@ -2283,6 +2283,116 @@ button.chip[data-veille]{border-radius:8px}
 /* filtres d'une liste : côte à côte, jamais un par ligne */
 .ux-filtre{display:block;flex:1 1 150px;min-width:0}
 @media (min-width:768px){.ux-filtre{flex:0 1 190px;width:190px}:is([data-analyses-liste],[data-vg="cave-mouvements"]) .tbl td:last-child :is(.flex,[data-ligne-actions]){flex-wrap:nowrap}.tbl td.tc-nom>b{white-space:nowrap}[data-cave-places]{min-width:150px}}
+/* UX227-a — pressoir, cuverie, opérations, à réaliser, plan de vinification (0.227.0-beta.1) */
+/* cuverie : outils à la suite des filtres, aide et contenants masqués rangés, listes lisibles */
+.cuv-outils-suite{display:contents}
+.cuv-site{margin-top:2px}
+.sitebar .site-portee{flex:1 1 130px;min-width:130px;white-space:normal}
+.cuv-aide{margin:10px 0 0}
+.cuv-lots-ch{flex:0 1 224px;min-width:140px}
+.cuv-code{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbl td .cuv-code{white-space:nowrap}
+.cont-tete-infos{min-width:0}
+.cont-tete-infos .kv dt{min-width:112px}
+.cont-second{margin-top:4px}
+/* plan réduit (42 % au téléphone) : la zone du « ⋯ » couvrait toute la cuve, la toucher ouvrait le menu au lieu de sa fiche ;
+   elle n'occupe plus que le coin en haut à droite (quart de cercle), le dessin reste à toucher */
+@media (pointer:coarse){.pitem .pdots{--pd:max(0px,calc((.9 - var(--plan-z,1)) * 14px / var(--plan-z,1)));--pt:calc((44px - min(4px,var(--pd))) / var(--plan-z,1));min-width:var(--pt);min-height:var(--pt);top:calc(-1 * var(--pd));right:calc(-.7 * var(--pd));padding-top:calc(var(--pd) + 1px);padding-right:calc(.7 * var(--pd) + 3px);border-bottom-left-radius:100%}}
+.cuv-plans{display:flex;flex-direction:column}
+@media (max-width:1100px){
+  .cuv-masques{order:2;margin:10px 0 0}
+  .cuv-aide{order:1}
+}
+@media (max-width:760px){
+  .cuv-lots-ch{flex:1 1 130px}
+  .cuv-lots-stades{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .cuv-lots-stades>*{flex:none}
+  .cont-tete{flex-wrap:nowrap;align-items:flex-start;gap:14px;flex-direction:row}
+  .cont-tete>svg,.cont-tete>.vessel{flex:none;width:76px;height:auto}
+  .cont-tete-infos{flex:1 1 180px}
+  .cont-tete:has(>.no-print){flex-wrap:wrap}
+  .cont-tete-infos .kv dt{min-width:0}
+  .cont-tete-infos>.kv{grid-template-columns:minmax(0,1fr);gap:0}
+  .cont-tete-infos>.kv dt{font-size:12px}.cont-tete-infos>.kv dd{margin-bottom:5px}
+}
+/* composition : la part garde sa ligne */
+.bar+ul .num{flex:none;white-space:nowrap}
+/* choix sans avatar (équipements, apporteur d'une citerne, mode de calcul) : texte à sa place dans la pastille */
+.opr-tog:not(:has(.opr-av)){padding-left:12px}
+/* boutons d'une ligne de tableau : deux par rangée au moins, la ligne ne s'étire plus */
+@media (min-width:768px){.tbl td.col-actions{min-width:236px}.tbl td.col-actions .btn{flex:none}}
+@media (max-width:767px){
+  .tbl-cartes .tbl tr:has(>td.col-choix){position:relative}
+  .tbl-cartes .tbl td.col-choix{position:absolute;top:8px;right:10px;flex:none;width:auto;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+  .tbl-cartes .tbl tr:has(>td.col-choix)>td.tc-titre{padding-right:44px}
+}
+/* pressoir */
+.pressoir-camp>.text-ink2{flex:none}
+.pesees-filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;max-width:920px}
+.pesees-filtres>*{min-width:0;width:100%}
+.marc-fraction{display:grid;grid-template-columns:minmax(80px,.8fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:8px;align-items:center}
+@media (max-width:760px){
+  .pressoir-tete{gap:6px 8px}
+  /* l'année des vendanges se lit en entier : libellé et liste sur la première ligne, appellation et « Nouvelle campagne » dessous */
+  .pressoir-camp{display:contents}
+  .pressoir-camp>.text-ink2{order:-3}
+  .pressoir-camp>:nth-child(2){order:-2;flex:1 1 calc(100% - 110px);min-width:0;width:auto!important}
+  .pressoir-camp>.btn{margin-left:auto}
+  .ordre-nom>.ml-2{display:block;margin-left:0}
+  .pesees-filtres{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .marc-fraction{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .marc-fraction:last-child{border-bottom:0}
+}
+/* pied d'une fiche à deux enregistrements : une seule rangée, même au téléphone étroit */
+.sheet-f-tel:has(>[data-peser-suivante],>[data-valider-marc]){flex-wrap:nowrap;gap:6px}
+.sheet-f-tel:has(>[data-peser-suivante],>[data-valider-marc])>.btn{flex:1 1 auto;min-width:0;white-space:normal;padding-left:8px;padding-right:8px;line-height:1.2}
+/* formulaire d'une opération */
+.op-heure-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.op-heure-ligne:not(:has(*)){display:none}
+.op-heure-ligne>[data-heure-proposee]{margin:0;order:2}
+.cf-tel-replie .saisie-titre{display:none}
+@media (max-width:760px){
+  .op-heure-ligne [data-heure-proposee]>.text-ink2{display:none}
+  .src-ligne+.src-ligne{padding-top:8px;border-top:1px solid var(--line)}
+  .sheet .cf-barre{margin-top:8px;justify-content:flex-start}
+  .sheet [data-champ="operateurs"] .help:not(:has(.cf-req)){display:none}
+}
+/* choix d'une opération */
+.op-choix .num,.nouvelle-op .btn .num{font-size:12px}
+.nouvelle-op li,.nouvelle-op [data-vers-pressoir]{line-height:1.9}
+.nouvelle-op li .linkish,.nouvelle-op [data-vers-pressoir] .linkish{margin:0;padding:6px 0}
+@media (max-width:760px){
+  .nouvelle-op .op-famille-tel .op-choix,.nouvelle-op [data-nouvelle-op-trouves] .op-choix{display:flex;width:100%}
+  .nouvelle-op .op-famille-tel .op-choix>.btn,.nouvelle-op [data-nouvelle-op-trouves] .op-choix>.btn{flex:1 1 auto}
+  .nouvelle-op :is([data-ops-couleurs-filtre],[data-ops-phases-filtre]){display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:2px 0}
+  .nouvelle-op :is([data-ops-couleurs-filtre],[data-ops-phases-filtre])>*{flex:none}
+  .nouvelle-op-ia>.repli-tel>.repli-tel-c{display:block}
+}
+/* à réaliser */
+.prev-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.prev-vue{margin-left:auto}
+@media (max-width:760px){
+  .prev-outils>.prev-sans-choix,.prev-outils [data-ia-relire-fiche]:disabled,.prev-outils>:has(>[data-ia-relire-fiche]:disabled){display:none}
+  .prev-outils>div:first-child{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .prev-outils>div:first-child>*{flex:none}
+  .prev-vue{margin-left:0}
+}
+/* fermentations */
+.ferm-actions{margin-left:auto}
+@media (max-width:760px){.ferm-actions{margin-left:0;width:100%}}
+/* tableaux : un code de lot ou une échelle de cru ne se coupe pas en deux lignes */
+@media (min-width:768px){.tbl td.col-lot .linkish,.tbl td.col-origine .chip{white-space:nowrap}.tbl td.col-origine{min-width:150px}}
+/* liens de cuves et de lots l'un sous l'autre : la zone tactile d'un lien ne couvre plus le voisin */
+@media (pointer:coarse){.lot-resume .linkish,.ferm-carte .linkish,.cf-barre .linkish{display:inline-block;padding:6px 0;margin:0;min-height:34px}}
+/* boutons d'une ligne qui passent à la ligne : alignés, même écart partout */
+:is(.col-agir,.col-actions)>.flex.gap-1,.lot-stade.flex.gap-1{gap:8px}
+:is(.col-agir,.col-actions)>.flex.gap-1>.btn+.btn,.lot-stade.flex.gap-1>.btn+.btn{margin-left:0}
+.tbl td.nowrap{white-space:nowrap}
+/* un seul lot en cuve : revendication, échelle et part sont déjà dans la tête de la fiche ; les boutons restent à l'écran */
+@media (min-width:768px){.tbl .col-deja{display:none}.tbl td.col-agir{min-width:215px}}
+@media (max-width:760px){.lot-pastilles>.btn{order:2}}
+button.chip[data-groupe] .num{font-size:11.5px}
+@media (max-width:767px){.tbl-cartes .tbl td.col-agir{flex:1 1 100%}}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

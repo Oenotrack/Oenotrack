@@ -64,7 +64,7 @@ function FermentationsVue({ onGroupe }) {
           <button type="button" className={cx('btn btn-sm', !tout && 'btn-primary')} aria-pressed={!tout} onClick={() => setTout(false)} data-ferm-filtre="surveiller">À surveiller ({F.aSurveiller})</button>
           <button type="button" className={cx('btn btn-sm', tout && 'btn-primary')} aria-pressed={tout} onClick={() => setTout(true)} data-ferm-filtre="tout">Toutes ({F.n})</button>
         </div> : null}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <div className="ferm-actions flex flex-wrap gap-2">
           {!lect && !camp.figee && onGroupe ? <Btn droit="ops" kind="primary" onClick={releves} data-ferm-releves="">＋ Relevés de ces cuves ({fermTableauContenants(vues).length})</Btn> : null}
           <Btn kind="ghost" onClick={() => setTab('params', 'calculs')} data-ferm-reglages="">⚙ Seuils d’alerte</Btn>
         </div>

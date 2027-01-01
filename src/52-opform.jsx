@@ -62,15 +62,15 @@ const nextFini = (db, date) => `LF-${pad(yearOf(date) % 100)}-${pad((db.lotsFini
 
 function SourcesEditor({ db, Rd, sources, onChange, label = 'Cuves sources', filter }) {
   const upd = (i, patch) => onChange(sources.map((s, k) => (k === i ? { ...s, ...patch } : s)));
-  const chosen = sources.map((s) => s.portionId);
+  const chosen = sources.map((s) => s.portionId); const tel = useTel(); // 0.227.0-beta.1 : au téléphone, la cuve sur sa ligne, le volume dessous (il ne tenait pas dans 40 px)
   return (
     <div className="space-y-2" data-champ="sources">
       {/* 0.48.0-alpha.1 : en-têtes de colonnes au-dessus des lignes ; chaque champ a son libellé (lecteurs d'écran) */}
-      {sources.length ? <LignesTete cols={[label, 'Volume (hL)', '']} gabarit="minmax(0,2fr) minmax(0,1fr) auto" /> : <span className="lbl">{label}</span>}
+      {sources.length && !tel ? <LignesTete cols={[label, 'Volume (hL)', '']} gabarit="minmax(0,2fr) minmax(0,1fr) auto" /> : <span className="lbl">{label}</span>}
       {sources.map((s, i) => (
-        <div key={i} className="grid items-end gap-2" style={{ gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr) auto' }} data-source={i + 1}>
-          <div className="min-w-0"><SI value={s.portionId} onChange={(v) => upd(i, { portionId: v, volL: s.volL || (Rd.portions[v] ? String(r2(Rd.portions[v].vol)) : '') })} placeholder="Cuve · lot · volume…" options={portionOptions(db, Rd, (p) => p.id === s.portionId || (!chosen.includes(p.id) && (!filter || filter(p))))} aria-label={`Cuve source ${i + 1}`} /></div>
-          <div className="min-w-0"><div className="flex gap-1"><VI value={s.volL} onChange={(v) => upd(i, { volL: v })} placeholder="0" aria-label={`Volume (hL), cuve ${i + 1}`} /><Btn size="sm" title="Prendre toute la cuve" onClick={() => Rd.portions[s.portionId] && upd(i, { volL: String(r2(Rd.portions[s.portionId].vol)) })}>Tout</Btn></div></div>
+        <div key={i} className="grid items-end gap-2 src-ligne" style={{ gridTemplateColumns: tel ? 'minmax(0,1fr) auto' : 'minmax(0,2fr) minmax(0,1fr) auto' }} data-source={i + 1}>
+          <div className="min-w-0" style={tel ? { gridColumn: '1 / -1' } : undefined}><SI value={s.portionId} onChange={(v) => upd(i, { portionId: v, volL: s.volL || (Rd.portions[v] ? String(r2(Rd.portions[v].vol)) : '') })} placeholder="Cuve · lot · volume…" options={portionOptions(db, Rd, (p) => p.id === s.portionId || (!chosen.includes(p.id) && (!filter || filter(p))))} aria-label={`Cuve source ${i + 1}`} /></div>
+          <div className="min-w-0"><div className="flex gap-1"><VI value={s.volL} onChange={(v) => upd(i, { volL: v })} placeholder={tel ? 'Volume (hL)' : '0'} aria-label={`Volume (hL), cuve ${i + 1}`} /><Btn size="sm" title="Prendre toute la cuve" onClick={() => Rd.portions[s.portionId] && upd(i, { volL: String(r2(Rd.portions[s.portionId].vol)) })}>Tout</Btn></div></div>
           <Btn kind="danger" size="sm" aria-label={`Retirer la cuve ${i + 1}`} onClick={() => onChange(sources.filter((_, k) => k !== i))}>✕</Btn>
         </div>
       ))}
@@ -195,7 +195,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   useMontreMasques(fcfg, type, setTout);
   const fcEt = useMemo(() => fcEtat(fcfg, type, f, fcContexte(db, Rd, f)), [fcfg, type, f, Rd, db]); // 0.116.0-alpha.1 : champs conditionnels
   const cfgv = { cfg: fcfg, type, tout, etat: fcEt, plus: plusF, f, rempli: (k) => formulaireChampRempli(db, type, k, f) };
-  const nMasques = champsStd(type).filter((c) => champEffectif(fcfg, type, c.k).vis === 'masque').length;
+  const telF = useTel(); const nMasques = champsStd(type).filter((c) => champEffectif(fcfg, type, c.k).vis === 'masque').length;
   const planifOK = !old && moduleActif(db, 'previsions'); // 0.96.0-alpha.1 : case « Planifier … à cette date » d'un champ de date
   const nvLigne = () => ligneDefauts(db, cat.id, moutLine(db, ''));
   // documents joints dès la saisie (nouvelle opération) : rattachés à l'enregistrement validé ou planifié, effacés si le formulaire est abandonné
@@ -440,7 +440,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
           <G n={3}><CF k="date" label="Date de réception"><DI value={f.date} onChange={(v) => upd({ date: v })} /></CF><CF k="immat" label="Immatriculation de la citerne (facultatif)" help={(() => { const L = f.immat ? baremesCiterne(db, f.immat) : []; if (!L.length) return immatNorm(f.immat).length >= 6 ? <span data-citerne-inconnue="">📏 Importez son certificat de jaugeage (Cuverie & Lots › Barèmes de jaugeage) pour saisir le creux de chaque compartiment.</span> : ''; const val = L.map((b) => (b.meta || {}).validite).filter(Boolean).sort()[0]; return <span data-citerne-connue="">📏 Certificat de jaugeage : {L.length} compartiment{L.length > 1 ? 's' : ''}{val ? (val < todayISO() ? <b className="text-bad"> · expiré le {fmtDate(val)}</b> : ` · valable jusqu’au ${fmtDate(val)}`) : ''}</span>; })()}><TI value={f.immat} onChange={(v) => upd({ immat: v.toUpperCase() })} placeholder="ex. AB-123-CD" /></CF><CF k="millesime" label="Millésime (par défaut)" help="Modifiable pour chaque moût."><TI value={f.millesime} onChange={(v) => upd({ millesime: v })} placeholder={String(vendangeAn(f.date))} /></CF></G>
           <div className="flex flex-wrap items-end gap-3"><div className="help" data-analyse-imposee="">🔬 Analyses des lots reçus : <b>{mod.nom}{mod.etape ? ` · ${mod.etape}` : ''}</b> ({mod.paramIds.map((x) => paramDe(db, x).nom).join(', ')})</div>
             {cfVisible(cfgv, 'e.numLot') ? <Btn size="sm" onClick={numeroter} title="Donne un n° de lot à chaque compartiment qui n’en a pas (n° de bon ou date)">№ Numéroter les lots</Btn> : null}</div>
-          <div data-bulletin-entree=""><ZoneDepot onFiles={(fs) => lireBulletin(fs, '')} accept={BULLETIN_ACCEPT} garde="bulletin" icon="🧪" busy={!!bulBusy} label="Glisser ici le bulletin d’analyses des moûts" sub={bulBusy || `PDF, scan, tableur ou CSV du laboratoire, même avec plusieurs échantillons : chaque échantillon est reporté sur son moût${P.length > 1 ? ' (tous les apporteurs)' : ''}`} inputLabel="Bulletin d’analyses de l’entrée de moûts" /><LectureIaChoix usage="bulletins" /></div>
+          <div data-bulletin-entree=""><RepliTel titre="🧪 Bulletin d’analyses des moûts (facultatif)" ouvert={!!bulBusy}><ZoneDepot onFiles={(fs) => lireBulletin(fs, '')} accept={BULLETIN_ACCEPT} garde="bulletin" icon="🧪" busy={!!bulBusy} label="Glisser ici le bulletin d’analyses des moûts" sub={bulBusy || `PDF, scan, tableur ou CSV du laboratoire, même avec plusieurs échantillons : chaque échantillon est reporté sur son moût${P.length > 1 ? ' (tous les apporteurs)' : ''}`} inputLabel="Bulletin d’analyses de l’entrée de moûts" /><LectureIaChoix usage="bulletins" /></RepliTel></div>
           {bulGuides.length ? <BulletinMoutsGuide g={bulGuides[0]} reste={bulGuides.length - 1} onAnnuler={() => setBulGuides((G) => G.slice(1))} onValider={(aff) => { reporter(aff); toast(`Bulletin « ${bulGuides[0].nom} » : analyses reportées sur ${uniq(aff.map((a) => a.i)).length} moût(s).`); setBulGuides((G) => G.slice(1)); }} /> : null}
           <VendeurBioNotice L={f.entrees.flatMap((e) => { const A = (e.apporteurs || []).filter((x) => x && x.id); const k = P.findIndex((p) => p.id === moutOngletDe(P, e)); return (A.length ? A.map((x) => x.id) : [ongletVal(P[k] || P[0], Math.max(0, k)).apporteurId]).map((pid) => ({ pid, qualifId: e.qualifId })); })} date={f.date} />
           <CtBioNotice f={f} tabs={P} />{/* 0.218.0-alpha.1 (43g) */}
@@ -757,6 +757,10 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
   if (lecture && !old && !prevId) return <Sheet title={`${cat.label || OP_LABELS[type]}`} onClose={onClose} footer={<Btn kind="primary" onClick={onClose}>Fermer</Btn>}><Notice tone="bad" title="Droits insuffisants">Votre profil « {profilNom(db, uid)} » ne permet pas de saisir cette opération ({moduleNom(moduleDeType(type, f))} en consultation). Demandez à un administrateur.</Notice></Sheet>;
   const horsS = lecture ? null : siteSaisieHors(db, uid, [f, ...(Array.isArray(f.autres) ? f.autres : []), ...(estMulti ? builtM.map((x) => x.g) : [])], Rd); // 0.206.0-alpha.1 (audit L6a-18) : dit dès le choix de la cuve
   const tracePar = old && (old.saisiPar || old.modifiePar) ? <div className="text-xs text-ink2" data-saisi-par="">{old.saisiPar ? `Saisie par ${utilisateurNom(db, old.saisiPar)}${old.saisiLe ? ` le ${fmtDateHeure(old.saisiLe)}` : ''}` : ''}{old.modifiePar ? `${old.saisiPar ? ' · ' : ''}corrigée par ${utilisateurNom(db, old.modifiePar)}${old.modifieLe ? ` le ${fmtDateHeure(old.modifieLe)}` : ''}` : ''}</div> : null;
+  const barreForm = nMasques || !lecture ? <div className="cf-barre">
+        {nMasques ? <button type="button" className="linkish" onClick={() => setTout(!tout)} aria-pressed={tout}>{tout ? 'Cacher les champs masqués' : `Afficher tous les champs (${nMasques} masqué${nMasques > 1 ? 's' : ''})`}</button> : null}
+        {!lecture && (!secu || niveauModule(db, uid, 'technique') === 'ecriture') ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres champs">⚙ Personnaliser ce formulaire</button> : null}
+      </div> : null;
   return (
     <FormSheet disabled={!!horsS} avis={horsS ? [siteSaisieTexte(horsS)] : !built.error && !ligne && pv && pv.ok ? avisSaisie(exclusPlan.filter((x) => !x.ailleurs).map((x) => `Plan de vinification — ${x.etape} : ${x.label}`), pv, sim) : null} readOnly={lecture} title={ligne ? `Valeurs propres — ${ligne.titre || cat.label || OP_LABELS[type]}` : prevId ? `À réaliser — ${cat.label || OP_LABELS[type]}` : tel && !lecture && !old && gOps.length <= 1 ? cat.label || OP_LABELS[type] : `${lecture ? 'Opération' : gOps.length > 1 ? 'Corriger la saisie groupée' : old ? 'Modifier l’opération' : 'Nouvelle opération'} — ${cat.label || OP_LABELS[type]}`} sub={ligne ? 'Ce que vous changez ici ne vaut que pour ce contenant ; le reste continue de suivre le premier contenant.' : prevId ? `Planifiée pour le ${fmtDate(plan0 ? plan0.date : f.date)} · sans effet sur les stocks tant qu’elle n’est pas validée.` : (cat.aide || OP_HELP[type])} onClose={fermer} onSave={valider} wide
       saveLabel={ligne ? '✓ Appliquer à ce contenant' : estMulti ? `${old ? 'Enregistrer' : '✓ Valider'} (${builtM.length + 1})` : lotsP.length ? `✓ Valider (${lotsP.length + 1})` : old ? 'Enregistrer' : '✓ Valider'} saveTitle={old || ligne ? undefined : 'L’opération est faite : les stocks et la traçabilité sont mis à jour.'}
@@ -778,13 +782,10 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
       {!old && f.ia ? <IaPrerempliNotice ia={f.ia} /> : old && old.ia ? <div className="mb-2"><IaTrace ia={old.ia} /></div> : null /* 0.49.0-alpha.1 : formulaire prérempli par l'IA, opération proposée par l'IA (S4) */}
       {prevId ? <Notice tone="info" title="Opération à réaliser">Après l’opération, corrigez avec les valeurs réelles relevées (sur la fiche remplie, par exemple) puis « ✓ Valider ». « Enregistrer (à réaliser) » la garde en attente.</Notice> : null}
       <FormCfgCtx.Provider value={cfgv}>
-      {nMasques || !lecture ? <div className="cf-barre">
-        {nMasques ? <button type="button" className="linkish" onClick={() => setTout(!tout)} aria-pressed={tout}>{tout ? 'Cacher les champs masqués' : `Afficher tous les champs (${nMasques} masqué${nMasques > 1 ? 's' : ''})`}</button> : null}
-        {!lecture && (!secu || niveauModule(db, uid, 'technique') === 'ecriture') ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres champs">⚙ Personnaliser ce formulaire</button> : null}
-      </div> : null}
+      {telF ? null : barreForm}
       <ChampsPerso defs={persoD} tous={persoOp} f={f} upd={upd} type={type} planifier={planifOK} />
-      {ligne || estMulti ? null : <HeureProposee type={type} f={f} upd={upd} old={old} lecture={lecture} />}{/* 0.226 */}
-      {OPS_AVEC_HEURE.includes(type) && !estMulti ? <CFLibre k="heure" rempli={!!f.heure}><OpHeureChamp f={f} upd={upd} lecture={lecture} /></CFLibre> : null}{/* 0.196.0-alpha.1 : heure d'une opération saisie seule */}
+      <div className="op-heure-ligne">{ligne || estMulti ? null : <HeureProposee type={type} f={f} upd={upd} old={old} lecture={lecture} />}{/* 0.226 */}
+      {OPS_AVEC_HEURE.includes(type) && !estMulti ? <CFLibre k="heure" rempli={!!f.heure}><OpHeureChamp f={f} upd={upd} lecture={lecture} /></CFLibre> : null}</div>{/* 0.196.0-alpha.1 : heure d'une opération saisie seule */}
       {body()}
       <PcCompteCase type={type} f={f} upd={upd} old={old} lecture={lecture} />{/* 0.138.0-alpha.1 : compte du client */}
       {type === 'pressurage' || type === 'entree_mout' ? <CafiCompteCase type={type} f={f} upd={upd} old={old} lecture={lecture} /> : null}{lecture ? null : <CafiMelangeAvis specs={[built.spec, ...builtM.map((x) => x.b.spec)]} R={Rd} />}{/* 0.222 : CAF individuelle (43h) */}
@@ -805,6 +806,7 @@ function OpFormSaisie({ type: t0, editId: editId0, preset: preset0, onClose, pre
         {(() => { const ids = type === 'entree_mout' ? moutOnglets(f).map((p) => p.id) : []; const gen = ids.length ? (d) => !d.partId || !ids.includes(d.partId) : undefined; // entrée de moûts : documents des partenaires dans leur onglet (0.34.0-alpha.1)
           return old ? <DocsPanel cible={{ type: 'op', id: old.id }} kind="op" locked={isLocked(db, old.date)} filtre={gen} /> : prevId && plan0 ? <DocsPanel cible={{ type: 'prev', id: prevId }} kind="op" filtre={gen} /> : <DocsAttente items={pieces} onChange={setPieces} filtre={(d) => !d.ligneCle && (!gen || gen(d))} />; })()}
       </CF>}
+      {telF ? barreForm : null}{/* 0.227.0-beta.1 : au téléphone, le réglage du formulaire après les champs, plus avant la date */}
       </FormCfgCtx.Provider>
       {cfgEd ? <FormulaireEditor catId={cat.id} type={type} onClose={() => setCfgEd(false)} /> : null}
       {(() => { const y = detail ? builtM.find((x) => x.a.cle === detail) : null; if (!y) return null; // 0.99.0-alpha.1 : détail d'un autre contenant (fiche empilée)

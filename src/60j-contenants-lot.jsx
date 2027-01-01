@@ -128,7 +128,7 @@ function ContLotForm({ siteId, onClose }) {
   };
   return (
     <FormSheet wide title="Plusieurs contenants identiques" sub="Mêmes caractéristiques pour tous : seul le nom change (fûts, barriques, cuves d’une même série…)." onClose={onClose} onSave={save} saveLabel={noms.length ? `Créer ${noms.length} contenant(s)` : 'Créer'} disabled={!noms.length || (ctl && !ctl.ok)}>
-      <div data-cont-lot="">
+      <div className="space-y-3" data-cont-lot="">
         <G><Field label="Type (forme du dessin)"><SI value={f.type} onChange={(v) => setF((x) => ({ ...x, type: v, prefixe: x.prefixe === `${lbl(db, 'typesContenant', x.type)} ` ? `${lbl(db, 'typesContenant', v)} ` : x.prefixe }))} options={opts(db, 'typesContenant')} aria-label="Type de contenant" /></Field><Field label="Matière (couleur, finition)"><SI value={f.matiere} onChange={(v) => set('matiere', v)} options={opts(db, 'matieres')} aria-label="Matière" /></Field></G>
         <G><Field label="Capacité (hL)"><VI disabled={comps.length > 0} value={comps.length ? String(sum(comps, num) || '') : f.volMax} onChange={(v) => set('volMax', v)} placeholder="ex. 2,28" aria-label="Capacité de chaque contenant" /></Field><Field label={bois ? 'Tonnelier' : 'Fabricant'}><TI value={f.fabricant} onChange={(v) => set('fabricant', v)} aria-label={bois ? 'Tonnelier' : 'Fabricant'} /></Field></G>
         <G><Field label="Site de cuverie"><SI value={f.siteId} onChange={(v) => setF((x) => ({ ...x, siteId: v, zoneId: '' }))} options={db.sites.filter((s) => sit.sitePermis(s.id)).map((s) => ({ value: s.id, label: s.nom }))} aria-label="Site de cuverie" /></Field><ZoneChoix siteId={f.siteId} value={f.zoneId} onChange={(v) => set('zoneId', v)} /></G>
