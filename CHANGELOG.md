@@ -22,6 +22,7 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 - Matériel habituel : un tirage ou une mise fait sur plusieurs sites propose le matériel de ces sites, pas celui des autres.
 - Rapports de traçabilité et de contenants : seules les rubriques que votre profil peut lire sont proposées ; les autres sont citées comme non incluses.
 - Visite guidée : « Revenir à une copie du dossier », quand un dossier est relié. Jeu d’exemple : un bon de livraison joint à une mise en carton et un champ « contenant » rempli.
+- « Configurer Œnotrack » : de janvier à juillet, la campagne proposée est celle en cours, et non plus celle du mois d’août à venir.
 
 ## 0.224.0-beta.1 — 31/12/2026
 
