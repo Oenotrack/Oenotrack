@@ -15,13 +15,13 @@ async function bulletinLireFichier(file, { onEtape } = {}) {
       let ocr = false;
       if (pages.length && pages.every((p) => p.vide)) { // scan : reconnaissance de caractères (4 pages au plus)
         ocr = true; const max = Math.min(pages.length, 4); const P = [];
-        for (let i = 0; i < max; i += 1) { et(`Scan : reconnaissance du texte, page ${i + 1} / ${max} (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 250); nettoyerScan(r.canvas); P.push({ ...(await ocrCanvas(r.canvas, i + 1, r.echelle)), n: i + 1 }); r.canvas.width = 0; }
+        for (let i = 0; i < max; i += 1) { et(`Scan : reconnaissance du texte, page ${i + 1} / ${max} (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 250); const cd = nettoyerScan(hslRedresser(r.canvas)); /* 0.226 */ P.push({ ...(await ocrCanvas(cd, i + 1, r.echelle)), n: i + 1 }); r.canvas.width = 0; }
         pages = P;
       }
       const lignes = bulletinLignesDePages(pages); return { lignes, texte: lignes.map((l) => l.texte).join('\n'), ocr };
     });
   }
-  if (estImage(file)) { et('Photo : reconnaissance du texte (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(await imageCanvas(file)); const p = await ocrCanvas(c, 1, 1); const lignes = bulletinLignesDePages([p]); return { lignes, texte: lignes.map((l) => l.texte).join('\n'), ocr: true }; }
+  if (estImage(file)) { et('Photo : reconnaissance du texte (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(hslRedresser(await imageCanvas(file))); const p = await ocrCanvas(c, 1, 1); const lignes = bulletinLignesDePages([p]); return { lignes, texte: lignes.map((l) => l.texte).join('\n'), ocr: true }; }
   if (estTableur(file)) {
     et('Lecture du tableur…'); try { await loadXlsx(); } catch (e) { /* message ci-dessous */ } if (!window.XLSX || !window.XLSX.read) throw new Error('lecture Excel indisponible (bibliothèque non chargée, hors ligne ?) : enregistrez le tableau en CSV');
     const ab = await file.arrayBuffer(); const wb = await xlsxClasseur(ab, 'array'); const rows = gardeSurveiller(() => { return wb.SheetNames.slice(0, 4).flatMap((sn) => window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: '' })); });

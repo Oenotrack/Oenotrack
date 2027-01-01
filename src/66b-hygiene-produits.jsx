@@ -57,13 +57,13 @@ async function lireFds(file, { onEtape, domaine } = {}) {
     let ocr = false; const titre = ficheTitreDePage(pages[0]);
     if (pages.length && pages.every((p) => p.vide)) { // scan sans texte : reconnaissance de caractères des premières pages (rubriques 1 à 10 en général)
       const max = Math.min(pages.length, 8); ocr = true;
-      for (let i = 0; i < max; i += 1) { et(`Page ${i + 1} / ${max} : reconnaissance du texte du scan (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 220); nettoyerScan(r.canvas); pages[i] = { ...(await ocrCanvas(r.canvas, i + 1, r.echelle)), n: i + 1 }; r.canvas.width = 0; }
+      for (let i = 0; i < max; i += 1) { et(`Page ${i + 1} / ${max} : reconnaissance du texte du scan (la première fois, le module de lecture se télécharge)…`); const r = await renduPage(pages[i].pg, 220); const cd = nettoyerScan(hslRedresser(r.canvas)); /* 0.226 */ pages[i] = { ...(await ocrCanvas(cd, i + 1, r.echelle)), n: i + 1 }; r.canvas.width = 0; }
       pages.splice(max);
     }
     return lecture(fdsTexteDePages(pages), { ocr, nbPages: doc.numPages, titre });
     });
   }
-  if (estImage(file)) { et('Reconnaissance du texte de la photo (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(await imageCanvas(file)); const p = await ocrCanvas(c, 1, 1); return lecture(fdsTexteDePages([p]), { ocr: true, titre: ficheTitreDePage(p) }); }
+  if (estImage(file)) { et('Reconnaissance du texte de la photo (la première fois, le module de lecture se télécharge)…'); const c = nettoyerScan(hslRedresser(await imageCanvas(file))); const p = await ocrCanvas(c, 1, 1); return lecture(fdsTexteDePages([p]), { ocr: true, titre: ficheTitreDePage(p) }); }
   return lecture(await lectureFichier(file), {});
 }
 // 0.84.0-alpha.1 : chaque document est complété par l'assistant IA s'il est configuré (« Lire la FT et la FDS d'un produit d'hygiène ») ;
