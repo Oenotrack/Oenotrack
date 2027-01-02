@@ -225,7 +225,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         </section> : null}
         {(() => { const off = JOURNEE_RAPPELS.filter((k) => suiviRappels(db)[k] === false); return off.length ? <p className="text-xs text-ink2" data-journee-rappels-off={off.join(' ')}><span>Rappels désactivés dans les seuils :</span>{' '}{off.map((k, i) => <span key={k}>{i ? ', ' : ''}<span>{JOURNEE_RAPPELS_LIBELLES[k]}</span></span>)}<span>.</span></p> : null; })()}
         {J0.autres ? <p className="text-sm text-ink2" data-journee-hors-droits={J0.autres}>{`Seules les lignes que votre profil peut traiter sont montrées : ${J0.autres} autre(s) attendent une autre personne de l’équipe.`}</p> : null}{/* 0.206.0-alpha.1 (audit L6a-04) */}
-        {!J.n && !J0.autres && !A.length && !coupes && !commencer ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
+        {!commencer && !J.n && !J0.autres && !A.length && !coupes ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
         {visibles.includes('previsions') ? <div className="menu-modules-l"><button type="button" className="menu-module" onClick={() => onTab('previsions')} data-a-faire-module="previsions"><span aria-hidden="true">{moduleIcone('previsions')}</span><span className="min-w-0 flex-1 text-left">{moduleNom('previsions')}</span></button></div> : null}
       </div>
       {selL.length ? <div className="journee-selbar no-print" role="region" aria-label="Lignes cochées" data-journee-selbar={selL.length}>
