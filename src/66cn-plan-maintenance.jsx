@@ -173,11 +173,11 @@ function EquipUsageBloc({ e, onReleve }) {
   const { db, act, confirm } = useApp(); const t = todayISO(); const c = equipCompteur(e); const L = maintReleves(db, e.id); const d = L[L.length - 1]; const U = useMemo(() => maintUsages(db), [db]); const an = addDays(t, -365);
   const u = (k) => maintUsageDepuis(U, e.id, k, an, t); const n = u('utilisations'); if (!c && !L.length && !n) return null;
   const suppr = async (x) => { if (await confirm({ title: 'Supprimer ce relevé ?', body: `${maintCptTxt(x.valeur)} — ${fmtDate(x.date)}`, ok: 'Supprimer', danger: true })) act((b) => compteurReleveDelete(b, x.id), 'Relevé supprimé.'); };
-  return (<Sec title="Usage et compteur" className="no-print mt-5" data-equip-usage={e.id} right={c && onReleve ? <Btn size="sm" kind="primary" onClick={() => onReleve(null)} data-compteur-relever="">＋ Relever le compteur</Btn> : null}>
+  return (<EquipSec titre={L.length ? `Usage et compteur (${L.length})` : 'Usage et compteur'} n={L.length} data-equip-usage={e.id} right={c && onReleve ? <Btn size="sm" kind="primary" onClick={() => onReleve(null)} data-compteur-relever="">＋ Relever le compteur</Btn> : null}>
     {n ? <p className="mb-2 flex flex-wrap gap-x-4 text-sm" data-equip-usage-an={n}><span className="text-ink2">Douze derniers mois :</span><span>{`${fmt(n)} utilisation(s)`}</span>{u('kg') ? <span className="num">{`${fmt(u('kg'))} kg`}</span> : null}{u('volume') ? <span className="num">{`${fmt(u('volume'), 0)} hL`}</span> : null}{u('flacons') ? <span>{`${fmt(u('flacons'))} flacons`}</span> : null}</p> : null}
     {c || L.length ? <Tbl rows={[...L].reverse().slice(0, 30)} empty="Aucun relevé : « ＋ Relever le compteur »." cols={[{ h: 'Date', r: (x) => <span className="num">{fmtDate(x.date)}</span> }, { h: 'Compteur', r: (x) => <span className="num">{`${maintCptTxt(x.valeur)} ${c ? c.unite : ''}`}{x.raz ? <Chip className="ml-1">remis à zéro</Chip> : null}</span> }, { h: 'Origine', r: (x) => (x.source === 'intervention' ? 'intervention' : 'relevé') }, { h: 'Notes', r: (x) => <span translate="no">{x.notes}</span> },
       { h: '', r: (x) => (x.source === 'releve' && onReleve ? <LigneActions titre={`Relevé du ${fmtDate(x.date)}`} onModifier={() => onReleve(x.id)} onSupprimer={() => suppr(x)} jour={['compteursReleves', (db.compteursReleves || []).find((y) => y && y.id === x.id)]} /> : null) }]} /> : null}
-  </Sec>);
+  </EquipSec>);
 }
 
 /* ---------- matériel non libéré : fin de liste et alerte (jamais un refus) ---------- */
