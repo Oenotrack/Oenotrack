@@ -68,7 +68,7 @@ function PersoDescription({ onReponses }) {
   };
   return (<div className="grid gap-2" data-perso-description="">
     <Field label="Décrivez votre exploitation en quelques phrases (facultatif)" help="ex. « Récoltant en Champagne, 8 ha, bio, tirage par un prestataire, nous sommes trois »"><TA value={txt} onChange={setTxt} rows={3} aria-label="Description de l’exploitation" /></Field>
-    <div><IaBouton usage="configuration" busy={busy} disabled={!txt.trim()} onClick={preremplir}>Préremplir</IaBouton></div>
+    <div><IaBouton garder usage="configuration" busy={busy} disabled={!txt.trim()} onClick={preremplir}>Préremplir</IaBouton></div>
     {res ? <Notice tone={res.n ? 'info' : 'warn'} title={`${res.n} réponse(s) préremplie(s)`}><span>Touchez « Commencer » : chaque réponse proposée est marquée « 🤖 » et se relit écran par écran ; rien n’est réglé avant votre accord.</span>{res.refusees.length ? <span>{` ${res.refusees.length} proposition(s) écartée(s) (réponse non valable).`}</span> : null}</Notice> : null}
   </div>);
 }

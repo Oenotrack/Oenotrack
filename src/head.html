@@ -2443,6 +2443,15 @@ button.chip[data-groupe] .num{font-size:11.5px}
   .charte-pick{display:grid;grid-template-columns:132px minmax(0,1fr);gap:2px 12px;align-content:start}
   .charte-pick>.charte-mini{grid-row:1 / span 4}
 }
+/* B4-a — 1.0.0-beta.4 : aperçu à imprimer réduit au téléphone (70d) ; posé sur l'élément qui contient la feuille, jamais pendant le PDF ni à l'impression */
+@media screen{
+  html:not(.impression-zone) [data-apercu-tel="reduit"]>:is(.report,.fiche):not(.pdf-mode){width:var(--ap-l)!important;max-width:none!important;overflow:visible!important;transform:scale(var(--ap-z));transform-origin:0 0;margin:0 0 var(--ap-b)!important;cursor:zoom-in}
+  [data-apercu-tel="reduit"]:is(.fiche-scroll,.overflow-x-auto,.etq-scroll){overflow:hidden}
+  [data-apercu-tel="zoom"]>:is(.report,.planprint){cursor:zoom-in}
+  [data-apercu-tel="grand"]>:is(.report,.fiche,.planprint){cursor:zoom-out}
+  [data-apercu-tel="grand"]>.planprint:not(.pdf-mode){zoom:1!important}
+  .apercu-tel-barre{display:flex;justify-content:flex-end;margin:0 0 8px}
+}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

@@ -102,6 +102,11 @@ const iaAssistantsEffacerCles = (c) => iaAssistantsPoser(c, iaAssistants(c).map(
 /* ---------- choix d'un assistant pour un usage ---------- */
 // réglage effectif d'un usage (assistant retenu à côté du bouton, sinon celui par défaut)
 const iaPour = (usage, c) => iaActive(c || iaConfigLire(), usage);
+// 1.0.0-beta.4 : un assistant est-il configuré, sur cet appareil ou pour l'équipe ? Celui de l'équipe compte même si sa clé n'est pas encore lisible ici
+// (mot de passe de l'équipe à saisir) ; celui de l'appareil, seulement s'il est utilisable et permis. Sans assistant, les boutons d'IA sont cachés au
+// téléphone (68ka) ; les étapes de la visite et des guides qui montrent ces boutons suivent la même règle.
+function iaConfigure(c) { const E = _iaEspace; if (E && E.reglage) return true; return (!E || E.persoAutorise) && iaAssistants(c || iaConfigLire()).some((a) => a.pret); }
+const iaBoutonsVus = () => iaConfigure() || !(typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches);
 // choix proposés : [{ id, nom, detail, pret }] — « sans » d'abord s'il existe une lecture sans IA ; seuls les assistants utilisables pour
 // cet usage (niveau 2 réservé au modèle local : ceux de l'ordinateur ou du réseau) ; celui qui est retenu, même sans clé
 function iaChoixOptions(usage, db, c0) {

@@ -29,7 +29,8 @@ const LECTURE_IA_AIDES = {
   baremes: 'Les certificats sont d’abord lus sur cet appareil ; leurs pages ne sont envoyées à l’assistant que si cette lecture n’est pas sûre.',
 };
 function LectureIaChoix({ usage = 'fdsHygiene', lien, onChange }) {
-  const { db, setTab } = useApp(); useIaRegle(); const O = iaChoixOptions(usage, db); const A = iaPour(usage); const sans = iaChoixActuel(usage) === IA_SANS; const on = !sans && A.pret;
+  const { db, setTab } = useApp(); const cachee = useIaCachee(); const O = iaChoixOptions(usage, db); const A = iaPour(usage); const sans = iaChoixActuel(usage) === IA_SANS; const on = !sans && A.pret;
+  if (cachee) return null; // 1.0.0-beta.4
   if (!O.length) return (<p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink2" data-lecture-ia="absente"><span>Lecture automatique sur cet appareil. Un assistant IA peut la compléter, surtout pour un scan ou une mise en page inhabituelle.</span>{lien ? <Btn size="sm" onClick={() => setTab('params', 'ia')} data-lecture-ia-regler="">Connecter un assistant IA</Btn> : <span>Il se règle dans Paramètres › Assistant IA.</span>}</p>);
   return (<div className="mt-2 text-sm" data-lecture-ia={on ? 'oui' : 'non'}>
     <div className="flex flex-wrap items-center gap-2"><span>🤖 Compléter la lecture avec</span><IaChoix usage={usage} label="Compléter la lecture avec" onChange={onChange} /></div>
