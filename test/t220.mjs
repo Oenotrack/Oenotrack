@@ -70,7 +70,7 @@ const titres = async (page) => (await page.locator('[data-journal] [data-tab="jo
   ok('10. registre d’une seule campagne : pas de colonne « Campagne »', !(await page.locator('main th[data-tab-col="Campagne"]').count()) && (await page.locator('main th[data-tab-col="Date"]').count()) > 0);
   await page.locator('main select[data-tab-periode-choix]').first().selectOption('tout'); await page.waitForTimeout(500);
   await page.locator('main th[data-tab-col="Campagne"]').first().click(); await page.waitForTimeout(300); await page.locator('[data-tab-menu="Campagne"] [data-tab-masquer]').click(); await page.waitForTimeout(400);
-  const dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await page.locator('main button', { hasText: 'Exporter (CSV)' }).first().click(); const f = await dl;
+  const dl = page.waitForEvent('download', { timeout: 8000 }).catch(() => null); await page.locator('[data-registre-exporter]').first().click(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).first().click(); const f = await dl;
   const csv = f ? fs.readFileSync(await f.path(), 'utf8') : ''; const tete = csv.split('\n')[0] || '';
   ok('10. registre : « Campagne » masquée dans l’aperçu et dans l’export CSV', !(await page.locator('main th[data-tab-col="Campagne"]').count()) && /Date/.test(tete) && !/Campagne/.test(tete), tete.slice(0, 160));
   // 11. aperçu à imprimer (journal d'hygiène) : titres cliquables, menus jamais imprimés

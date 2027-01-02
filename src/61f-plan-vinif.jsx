@@ -85,7 +85,7 @@ function PlanVinifImport({ onPlan }) {
   const { db, toast } = useApp(); const [busy, setBusy] = useState(false);
   const lire = async (files) => { const f = files[0]; if (!f) return; setBusy(true); try { const L = await planVinifLireFichier(db, f); toast(L.length > 1 ? `${L.length} plans lus : vérifiez le premier, puis importez les autres.` : 'Plan lu : vérifiez-le puis enregistrez.'); onPlan(L[0]); } catch (e) { toast(`Import impossible : ${(e && e.message) || e}`, 'bad'); } setBusy(false); };
   return <div className="space-y-3"><ZoneDepot onFiles={lire} busy={busy} multiple={false} accept=".xlsx,.xls,.ods,.csv,text/csv" icon="🗂" label="Importer un plan de vinification (tableur)" sub="Excel, LibreOffice ou CSV : titre, en-têtes (cépages, revendications, fractionnement), étapes, produits et doses" inputLabel="Tableur du plan de vinification" />
-    <PlanProtocoleIa onPlan={onPlan} /></div>;
+    <SiIa><PlanProtocoleIa onPlan={onPlan} /></SiIa></div>;
 }
 // 0.49.0-alpha.1 (IA05) : plan depuis un protocole libre (PDF, photo, texte) lu par l'IA (usage « planProtocole », niveau 1 : seul le
 // document part) ; le plan lu est vérifié dans le même formulaire que l'import d'un tableur, marqué « à vérifier », trace « ia » gardée

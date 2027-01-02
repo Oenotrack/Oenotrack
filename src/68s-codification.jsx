@@ -392,7 +392,7 @@ function CodifAtelier({ db, R, stade, ed, setEd, onEnregistrer, onAnnuler, libel
       <div className="grid content-start gap-2"><div className="lbl">Diagramme (si… alors… sinon)</div><CodifDiagrammeVue db={db} briques={ed.briques} sel={sel} setSel={setSel} /></div>
     </div> : null}
     {ed.briques.length ? <CodifApercu db={db} stade={stade} briques={ed.briques} ap={ap} setAp={setAp} E={E} g={g} /> : null}
-    <details className="rounded-md border border-line p-2" open={!!ed.dicter}><summary className="cursor-pointer text-sm font-semibold" data-codif-dicter-ouvrir="">🤖 Décrire la règle en une phrase (IA)</summary><div className="mt-2"><CodifDicter db={db} stade={stade} onBriques={(B, t) => { setEd((e) => ({ ...e, briques: B, ia: t, dicter: true })); setSel(B.length ? 0 : -1); }} /></div></details>
+    <SiIa><details className="rounded-md border border-line p-2" open={!!ed.dicter}><summary className="cursor-pointer text-sm font-semibold" data-codif-dicter-ouvrir="">🤖 Décrire la règle en une phrase (IA)</summary><div className="mt-2"><CodifDicter db={db} stade={stade} onBriques={(B, t) => { setEd((e) => ({ ...e, briques: B, ia: t, dicter: true })); setSel(B.length ? 0 : -1); }} /></div></details></SiIa>
     <div className="flex flex-wrap gap-2"><Btn kind="primary" onClick={onEnregistrer}>{libelleOk || 'Enregistrer la règle'}</Btn><Btn onClick={onAnnuler}>Annuler</Btn></div>
   </div>);
 }
@@ -429,7 +429,7 @@ function CodifStadeEditeur({ stade, lect }) {
         <button type="button" className="card codif-stade-carte p-3 text-left" onClick={() => setFen('assistant')} data-codif-assistant-ouvrir=""><b>🪄 Avec l’assistant</b><span className="help block">Quelques questions simples : début du code, date, données, compteur.</span></button>
         <button type="button" className="card codif-stade-carte p-3 text-left" onClick={() => setFen('modeles')} data-codif-modeles-ouvrir=""><b>📋 D’après un modèle</b><span className="help block">Une règle toute faite à adapter.</span></button>
         <button type="button" className="card codif-stade-carte p-3 text-left" onClick={() => nouvelle(vNow)} aria-label="＋ Nouvelle règle"><b>＋ Nouvelle règle</b><span className="help block">{vNow ? 'Repartir de la règle en vigueur, élément par élément.' : 'Composer élément par élément.'}</span></button>
-        <button type="button" className="card codif-stade-carte p-3 text-left" onClick={() => setFen('ia')} data-codif-ia-stade=""><b>🤖 Avec l’IA et vos documents</b><span className="help block">Décrivez la règle, joignez votre procédure : l’IA la propose, vous la relisez.</span></button>
+        <SiIa><button type="button" className="card codif-stade-carte p-3 text-left" onClick={() => setFen('ia')} data-codif-ia-stade=""><b>🤖 Avec l’IA et vos documents</b><span className="help block">Décrivez la règle, joignez votre procédure : l’IA la propose, vous la relisez.</span></button></SiIa>
       </div>
       {vNow ? <div><Btn onClick={defaut}>↺ Revenir au code d’Œnotrack</Btn></div> : null}
     </div> : null}
@@ -546,7 +546,7 @@ function CodifImportExport({ lect }) {
 
 function CodificationView() {
   const { db } = useApp(); const lect = useLectureSeule('technique'); const [vue, setVue] = useState('ensemble'); const [stade, setStade] = useState('marc');
-  const tel = useTel(); const lg = useLangue(); const trG = (t) => (lg !== 'fr' ? traduire(t, lg) : t); // 0.58.0-alpha.2 : stades en liste déroulante au téléphone
+  const tel = useTel(); const cachee = useIaCachee(); /* 1.0.0-beta.4 */ const lg = useLangue(); const trG = (t) => (lg !== 'fr' ? traduire(t, lg) : t); // 0.58.0-alpha.2 : stades en liste déroulante au téléphone
   const perso = (db.codifRegles || []).filter((r) => r && String(r.id).startsWith('op:')).map((r) => r.id);
   const opsPerso = opList(db).filter((o) => o && o.id !== o.base && ['pressurage', 'entree_mout', 'assemblage', 'tirage', 'degorgement', 'reprise', 'preparation', 'etape'].includes(o.base) && !perso.includes(`op:${o.id}`));
   const etat = (id) => { const v = codifVersion(db, id, todayISO()); return v ? `depuis le ${fmtDate(v.des || '')}`.replace('depuis le —', 'en vigueur') : ''; };
@@ -558,7 +558,7 @@ function CodificationView() {
         <p>Un code se compose d’éléments mis bout à bout : texte fixe, séparateur, date (chiffres, code champenois, lettres ou table), millésime, compteur, donnée du lot (cépage, cru, n° interne du partenaire…), choix fait à la saisie, reprise du code de l’étape précédente, et « Selon… » pour écrire autre chose selon une condition.</p>
         <p>Pour commencer : l’assistant (quelques questions), un modèle, ou élément par élément dans l’atelier. Une règle vaut à partir de sa date : les lots déjà codés ne changent jamais. À la saisie, le code proposé reste modifiable pour ce lot seulement.</p>
       </Aide>
-      <SubNav value={vue} onChange={setVue} items={[{ id: 'ensemble', label: 'Vue d’ensemble' }, { id: 'regles', label: 'Règles par stade' }, ...(lect ? [] : [{ id: 'ia', label: '🤖 Assistant IA & modèles' }]), { id: 'tables', label: 'Tables de correspondance' }]} />
+      <SubNav value={vue} onChange={setVue} items={[{ id: 'ensemble', label: 'Vue d’ensemble' }, { id: 'regles', label: 'Règles par stade' }, ...(lect ? [] : [{ id: 'ia', label: cachee ? '📋 Modèles' : '🤖 Assistant IA & modèles' }]), { id: 'tables', label: 'Tables de correspondance' }]} />
       {vue === 'tables' ? <CodifTablesView lect={lect} /> : vue === 'ia' && !lect ? <CodifIaVue /> : vue === 'ensemble' ? <CodifEnsemble onStade={ouvrir} /> : (
         <div className="md:flex md:items-start md:gap-4">
           {tel ? <div className="mb-4 grid gap-2" data-codif-stades="" data-codif-stades-liste="">

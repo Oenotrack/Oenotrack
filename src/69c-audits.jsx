@@ -168,7 +168,7 @@ function AuditPreparer({ a, m, regs }) {
   const setC = (k, v) => setProp((p) => ({ ...p, choix: { ...p.choix, [k]: v } }));
   const chapNom = (c) => (c === 'synthese' ? 'Points de contrôle' : auditPieceNom(c));
   return (<div className="flex flex-wrap items-center gap-2" data-audit-preparer="">
-    <IaBouton usage="audit" busy={busy} onClick={preparer}>Préparer</IaBouton><span className="help">Synthèse, points faibles, pièces à préparer et brouillon de notes ; rien n’est ajouté aux notes sans votre accord.</span>
+    <IaBouton usage="audit" busy={busy} onClick={preparer}>Préparer</IaBouton><SiIa><span className="help">Synthèse, points faibles, pièces à préparer et brouillon de notes ; rien n’est ajouté aux notes sans votre accord.</span></SiIa>
     {prop ? <Sheet wide title="Préparation de l’audit" sub="Proposée par l’IA : relisez, cochez ce que vous gardez." onClose={() => setProp(null)}
       footer={<><Btn onClick={() => setProp(null)}>Fermer sans reprendre</Btn><Btn kind="primary" onClick={reprendre} data-audit-reprendre="">Reprendre dans les notes</Btn></>}>
       <div className="space-y-3" data-audit-proposition="">

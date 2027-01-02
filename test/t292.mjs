@@ -100,9 +100,11 @@ const comptes = async (page) => { await page.click('#tab-params'); await page.wa
   await page.locator('main tr', { hasText: 'Foudre 01' }).first().click(); await page.waitForTimeout(600);
   const fc = ov(page);
   ok('3 : fiche d’une cuve de l’autre site — « Hors de vos sites : lecture seule », avec le nom du site', (await fc.locator('[data-sites-hors="contenant"]').count()) === 1 && /Ce contenant est sur le site « Chai de Vertus », hors de vos sites\./.test(await txt(fc.locator('[data-sites-hors]'))));
-  const bm = fc.locator('[data-cont-modifier]'); const bo = fc.locator('[data-cont-operations]');
+  // 1.0.0-beta.4 : « Modifier » est dans le menu « ⋯ » du pied de la fiche
+  await fc.locator('[data-cont-plus]').click(); await page.waitForTimeout(250);
+  const bm = page.locator('[data-cont-modifier]'); const bo = fc.locator('[data-cont-operations]');
   ok('3 : « Modifier » et « Opérations » grisés, la raison au survol', await bm.isDisabled() && await bo.isDisabled() && /hors de vos sites/.test(await bm.getAttribute('title')));
-  await page.screenshot({ path: `${SC}/shots/t292-fiche-lecture.png` });
+  await page.screenshot({ path: `${SC}/shots/t292-fiche-lecture.png` }); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   // saisie quand même tentée (hygiène depuis la fiche)
   const avant = (await base(page)).hygiene.length;
   // 0.211.0-alpha.1 : le bouton est grisé dès la fiche de la cuve (avant : il ouvrait une fiche d'hygiène qui ne s'enregistrait pas)

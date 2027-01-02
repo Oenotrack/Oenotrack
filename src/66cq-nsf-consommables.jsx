@@ -56,7 +56,7 @@ function MaintMaterielChoix({ value, onChange }) {
 // fiche d'un matériel : produits et consommables qu'il emploie
 function EquipProduitsPrevus({ e, onProduit }) {
   const { db } = useApp(); const L = equipProduitsPrevus(db, e.id); if (!L.length) return null;
-  return (<Sec title={`Produits et consommables employés (${L.length})`} className="no-print mt-5"><ul className="divide-y divide-[var(--line)] text-sm" data-equip-produits-prevus={L.length}>{L.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2 py-1.5" data-equip-produit-prevu={p.id}>
+  return (<EquipSec n={L.length} titre={`Produits et consommables employés (${L.length})`}><ul className="divide-y divide-[var(--line)] text-sm" data-equip-produits-prevus={L.length}>{L.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2 py-1.5" data-equip-produit-prevu={p.id}>
     <button type="button" className="linkish text-left" onClick={() => onProduit(p.id)}><b translate="no">{p.nom}</b></button>{p.reference ? <span className="text-xs text-ink2" translate="no">{p.reference}</span> : null}<Chip>{p.nature ? hygLib(PMAINT_NATURES, p.nature) : maintFamilleLib(p)}</Chip><NsfChip p={p} court />
-    {p.suiviStock ? <span className={cx('num ml-auto text-xs', maintStockBas(db, p) ? 'text-bad' : 'text-ink2')} translate="no">{`${fmt(maintStock(db, p.id), 2)} ${p.unite || 'u'}`}</span> : null}</li>)}</ul></Sec>);
+    {p.suiviStock ? <span className={cx('num ml-auto text-xs', maintStockBas(db, p) ? 'text-bad' : 'text-ink2')} translate="no">{`${fmt(maintStock(db, p.id), 2)} ${p.unite || 'u'}`}</span> : null}</li>)}</ul></EquipSec>);
 }
