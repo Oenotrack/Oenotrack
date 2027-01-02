@@ -284,7 +284,7 @@ function App() {
   const toastVieux = useCallback(() => setToastMsg((t) => (t && !t.annuler && !t.action && Date.now() - t.id > 700 ? null : t)), []);
   useEffect(() => { toastVieux(); }, [nav.tab, nav.sub]);
   useEffect(() => { window.addEventListener('oenotrack-fiche-ouverte', toastVieux); return () => window.removeEventListener('oenotrack-fiche-ouverte', toastVieux); }, []);
-  useEffect(() => { try { const g = ongletDe(nav.tab); document.title = `${g !== nav.tab ? `${traduire(moduleNom(nav.tab))} · ` : ''}${traduire(moduleNom(g))} · Œnotrack`; } catch (e) { /* ignoré */ } }, [nav.tab, LANGUE]); // titre de l'onglet du navigateur (0.48.0-alpha.1)
+  useEffect(() => { try { if (accueil) { document.title = `Œnotrack — ${ppT('titre', LANGUE)}`; return; } const g = ongletDe(nav.tab); document.title = `${g !== nav.tab ? `${traduire(moduleNom(nav.tab))} · ` : ''}${traduire(moduleNom(g))} · Œnotrack`; } catch (e) { /* ignoré */ } }, [nav.tab, LANGUE, accueil]); // titre de l'onglet du navigateur (0.48.0-alpha.1)
   useEffect(() => { const g = ongletDe(nav.tab); if (ONGLETS_GROUPES[g]) groupeMemo.current[g] = nav.tab; }, [nav.tab]);
   useEffect(() => { if (!accueil && !verrouille && (!secu || uid)) dernierePageEcrire(uid, nav); }, [nav.tab, nav.sub, uid, verrouille, accueil, secu]); // dernière page visitée (0.47.0-alpha.3)
   // 0.152.0-alpha.1 : « retour » (Android, iPhone, Précédent) — fenêtre ouverte fermée d'abord, puis écran d'avant ; au premier écran,

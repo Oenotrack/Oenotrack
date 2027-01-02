@@ -18,7 +18,7 @@ const LOCAUX = new Set(['.git', '.claude', 'dist', 'node_modules', 'NOTES.md', '
 // lus par l'hébergeur, jamais servis
 const REGLAGES = new Set(['_headers', '_redirects', '_routes.json']);
 // dossiers de fichiers à nom unique : un fichier absent y répond 404, jamais la page d'accueil
-const DOSSIERS_404 = ['app', 'guides', 'vendor'];
+const DOSSIERS_404 = ['app', 'guides', 'vendor', 'fr', 'en', 'es', 'it', 'de', 'pt']; // 1.0.0-beta.5 : pages publiques (tools/pages-publiques.cjs)
 
 // adresses exactes d'abord (l'hébergeur le demande), motifs ensuite ; un dossier est fermé avec et sans barre finale
 const regles = (L = LISTE) => [...L.fichiers, ...L.dossiers].map((x) => `${x} ${L.vers} 200`).concat(L.dossiers.map((x) => `${x}/* ${L.vers} 200`)).join('\n') + '\n';

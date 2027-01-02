@@ -58,7 +58,7 @@ function famille(fichier, n, t) {
   let prec = n; let p = n.parent;
   for (let i = 0; p && i < 40; prec = p, p = p.parent, i++) {
     if (ts.isPropertyAssignment(p) && prec !== p.name) { const c = nomDe(p); if (/^(en|es|it|de|pt)$/.test(c) || (c === 'fr' && p.parent.properties.some((x) => nomDe(x) === 'en'))) return 'langues'; if (c === 'ex' && fichier === '16jyb-import-nombre.js') return 'exemple'; if (NOM_MOTS.test(c)) return 'mots'; if (/^(system|description)$/.test(c) && /^1[67]/.test(fichier)) return 'ia'; }
-    if (ts.isArrayLiteralExpression(p) && p.elements.length === 6 && p.elements.every((e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && p.elements.includes(prec) && fichier === '10ba-qr-fiche.js') return 'langues';
+    if (ts.isArrayLiteralExpression(p) && p.elements.length === 6 && p.elements.every((e) => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && p.elements.includes(prec) && /^(10ba-qr-fiche|18g-presentation)\.js$/.test(fichier)) return 'langues'; // 1.0.0-beta.5 : pages publiques
     if (ts.isJsxAttribute(p) && i < 4) { const c = p.name.text || p.name.escapedText || ''; if (!ATTRS_TEXTE.test(c)) return 'code'; }
     if ((ts.isCallExpression(p) || ts.isNewExpression(p)) && i < 3 && p.expression !== prec) { const e = p.expression; const c = ts.isPropertyAccessExpression(e) ? e.name.text : ts.isIdentifier(e) ? e.text : ''; if (APPELS_CODE.test(c)) return 'code'; }
     if (ts.isCallExpression(p) && p.expression !== prec && /^(stabErreur|docErreurNoter|sigFr)$/.test(p.expression.getText())) return 'code'; // relevé technique de l'enregistreur de stabilité

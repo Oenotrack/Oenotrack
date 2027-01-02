@@ -106,6 +106,11 @@ src = src.replace(m.group(0), '<link rel="stylesheet" href="vendor/polices/polic
 for nom in ['react', 'reactDom']:
     if f'vendor/{BIB[nom]["local"]}' not in src: raise SystemExit(f'adresse de {nom} introuvable dans la page')
 app = os.path.join(dossier, 'app'); shutil.rmtree(app, ignore_errors=True); shutil.copytree(os.path.join(SITE, 'app'), app)
+# 1.0.0-beta.5 : pages publiques (présentation et guides, six langues), robots.txt, sitemap.xml — lues par les moteurs de recherche
+PUBLIQUES = ['fr', 'en', 'es', 'it', 'de', 'pt']; PUBLIQUES_RACINE = ['pages.css', 'robots.txt', 'sitemap.xml', 'partage.png']
+r = subprocess.run(['node', os.path.join(racine, 'tools', 'pages-publiques.cjs'), dossier], capture_output=True, text=True, timeout=120)
+if r.returncode: raise SystemExit('pages publiques non construites — paquet refusé : ' + (r.stderr or r.stdout)[-600:])
+print(r.stdout.strip())
 # 0.220.0-alpha.1 : images des guides « Comment faire ? » (guides/, écrites par tools/images-guides.mjs) — celles que l'application cite, ni plus ni moins
 r = subprocess.run(['node', os.path.join(racine, 'tools', 'images-guides.mjs'), '--verifier'], capture_output=True, text=True, timeout=60)
 if r.returncode: raise SystemExit('images des guides à refaire (node tools/images-guides.mjs) — paquet refusé : ' + (r.stderr or r.stdout)[-600:])
@@ -134,8 +139,15 @@ def csp_de(page_txt):
 PAGE_DEBUT, PAGE_FIN = '<!--oenotrack:debut-->', '<!--oenotrack:fin-->'
 if PAGE_DEBUT in src or PAGE_FIN in src or PAGE_DEBUT in noscript or PAGE_FIN in noscript: raise SystemExit('repère du service worker déjà présent dans la page — paquet refusé')
 empreinte_page = base64.b64encode(hashlib.sha256(src.encode('utf8')).digest()).decode()
+# 1.0.0-beta.5 : ce que les moteurs de recherche et les messageries montrent d'oenotrack.fr — repris de la présentation en français (fr/index.html)
+pf = open(os.path.join(dossier, 'fr', 'index.html'), encoding='utf8').read()
+def reprendre(motif):
+    m = re.search(motif, pf)
+    if not m: raise SystemExit('présentation publique sans ' + motif + ' — paquet refusé')
+    return m.group(0)
+TETE_RECHERCHE = '\n'.join([reprendre(r'<title>[^<]+</title>'), reprendre(r'<meta name="description" content="[^"]+">'), '<link rel="canonical" href="https://oenotrack.fr/">'] + re.findall(r'<meta (?:property="og:|name="twitter:)[^>]+>', pf) + [reprendre(r'<script type="application/ld\+json">[\s\S]*?</script>')]).replace('content="https://oenotrack.fr/fr/"', 'content="https://oenotrack.fr/"') + '\n'
 page = ('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">\n'
-        f'<meta name="description" content="Œnotrack {version} — traçabilité de cuverie et de chai">\n<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1D2026" media="(prefers-color-scheme: dark)">\n'
+        f'{TETE_RECHERCHE}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#1D2026" media="(prefers-color-scheme: dark)">\n'
         '<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">\n<link rel="icon" type="image/svg+xml" href="favicon.svg">\n'
         '<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="mask-icon" href="safari-pinned-tab.svg" color="#1E242B">\n'
         '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Œnotrack">\n'
@@ -170,6 +182,8 @@ ENTETES = ("/*\n  Content-Security-Policy: frame-ancestors 'none'\n  X-Content-T
            # 0.222.0-beta.1 : pages légales et page des QR — « no-transform » : l'hébergeur n'y ajoute rien (il brouillait l'adresse de contact et y
            # posait sa mesure d'audience, vus le 31/12/2026) ; la page principale, elle, refuse déjà tout programme ajouté (sa politique de sécurité)
            + "".join(f"/{x[:-5]}*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n" for x in PAGES_FIXES) +
+           # 1.0.0-beta.5 : pages publiques, même règle
+           "".join(f"/{x}/*\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n" for x in PUBLIQUES) +
            # 0.221.0-beta.1 : page qui reçoit les données de l'ancienne adresse (30g-demenagement.js) — avec l'en-tête du reste du site, le navigateur
            # coupe le lien entre deux adresses différentes et les deux pages ne se voient pas (essayé). « ! » retire ce que « /* » a posé : la règle
            # doit rester après elle. « /passage » et « /passage.html » (l'hébergeur renvoie l'une vers l'autre, et la règle vaut aussi pour ce renvoi)
@@ -225,7 +239,7 @@ shutil.copy(os.path.join(racine, 'CHANGELOG.md'), os.path.join(dossier, 'CHANGEL
 if os.path.exists(os.path.join(dossier, 'LISEZ-MOI.txt')): os.remove(os.path.join(dossier, 'LISEZ-MOI.txt'))
 # licence et code source de cette version (depuis 0.21.0-alpha.1) : sans les notes de travail ni le test qui lit des documents privés de l'exploitation
 shutil.copy(os.path.join(racine, 'LICENCE.txt'), os.path.join(dossier, 'LICENCE.txt'))
-EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', 'app', 'guides', '.claude'}  # guides/ (0.220) : images refaites par tools/images-guides.mjs ; .claude : outils locaux (copies de travail), jamais dans le code source livré ; app/ (0.208) : construit par build.mjs, comme vendor/
+EXCLUS_RACINE = {'dist', 'NOTES.md', 'published-fragment.html', '.git', 'node_modules', 'vendor', 'app', 'guides', '.claude', *PUBLIQUES, *PUBLIQUES_RACINE}  # guides/ (0.220) : images refaites par tools/images-guides.mjs ; .claude : outils locaux (copies de travail), jamais dans le code source livré ; app/ (0.208) : construit par build.mjs, comme vendor/
 EXCLUS = {os.path.join('test', 't37.mjs')}
 nom_src = 'oenotrack-' + version.replace(' ', '-')
 cs = os.path.join(dossier, 'code-source.zip')
@@ -241,7 +255,7 @@ with zipfile.ZipFile(cs, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(os.path.join(base, f), f'{nom_src}/{r}')
 zp = os.path.join(racine, 'dist', 'web', 'oenotrack-web.zip')
 with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
-    for n in ['index.html', 'passage.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'suivi.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
-    for base, _d, fichiers in [y for x in (app, vendor, guides) for y in os.walk(x)]:
+    for n in ['index.html', 'passage.html', '_headers', '_redirects', 'absent/404.html', 'config.json', 'suivi.json', 'README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip', 'manifest.webmanifest', 'sw.js'] + PUBLIQUES_RACINE + ICONES_WEB + [x for x in PAGES_FIXES if os.path.exists(os.path.join(dossier, x))]: z.write(os.path.join(dossier, n), f'oenotrack-web/{n}')
+    for base, _d, fichiers in [y for x in [app, vendor, guides] + [os.path.join(dossier, x) for x in PUBLIQUES] for y in os.walk(x)]:
         for f in sorted(fichiers): q = os.path.join(base, f); z.write(q, 'oenotrack-web/' + os.path.relpath(q, dossier).replace(os.sep, '/'))
 print('paquet', version, os.path.getsize(zp) // 1024, 'Ko')
