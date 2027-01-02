@@ -102,7 +102,7 @@ function IaSaisieChamp({ opIds, onOuvrir, disabled, contId }) {
   const { db, defaultDate } = useApp(); const ia = useIaUsage();
   const [phrase, setPhrase] = useState(''); const [busy, setBusy] = useState(false); const [res, setRes] = useState(null);
   const dictee = useDictee((t) => setPhrase((p) => (p ? `${p} ${t}` : t)));
-  const raison = ia.refus('saisie');
+  const raison = ia.refus('saisie'); const cachee = useIaCachee(); // 1.0.0-beta.4
   const ouvrir = (r, type) => {
     const R1 = getR(db, iaChaiIso(r.lu.lu.date) || defaultDate);
     const x = iaSaisiePreset(db, R1, r.codes, r.lu.lu, type, r.trace);
@@ -118,6 +118,7 @@ function IaSaisieChamp({ opIds, onOuvrir, disabled, contId }) {
     const lu = iaSaisieLire(P.codes, r.valeur); const rr = { lu, codes: P.codes, trace: r.trace, phrase: t };
     if (lu.type) ouvrir(rr, lu.type); else setRes(rr);
   };
+  if (cachee) return null;
   return (
     <div className="ia-saisie" data-ia-saisie="">
       <div className="flex flex-wrap items-center gap-2">
@@ -182,7 +183,7 @@ function NouvelleOpChoix({ groupes, cachees, horsModules, versBouteilles, onChoi
       {tel && !nq ? blocFavoris : null}
       {/* 0.76.0-alpha.1 (audit d'ergonomie) : recherche d'abord ; la saisie en langage courant (IA) vient en second, plus discrète ; une seule
           fermeture (bouton « ▴ Masquer le choix » ou Échap) */}
-      {onChoisirPreset ? <div className="nouvelle-op-ia mb-3"><RepliTel titre="🤖 Décrire l’opération en une phrase" ouvert={!iaOps.refus('saisie')} data-ia-saisie-repli="">{tel ? null : <div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div>}<IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></RepliTel></div> : null}
+      {onChoisirPreset ? <SiIa><div className="nouvelle-op-ia mb-3"><RepliTel titre="🤖 Décrire l’opération en une phrase" ouvert={!iaOps.refus('saisie')} data-ia-saisie-repli="">{tel ? null : <div className="help mb-1">🤖 Ou décrivez l’opération en une phrase (préremplissage par l’assistant IA) :</div>}<IaSaisieChamp opIds={tous} disabled={figee} onOuvrir={(t, preset) => { setChoix((c) => ({ ...c, recentes: [t, ...c.recentes.filter((x) => x !== t)].slice(0, OPS_RECENTES_MAX) })); onChoisirPreset(t, preset); }} /></RepliTel></div></SiIa> : null}
       {nq ? null : <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">{couleur || couleursTrient(comptes) ? <OpCouleursFiltre value={couleur} onChange={(c) => setChoix((x) => ({ ...x, couleur: c, couleurDite: 1 }))} comptes={comptes} /> : null}<OpPhasesFiltre value={phase} onChange={(c) => setChoix((x) => ({ ...x, phase: c }))} comptes={comptesP} bouteilles={phaseBout} /></div>}
       {nq ? (<>
         {ailleursAvant ? blocAilleurs : null}

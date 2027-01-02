@@ -169,9 +169,9 @@ function CodifIaVue() {
   const [revue, setRevue] = useState(null);
   if (revue) return <CodifRevue revue={revue} setRevue={setRevue} onFini={() => setRevue(null)} />;
   return (<div className="grid min-w-0 gap-4" data-codif-ia="">
-    <div className="card grid min-w-0 gap-3 p-4"><div className="flex flex-wrap items-center gap-2"><span className="codif-pastille" aria-hidden="true">🤖</span><h4 className="text-lg font-semibold">Décrire votre codification à l’IA</h4></div>
+    <SiIa><div className="card grid min-w-0 gap-3 p-4"><div className="flex flex-wrap items-center gap-2"><span className="codif-pastille" aria-hidden="true">🤖</span><h4 className="text-lg font-semibold">Décrire votre codification à l’IA</h4></div>
       <p className="help">Expliquez votre façon de coder les lots, pour toute la chaîne ou pour un stade, et joignez vos procédures : l’IA propose une règle par stade, que vous relisez une à une.</p>
-      <CodifIaForm onRevue={setRevue} /></div>
+      <CodifIaForm onRevue={setRevue} /></div></SiIa>
     <CodifModelesExplSec setRevue={setRevue} />
   </div>);
 }

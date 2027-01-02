@@ -35,7 +35,7 @@ function NsfRechercheSheet({ p, res, onClose }) {
 function NoticesRechercheBtn({ e }) {
   const { db } = useApp(); const ia = useIaUsage(); const [busy, setBusy] = useState(false); const [res, setRes] = useState(null); const ok = noticeRechercheOk(e);
   const chercher = async () => { setBusy(true); try { const P = iaPromptNotices(db, e.id); const R = P && await ia.demander('noticeMateriel', P); if (R) setRes(iaLireNotices(R.valeur, R.sources)); } finally { setBusy(false); } };
-  return (<div className="mt-2 flex flex-wrap items-center gap-2" data-notices-ia={ok ? 'oui' : 'non'}><IaBouton usage="noticeMateriel" busy={busy} disabled={!ok} onClick={chercher} data-notices-ia-chercher="">Chercher les notices en ligne</IaBouton>{ok ? null : <span className="help">Indiquez d’abord la marque ou le modèle sur la fiche.</span>}
+  return (<div className="mt-2 flex flex-wrap items-center gap-2" data-notices-ia={ok ? 'oui' : 'non'}><IaBouton usage="noticeMateriel" busy={busy} disabled={!ok} onClick={chercher} data-notices-ia-chercher="">Chercher les notices en ligne</IaBouton>{ok ? null : <SiIa><span className="help">Indiquez d’abord la marque ou le modèle sur la fiche.</span></SiIa>}
     {res ? <NoticesRechercheSheet e={e} res={res} onClose={() => setRes(null)} /> : null}</div>);
 }
 function NoticesRechercheSheet({ e, res, onClose }) {
