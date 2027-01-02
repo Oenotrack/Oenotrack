@@ -2,6 +2,22 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.4 — 02/01/2027
+
+- Fiche d’une cuve : « Opérations » est le bouton principal. « Modifier » est dans « ⋯ ».
+- Pesée : le poids se saisit juste après l’apporteur.
+- Au téléphone, les boutons de l’assistant IA sont cachés tant qu’aucun assistant n’est configuré.
+- Tickets, bons et rapports au téléphone : la page entière tient à l’écran, un toucher l’agrandit. L’impression ne change pas.
+- Cuverie au téléphone et à la tablette : les chiffres tiennent sur une ligne que vous ouvrez. Une cuve en dépassement se voit sans l’ouvrir.
+- Registres au téléphone : en cartes ou en tableau, au choix. Votre appareil le retient.
+- Registres : un seul bouton « Exporter… » pour le CSV, Excel, le papier et le PDF.
+- Lots finis : l’essentiel d’abord (lot, date, flacons restants, dosage, DDM). Les autres colonnes s’ajoutent par « Colonnes… ».
+- « Ma journée » d’une cave neuve : plus de tâches avant votre première opération, mais deux boutons pour commencer.
+- Fiche d’un matériel : elle se lit en sections (identité, maintenance, produits, nettoyages, documents). La feuille imprimée ne change pas.
+- Inventaire des flacons : « 12 tas comptés sur 40 » reste à l’écran pendant toute la saisie.
+- Dégustation au téléphone : toucher une case ouvre la saisie pas à pas, la fiche entière est à un toucher.
+- Fiche expert de dégustation : elle garde son niveau et ses notes par partie quand on la rouvre, et le total suit les notes.
+
 ## 1.0.0-beta.3 — 02/01/2027
 
 - Mot de passe facile à deviner : Œnotrack le dit une fois, quand vous le choisissez. Il n’est plus refusé, et aucun rappel ne revient.

@@ -184,7 +184,7 @@ function DegPapier({ d, quoi, onClose }) {
 }
 /* ---------- une dégustation ---------- */
 function DegSheet({ id, onClose }) {
-  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const d = degDe(db, id); const mode = useDgMode(); const sit = useSites(); const hsSuppr = d && sit.limite ? (d.echantillons || []).map((e) => sit.raison('degEch', e)).find(Boolean) || '' : ''; // 0.211.0-alpha.1
+  const { db, act, confirm, showLot, showFini, moi, uid, secu } = useApp(); const sienne = useSupprJour(); /* 0.212.0-alpha.1 */ const actF = useActFiche(); const lectM = useLectureSeule('degustation'); const tel = useTel(); const d = degDe(db, id); const mode = useDgMode(); const sit = useSites(); const hsSuppr = d && sit.limite ? (d.echantillons || []).map((e) => sit.raison('degEch', e)).find(Boolean) || '' : ''; // 0.211.0-alpha.1
   const [saisie, setSaisie] = useState(null); const [guidee, setGuidee] = useState(null); const [accueil, setAccueil] = useState(false); const [form, setForm] = useState(false); const [papier, setPapier] = useState(null); const [voir0, setVoir] = useState(false); const [concl, setConcl] = useState(null); const [tour, setTour] = useState(false); const [autre, setAutre] = useState(''); // 0.120.0-alpha.1 : tour suivant, autre tour ouvert
   if (!d) return <Sheet title="Dégustation introuvable" onClose={onClose}><Empty>Cette dégustation n’existe plus.</Empty></Sheet>;
   // 0.119.0-alpha.1 : rôle dans la séance — l'animateur voit et règle tout ; un dégustateur voit sa fiche, puis les résultats une fois la séance clôturée
@@ -195,8 +195,10 @@ function DegSheet({ id, onClose }) {
   const suppr = async () => { if (await confirm({ title: 'Supprimer cette dégustation ?', body: `${d.numero} — ${degTitre(d)} : ses fiches et ses réponses sont supprimées avec elle.`, ok: 'Supprimer', danger: true })) { const r = act((b) => degDelete(b, d.id), 'Dégustation supprimée.'); if (r && r.ok) onClose(); } };
   const prochain = () => degProchainPour(d, moiD) || d.echantillons[0];
   // 0.122.0-alpha.1 : fiche choisie par le dégustateur (son dernier choix sur l'appareil, sinon celle proposée par la séance) — simplifiée : pas à pas ; expert : la fiche entière
-  const deguster = () => { const g = (d.degustateurs || []).find((x) => x.id === moiD); if (ftNiveauPropose(d, g, ftNiveauMemoLire(), mode.expert ? 'expert' : 'simple') === 'expert') setSaisie({ e: prochain().id, g: moiD }); else setGuidee(moiD); };
+  const deguster = () => { const g = (d.degustateurs || []).find((x) => x.id === moiD); if (ftNiveauPropose(d, g, ftNiveauMemoLire(), mode.expert ? 'expert' : 'simple') === 'expert') setSaisie({ e: prochain().id, g: moiD }); else setGuidee({ g: moiD }); };
   const G = anim ? d.degustateurs : d.degustateurs.filter((g) => g.id === moiD);
+  // 1.0.0-beta.4 (choix de l'exploitation) : au téléphone, une case de la grille ouvre la saisie pas à pas ; la relecture d'une séance close garde la fiche entière
+  const ouvrirCase = (e, g) => (tel && !lect ? setGuidee({ g: g.id, e: e.id }) : setSaisie({ e: e.id, g: g.id }));
   const animNom = d.animateurId ? utilisateurNom(db, d.animateurId) : '';
   return (<Sheet wide title={<span><span aria-hidden="true">{`${degEtape(d.etape).icone} `}</span><span translate={d.titre ? 'no' : undefined}>{degTitre(d)}</span></span>} sub={`${d.numero} · ${fmtDate(d.date)} · ${d.genre === 'essai' ? dgEssaiNom(d.essai.type) : d.genre === 'classement' ? 'Classement des vins' : DG_FICHES[d.fiche].label} · ${d.degustateurs.length} dégustateur(s)`} onClose={onClose}
     footer={<><Btn onClick={onClose}>Fermer</Btn>{!lect && d.genre === 'fiche' && moiD ? <Btn kind="primary" onClick={deguster} data-dg-saisir="">{anim ? '✎ Saisir une fiche' : '✎ Déguster'}</Btn> : null}</>}>
@@ -221,7 +223,7 @@ function DegSheet({ id, onClose }) {
           <tbody>{d.echantillons.map((e) => { const m = ((res || {}).echantillons || []).find((x) => x.id === e.id) || {}; return (<tr key={e.id} data-dg-ligne={e.id}>
             <td><b translate="no">{degEchNom(d, e, voir)}</b>{d.aveugle && voir ? <span className="ml-1 text-xs text-ink2 num">{`n° ${e.code}`}</span> : null}{voir && e.lotId ? <button type="button" className="linkish ml-2 text-xs" onClick={() => showLot(e.lotId)}>lot ↗</button> : voir && e.finiId ? <button type="button" className="linkish ml-2 text-xs" onClick={() => showFini(e.finiId)}>lot fini ↗</button> : null}
               {voir && (e.fictif || e.dosage) ? <span className="block text-xs text-ink2" data-dg-ech-detail={e.id}>{e.fictif ? <span translate="no">{degFictifTexte(e)}</span> : null}{e.fictif && e.dosage ? ' · ' : ''}{e.dosage ? <DgDosage e={e} /> : null}</span> : null}</td>
-            {G.map((g) => { const v = ev(e, g); const dc = v ? dgDecision(v.decision) : null; return <td key={g.id} className="r"><button type="button" className={cx('dg-cellule', v && 'fait')} onClick={() => setSaisie({ e: e.id, g: g.id })} disabled={lect && !v} aria-label={`${g.nom}, ${degEchNom(d, e, voir)} : ${v ? 'fiche saisie' : 'fiche à saisir'}`} data-dg-cellule={`${e.id}:${g.id}`}>{v ? <><span className="num">{Number.isFinite(v.note) ? fmt(v.note, 1) : '✓'}</span>{dc ? <span className={cx('dg-pt', `dg-pt-${dc[2]}`)} title={dc[1]} /> : null}{(v.defauts || []).length ? <span title="Altération signalée"> ⚠</span> : null}</> : lect ? '—' : '＋'}</button></td>; })}
+            {G.map((g) => { const v = ev(e, g); const dc = v ? dgDecision(v.decision) : null; return <td key={g.id} className="r"><button type="button" className={cx('dg-cellule', v && 'fait')} onClick={() => ouvrirCase(e, g)} disabled={lect && !v} aria-label={`${g.nom}, ${degEchNom(d, e, voir)} : ${v ? 'fiche saisie' : 'fiche à saisir'}`} data-dg-cellule={`${e.id}:${g.id}`}>{v ? <><span className="num">{Number.isFinite(v.note) ? fmt(v.note, 1) : '✓'}</span>{dc ? <span className={cx('dg-pt', `dg-pt-${dc[2]}`)} title={dc[1]} /> : null}{(v.defauts || []).length ? <span title="Altération signalée"> ⚠</span> : null}</> : lect ? '—' : '＋'}</button></td>; })}
             {res ? <td className="r"><b className="num">{m.note == null ? '—' : fmt(m.note, 1)}</b></td> : null}</tr>); })}</tbody></table></div>
           <p className="help mt-1">{`Notation : ${B.label}. Touchez une case pour saisir ou relire la fiche d’un dégustateur.`}</p></Sec> : null}
         {degChoixActif(d) ? <DegChoixSec d={d} acc={acc} lect={lect} voir={voir} moiD={moiD} expert={mode.expert} /> : null}
@@ -235,7 +237,7 @@ function DegSheet({ id, onClose }) {
         <p className="help mt-1">Clôturée, la dégustation ne se modifie plus (elle peut être rouverte), les noms des échantillons dégustés à l’aveugle sont révélés et les dégustateurs voient les résultats.</p></>)}</Sec> : null}
     </div>
     {saisie ? <DegFicheSaisie degId={d.id} ech0={saisie.e} dg0={saisie.g} voir={voir} seul={!anim} onClose={() => setSaisie(null)} /> : null}
-    {guidee ? <DegGuideeSheet degId={d.id} dgId={guidee} voir={voir} onClose={() => setGuidee(null)} /> : null}
+    {guidee ? <DegGuideeSheet degId={d.id} dgId={guidee.g} ech0={guidee.e} seul={guidee.e ? !anim : true} voir={voir} onClose={() => setGuidee(null)} /> : null}
     {accueil ? <DegAccueil degId={d.id} onClose={() => setAccueil(false)} /> : null}
     {form ? <DegForm id={d.id} onClose={() => setForm(false)} /> : null}
     {papier ? <DegPapier d={d} quoi={papier} onClose={() => setPapier(null)} /> : null}

@@ -104,15 +104,18 @@ function tabReglageEcrire(stock, uid, id, r, maintenant) {
   if (Object.keys(T).length) S.u[p] = T; else delete S.u[p]; return S;
 }
 
+// colonnes déjà réglées par la personne (ordre ou colonnes masquées gardés) ; un tri ou une période seuls ne comptent pas
+const tabColonnesReglees = (r) => { const n = tabReglageNorm(r); return !!(n.ordre || n.masquees); };
 // ---- colonnes affichées, dans l'ordre choisi (une nouvelle colonne garde sa place naturelle ; jamais toutes masquées) ----
-function tabColonnes(cles, reglage) {
+// 1.0.0-beta.4 : defaut = colonnes masquées tant que la personne n'a réglé ni l'ordre ni les colonnes de ce tableau (absent = aucune)
+function tabColonnes(cles, reglage, defaut) {
   const K = (cles || []).slice(); const r = tabReglageNorm(reglage); const ordre = (r.ordre || []).filter((k) => K.includes(k));
   let out;
   if (!ordre.length) out = K.slice();
   else {
     out = ordre.slice(); K.forEach((k, i) => { if (out.includes(k)) return; const avant = K.slice(0, i).reverse().find((x) => out.includes(x)); out.splice(avant ? out.indexOf(avant) + 1 : 0, 0, k); });
   }
-  const masq = new Set(r.masquees || []); const vis = out.filter((k) => !masq.has(k));
+  const masq = new Set(tabColonnesReglees(r) ? r.masquees || [] : Array.isArray(defaut) ? defaut : []); const vis = out.filter((k) => !masq.has(k));
   return { ordre: out, visibles: vis.length ? vis : out.slice(0, 1), masquees: out.filter((k) => masq.has(k)) };
 }
 // déplacer une colonne d'un rang (sens −1 / +1) dans l'ordre complet

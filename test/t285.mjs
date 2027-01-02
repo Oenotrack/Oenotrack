@@ -26,7 +26,9 @@ ok('1. le curseur est sur l’apporteur', await page.evaluate(() => !!(document.
 await page.keyboard.type('Z-0042'); await page.waitForTimeout(400);
 { const O = await page.locator('[role=option]').allInnerTexts(); ok('1. n° d’associé tapé : la bonne personne d’abord, avec son n°', /Associé Essai 0042/.test(O[0] || '') && /Z-0042/.test(O[0] || ''), O.slice(0, 4)); }
 await page.keyboard.press('Enter'); await page.waitForTimeout(500);
-ok('1. Entrée passe au champ suivant', await page.evaluate(() => !!(document.activeElement.closest('[data-champ="parcelleId"]'))), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)));
+// 1.0.0-beta.4 : le poids vient juste après l'apporteur ; la parcelle est choisie ensuite
+ok('1. Entrée passe au champ suivant : le poids brut', await page.evaluate(() => document.activeElement.hasAttribute('data-brut')), await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)));
+await F.locator('[data-champ="parcelleId"] input').first().click(); await page.waitForTimeout(250);
 await page.keyboard.type('Parcelle'); await page.waitForTimeout(400);
 { const O = await page.locator('[role=option]').allInnerTexts(); ok('1. seule la parcelle de l’apporteur est proposée', O.filter((x) => /Parcelle Essai/.test(x)).length === 1 && /0042/.test(O[0]), O.slice(0, 4)); }
 await page.keyboard.press('Escape'); await page.waitForTimeout(200); ok('1. « Voir toutes les parcelles »', await F.locator('[data-parcelles-toutes]').count() === 1);

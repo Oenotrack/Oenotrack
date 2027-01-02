@@ -71,9 +71,21 @@ function journeeOuillages(db, R, jour, S) {
   });
   return out.sort(journeeTri);
 }
+// 1.0.0-beta.4 (choix validé) : cave toute neuve = aucune opération enregistrée. Tant que rien n'est saisi non plus au journal d'hygiène ou de
+// maintenance, les lignes des plans livrés avec l'application (modele: true) n'apparaissent pas dans « Ma journée » : elles viennent dès la
+// première opération. Ce que la personne a saisi elle-même (opération à réaliser, ligne de plan ajoutée ou modifiée, panne, vérification,
+// échantillon…) se voit toujours. L'écran Hygiène n'est pas concerné.
+const journeeCaveNeuve = (db) => !((db && db.ops) || []).some(Boolean);
+const journeeModelesAttendent = (db) => journeeCaveNeuve(db) && !['hygiene', 'maintenance'].some((k) => Array.isArray(db[k]) && db[k].some(Boolean));
+// tâches sans celles des plans livrés, tant qu'elles attendent (« Ma journée » et pastilles du menu : même compte)
+function journeeSansModeles(db, T) {
+  if (!journeeModelesAttendent(db)) return T;
+  const M = new Set([...(db.planNettoyage || []), ...(db.planMaintenance || [])].filter((e) => e && e.modele).map((e) => e.id));
+  return T.filter((x) => !(x.entreeId && M.has(x.entreeId) && !x.interventionId));
+}
 // tâches d'hygiène et de maintenance (celles que signalent les modules) ; vérifications périodiques si le module Équipements est montré
 function journeeTaches(db, jour, voir) {
-  const T = planTachesMemo(db, jour).filter((x) => (x.origine === 'maintenance' ? voir('hygiene') || voir('equipements') : voir('hygiene')));
+  const T = journeeSansModeles(db, planTachesMemo(db, jour)).filter((x) => (x.origine === 'maintenance' ? voir('hygiene') || voir('equipements') : voir('hygiene')));
   const V = voir('equipements') && typeof equipAlertes === 'function' ? equipAlertes(db, jour) : [];
   const vus = new Set(); const ton = { nonconforme: 'bad', retard: 'warn', afaire: 'info' };
   return [...T, ...V].filter((x) => x && x.cle && !vus.has(x.cle) && vus.add(x.cle))

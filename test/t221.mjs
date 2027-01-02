@@ -63,7 +63,8 @@ const cuverie = async (page, sub) => { await page.locator('#tab-cuverie').click(
   ok('7. … enregistré : cadre de 60 hL et trois compartiments rangés', T && T.volMax === 6000 && TK.length === 3 && TK.find((c) => c.nom === 'Arrière').compRang === 3, T && [T.volMax, TK.map((c) => c.nom)]);
   // contenant plein : pas de compartiments
   const plein = d.contenants.find((c) => c.nom === 'Cuve 01');
-  await page.locator('main tbody tr', { hasText: 'Cuve 01' }).first().click(); await page.waitForTimeout(500); await ov(page).locator('button', { hasText: 'Modifier' }).last().click(); await page.waitForTimeout(500); f = ov(page);
+  // 1.0.0-beta.4 : « Modifier » est dans le menu « ⋯ » du pied de la fiche d'une cuve
+  await page.locator('main tbody tr', { hasText: 'Cuve 01' }).first().click(); await page.waitForTimeout(500); await ov(page).locator('[data-cont-plus]').click(); await page.waitForTimeout(250); await page.locator('[data-cont-modifier]').click(); await page.waitForTimeout(500); f = ov(page);
   ok('8. contenant qui contient du vin : compartiments impossibles (vider d’abord)', plein && /videz-le d’abord par un transfert/.test(await txt(f)) && (await f.locator('[data-comp-case]').count()) === 0);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // plan imprimé

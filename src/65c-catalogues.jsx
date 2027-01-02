@@ -153,7 +153,7 @@ function CatalogueImportSheet({ onClose, onFait }) {
       <Group label="Fichier">
         <div className="flex flex-wrap items-center gap-2">
           <label className="btn">📄 Lire le fichier sur cet appareil<input type="file" className="hidden" accept=".xlsx,.xls,.csv,.ods,.pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lire(x, false); }} /></label>
-          {sansIa ? <IaChoix usage="catalogue" disabled={!!busy} /> : ia.pret ? <><label className="btn">✨ Lire avec <span translate="no">{ia.nom}</span><input type="file" className="hidden" accept=".pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lire(x, true); }} /></label><IaChoix usage="catalogue" disabled={!!busy} /></> : <span className="text-xs text-ink2">Assistant IA : réglez-le dans Paramètres › Assistant IA pour une lecture plus fine des PDF.</span>}
+          {sansIa ? <IaChoix usage="catalogue" disabled={!!busy} /> : ia.pret ? <><label className="btn">✨ Lire avec <span translate="no">{ia.nom}</span><input type="file" className="hidden" accept=".pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lire(x, true); }} /></label><IaChoix usage="catalogue" disabled={!!busy} /></> : <SiIa><span className="text-xs text-ink2">Assistant IA : réglez-le dans Paramètres › Assistant IA pour une lecture plus fine des PDF.</span></SiIa>}
         </div>
         {busy ? <div className="mt-2 text-sm" role="status"><Sablier />{busy}</div> : null}
         {err ? <Notice tone="bad" title="Lecture impossible"><span>{err}</span></Notice> : null}

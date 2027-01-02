@@ -240,6 +240,13 @@ function PlanLegend() {
 function LegendeBureau() { const tel = useTel(); const serre = useEtroit(1100); return tel || serre ? null : <PlanLegend />; }
 // 1.0.0-beta.1 : repli des outils de la cuverie, au téléphone et à la tablette (même dessin que RepliTel)
 function CuvRepli({ titre, children, ...p }) { return <details className="repli-tel" {...p}><summary>{titre}</summary><div className="repli-tel-c">{children}</div></details>; }
+// 1.0.0-beta.4 : au téléphone et à la tablette, les tuiles de chiffres tiennent sur une ligne à ouvrir ; une cuve trop pleine se voit sans l'ouvrir
+function CuvChiffres({ repli, over, children }) {
+  const style = { gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' };
+  if (!repli) return <div className="mb-4 grid gap-3" style={style}>{children}</div>;
+  return (<CuvRepli titre={<span className="cuv-chiffres-t"><span>Chiffres de la cuverie</span>{over ? <span className="chip chip-bad" data-cuverie-chiffres-alerte={over}>{`⚠ ${over} en dépassement`}</span> : null}</span>} data-cuverie-chiffres="">
+    <div className="cuv-chiffres">{children}</div></CuvRepli>);
+}
 function LegendeTel() { const tel = useTel(); return tel ? <PlanLegend /> : null; }
 // 0.58.0-alpha.2 : libellé + liste du choix de la vue, déclaré au niveau global (jamais dans le rendu d'un autre composant)
 const VueChoixLigne = ({ t, children }) => <label className="flex items-center gap-2 text-sm"><span className="lbl mb-0">{t}</span>{children}</label>;
@@ -380,12 +387,12 @@ function TabCuverie() {
   const zoneEdit = (sid, zid) => setZoneForm({ siteId: sid, zone: (db.sites.find((s) => s.id === sid).zones || []).find((z) => z.id === zid) });
   return (
     <div>
-      <div className="mb-4 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+      <CuvChiffres repli={tel || serre} over={over}>
         <Kpi label={`Vin en cuverie${zFiltre ? ' (zones choisies)' : siteActif === 'all' ? '' : ' (site)'}`} value={fmtL(volTot)} sub={`sur ${fmtL(capTot)} de capacité`} />
         <Kpi label="Contenants occupés" value={`${occupied} / ${activeV.length}`} sub="actifs" />
         <Kpi label="Lots en stock" value={lotsIn.size} sub="en cuve" />
         <Kpi label="Capacités dépassées" value={over} tone={over ? 'bad' : 'ok'} sub={over ? 'à vérifier' : 'aucune'} onClick={over ? voirDepasses : undefined} va={over ? 'Voir les contenants' : undefined} />
-      </div>
+      </CuvChiffres>
       <div className="sitebar" role="group" aria-label="Sites de cuverie">
         <button type="button" className="sitebtn" aria-pressed={siteActif === 'all'} onClick={() => setSite('all')}><b>{sit.masque ? 'Tous vos sites' : 'Tous les sites'}</b><span className="text-xs text-ink2">{db.contenants.filter((c) => c.statut !== 'archive' && sit.siteVu(c.siteId)).length} contenants · {fmtL(sit.masque ? sum(db.contenants.filter((c) => sit.siteVu(c.siteId)), (c) => R.contVol[c.id] || 0) : R.totalVol)}</span></button>
         {sitesVus.map((s) => { const st = siteStat(s); return <button key={s.id} type="button" className="sitebtn" aria-pressed={siteActif === s.id} onClick={() => setSite(s.id)}><b>{s.nom}</b><span className="text-xs text-ink2">{st.n} contenants · {fmtL(st.vol)}</span></button>; })}
@@ -519,7 +526,7 @@ function IaSaisieContenant({ contId }) {
 function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
   const { db, R, act, confirm, showLot, camp, openMenu, openReport, editCont, openAnalyse, openHyg, rangerZone } = useApp();
   const [perso, setPerso] = useState(false); const [calc, setCalc] = useState(null); const [etiq, setEtiq] = useState(false);
-  const D = useContext(DroitCtx); /* 0.206.0-alpha.1 (audit L6a-02) */ const { dispo } = useFicheDispo('cont'); const lit = useLit(); // 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture
+  const tel = useTel(); const D = useContext(DroitCtx); /* 0.206.0-alpha.1 (audit L6a-02) */ const { dispo } = useFicheDispo('cont'); const lit = useLit(); // 0.205.0-alpha.1 (audit L3a-05) : selon les droits de lecture
   const c = db.contenants.find((x) => x.id === id);
   const sitF = useSites(); const horsSites = sitF.raison('contenant', c); // 0.201.0-alpha.1 : contenant d'un site hors de ceux de la personne — fiche en lecture, raison au survol
   const ps = lotsOfCont(R, id);
@@ -572,7 +579,7 @@ function ContSheet({ id, onClose, onBack, backLabel, onCloseAll }) {
   };
   return (
     <Sheet title={c.nom} sub={`${lbl(db, 'typesContenant', c.type)} · ${lbl(db, 'matieres', c.matiere)}${c.fabricant || c.annee ? ` · fabriqué${c.fabricant ? ` par ${c.fabricant}` : ''}${c.annee ? ` en ${c.annee}` : ''}` : ''}${db.sites.length > 1 ? ` · ${siteName(db, c.siteId)}` : ''}`} onClose={onClose} onBack={onBack} backLabel={backLabel} onCloseAll={onCloseAll} wide
-      footer={<>{D.suppr ? <Btn droit="cuverie" kind="danger" onClick={del} className="mr-auto" disabled={!!horsSites} title={horsSites || undefined}>Supprimer</Btn> : null}<Btn onClick={() => setEtiq(true)} title="Étiquette QR de ce contenant (fiche ouverte d’un scan)">🏷 Étiquette QR</Btn>{lit('trace', 'registres') ? <Btn onClick={() => openReport({ kind: 'cont', ids: [id] })}>🖨 Rapport…</Btn> : null}<Btn droit="cuverie" disabled={!!horsSites} title={horsSites || undefined} onClick={() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.')}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</Btn><Btn droit="cuverie" disabled={!!horsSites} title={horsSites || undefined} data-cont-modifier="" onClick={() => editCont(id)}>Modifier</Btn><Btn droit="ops pressoir analyses hygiene cuverie tirage cave degorgement mise" kind="primary" disabled={!!horsSites} title={horsSites || undefined} data-cont-operations="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(id, r.left, r.top - 8, true); }}>Opérations ▾</Btn></>}>
+      footer={<>{D.suppr ? <Btn droit="cuverie" kind="danger" onClick={del} className="mr-auto" disabled={!!horsSites} title={horsSites || undefined}>Supprimer</Btn> : null}<Btn onClick={() => setEtiq(true)} title="Étiquette QR de ce contenant (fiche ouverte d’un scan)">🏷 Étiquette QR</Btn>{lit('trace', 'registres') ? <Btn onClick={() => openReport({ kind: 'cont', ids: [id] })}>🖨 Rapport…</Btn> : null}<Btn droit="cuverie" disabled={!!horsSites} title={horsSites || undefined} onClick={() => act((d) => contSave(d, { ...c, statut: c.statut === 'archive' ? 'actif' : 'archive' }, id), c.statut === 'archive' ? 'Contenant réactivé.' : 'Contenant archivé.')}>{c.statut === 'archive' ? 'Réactiver' : 'Archiver'}</Btn>{/* 1.0.0-beta.4 (choix de l'exploitation) : « Opérations » est le bouton principal, « Modifier » est dans « ⋯ » (au téléphone, tout le reste du pied y est déjà) */}{tel ? <Btn droit="cuverie" disabled={!!horsSites} title={horsSites || undefined} data-cont-modifier="" onClick={() => editCont(id)}>Modifier</Btn> : D.ecrit('cuverie') ? <MenuDeroulant label="⋯" size="" title="Autres actions" menuLabel="Contenant" aria-label="Autres actions" data-cont-plus="">{(fermer) => <MenuItem ic="✎" disabled={!!horsSites} title={horsSites || undefined} data-cont-modifier="" onClick={() => { fermer(); editCont(id); }}>Modifier</MenuItem>}</MenuDeroulant> : null}<Btn droit="ops pressoir analyses hygiene cuverie tirage cave degorgement mise" kind="primary" disabled={!!horsSites} title={horsSites || undefined} data-cont-operations="" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(id, r.left, r.top - 8, true); }}>Opérations ▾</Btn></>}>
       <SitesHorsNotice kind="contenant" x={c} />
       <CuveEtiquettePerimee id={id} onImprimer={() => setEtiq(true)} />{/* 0.212.0-alpha.1 */}
       {c.statut !== 'archive' && !contEstCadre(db, c) && !horsSites && D.ecrit(OPS_SAISIE_MODULES) ? <IaSaisieContenant contId={id} /> : null}

@@ -73,7 +73,8 @@ fs.writeFileSync(FIC, JSON.stringify({ format: 'oenotrack-modele-codification', 
 {
   const { browser, page, errors } = await open({ viewport: { width: 390, height: 844 }, mobile: true, locale: 'en-US', init: "try { localStorage.setItem('oenotrack-langue', 'en'); } catch (e) {}" });
   await page.click('#tab-params'); await page.waitForTimeout(400); await page.locator('[data-params-item="codification"]').click(); await page.waitForTimeout(400);
-  await page.getByRole('tab', { name: /AI assistant & templates|Assistant IA & modèles/ }).click().catch(() => {}); await page.waitForTimeout(300);
+  // 1.0.0-beta.4 : au téléphone sans assistant configuré, l'onglet s'appelle « Modèles »
+  await page.getByRole('tab', { name: /^\W*Templates$/ }).click().catch(() => {}); await page.waitForTimeout(300);
   const t = await txt(page.locator('[data-codif-modeles-expl]'));
   ok('anglais, téléphone : section des modèles traduite, sans débordement', /Estate templates/.test(t) && /Import a template/.test(t) && (await largeur(page)) <= 390, t.slice(0, 200));
   ok('anglais : aucune erreur', !errors.length, errors);
