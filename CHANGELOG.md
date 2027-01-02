@@ -2,6 +2,12 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.5 — 02/01/2027
+
+- Œnotrack se trouve plus facilement dans Google et les autres moteurs de recherche : une page de présentation et une page par guide, en six langues.
+- Ces pages se lisent sans ouvrir l’application. Elles ne montrent que les textes d’aide et des données d’exemple, jamais les vôtres.
+- Présentation : elle parle à tous les vins et à toutes les régions à égalité, et mène aux guides de la cave.
+
 ## 1.0.0-beta.4 — 02/01/2027
 
 - Fiche d’une cuve : « Opérations » est le bouton principal. « Modifier » est dans « ⋯ ».

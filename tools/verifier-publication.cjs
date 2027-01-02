@@ -9,7 +9,8 @@ const fs = require('fs'); const path = require('path'); const crypto = require('
 const FERMES = require('./chemins-fermes.cjs');
 const IGNORES = new Set(['README.md', 'CHANGELOG.md', 'LICENCE.txt', 'code-source.zip']); // copies de documents du dépôt, archive des sources (jamais à la racine)
 const A_LA_RACINE = new Set(['build.mjs', 'package.json', 'package-lock.json']); // outils du dépôt, pas des pages du site
-const SERVIS = /\.(html?|m?js|css|wasm|svg|json|webmanifest)$/i;
+const SERVIS = /\.(html?|m?js|css|wasm|svg|json|webmanifest|xml)$/i;
+const { DOSSIERS: PUBLIQUES } = require('./pages-publiques.cjs'); // 1.0.0-beta.5
 const empreinte = (o) => crypto.createHash('sha256').update(o).digest('hex');
 const lister = (dossier, sous = '') => (fs.existsSync(path.join(dossier, sous)) ? fs.readdirSync(path.join(dossier, sous), { withFileTypes: true }).flatMap((x) => { const r = sous ? `${sous}/${x.name}` : x.name; return x.isDirectory() ? lister(dossier, r) : [r]; }).sort() : []);
 // où la première différence se trouve, en clair (la page tient sur quelques très longues lignes)
@@ -26,7 +27,7 @@ function comparer(racine, construit) {
   });
   const connus = new Set(F);
   // app/ (0.208.0-alpha.1) : un fichier d'une version précédente resté là est signalé aussi (à retirer)
-  [...lister(racine, 'vendor'), ...lister(racine, 'app'), ...lister(racine, 'absent'), ...lister(racine, 'guides')].forEach((r) => { if (!connus.has(r)) pb.push(`${r} : servi par le site, mais construit par aucune source`); });
+  [...lister(racine, 'vendor'), ...lister(racine, 'app'), ...lister(racine, 'absent'), ...lister(racine, 'guides'), ...PUBLIQUES.flatMap((x) => lister(racine, x))].forEach((r) => { if (!connus.has(r)) pb.push(`${r} : servi par le site, mais construit par aucune source`); });
   fs.readdirSync(racine, { withFileTypes: true }).filter((x) => x.isFile() && SERVIS.test(x.name) && !connus.has(x.name) && !A_LA_RACINE.has(x.name)).forEach((x) => pb.push(`${x.name} : servi par le site, mais construit par aucune source`));
   // 0.219.0-alpha.1 (audit L3a-16) : tout ce qui est à la racine sans être du site est fermé par _redirects, et rien du site ne l'est
   if (F.includes('_redirects')) pb.push(...FERMES.controler({ racine, site: F, texte: fs.readFileSync(path.join(construit, '_redirects'), 'utf8') }));
