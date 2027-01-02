@@ -46,6 +46,8 @@ function DegGuidee({ degId, dgId, voir, onFin, ech0, seul = true }) {
     const reste = E.filter((e) => e.id !== ech.id && !(d.evaluations || []).some((v) => v.echantillonId === e.id && v.degustateurId === dgId)); const nx = reste.find((e) => E.indexOf(e) > i) || reste[0];
     if (nx) ouvrir(nx.id); else if (onFin) onFin();
   };
+  // le total suit les notes par partie (récapitulatif juste ; une partie vidée retire le total, comme affiché)
+  const notesParties = (v) => { const L = B.parties.map(([k]) => v[k]); set({ notes: v, note: L.every((x) => hasNum(x)) ? String(r2(sum(L, num))) : '' }); };
   const resume = et.id === 'recap' ? degGuideeResume(db, d, dgEchFamille(ech, f), f, 'simple') : [];
   // depuis une case, passer à la fiche entière ne change pas la fiche préférée du dégustateur
   const versExpert = () => { if (!ech0) ftNiveauMemoEcrire(ftNiveauCle(d, g), 'expert'); setExpert({ le: v0 ? v0.le : '' }); };
@@ -65,7 +67,7 @@ function DegGuidee({ degId, dgId, voir, onFin, ech0, seul = true }) {
       {et.aide ? <p className="help mb-2">{et.aide}</p> : null}
       {et.criteres.map((c) => <DgCritereSaisie key={c.id} c={c} ech={ech} f={f} set={set} />)}
       {et.aromes ? <Group label="Arômes perçus" className="dg-large"><DgDescripteurs nom="aromes" familles={ftAromes(db, def)} value={f.aromes} onChange={(v) => set({ aromes: v })} vide="Touchez une famille, puis les arômes perçus." exemple="Chercher (citron, brioche…)" /></Group> : null}
-      {et.note && complete && B.parties.length ? <DgNotes B={B} notes={f.notes} note={f.note} onNotes={(v) => set({ notes: v })} onNote={(v) => set({ note: v })} /> : et.note ? <Field label={`Note sur ${B.total}`} champ="note"><NI value={f.note} onChange={(v) => set({ note: v })} aria-label={`Note sur ${B.total}`} data-dg-guidee-note="" style={{ maxWidth: 140 }} /></Field> : null}
+      {et.note && complete && B.parties.length ? <DgNotes B={B} notes={f.notes} note={f.note} onNotes={notesParties} onNote={(v) => set({ note: v })} /> : et.note ? <Field label={`Note sur ${B.total}`} champ="note"><NI value={f.note} onChange={(v) => set({ note: v })} aria-label={`Note sur ${B.total}`} data-dg-guidee-note="" style={{ maxWidth: 140 }} /></Field> : null}
       {et.decision ? <Group label="Avis"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Avis">{DG_DECISIONS.map(([id, lab]) => <button key={id} type="button" className={cx('opr-tog dg-gros', f.decision === id && 'on')} aria-pressed={f.decision === id} onClick={() => set({ decision: f.decision === id ? '' : id })} data-dg-avis={id}>{lab}</button>)}</div></Group> : null}
       {et.defauts ? <details className="dg-guidee-defauts" open={f.defauts.length > 0 || undefined}><summary>{f.defauts.length ? `⚠ Altérations (${f.defauts.length})` : '⚠ Une altération ?'}</summary><DgDescripteurs nom="defauts" familles={ftDefauts(db, def)} value={f.defauts} onChange={(v) => set({ defauts: v })} vide="Aucune altération cochée." exemple="Chercher (réduit, bouchon…)" /></details> : null}
       {et.commentaire ? <Field label="Un mot (facultatif)"><TA rows={2} value={f.commentaire} onChange={(v) => set({ commentaire: v })} placeholder="Ce qui vous a marqué…" data-dg-guidee-commentaire="" /></Field> : null}
