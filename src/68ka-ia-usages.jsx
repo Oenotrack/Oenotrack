@@ -87,11 +87,16 @@ function useIaUsage() {
   }, [toast]);
   return { refus, demander, demanderParties };
 }
+// 1.0.0-beta.4 : au téléphone, sans aucun assistant configuré (appareil ou équipe), les boutons de l'assistant IA et ce qui ne sert qu'à lui ne sont pas
+// montrés ; ils reviennent dès qu'un assistant est configuré (Paramètres › Assistant IA, toujours accessible). Ordinateur et tablette : inchangés.
+function useIaCachee() { const tel = useTel(); useIaRegle(); return tel && !iaConfigure(); }
+const SiIa = ({ children }) => (useIaCachee() ? null : children);
 // explique : raison d'un bouton grisé affichée sous le bouton (pas seulement au survol), avec « Activer cet usage » quand il est désactivé sur
 // cet appareil (0.62.0-alpha.1 : bouton de codification par l'IA resté grisé sans explication visible)
-function IaBouton({ usage, children, onClick, size = 'sm', busy, explique, ...p }) {
-  const ia = useIaUsage(); const [, maj] = useState(0); const raison = ia.refus(usage); const u = iaUsageDef(usage);
-  if (!u) return null;
+// garder : toujours montré (configuration guidée, qui mène au réglage de l'assistant)
+function IaBouton({ usage, children, onClick, size = 'sm', busy, explique, garder, ...p }) {
+  const cachee = useIaCachee(); const ia = useIaUsage(); const [, maj] = useState(0); const raison = ia.refus(usage); const u = iaUsageDef(usage);
+  if (!u || (cachee && !garder)) return null;
   const b = <Btn size={size} {...p} disabled={!!raison || busy || p.disabled} title={raison || `${u.nom} — ${u.envoie}`} onClick={onClick} data-ia-bouton={usage}>{busy ? <Sablier taille={16} /> : '🤖 '}{children || u.nom}</Btn>;
   const bc = <span className="ia-bouton">{b}<IaChoix usage={usage} disabled={!!busy} /></span>; // 0.169.0-alpha.1 : assistant au choix, à côté du bouton
   return explique && raison ? <>{bc}<IaRefusNotice usage={usage} onActive={() => maj((n) => n + 1)} /></> : bc;

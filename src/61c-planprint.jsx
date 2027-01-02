@@ -142,7 +142,7 @@ function PlanPrintDialog({ siteIds, zonesSel, onClose }) {
   const zTitre = (s, sel) => (sel.length ? sel.map((k) => [k, k === ZONE_HORS ? '' : ((s.zones || []).find((z) => z.id === k) || {}).label || '—']) : null);
   // pages : une par site (zones choisies), ou une par zone choisie quand « une page par zone » est coché
   const pages = sites.flatMap((s) => { const sel = zSel(s); const parts = opt.parZone && sel.length > 1 ? sel.map((k) => [k]) : [sel]; return parts.map((p) => ({ s, sel: p, key: `${s.id}|${p.join(',')}` })); });
-  const pageW = opt.page === 'A3' ? 1500 : opt.page === 'portrait' ? 760 : 1100; const zoom = ww ? clamp((ww - 8) / pageW, 0.3, 1) : 0.7;
+  const pageW = opt.page === 'A3' ? 1500 : opt.page === 'portrait' ? 760 : 1100; const zoom = ww ? clamp((ww - 8) / pageW, 0.15, 1) : 0.7;
   const pdf = async () => {
     if (!ref.current) return; setBusy(true);
     const units = Array.from(ref.current.querySelectorAll('.planpage')).map((el) => (el.dataset.fit === 'width'

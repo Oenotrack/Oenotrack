@@ -46,47 +46,100 @@ function EquipForm({ id, onClose, onSaved }) {
   );
 }
 
+/* 1.0.0-beta.4 (choix de l'exploitation) : la fiche se lit en sections à l'écran ; la feuille de papier (EquipPapier, inchangée) reste derrière
+   « ⬇ PDF » et « 🖨 Imprimer ». Elle est tenue hors de l'écran, à la largeur qu'elle avait sur ordinateur : même feuille depuis tous les appareils. */
+// section de la fiche ; au téléphone, une section de plus de trois lignes se replie (le titre porte son nombre)
+const EQUIP_REPLI_MIN = 3;
+function EquipSec({ titre, n, sous, right, children, ...p }) {
+  const tel = useTel();
+  if (tel && n > EQUIP_REPLI_MIN) return <RepliTel titre={titre} className="equip-repli" {...p}>{right ? <div className="mb-2 flex flex-wrap gap-2">{right}</div> : null}{children}</RepliTel>;
+  if (sous) return <div {...p}><h4 className="equip-sous-t">{titre}</h4>{children}</div>;
+  return <Sec title={titre} right={right} className="equip-sec" {...p}>{children}</Sec>;
+}
+const equipVerifPhrase = (v) => [v.periodeMois ? `tous les ${v.periodeMois} mois` : '', v.derniere ? `dernière le ${fmtDate(v.derniere)}` : '', v.valideJusquau ? `valable jusqu’au ${fmtDate(v.valideJusquau)}` : '', v.organisme].filter(Boolean).join(' · ') || '—';
+// fiche à l'écran : tout ce que porte la feuille, rien de plus ni de moins
+function EquipEcran({ e, S, H, site, children }) {
+  const { db } = useApp(); const [vue, setVue] = useState(null);
+  const ligne = (k, v) => (v ? <div><dt>{k}</dt><dd translate="no">{v}</dd></div> : null); // données saisies : jamais traduites
+  const pannes = H.interventions.filter((m) => m.statut === 'ouverte'); const DI0 = H.docs.filter((d) => d.cible.type === 'maintenance');
+  const date = (v) => <span className="num">{v ? fmtDate(v) : '—'}</span>;
+  return (<>
+    <EquipSec titre="Identité" data-equip-sec="identite"><dl className="equip-ident">
+      {ligne('Marque, modèle', [e.marque, e.modele].filter(Boolean).join(' · '))}{ligne('N° de série', e.numSerie)}{ligne('Mise en service', e.annee)}{ligne('Fournisseur, installateur', e.fournisseur)}
+      {ligne('Site, emplacement', [site && site.nom, e.emplacement].filter(Boolean).join(' · '))}{ligne('Garantie jusqu’au', e.garantieJusquau ? fmtDate(e.garantieJusquau) : '')}
+      <div><dt>État</dt><dd>{EQUIP_ETAT_TXT[S.k]}</dd></div>
+      <div><dt>En contact avec le moût ou le vin</dt><dd data-equip-contact={equipContactVin(e)}>{equipContactVin(e) === 'oui' ? 'Oui' : 'Non'}</dd></div>
+      {S.verif.k !== 'aucune' ? <div className="large"><dt>Vérification périodique</dt><dd>{equipVerifPhrase(S.verif)}</dd></div> : null}
+      {(e.champs || []).map((c, i) => <div key={i} translate="no"><dt>{c.label}</dt><dd>{c.valeur}</dd></div>)}
+      {e.notes ? <div className="large"><dt>Notes</dt><dd className="whitespace-pre-line" translate="no">{e.notes}</dd></div> : null}
+    </dl></EquipSec>
+    <EquipSec titre="Maintenance et pannes" data-equip-sec="maintenance"><div className="equip-sous">
+      {pannes.map((m) => <Notice key={m.id} tone="bad"><span>⚠ Panne en cours</span>{m.date ? <span className="num">{` · ${fmtDate(m.date)}`}</span> : null}{m.probleme ? <><span>{' : '}</span><b translate="no">{m.probleme}</b></> : null}</Notice>)}
+      <EquipSec sous n={S.plan.length} titre={`Plan de maintenance (${S.plan.length})`} data-equip-sec="plan">{S.plan.length ? <Tbl id="equip-plan" perso={false} rows={S.plan} cols={[{ h: 'Ligne du plan', cls: 'tc-nom', r: ({ e: p }) => <b translate="no">{p.libelle}</b> }, { h: 'Type', r: ({ e: p }) => hygLib(MAINT_TYPES, p.type) }, { h: 'Fréquence', r: ({ e: p }) => <MaintFreqs e={p} /> }, { h: 'Dernière', r: ({ s }) => date(s.derniere) },
+        { h: 'Prochaine', r: ({ s }) => <div>{s.echeance ? date(s.echeance) : (s.decl || []).length ? null : '—'}<MaintProgres s={s} equipId={e.id} /></div> }, { h: 'État', r: ({ s }) => { const k = equipPlanK(s, e.id); const E = MAINT_ETAT[k] || ['', k]; return <Chip tone={E[0]}>{E[1]}</Chip>; } }]} /> : <p className="text-sm text-ink2">Aucune ligne du plan de maintenance ne couvre ce matériel.</p>}</EquipSec>
+      <EquipSec sous n={H.interventions.length} titre={`Interventions (${H.interventions.length})`} data-equip-sec="interventions">{H.interventions.length ? <Tbl id="equip-interventions" perso={false} page={30} plus="equip-interventions" rows={H.interventions} cols={[{ h: 'Date', r: (m) => date(m.date) }, { h: 'Type', r: (m) => <div><span>{hygLib(MAINT_TYPES, m.type)}</span>{m.statut === 'ouverte' ? <span className="text-bad"> (panne en cours)</span> : null}</div> }, { h: 'Détail', r: (m) => <span translate="no">{[m.probleme, m.interventions].filter(Boolean).join(' — ')}</span> }, { h: 'Intervenant', r: (m) => (m.intervenant ? <span translate="no">{m.intervenant}</span> : '') },
+        { h: 'Résultat', r: (m) => <div><span>{hygLib(MAINT_RESULTATS, m.resultat)}</span>{maintRemiseActive(m) ? <span className="block text-xs text-ink2"><span>{maintRemiseAttendue(m) ? 'contrôle à faire' : 'remis en service'}</span>{maintRemiseAttendue(m) ? null : <span translate="no">{` ${fmtDate(m.remise.date)} (${m.remise.par})`}</span>}</span> : null}</div> }]} /> : <p className="text-sm text-ink2">Aucune intervention.</p>}</EquipSec>
+    </div></EquipSec>
+    {children}
+    {H.produits.length ? <EquipSec n={H.produits.length} titre={`Produits de maintenance utilisés (${H.produits.length})`} data-equip-sec="produits" data-equip-produits-maint=""><Tbl id="equip-produits" perso={false} page={40} plus="equip-produits" rows={H.produits} cols={[{ h: 'Date', r: (x) => date(x.date) }, { h: 'Produit', cls: 'tc-nom', r: (x) => <b translate="no">{x.nom}</b> }, { h: 'Quantité', r: (x) => <span className="num" translate="no">{hasNum(x.qty) ? `${fmt(x.qty, 2)} ${x.unite || ''}`.trim() : '—'}</span> }, { h: 'Lot', r: (x) => <span translate="no">{x.numLot || '—'}</span> }, { h: 'Contact alimentaire', r: (x) => (x.contact === 'oui' ? 'apte' : x.contact === 'non' ? 'non apte' : 'non renseigné') }]} /></EquipSec> : null}
+    {H.hygiene.length ? <EquipSec n={H.hygiene.length} titre={`Nettoyages (${H.hygiene.length})`} data-equip-sec="nettoyages"><Tbl id="equip-nettoyages" perso={false} page={30} plus="equip-nettoyages" rows={H.hygiene} cols={[{ h: 'Date', r: (h) => date(h.date) }, { h: 'Action', r: (h) => <span>{lbl(db, 'actionsHygiene', h.actionId)}</span> }, { h: 'Produits', r: (h) => (h.produit ? <span translate="no">{h.produit}</span> : '') }, { h: 'Opérateur(s)', r: (h) => <span translate="no">{operateursNoms(db, h.operateurs) || h.operateur || ''}</span> }]} /></EquipSec> : null}
+    {H.ops.length ? <EquipSec n={H.ops.length} titre={`Utilisations (${H.ops.length})`} data-equip-sec="utilisations"><Tbl id="equip-utilisations" perso={false} page={30} plus="equip-utilisations" rows={H.ops} cols={[{ h: 'Date', r: (o) => date(o.date) }, { h: 'Opération', r: (o) => <span>{opNom(o)}</span> }]} /></EquipSec> : null}
+    {DI0.length ? <EquipSec n={DI0.length} titre={`Documents des interventions (${DI0.length})`} data-equip-sec="docs-interventions"><ul className="divide-y divide-[var(--line)] text-sm">{DI0.map((d) => <li key={d.id} className="flex flex-wrap items-center gap-2 py-1.5"><button type="button" className="linkish min-w-0 text-left" onClick={() => setVue(d)} data-equip-doc-intervention={d.id}><b translate="no">{docNom(d)}</b></button><span className="text-xs text-ink2">{docCatLabel('op', d.cat)}</span><span className="num ml-auto text-xs text-ink2">{fmtDate(d.date || '')}</span></li>)}</ul></EquipSec> : null}
+    {vue ? <DocViewer doc={vue} onClose={() => setVue(null)} locked /> : null}
+  </>);
+}
+// feuille de papier : impression et PDF, comme avant
+function EquipPapier({ e, S, H, site, refEl }) {
+  const { db } = useApp(); const ligne = (k, v) => (v ? <tr><th style={{ width: '34%' }}>{k}</th><td translate="no">{v}</td></tr> : null);
+  return (<div className="equip-papier" aria-hidden="true" data-equip-papier={e.id}>
+    <div ref={refEl} className="report">
+      <ReportHead title={`Fiche équipement — ${e.label}`} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} />
+      <table><tbody>
+        {ligne('Marque, modèle', [e.marque, e.modele].filter(Boolean).join(' · '))}{ligne('N° de série', e.numSerie)}{ligne('Mise en service', e.annee)}{ligne('Fournisseur, installateur', e.fournisseur)}
+        {ligne('Site, emplacement', [site && site.nom, e.emplacement].filter(Boolean).join(' · '))}{ligne('Garantie jusqu’au', e.garantieJusquau ? fmtDate(e.garantieJusquau) : '')}
+        <tr><th>État</th><td>{EQUIP_ETAT_TXT[S.k]}</td></tr>
+        <tr><th>En contact avec le moût ou le vin</th><td>{equipContactVin(e) === 'oui' ? 'Oui' : 'Non'}</td></tr>
+        {S.verif.k !== 'aucune' ? <tr><th>Vérification périodique</th><td>{equipVerifPhrase(S.verif)}</td></tr> : null}
+        {(e.champs || []).map((c, i) => <tr key={i} translate="no"><th>{c.label}</th><td>{c.valeur}</td></tr>)}
+        {ligne('Notes', e.notes)}
+      </tbody></table>
+      <h3>Plan de maintenance</h3>
+      {S.plan.length ? <RTable head={['Ligne du plan', 'Type', 'Fréquence', 'Dernière', 'Prochaine', 'État']} rows={S.plan.map(({ e: p, s }) => { const k = equipPlanK(s, e.id); return [p.libelle, hygLib(MAINT_TYPES, p.type), <MaintFreqs e={p} />, s.derniere ? fmtDate(s.derniere) : '—', <>{s.echeance ? fmtDate(s.echeance) : (s.decl || []).length ? '' : '—'}<MaintProgres s={s} equipId={e.id} /></>, (MAINT_ETAT[k] || ['', k])[1]]; })} /> : <p className="muted">Aucune ligne du plan de maintenance ne couvre ce matériel.</p>}
+      <h3>{`Interventions (${H.interventions.length})`}</h3>
+      <RTable head={['Date', 'Type', 'Détail', 'Intervenant', 'Résultat']} rows={H.interventions.map((m) => [fmtDate(m.date), `${hygLib(MAINT_TYPES, m.type)}${m.statut === 'ouverte' ? ' (panne en cours)' : ''}`, [m.probleme, m.interventions].filter(Boolean).join(' — '), m.intervenant || '', <><span>{hygLib(MAINT_RESULTATS, m.resultat)}</span>{maintRemiseActive(m) ? <><br /><span>{maintRemiseAttendue(m) ? 'contrôle à faire' : 'remis en service'}</span>{maintRemiseAttendue(m) ? null : <span translate="no">{` ${fmtDate(m.remise.date)} (${m.remise.par})`}</span>}</> : null}</>])} empty="Aucune intervention." />
+      {H.produits.length ? <div><h3>{`Produits de maintenance utilisés (${H.produits.length})`}</h3><RTable head={['Date', 'Produit', 'Quantité', 'Lot', 'Contact alimentaire']} rows={H.produits.slice(0, 40).map((x) => [fmtDate(x.date), x.nom, hasNum(x.qty) ? `${fmt(x.qty, 2)} ${x.unite || ''}`.trim() : '—', x.numLot || '—', x.contact === 'oui' ? 'apte' : x.contact === 'non' ? 'non apte' : 'non renseigné'])} /></div> : null}
+      {H.hygiene.length ? <><h3>{`Nettoyages (${H.hygiene.length})`}</h3><RTable head={['Date', 'Action', 'Produits', 'Opérateur(s)']} rows={H.hygiene.slice(0, 30).map((h) => [fmtDate(h.date), lbl(db, 'actionsHygiene', h.actionId), h.produit || '', operateursNoms(db, h.operateurs) || h.operateur || ''])} /></> : null}
+      {H.ops.length ? <><h3>{`Utilisations (${H.ops.length})`}</h3><RTable head={['Date', 'Opération']} rows={H.ops.slice(0, 30).map((o) => [fmtDate(o.date), opNom(o)])} /></> : null}
+      {H.docs.length ? <><h3>{`Documents (${H.docs.length})`}</h3><RTable head={['Document', 'Catégorie', 'Date']} rows={H.docs.map((d) => [docNom(d), docCatLabel(d.cible && d.cible.type === 'maintenance' ? 'op' : 'equipement', d.cat), fmtDate(d.date || '')])} /></> : null}
+    </div>
+  </div>);
+}
+
 // fiche d'un équipement : état, maintenance, historique, documents ; imprimable
 function EquipFiche({ id, onClose }) {
   const { db, act, confirm, uid } = useApp(); const hs = useSites().raison('equipement', id); /* 0.211.0-alpha.1 */ const ref = useRef(null); const [ed, setEd] = useState(false); const [mt, setMt] = useState(null); const [pm, setPm] = useState(null); const [pmEd, setPmEd] = useState(null); const [pmMv, setPmMv] = useState(null); const t = todayISO();
   const e = equipementsDe(db).find((x) => x.id === id); const out = useReportOutput(ref, `fiche-equipement-${e ? slug(e.label) : ''}`);
   if (!e) return null;
-  const S = equipEtat(db, e, t); const H = equipHistorique(db, e.id); const site = (db.sites || []).find((x) => x.id === e.siteId);
+  const S = equipEtat(db, e, t); const H = equipHistorique(db, e.id); const nDocs = H.docs.filter((d) => d.cible.type === 'equipement').length; const site = (db.sites || []).find((x) => x.id === e.siteId);
   const suppr = async () => { if (await confirm({ title: `Supprimer « ${e.label} » ?`, body: 'Possible seulement pour un matériel jamais utilisé ; sinon passez-le en « Réformé ».', ok: 'Supprimer', danger: true })) { const r = act((d) => equipementSupprimer(d, e.id), 'Équipement supprimé.'); if (r && r.ok) onClose(); } };
-  const ligne = (k, v) => (v ? <tr><th style={{ width: '34%' }}>{k}</th><td translate="no">{v}</td></tr> : null); // données saisies : jamais traduites
   return (
     <SiteZone raison={hs}><Sheet wide title={e.label} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} onClose={onClose}
       footer={<><Btn droit="equipements technique" kind="danger" className="mr-auto" onClick={suppr}>Supprimer</Btn><BoutonsSortie out={out} html={false} /></>}>
       <SitesHorsNotice kind="equipement" x={hs ? e : null} />
-      <div className="no-print mb-3 flex flex-wrap items-center gap-2" data-equip-fiche={e.id}>
+      <div className="mb-4 flex flex-wrap items-center gap-2" data-equip-fiche={e.id}>
         <EquipEtatChip k={S.k} /><VerifChip v={S.verif} /><IaTrace ia={e.ia} />{e.aVerifier ? <><Chip tone="warn" data-equip-a-verifier={e.id}>proposé par l’IA, à vérifier</Chip><Btn size="sm" onClick={() => act((d) => iaMdVerifie(d, 'materiel', e.id, uid), 'Fiche du matériel vérifiée.')} data-equip-verifie="">✓ Vérifié</Btn></> : null}
         <span className="ml-auto flex flex-wrap gap-1"><Btn droit="equipements technique" size="sm" onClick={() => setEd(true)} data-equip-modifier="">Modifier la fiche</Btn><Btn droit="hygiene equipements" size="sm" kind="primary" onClick={() => setMt({ preset: { equipementId: e.id, type: 'curative', statut: 'ouverte' } })}>⚠ Signaler une panne</Btn><Btn size="sm" onClick={() => setMt({ preset: { equipementId: e.id, entreeId: S.plan.length === 1 ? S.plan[0].e.id : '', type: 'preventive' } })} droit="hygiene equipements">＋ Intervention</Btn>{S.remise ? <Btn droit="hygiene equipements" size="sm" onClick={() => setMt({ remise: S.remise.id })} data-equip-remise={S.remise.id}>✓ Contrôler la remise en service</Btn> : null}{equipCompteur(e) ? <Btn droit="hygiene equipements" size="sm" onClick={() => setMt({ compteur: e.id })} data-equip-compteur="">Relever le compteur</Btn> : null}<DocsButton cible={{ type: 'equipement', id: e.id }} kind="equipement" title={e.label} /></span>
       </div>
-      <div ref={ref} className="report">
-        <ReportHead title={`Fiche équipement — ${e.label}`} sub={hygLib(EQUIP_CATEGORIES, equipCategorie(e))} />
-        <table><tbody>
-          {ligne('Marque, modèle', [e.marque, e.modele].filter(Boolean).join(' · '))}{ligne('N° de série', e.numSerie)}{ligne('Mise en service', e.annee)}{ligne('Fournisseur, installateur', e.fournisseur)}
-          {ligne('Site, emplacement', [site && site.nom, e.emplacement].filter(Boolean).join(' · '))}{ligne('Garantie jusqu’au', e.garantieJusquau ? fmtDate(e.garantieJusquau) : '')}
-          <tr><th>État</th><td>{EQUIP_ETAT_TXT[S.k]}</td></tr>
-          <tr><th>En contact avec le moût ou le vin</th><td data-equip-contact={equipContactVin(e)}>{equipContactVin(e) === 'oui' ? 'Oui' : 'Non'}</td></tr>
-          {S.verif.k !== 'aucune' ? <tr><th>Vérification périodique</th><td>{[S.verif.periodeMois ? `tous les ${S.verif.periodeMois} mois` : '', S.verif.derniere ? `dernière le ${fmtDate(S.verif.derniere)}` : '', S.verif.valideJusquau ? `valable jusqu’au ${fmtDate(S.verif.valideJusquau)}` : '', S.verif.organisme].filter(Boolean).join(' · ') || '—'}</td></tr> : null}
-          {(e.champs || []).map((c, i) => <tr key={i} translate="no"><th>{c.label}</th><td>{c.valeur}</td></tr>)}
-          {ligne('Notes', e.notes)}
-        </tbody></table>
-        <h3>Plan de maintenance</h3>
-        {S.plan.length ? <RTable head={['Ligne du plan', 'Type', 'Fréquence', 'Dernière', 'Prochaine', 'État']} rows={S.plan.map(({ e: p, s }) => { const k = equipPlanK(s, e.id); return [p.libelle, hygLib(MAINT_TYPES, p.type), <MaintFreqs e={p} />, s.derniere ? fmtDate(s.derniere) : '—', <>{s.echeance ? fmtDate(s.echeance) : (s.decl || []).length ? '' : '—'}<MaintProgres s={s} equipId={e.id} /></>, (MAINT_ETAT[k] || ['', k])[1]]; })} /> : <p className="muted">Aucune ligne du plan de maintenance ne couvre ce matériel.</p>}
-        <h3>{`Interventions (${H.interventions.length})`}</h3>
-        <RTable head={['Date', 'Type', 'Détail', 'Intervenant', 'Résultat']} rows={H.interventions.map((m) => [fmtDate(m.date), `${hygLib(MAINT_TYPES, m.type)}${m.statut === 'ouverte' ? ' (panne en cours)' : ''}`, [m.probleme, m.interventions].filter(Boolean).join(' — '), m.intervenant || '', <><span>{hygLib(MAINT_RESULTATS, m.resultat)}</span>{maintRemiseActive(m) ? <><br /><span>{maintRemiseAttendue(m) ? 'contrôle à faire' : 'remis en service'}</span>{maintRemiseAttendue(m) ? null : <span translate="no">{` ${fmtDate(m.remise.date)} (${m.remise.par})`}</span>}</> : null}</>])} empty="Aucune intervention." />
-        {H.produits.length ? <div data-equip-produits-maint=""><h3>{`Produits de maintenance utilisés (${H.produits.length})`}</h3><RTable head={['Date', 'Produit', 'Quantité', 'Lot', 'Contact alimentaire']} rows={H.produits.slice(0, 40).map((x) => [fmtDate(x.date), x.nom, hasNum(x.qty) ? `${fmt(x.qty, 2)} ${x.unite || ''}`.trim() : '—', x.numLot || '—', x.contact === 'oui' ? 'apte' : x.contact === 'non' ? 'non apte' : 'non renseigné'])} /></div> : null}
-        {H.hygiene.length ? <><h3>{`Nettoyages (${H.hygiene.length})`}</h3><RTable head={['Date', 'Action', 'Produits', 'Opérateur(s)']} rows={H.hygiene.slice(0, 30).map((h) => [fmtDate(h.date), lbl(db, 'actionsHygiene', h.actionId), h.produit || '', operateursNoms(db, h.operateurs) || h.operateur || ''])} /></> : null}
-        {H.ops.length ? <><h3>{`Utilisations (${H.ops.length})`}</h3><RTable head={['Date', 'Opération']} rows={H.ops.slice(0, 30).map((o) => [fmtDate(o.date), opNom(o)])} /></> : null}
-        {H.docs.length ? <><h3>{`Documents (${H.docs.length})`}</h3><RTable head={['Document', 'Catégorie', 'Date']} rows={H.docs.map((d) => [docNom(d), docCatLabel(d.cible && d.cible.type === 'maintenance' ? 'op' : 'equipement', d.cat), fmtDate(d.date || '')])} /></> : null}
+      <div className="equip-sections">
+        <EquipEcran e={e} S={S} H={H} site={site}>
+          <EquipUsageBloc e={e} onReleve={(rid) => setMt({ compteur: e.id, releve: rid })} />
+          <EquipProduitsPrevus e={e} onProduit={setPm} />
+        </EquipEcran>
+        {/* 0.72.0-alpha.1 : documents de l'équipement consultés, téléchargés et classés depuis la fiche */}
+        <EquipSec n={nDocs} titre={nDocs ? `📎 Documents de l’équipement (${nDocs})` : '📎 Documents de l’équipement'} data-equip-docs={e.id}><DocsMateriel cible={{ type: 'equipement', id: e.id }} kind="equipement" titre={e.label} /><NoticesRechercheBtn e={e} />{/* 0.197.0-alpha.1 */}</EquipSec>
       </div>
-      <EquipUsageBloc e={e} onReleve={(rid) => setMt({ compteur: e.id, releve: rid })} />
-      <EquipProduitsPrevus e={e} onProduit={setPm} />
+      <EquipPapier e={e} S={S} H={H} site={site} refEl={ref} />
       {pm ? <MaintProduitFiche id={pm} onClose={() => setPm(null)} onModifier={() => setPmEd(pm)} onMouv={(o) => setPmMv(o)} /> : null}{pmEd ? <MaintProduitForm id={pmEd} onClose={() => setPmEd(null)} /> : null}{pmMv ? <MaintMouvForm produitId={pmMv.produitId} id={pmMv.id} onClose={() => setPmMv(null)} /> : null}
-      {/* 0.72.0-alpha.1 : documents de l'équipement consultés, téléchargés et classés depuis la fiche */}
-      <Sec title="📎 Documents de l’équipement" className="no-print mt-5" data-equip-docs={e.id}><DocsMateriel cible={{ type: 'equipement', id: e.id }} kind="equipement" titre={e.label} /><NoticesRechercheBtn e={e} />{/* 0.197.0-alpha.1 */}</Sec>
       {ed ? <EquipForm id={e.id} onClose={() => setEd(false)} /> : null}
       <MaintDialogue mt={mt} onClose={() => setMt(null)} />
     </Sheet></SiteZone>

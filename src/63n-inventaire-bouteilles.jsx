@@ -10,6 +10,25 @@ function HabCompteChamps({ l, v, onChange }) {
    compté. Seuls les écarts sont enregistrés, réunis en une saisie groupée « Inventaire des bouteilles » : un même lot qui manque à un
    endroit et se retrouve à un autre devient un déplacement ; le reste, un manquant ou un excédent. Une ligne laissée vide n'est pas
    comptée. Feuille d'inventaire à imprimer pour la cave. Moteur : 16jg (btInventaireLignes, btInventaireEcarts, btInventaireEnregistrer). */
+/* 1.0.0-beta.4 (choix de l'exploitation) : décompte des tas toujours à l'écran pendant la saisie, « 12 tas comptés sur 40 ». Barre collée sous le titre
+   de la fiche : au téléphone, le clavier couvre le pied et ses boutons, jamais le haut. Un tas compté à zéro est compté, un nombre à corriger non.
+   Lecteurs d'écran : annoncé poliment, une fois la saisie posée. */
+const btInventaireTasComptes = (L, comptes) => (L || []).filter((l) => { const lu = habCompteLire(l, (comptes || {})[l.cle]); return !lu.vide && !lu.erreur; }).length;
+function BtInventaireDecompte({ fait, total }) {
+  const ref = useRef(null); const texte = `${fmt(fait)} ${fait > 1 ? 'tas comptés' : 'tas compté'} sur ${fmt(total)}`; const [dit, setDit] = useState(texte);
+  useEffect(() => { const h = setTimeout(() => setDit(texte), 1200); return () => clearTimeout(h); }, [texte]);
+  // hauteur du titre de la fiche (une ou deux lignes) et, clavier ouvert, décalage de la partie visible de l'écran
+  useEffect(() => {
+    const el = ref.current; const tete = el && el.closest('.sheet') && el.closest('.sheet').querySelector('.sheet-h'); if (!tete) return undefined; const vv = window.visualViewport || null;
+    const poser = () => el.style.setProperty('--inv-haut', `${Math.max(tete.offsetHeight, Math.round((vv && vv.scale === 1 && vv.offsetTop) || 0))}px`); poser();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(poser) : null; if (ro) ro.observe(tete); if (vv) { vv.addEventListener('resize', poser); vv.addEventListener('scroll', poser); }
+    return () => { if (ro) ro.disconnect(); if (vv) { vv.removeEventListener('resize', poser); vv.removeEventListener('scroll', poser); } };
+  }, []);
+  return (<div ref={ref} className={cx('inv-decompte', total > 0 && fait === total && 'fini')} data-bt-inventaire-decompte={`${fait}/${total}`}>
+    <b className="num" aria-hidden="true">{texte}</b><span className="inv-decompte-j" aria-hidden="true"><i style={{ width: `${total ? Math.round((fait / total) * 100) : 0}%` }} /></span>
+    <span className="sr-only" role="status" aria-live="polite">{dit}</span>
+  </div>);
+}
 function BtInventaireSheet({ onClose }) {
   const { db, defaultDate, moi, uid } = useApp(); const act = useActFiche();
   const [date, setDate] = useState(defaultDate); const [comptes, setComptes] = useState({}); const [plus, setPlus] = useState([]); const [operateurs, setOperateurs] = useState(moi ? [moi] : []); const [notes, setNotes] = useState(''); const [caisses, setCaisses] = useState({}); // 0.148.0-alpha.1 : caisses vides comptées
@@ -41,6 +60,7 @@ function BtInventaireSheet({ onClose }) {
           {L.length > 8 ? <Field label="Chercher dans la liste"><input type="search" className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Lot ou emplacement…" data-bt-inventaire-chercher="" /></Field> : null}
         </div>
         <Aide replie id="inventaire-bouteilles" resume="Saisissez le nombre compté des tas vérifiés ; laissez vides ceux qui ne l’ont pas été." titre="Comment ça marche">Chaque tas de flacons (un lot, un format, un état, un emplacement) est listé avec le nombre attendu d’après les opérations saisies. Les lots habillés et les cartons en stock se comptent en cartons pleins et en flacons à l’unité. Seuls les écarts sont enregistrés. Des flacons d’un lot qui manquent à un emplacement et se retrouvent à un autre deviennent un déplacement ; le reste est enregistré en manquant ou en excédent, et compte dans la DRM. Les écarts sont réunis dans le journal sous « Inventaire des flacons ».</Aide>
+        {L.length ? <BtInventaireDecompte fait={btInventaireTasComptes(L, comptes)} total={L.length} /> : null}
         {L.length ? <div className="tblwrap tbl-cartes inv-flacons" data-champ="comptes"><table className="tbl" data-bt-inventaire-table="">
           <thead><tr><th>Emplacement</th><th>Lot de tirage</th><th>Format et état</th><th className="r">Attendu</th><th>Compté</th><th className="r">Écart</th></tr></thead>
           <tbody>{LV.map((l) => { const e = ecartDe(l.cle); const er = erreurDe(l.cle); const v = comptes[l.cle]; const lu = habCompteLire(l, v); const compte = !lu.vide && !lu.erreur; const G = l.hab ? L.filter((x) => x.groupe === l.groupe) : [];

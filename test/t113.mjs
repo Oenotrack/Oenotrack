@@ -41,7 +41,8 @@ async function activerDeclarations(page) {
 const N = {}; // nombre d'étapes par chapitre (moteur : étapes conditionnelles comprises selon la base)
 for (const [nom, viewport] of Object.entries(VP)) {
   const { browser, page, errors } = await open({ viewport }); await activerDeclarations(page);
-  if (!N.prise) Object.assign(N, await page.evaluate(() => Object.fromEntries(visiteChapitres(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).map((c) => [c.id, c.etapes.length]))));
+  // 1.0.0-beta.4 : compté à chaque taille — au téléphone sans assistant IA, les étapes de ses boutons cachés ne sont pas proposées
+  Object.assign(N, await page.evaluate(() => Object.fromEntries(visiteChapitres(JSON.parse(localStorage.getItem('oenotrack-db-v2'))).map((c) => [c.id, c.etapes.length]))));
   await ouvrirVisite(page);
   const chaps = await page.locator('[data-visite-chapitre]').evaluateAll((e) => e.map((x) => x.getAttribute('data-visite-chapitre')));
   ok(`${nom} : sommaire avec les ${Object.keys(N).length} chapitres`, Object.keys(N).every((c) => chaps.includes(c)), chaps);

@@ -43,6 +43,20 @@ function OuillerFutsSheet({ lignes, onClose }) {
     </Sheet>
   );
 }
+// 1.0.0-beta.4 (choix validé) : cave toute neuve, aucune opération et rien à faire — par où commencer, avec des boutons qui mènent aux bons écrans
+function JourneeCommencer({ visibles, figee, onCuves, onClose }) {
+  const { db, uid, nouvelleOp } = useApp(); const cuves = (db.contenants || []).some((c) => c && c.statut !== 'archive'); const lectCuv = useLectureSeule('cuverie');
+  const aCuves = visibles.includes('cuverie') && !lectCuv; const aOp = visibles.includes('ops') && opSaisiePermise(db, uid) && !figee;
+  return (<div className="vide-accueil card" data-journee-commencer={cuves ? 'cuves' : 'vide'}>
+    <div className="vide-ic" aria-hidden="true">🛢</div>
+    <h3 className="disp text-xl">Par où commencer ?</h3>
+    <p className="text-sm text-ink2">Rien à faire pour l’instant. « Ma journée » se remplit dès votre première opération : relevés, ouillages, nettoyages et entretien.</p>
+    {aCuves || aOp ? <div className="mt-3 flex flex-wrap justify-center gap-2">
+      {aCuves ? <Btn kind={cuves ? undefined : 'primary'} onClick={onCuves} data-journee-commencer-cuves="">{cuves ? '＋ Ajouter d’autres cuves' : '＋ Ajouter vos cuves'}</Btn> : null}
+      {aOp ? <Btn kind={cuves || !aCuves ? 'primary' : undefined} onClick={() => { onClose(); nouvelleOp(); }} data-journee-commencer-op="">＋ Saisir une première opération</Btn> : null}
+    </div> : null}
+  </div>);
+}
 function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
   const { db, R, openOp, openGroupe, openHyg, showCont, showLot, camp, setTab, toast, openEchFiche, openAnalyse } = useApp();
   const [tout, setTout] = useState({}); const [mt, setMt] = useState(null); const [eq, setEq] = useState(null);
@@ -163,6 +177,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
     return null;
   };
   const lienSection = (s) => (s.id === 'previsions' ? ['previsions', ''] : s.id === 'releves' ? ['cuverie', 'fermentations'] : s.id === 'ouillages' ? ['cuverie', 'plan'] : s.id === 'sechages' ? ['pressoir', 'sechages'] : s.id === 'plan' ? ['plan', ''] : s.id === 'echantillons' || s.id === 'resultats' ? ['analyses', 'echantillons'] : s.id === 'analyses' ? ['analyses', ''] : s.id === 'stock' ? ['hygiene', 'produits'] : s.id === 'suivis' ? (s.lignes.every((l) => l.sorte === 'action') || !visibles.includes('hygiene') ? ['trace', 'controles'] : ['hygiene', 'suivis']) : s.id === 'retours' ? ['cuverie', 'plan'] : s.id === 'certifs' ? ['params', 'apporteurs'] : s.id === 'bio' ? ((d) => (d === 'partenaires' || d === CT_DOMAINE ? ['params', 'apporteurs'] : d === 'exploitation' ? ['params', 'entreprise'] : d === 'intrants' ? ['intrants', 'fourn'] : [d === 'maintenance' ? 'equipements' : d, 'fournisseurs']))((s.lignes[0] || {}).domaine) : [visibles.includes('hygiene') ? 'hygiene' : 'equipements', '']);
+  const commencer = !J0.n && !J0.autres && !coupes && journeeCaveNeuve(db); // 1.0.0-beta.4
   const jourTxt = fmtDate(J.jour || todayISO());
   return (
     <Sheet title="Ma journée" sub={`Aujourd’hui, ${jourTxt}`} onClose={onClose}>
@@ -176,12 +191,13 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
           {J.tons.bad ? <Chip tone="bad"><b>{J.tons.bad}</b> urgent(s)</Chip> : null}
           {J.tons.warn ? <Chip tone="warn"><b>{J.tons.warn}</b> en retard</Chip> : null}
           {J.tons.info ? <Chip tone="info"><b>{J.tons.info}</b> à faire</Chip> : null}
-          {!J.n && !A.length ? (coupes ? <Chip>Rien dans les rappels actifs</Chip> : J0.autres ? <Chip tone="ok">Rien à faire pour vous aujourd’hui</Chip> : <Chip tone="ok">Rien à faire aujourd’hui</Chip>) : null}
+          {!J.n && !A.length && !commencer ? (coupes ? <Chip>Rien dans les rappels actifs</Chip> : J0.autres ? <Chip tone="ok">Rien à faire pour vous aujourd’hui</Chip> : <Chip tone="ok">Rien à faire aujourd’hui</Chip>) : null}
           <JourneeLieuFiltre options={lieuOpts} value={lieuOk} onChange={(v) => { setLieu(v); setSel([]); }} />
           {J.n ? <Btn size="sm" className="ml-auto" onClick={() => setImp(true)} data-journee-imprimer="">🖨 Imprimer</Btn> : null}
           {nEcarts ? <Btn size="sm" kind="ghost" className={J.n ? '' : 'ml-auto'} onClick={() => setEcarts(true)} data-journee-ecarts-ouvrir="">{`Écartés et vus (${nEcarts})`}</Btn> : null}
           {visibles.includes('params') ? <Btn size="sm" kind="ghost" className={J.n || nEcarts ? '' : 'ml-auto'} onClick={() => voirModule('params', 'calculs')} data-journee-seuils="">⚙ Seuils</Btn> : null}
         </div>
+        {commencer ? <JourneeCommencer visibles={visibles} figee={figee} onCuves={() => voirModule('cuverie')} onClose={onClose} /> : null}
         {J.sections.map((s) => {
           if (!s.n) return null; const montre = tout[s.id] ? s.lignes : s.lignes.slice(0, JOURNEE_PAR_SECTION); const [m, sub] = lienSection(s);
           return (
@@ -209,7 +225,7 @@ function MaJourneeSheet({ journee, autres, texte, visibles, onTab, onClose }) {
         </section> : null}
         {(() => { const off = JOURNEE_RAPPELS.filter((k) => suiviRappels(db)[k] === false); return off.length ? <p className="text-xs text-ink2" data-journee-rappels-off={off.join(' ')}><span>Rappels désactivés dans les seuils :</span>{' '}{off.map((k, i) => <span key={k}>{i ? ', ' : ''}<span>{JOURNEE_RAPPELS_LIBELLES[k]}</span></span>)}<span>.</span></p> : null; })()}
         {J0.autres ? <p className="text-sm text-ink2" data-journee-hors-droits={J0.autres}>{`Seules les lignes que votre profil peut traiter sont montrées : ${J0.autres} autre(s) attendent une autre personne de l’équipe.`}</p> : null}{/* 0.206.0-alpha.1 (audit L6a-04) */}
-        {!J.n && !J0.autres && !A.length && !coupes ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
+        {!commencer && !J.n && !J0.autres && !A.length && !coupes ? <p className="text-sm text-ink2" data-journee-rien="">Rien à faire aujourd’hui : aucune opération prévue, aucun relevé ni ouillage dû, plans d’hygiène et de maintenance à jour.</p> : null}
         {visibles.includes('previsions') ? <div className="menu-modules-l"><button type="button" className="menu-module" onClick={() => onTab('previsions')} data-a-faire-module="previsions"><span aria-hidden="true">{moduleIcone('previsions')}</span><span className="min-w-0 flex-1 text-left">{moduleNom('previsions')}</span></button></div> : null}
       </div>
       {selL.length ? <div className="journee-selbar no-print" role="region" aria-label="Lignes cochées" data-journee-selbar={selL.length}>

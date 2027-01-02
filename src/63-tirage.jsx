@@ -208,6 +208,8 @@ function SansDegorgementBtn({ t, onForm }) {
 // 0.93.0-alpha.1 (audit E-M7) : Dégorgement en sous-onglets (Dégorger · Liqueurs d'expédition · Habillage & expédition), retenu sur cet
 // appareil (oenotrack-degorgement-vue) ; les habillages des vins mis en bouteille sont dans Mise en bouteille
 const DEG_VUES = ['degorger', 'liqueurs', 'habillage', 'transvasage']; // 0.104.0-alpha.1 : page « Transvasage »
+// 1.0.0-beta.4 : lots finis, l'essentiel d'abord (lot, date, flacons restants, dosage, DDM) ; les autres colonnes s'ajoutent par le menu des titres
+const FINIS_MASQUEES = ['Désignation', 'Issu du lot', 'Vins de base', 'Flacons', 'Revendication', 'Liqueur d’expédition', 'Bouchon, muselet…', 'Opérateur(s)'];
 function TabDegorgement() {
   const { db, R, camp, showFini, nav } = useApp(); const [form, setForm] = useState(null); const edit = (id) => setForm({ editId: id });
   const [vue, setVue] = useState(() => { if (nav && DEG_VUES.includes(nav.sub)) return nav.sub; try { const v = window.localStorage.getItem('oenotrack-degorgement-vue'); return DEG_VUES.includes(v) ? v : 'degorger'; } catch (e) { return 'degorger'; } });
@@ -217,6 +219,7 @@ function TabDegorgement() {
   const pD = preps.filter((p) => PREPS_DEGORGEMENT.includes(p.ptype)); const aDeg = tirs.filter((t) => t.nb > 0);
   const pointe = ((opDef(db, 'remuage') || {}).stadeAuto || {}).stade || 'sur_pointes'; const stade = (t) => (R.lots[t.lotId] || {}).stade;
   const finC = finis.filter((f) => f.date >= camp.debut && f.date <= camp.fin);
+  const restants = useMemo(() => finisStocks(db), [db]);
   const etqF = useEtiqLots('fini', finis.map((f) => f.id)); // 0.212.0-alpha.1 : étiquettes de plusieurs lots finis cochés
   const degorger = (t) => setForm({ type: 'degorgement', preset: t ? { sourceLotId: t.lotId } : undefined }); // 0.198.0-alpha.1 (audit E-m3) : nombre à saisir, « Tout (n) » dans le formulaire
   const liqDispo = pD.filter((p) => p.remaining > 0.05).length;
@@ -249,9 +252,9 @@ function TabDegorgement() {
         { h: 'Lot de tirage', r: (t) => <LotLink id={t.lotId} /> }, { h: 'Revendication', r: (t) => <QChip id={(R.lots[t.lotId] || {}).qualif} /> }, { h: 'Stade', r: (t) => <StadeChip id={stade(t)} compact /> },
         { h: 'Âge', r: (t) => <span className="num whitespace-nowrap">{ageTxt(moisDepuis(t.date))}</span> }, { h: 'En stock', cls: 'r tc-avant', r: (t) => <b className="num">{fmt(t.nb)}</b> },
         { h: '', r: (t) => <div className="flex flex-wrap gap-1"><Btn size="sm" disabled={camp.figee} onClick={() => degorger(t)}>Dégorger</Btn><SansDegorgementBtn t={t} onForm={setForm} /></div> }]} /></Sec>
-      <Sec title="Lots finis (dégorgements)" right={etqF.bouton}>{etqF.fenetre}<TblCartes rows={finis} id="lots-finis" dates={(f) => f.date} onRow={(f) => showFini(f.id)} empty="Aucun dégorgement enregistré." cols={[
+      <Sec title="Lots finis (dégorgements)" right={etqF.bouton}>{etqF.fenetre}<TblCartes rows={finis} id="lots-finis" masqueesDefaut={FINIS_MASQUEES} dates={(f) => f.date} onRow={(f) => showFini(f.id)} empty="Aucun dégorgement enregistré." cols={[
         { h: 'Lot fini', r: (f) => <span className="md:whitespace-nowrap"><EtiqCase E={etqF} id={f.id} nom={f.code} /><b>{f.code}</b></span> }, { h: 'Désignation', r: (f) => f.designation }, { h: 'Date', r: (f) => <span className="num">{fmtDate(f.date)}</span> }, { h: 'Issu du lot', r: (f) => <LotLink id={f.sourceLotId} /> }, { h: 'Vins de base', cls: 'hm', r: (f) => <VinsDeBase lotId={f.sourceLotId} /> },
-        { h: 'Flacons', cls: 'r', r: (f) => <span className="num">{fmt(f.nb)}</span> }, { h: 'Dosage', cls: 'r', r: (f) => <span className="num">{f.dosageGL != null ? `${fmt(f.dosageGL, 1)} g/L` : '—'}</span> }, { h: 'Revendication', r: (f) => <QChip id={f.qualif} /> },
+        { h: 'Flacons', cls: 'r', r: (f) => <span className="num">{fmt(f.nb)}</span> }, { h: 'Flacons restants', cls: 'r', r: (f) => <span className="num">{fmt(restants[f.id] || 0)}</span> }, { h: 'Dosage', cls: 'r', r: (f) => <span className="num">{f.dosageGL != null ? `${fmt(f.dosageGL, 1)} g/L` : '—'}</span> }, { h: 'DDM', r: (f) => <span className="num">{f.ddm ? fmtDate(f.ddm) : '—'}</span> }, { h: 'Revendication', r: (f) => <QChip id={f.qualif} /> },
         { h: 'Liqueur d’expédition', r: (f) => (f.prepIds || []).map((id) => prepOf(R, id).code).filter(Boolean).join(', ') || '—' }, { h: 'Bouchon, muselet…', cls: 'tc-large', r: (f) => <span className="text-xs">{lignesText(db, (opOf(f.opId) || {}).lignes) || '—'}</span> }, { h: 'Opérateur(s)', r: (f) => <OperateursChips ids={(opOf(f.opId) || {}).operateurs} /> },
         { h: '', r: (f) => (opOf(f.opId) ? <div onClick={(e) => e.stopPropagation()}><OpBtns op={opOf(f.opId)} onEdit={edit} /></div> : null) }]} /></Sec>
       </>}

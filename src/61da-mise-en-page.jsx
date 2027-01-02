@@ -77,7 +77,7 @@ function useMiseEnPage(plan, ref, boiteRef, forme, orientationForme, titre, ext)
     if (!plan || !ref.current) return;
     if (!actif) { ref.current.style.width = ''; ref.current.style.zoom = ''; setCalc(null); return; }
     const el = ref.current; const c = impMesurer(el, reg, orientationForme);
-    const dispo = boiteRef.current ? boiteRef.current.clientWidth - 2 : 0; c.apercu = dispo > 0 ? Math.min(1, dispo / c.lEcran) : 1;
+    const dispo = boiteRef.current ? boiteRef.current.clientWidth - 2 : 0; const grandi = el.parentElement && el.parentElement.dataset.apercuTel === 'grand'; /* 1.0.0-beta.4 : agrandi au téléphone (70d) */ c.apercu = dispo > 0 && !grandi ? Math.min(1, dispo / c.lEcran) : 1;
     el.style.zoom = String(c.apercu);
     setCalc((p) => (p && JSON.stringify(p) === JSON.stringify(c) ? p : c));
   }, [plan, cle, forme, orientationForme, db, tour, ext ? ext.contenu : '', actif]);
@@ -88,7 +88,8 @@ function useMiseEnPage(plan, ref, boiteRef, forme, orientationForme, titre, ext)
     let ro = null; if (typeof ResizeObserver === 'function' && boiteRef.current) { let l0 = boiteRef.current.clientWidth; ro = new ResizeObserver(() => { const l = boiteRef.current ? boiteRef.current.clientWidth : l0; if (Math.abs(l - l0) > 4) { l0 = l; encore(); } }); ro.observe(boiteRef.current); }
     // tableaux filtrés ou colonnes masquées dans l'aperçu : la hauteur change, nouvelle mesure
     let ro2 = null; if (orig && actif && typeof ResizeObserver === 'function' && ref.current) { let h0 = ref.current.offsetHeight; ro2 = new ResizeObserver(() => { if (ref.current && ref.current.classList.contains('pdf-mode')) return; /* PDF en cours de fabrication */ const h = ref.current ? ref.current.offsetHeight : h0; if (Math.abs(h - h0) > 4) { h0 = h; encore(); } }); ro2.observe(ref.current); }
-    return () => { vivant = false; if (ro) ro.disconnect(); if (ro2) ro2.disconnect(); };
+    const B = boiteRef.current; if (B) B.addEventListener('oenotrack-apercu', encore);
+    return () => { vivant = false; if (ro) ro.disconnect(); if (ro2) ro2.disconnect(); if (B) B.removeEventListener('oenotrack-apercu', encore); };
   }, [plan, actif]);
   if (!plan || !reg) return null;
   const peut = !ext && impPeutEnregistrer(db, uid, plan); const modifie = !ext && !impEgal(reg, equipe);

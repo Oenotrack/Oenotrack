@@ -87,7 +87,7 @@ function TicketFormatChoix({ papier }) {
 function useTicketsPapier(ref, nom, ids, optsA4) {
   const [prefs, poser] = useQuaiPrefs(); const F = ticketFormat(prefs.format); const etiq = F.id !== 'a4';
   const tickets = () => (ref.current ? [...ref.current.querySelectorAll('.tk')] : []); const larg = F.l - 2 * num(F.marge); const haut = F.h - 2 * num(F.marge);
-  const libre = (el) => { el.style.zoom = ''; el.style.width = ''; }; const mm = (el) => el.getBoundingClientRect().height / TK_MM;
+  const libre = (el) => { el.style.zoom = ''; el.style.width = ''; }; const mm = (el) => el.getBoundingClientRect().height / TK_MM / apercuEchelle(el); // 1.0.0-beta.4 : hauteur du papier, même aperçu réduit
   const ajuster = () => { if (!etiq || !F.h) return; tickets().forEach((el) => { libre(el); for (let z = 1; z >= 0.6 && mm(el) > haut; z = Math.round((z - 0.04) * 100) / 100) { el.style.zoom = String(z); el.style.width = `${larg / z}mm`; } }); };
   useEffect(() => { if (!etiq) return undefined; let vif = true; ajuster(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (vif) ajuster(); }); return () => { vif = false; }; });
   const longueur = (el) => F.h || Math.max(90, Math.ceil(mm(el)) + 2 * F.marge + 3);

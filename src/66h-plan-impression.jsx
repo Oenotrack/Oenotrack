@@ -83,7 +83,7 @@ function PlanImpressionModeleSheet({ onClose }) {
         <Sec title="Document de référence">
           <Aide id="plan-imp-reference" resume="Joignez votre plan déjà mis en forme : l’assistant IA peut en reprendre la présentation.">Le document reste joint au plan (classeur qualité). Seule sa présentation est lue (colonnes, regroupement, en-tête, historique) ; les lignes du plan ne sont pas reprises. Word, OpenDocument, PDF, tableur ou photo.</Aide>
           <DocsPanel cible={{ type: 'planImpression', id: 'modele' }} kind="planImpression" />
-          <div className="mt-2 flex flex-wrap items-center gap-2"><IaBouton usage="planImpressionModele" explique busy={busy} disabled={!docs.length || busy} onClick={proposer}>Proposer d’après ce document</IaBouton>{!docs.length ? <span className="help">Joignez d’abord le document.</span> : null}</div>
+          <SiIa><div className="mt-2 flex flex-wrap items-center gap-2"><IaBouton usage="planImpressionModele" explique busy={busy} disabled={!docs.length || busy} onClick={proposer}>Proposer d’après ce document</IaBouton>{!docs.length ? <span className="help">Joignez d’abord le document.</span> : null}</div></SiIa>
           {prop ? <div className="mt-2 rounded-md border border-line p-3 text-sm space-y-1" data-plan-imp-proposition="">
             <div className="flex flex-wrap items-center gap-2"><b>Proposition</b><IaTrace propose ia={prop.trace} /></div>
             {prop.reglage.rubriques ? <div data-plan-imp-prop-rubriques=""><span className="muted">Rubriques : </span>{prop.reglage.rubriques.map(planImpRubriqueLabel).join(' · ')}</div> : null}

@@ -117,7 +117,7 @@ function PlanNettoyageView() {
       <div className="my-3 flex flex-wrap items-center gap-2" data-plan-reglages="">
         {tel ? <><Btn kind="primary" onClick={() => setEd({})}>＋ Ajouter une ligne</Btn><Btn onClick={() => setCal(true)} data-plan-calendrier-ouvrir="">📅 Calendrier</Btn>
           <MenuDeroulant label="⋯" title="Autres actions" menuLabel="Plan de nettoyage" aria-label="Autres actions du plan" data-plan-plus="">{(fermer) => <>
-            <MenuItem ic="🤖" onClick={() => { fermer(); setPropIa(true); }} data-plan-ia-ouvrir="">Proposer un plan</MenuItem>
+            <SiIa><MenuItem ic="🤖" onClick={() => { fermer(); setPropIa(true); }} data-plan-ia-ouvrir="">Proposer un plan</MenuItem></SiIa>{/* 1.0.0-beta.4 */}
             <MenuItem ic="🖨" onClick={() => { fermer(); setImp(true); }} data-plan-imprimer="">Imprimer le plan</MenuItem>
             <MenuItem ic="📋" onClick={() => { fermer(); charger(); }} data-plan-type-ouvrir="">Charger un plan type</MenuItem>
             <MenuItem ic="🧩" onClick={() => { fermer(); setRegles(true); }} data-regles-frequence-ouvrir="">{`Règles de fréquence${nR ? ` (${nR})` : ''}`}</MenuItem>
@@ -161,7 +161,7 @@ function PlanNettoyageView() {
 }
 /* 0.49.0-alpha.1 (IA21) → 0.67.0-alpha.1 : « 🤖 Proposer un plan » ouvre la fenêtre de 66g-plan-nettoyage-docs.jsx (documents joints, proposition
    générique ou d'après vos documents, revue). Toujours affiché : la fenêtre explique pourquoi un usage n'est pas possible. */
-function PlanNettoyageIaBouton({ onOuvrir }) { return <Btn size="sm" onClick={onOuvrir} data-plan-ia-ouvrir="" data-vg="plan-nettoyage-ia">🤖 Proposer un plan</Btn>; }
+function PlanNettoyageIaBouton({ onOuvrir }) { return <SiIa><Btn size="sm" onClick={onOuvrir} data-plan-ia-ouvrir="" data-vg="plan-nettoyage-ia">🤖 Proposer un plan</Btn></SiIa>; }
 // 0.79.0-alpha.1 (audit F09, F14) : délais propres de la ligne (fréquences prêtes ; une règle garde les siens), repliés
 function PlanDelaisChamps({ D, onChange }) {
   const x = D || {}; const ouvert = x.retard != null && x.retard !== '' || x.nonConforme != null && x.nonConforme !== '';

@@ -136,8 +136,8 @@ const IA_DOC_ACCEPT = 'image/*,application/pdf,.pdf';
 // bouton de lecture d'un document : photo (appareil photo du téléphone, capture="environment") et / ou fichier (photo ou PDF) ;
 // désactivé avec sa raison quand l'usage n'est pas possible (IA non configurée, usage désactivé, niveau 2 réservé au modèle local)
 function IaFichierBouton({ usage, icone = '🤖', children, accept = IA_DOC_ACCEPT, photo, busy, onFichiers, kind, size = 'sm', fichierLabel }) {
-  const ia = useIaUsage(); const raison = ia.refus(usage); const u = iaUsageDef(usage); const refP = useRef(null); const refF = useRef(null);
-  if (!u) return null;
+  const ia = useIaUsage(); const raison = ia.refus(usage); const u = iaUsageDef(usage); const refP = useRef(null); const refF = useRef(null); const cachee = useIaCachee(); // 1.0.0-beta.4
+  if (!u || cachee) return null;
   const choisi = (e) => { const L = Array.from(e.target.files || []); e.target.value = ''; if (L.length) onFichiers(L); };
   const titre = raison || `${u.nom} — ${u.envoie}`;
   const ouvrir = (r) => { if (r.current) r.current.click(); };
