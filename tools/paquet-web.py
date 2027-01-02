@@ -16,10 +16,13 @@ src = octets(SITE, 'page.html').decode('utf8')
 # (27b-audit-partage.js), qui doit garder sa politique de sécurité ; il est dans le moteur, la page n'a que la sienne (posée ci-dessous)
 CSP_BALISE = '<meta http-equiv="Content-Security-Policy"'
 CSP_MODELE = CSP_BALISE + ' content="${'
+# 1.0.0-beta.2 : les fiches et rapports enregistrés en page web ont aussi la leur (EXPORT_CSP, 46-fiches.jsx), écrite en toutes lettres
+CSP_EXPORT = CSP_BALISE + " content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\">"
 programme = ''.join(octets(SITE, x['fichier']).decode('utf8') for x in plan['fichiers'] if not x.get('apres'))  # 0.209.0-alpha.1 : l'index du code (« Comment faire ? ») est une donnée
 csp_modeles = octets(racine, 'dist', 'cuverie.html').decode('utf8').count(CSP_MODELE)
 if CSP_BALISE in src: raise SystemExit('politique de sécurité déjà présente dans la page du site (build.mjs changé ?) — paquet refusé')
-if not csp_modeles or programme.count(CSP_BALISE) != csp_modeles or programme.count(CSP_MODELE) != csp_modeles: raise SystemExit('politique de sécurité de la page chiffrée absente ou retirée du code — paquet refusé')
+if programme.replace("\\'", "'").count(CSP_EXPORT) != 1: raise SystemExit('politique de sécurité des pages enregistrées absente ou changée — paquet refusé')
+if not csp_modeles or programme.count(CSP_BALISE) != csp_modeles + 1 or programme.count(CSP_MODELE) != csp_modeles: raise SystemExit('politique de sécurité de la page chiffrée absente ou retirée du code — paquet refusé')
 version = re.search(r"const APP_VERSION = '([^']+)'", open(os.path.join(racine, 'src', '10-core.js'), encoding='utf8').read()).group(1)
 # 0.61.0-alpha.1 : icônes du site (monogramme Œ, couleurs de la charte de base « Œnotrack » : ardoise, craie, or champagne ; barre du
 # navigateur = en-tête de la charte : blanc en clair, ardoise #1D2026 en sombre ; manifeste : ardoise, fond craie) générées par tools/generer-icones.mjs dans branding/icones/web/ depuis branding/logo/svg/

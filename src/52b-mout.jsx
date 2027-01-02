@@ -188,6 +188,7 @@ function moutIaAppliquer(f0, lu, nvLigne, actif, trace) {
 }
 function MoutIaLecture({ f, setF, nvLigne, actif }) {
   const { db, toast } = useApp(); const ia = useIaUsage(); const [busy, setBusy] = useState(false); const [lu, setLu] = useState(null);
+  const tel = useTel(); // 1.0.0-beta.1
   const lire = async (files) => {
     setBusy(true);
     try {
@@ -200,7 +201,7 @@ function MoutIaLecture({ f, setF, nvLigne, actif }) {
   };
   return (
     <div className="space-y-2" data-mout-ia="">
-      <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le MVV</IaFichierBouton>{f.ia ? <IaTrace ia={f.ia} /> : null}<AnaStadeRegler stade={ANA_ST_RECEPTION} texte="⚙ Paramètres d’analyse" />{/* 0.217.0-alpha.1 */}</div>
+      <div className="flex flex-wrap items-center gap-2">{tel && !busy && ia.refus('pesee') ? null : <IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le bon / le MVV</IaFichierBouton>}{f.ia ? <IaTrace ia={f.ia} /> : null}<AnaStadeRegler stade={ANA_ST_RECEPTION} texte="⚙ Paramètres d’analyse" />{/* 0.217.0-alpha.1 */}</div>
       <IaLectureNotice x={lu} libelles={MOUT_IA_LIBELLES} />
     </div>
   );

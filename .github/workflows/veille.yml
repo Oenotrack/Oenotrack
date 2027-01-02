@@ -1,6 +1,7 @@
-# Veille d'Œnotrack — 0.211.0-alpha.1 : chaque lundi, le site officiel sert-il bien les fichiers du dépôt, et une faille a-t-elle été
+# Veille d'Œnotrack — 0.211.0-alpha.1 : chaque lundi, les deux sites servent-ils bien les fichiers du dépôt, et une faille a-t-elle été
 # publiée dans une bibliothèque ou un outil ? Un échec prévient le propriétaire du dépôt par le courriel habituel de GitHub.
-# 0.220.0-beta.1 : les deux adresses, oenotrack.fr dès que l'interrupteur « adresse.active » de config.json est allumé.
+# 1.0.0-beta.2 : les deux adresses. oenotrack.pages.dev suit `main` ; oenotrack.fr suit `validee`, dont la version et le config.json (identifiant Google)
+# diffèrent exprès : elle est comparée à une copie de cette branche, avec l'outil de cette branche.
 # À part des tests d'une demande de fusion : un avis publié entre-temps ne doit pas bloquer une livraison sans rapport.
 name: Veille
 on:
@@ -13,14 +14,22 @@ jobs:
   veille:
     name: Site en ligne et failles publiées
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - name: Site en ligne = dépôt
-        run: node tools/verifier-site-en-ligne.cjs
+      - name: Site de test = branche main
+        run: node tools/verifier-site-en-ligne.cjs https://oenotrack.pages.dev
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: always()
+        with:
+          ref: validee
+          path: site-valide
+      - name: Site oenotrack.fr = branche validee
+        if: always()
+        run: node site-valide/tools/verifier-site-en-ligne.cjs https://oenotrack.fr
       - name: Failles publiées
         if: always()
         run: node tools/verifier-failles.cjs

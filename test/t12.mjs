@@ -24,7 +24,7 @@ await page.getByRole('menuitem', { name: 'Transfert', exact: true }).click(); aw
 const c2 = top().locator('input[role=combobox]'); await top().locator('input[inputmode=decimal]').first().fill('5'); await pick(page, c2.nth(1), 'Bac D2', 'Bac D2');
 await top().locator('button:has-text("Planifier (à réaliser)")').click(); await page.waitForTimeout(400);
 await page.click('#tab-previsions'); await page.waitForTimeout(300);
-log('notice :', (await page.locator('main .rounded-md', { hasText: 'Planifier une opération' }).first().innerText()).slice(0, 80));
+log('notice :', (await page.locator('main [data-aide="previsions"]').first().innerText()).slice(0, 80));
 const rows = await page.locator('main tbody tr').allInnerTexts(); log('prévisions :', rows.map((r) => r.replace(/\s+/g, ' ').slice(0, 120)).join(' || '));
 await page.locator('main tbody input[type=checkbox]').nth(0).check(); await page.locator('main tbody input[type=checkbox]').nth(1).check();
 await page.click('main button:has-text("Fiche(s) pour la sélection")'); await page.waitForTimeout(600);

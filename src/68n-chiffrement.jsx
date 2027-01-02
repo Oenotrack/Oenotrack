@@ -166,6 +166,16 @@ function ChiffrementCard() {
 }
 const peut0 = (db, uid) => peut(db, uid, 'sauvegarde');
 
+// base complète et ses fichiers, chiffrée si le réglage l'exige → { b, blob, cle, nom } ; aussi avant un remplacement sans copie de retour (44da)
+async function sauvBlobComplet(db, clair) {
+  const reg = clair ? null : chiffrementReglage(db); let cle = null;
+  if (reg) {
+    cle = await chiffrementCleAppareil(reg.cleId);
+    if (!cle && CHIFFRE_DEMANDER) cle = await CHIFFRE_DEMANDER(reg, 'Le chiffrement est activé pour l’équipe : saisissez son mot de passe pour enregistrer le fichier chiffré.');
+    if (!cle) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' };
+  }
+  const x = await buildSauvegardeBlob(db); return { b: x, blob: cle ? await chiffrerBlob(cle, x.blob) : x.blob, cle, nom: `oenotrack-sauvegarde-${todayISO()}${cle ? '-chiffree' : ''}.json` };
+}
 // export de la base complète (chiffré si le réglage l'exige) : utilisé par Paramètres › Sauvegarde et par le rappel
 function useExportComplet() {
   const { db, act, toast, confirm } = useApp(); const [busy, setBusy] = useState(false);
@@ -174,14 +184,7 @@ function useExportComplet() {
   const exporter = async (opts) => {
     setBusy(true);
     try {
-      const clair = opts && opts.clair; const reg = clair ? null : chiffrementReglage(db); let cle = null;
-      if (reg) {
-        cle = await chiffrementCleAppareil(reg.cleId);
-        if (!cle && CHIFFRE_DEMANDER) cle = await CHIFFRE_DEMANDER(reg, 'Le chiffrement est activé pour l’équipe : saisissez son mot de passe pour enregistrer le fichier chiffré.');
-        if (!cle) throw { chiffre: true, sansCle: true, message: 'Chiffrement activé : saisissez le mot de passe de l’équipe sur cet appareil (Paramètres › Sauvegarde & Drive › Chiffrement).' };
-      }
-      const { b, blob } = await logoOccupation(async () => { const x = await buildSauvegardeBlob(db); return { b: x, blob: cle ? await chiffrerBlob(cle, x.blob) : x.blob }; });
-      const name = `oenotrack-sauvegarde-${todayISO()}${cle ? '-chiffree' : ''}.json`; const r = await saveFile(name, blob, 'application/json');
+      const { b, blob, cle, nom: name } = await logoOccupation(() => sauvBlobComplet(db, opts && opts.clair)); const r = await saveFile(name, blob, 'application/json');
       const manque = b.manquants.length ? ` — ${b.manquants.length} fichier(s) introuvable(s) dans ce navigateur` : ''; const ouvert = cle ? '' : ' — fichier non chiffré : gardez-le en lieu sûr';
       if (r.ok && r.lien && !(await confirm({ title: 'La sauvegarde est-elle bien enregistrée ?', ok: 'Oui, elle est enregistrée', cancel: 'Non, je ne la trouve pas', body: <span data-sauvegarde-confirmer=""><span>Cherchez ce fichier dans vos téléchargements :</span>{' '}<b translate="no">{name}</b>{` (${fmtSize(blob.size)}). `}<span>Copiez-le ensuite hors de cet appareil : clé USB, autre ordinateur.</span>{cle ? null : <>{' '}<b data-sauvegarde-clair="">Il n’est pas chiffré : toute personne qui l’obtient peut lire vos données.</b></>}</span> }))) { toast('Sauvegarde non confirmée : la date de la dernière sauvegarde ne change pas.', 'warn'); setBusy(false); return; }
       if (r.ok) { act((d) => { d.meta.derniereExport = todayISO(); return okr(); }, `Sauvegarde complète enregistrée${cle ? ' (chiffrée)' : ''} : ${name} (${fmtSize(blob.size)}, ${b.head.contenu.documents} document(s))${manque}${ouvert}.`); try { window.localStorage.removeItem(RAPPEL_REPORT_KEY); } catch (e) { /* ignoré */ } }

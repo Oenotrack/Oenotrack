@@ -50,7 +50,7 @@ const nSaisie = (x) => (hasNum(x) ? String(x).replace('.', ',') : '');
 // 0.49.0-alpha.1 (IA03) : ticket de pesée, bon de livraison ou DAE lu par l'IA (usage « pesee », niveau 2 : aperçu avant le premier envoi)
 const PESEE_IA_LIBELLES = { date: 'Date', heure: 'Heure de la pesée', apporteur: 'Apporteur', cru: 'Cru (village)', parcelle: 'Parcelle', cepage: 'Cépage', poids: 'Poids', caisses: 'Caisses (nombre)', tap: 'TAP (% vol.)', numero: 'N° de bon / ticket' };
 function PeseeIaLecture({ upd, lu, setLu, ia: trace }) {
-  const { db, toast } = useApp(); const ia = useIaUsage(); const [busy, setBusy] = useState(false);
+  const { db, toast } = useApp(); const ia = useIaUsage(); const [busy, setBusy] = useState(false); const tel = useTel();
   const lire = async (files) => {
     setBusy(true);
     try {
@@ -62,6 +62,7 @@ function PeseeIaLecture({ upd, lu, setLu, ia: trace }) {
       toast('Document lu : pesée préremplie, à vérifier avant de la valider.');
     } catch (e) { toast((e && e.message) || 'Lecture impossible.', 'bad'); } finally { setBusy(false); }
   };
+  if (tel && !busy && !trace && !lu && ia.refus('pesee')) return null; // 1.0.0-beta.1 : au téléphone, pas de boutons grisés avant la date
   return (
     <div className="space-y-2" data-pesee-ia="">
       <div className="flex flex-wrap items-center gap-2"><IaFichierBouton usage="pesee" photo busy={busy} onFichiers={lire}>Lire le ticket / le bon / le MVV</IaFichierBouton>{trace ? <IaTrace ia={trace} /> : null}</div>
@@ -128,7 +129,11 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
     if (suivante === true) { const dbA = { ...db, ops: [...db.ops, ...(r.ops || [r.op])] }; const x = peseeSuivante(neuve(dbA), f, prefs.garder); if (x.refAuto) { x.ref = bonPropose(dbA, x.date); x.refAuto = x.ref; } if (!hasNum(f.brutKg)) x.tareKg = ''; else if (peseeLuNorm(f.lu).tare && x.tareKg === f.tareKg) x.lu = { tare: true }; /* 0.201.0-alpha.1 : tare lue sur la balance, gardée avec sa mention */ vierge.current = x; setF(x); setIaLu(null); setEnPlace((db.settings || {}).operateurObligatoire ? ['operateurs'] : []); setSuite((s) => ({ n: s.n + 1, der: r.op.id })); return; }
     onClose(); if (!id && onTicket && prefs.ticket) onTicket(r.op.id);
   };
-  const enSuite = !o && !lecture;
+  const enSuite = !o && !lecture; const tel = useTel();
+  const barre = nMasques || (!lecture && droits.params) ? <div className="cf-barre">
+        {nMasques ? <button type="button" className="linkish" onClick={() => setTout(!tout)} aria-pressed={tout}>{tout ? 'Cacher les champs masqués' : `Afficher tous les champs (${nMasques} masqué${nMasques > 1 ? 's' : ''})`}</button> : null}
+        {!lecture && droits.params ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} data-personnaliser-pesee="" title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres relevés (les mentions obligatoires du ticket de pesée restent affichées)">⚙ Personnaliser ce formulaire</button> : null}
+      </div> : null;
   const num0 = p0.num ? regNum(o) : regNumProchain(db, 'pesee', vendangeAn(f.date)).texte;
   const btChamps = <><Field label="Poids brut (kg)" champ="brutKg"><NI value={f.brutKg} unite={'kg'} onChange={(v) => setF((x) => ({ ...x, brutKg: v, ...(x.lu ? { lu: peseeLuSans(x.lu, 'brut') } : {}) }))} placeholder="ex. 4 300" aria-label="Poids brut" data-brut="" /></Field>
     <Field label="Tare (kg)" champ="tareKg"><NI value={f.tareKg} unite={'kg'} onChange={(v) => setF((x) => ({ ...x, tareKg: v, ...(x.lu ? { lu: peseeLuSans(x.lu, 'tare') } : {}) }))} placeholder="caisses, palettes" aria-label="Tare" data-tare="" /></Field></>;
@@ -142,17 +147,14 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
     return { ...x, apporteurId: v, ...(autre ? { parcelleId: '' } : {}), ...(v && (!x.cruId || autre) && apporteurCruAuto(db, v) ? { cruId: apporteurCruAuto(db, v) } : {}) }; });
   return (<>
     <FormSheet site={{ kind: 'op', x: { type: 'apport', pesee: { siteId: f.siteId } } }} readOnly={lecture} title={o ? `Pesée n° ${regNum(o) || '—'}` : 'Nouvelle pesée'} sub={o ? `${fmtDate(o.date)}${p0.heure ? ` · ${p0.heure}` : ''} — registre des pesées ${vendangeAn(o.date)}` : `Registre des pesées ${vendangeAn(f.date)} : n° ${num0}`} onClose={fermer} onSave={() => save(false)} saveLabel={o ? 'Enregistrer' : f.valider ? 'Peser et valider' : 'Enregistrer'} wide
-      secondary={enSuite ? <Btn kind="primary" onClick={() => save(true)} title="Enregistre la pesée et prépare la suivante, sans fermer le formulaire (Ctrl + Entrée)" data-peser-suivante="">✓ Peser et suivante</Btn> : null}>
+      secondary={enSuite ? <Btn onClick={() => save(true)} title="Enregistre la pesée et prépare la suivante, sans fermer le formulaire (Ctrl + Entrée)" data-peser-suivante="" data-pied-visible="">✓ Peser et suivante</Btn> : null}>
       <div className="space-y-4" ref={corps} onKeyDownCapture={enSuite ? (e) => quaiClavier(e, () => { const b = corps.current && corps.current.closest('.sheet') && corps.current.closest('.sheet').querySelector('[data-peser-suivante]'); if (b) b.click(); }) : undefined}>
       {suite.der ? <QuaiDerniere der={suite.der} n={suite.n} onTicket={(i) => setDessus({ ticket: i })} onModifier={(i) => setDessus({ modif: i })} /> : null}
       {valide ? <Notice tone="info" title={`Pesée validée le ${fmtDateHeure(p0.valide.le)}`}>{corr.jour && !lecture ? 'C’est votre saisie du jour : vous pouvez la corriger, avec un motif gardé au journal du pressoir.' : lecture ? '' : 'Une correction reste possible : elle est gardée au journal du pressoir avec son motif (valeurs d’avant et d’après).'}{pris > 0 ? ` ${kgTxt(pris)} de cette pesée sont déjà chargés dans un marc.` : ''}</Notice> : null}
       {lecture && droits.ecrit && valide ? <div data-sj-refus={corr.cle || ''}><Notice tone="info" title="Consultation"><span>Votre profil ne permet pas de corriger une pesée validée.</span> {corr.msg ? <span>{corr.msg}</span> : null}</Notice></div> : null}
       {o ? <BonAvis o={o} /> : null}
       <FormCfgCtx.Provider value={cfgv}>
-      {nMasques || (!lecture && droits.params) ? <div className="cf-barre">
-        {nMasques ? <button type="button" className="linkish" onClick={() => setTout(!tout)} aria-pressed={tout}>{tout ? 'Cacher les champs masqués' : `Afficher tous les champs (${nMasques} masqué${nMasques > 1 ? 's' : ''})`}</button> : null}
-        {!lecture && droits.params ? <button type="button" className="linkish" onClick={() => setCfgEd(true)} data-personnaliser-pesee="" title="Choisir les champs affichés, obligatoires, leurs valeurs par défaut, et ajouter vos propres relevés (les mentions obligatoires du ticket de pesée restent affichées)">⚙ Personnaliser ce formulaire</button> : null}
-      </div> : null}
+      {tel ? null : barre}
       {!lecture && !valide ? <PeseeIaLecture upd={(x) => { setEnPlace((L) => uniq([...L, ...plusK.filter((k) => x[k])])); upd(x); }} lu={iaLu} setLu={setIaLu} ia={f.ia || (o && o.ia)} /> : o && o.ia ? <div><IaTrace ia={o.ia} /></div> : null}
       <ChampsPerso defs={persoD.filter(vuPerso)} tous={fcfg.perso} f={f} upd={upd} type="pesee" />
       <G n={3}><CF k="date" label="Date" className={dt('date')}><DI value={f.date} onChange={(v) => set('date', v)} /></CF><CF k="heure" label="Heure de la pesée" className={dt('heure')}><input className="inp num" type="time" value={f.heure} onChange={(e) => set('heure', e.target.value)} aria-label="Heure de la pesée" data-heure="" /></CF>
@@ -167,7 +169,7 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
         <CF k="cepageId" label="Cépage" className={dt('cepage')}><CepagePeseeSelect f={f} upd={upd} options={cepOpts} parcelle={(db.parcelles || []).find((x) => x && x.id === f.parcelleId)} aria-label="Cépage" /></CF>
         <CF k="qualifId" label="Revendication"><SI value={f.qualifId} onChange={(v) => set('qualifId', v)} options={qualifOptions(db, f.qualifId)} /></CF></G>
       <VendeurBioNotice L={[{ pid: f.apporteurId, qualifId: f.qualifId }]} date={f.date} />
-      <CF k="mention" label="Revendication particulière : mention, lieu-dit…" help={P.registre ? 'Inscrite au registre et reprise au carnet de pressoir (origine des raisins).' : ''}><TI value={f.mention} onChange={(v) => set('mention', v)} placeholder="ex. lieu-dit « Les Chétillons », mention premier cru…" /></CF>
+      <CF k="mention" label="Revendication particulière : mention, lieu-dit…" help={P.registre ? 'Inscrite au registre et reprise au carnet de pressoir (origine des raisins).' : ''}><TI value={f.mention} onChange={(v) => set('mention', v)} placeholder="ex. « Les Chétillons », premier cru…" /></CF>
       {!lecture ? <BalanceBandeau f={f} setF={setF} /> : null}{/* 0.201.0-alpha.1 : balance reliée — poids en direct, « ⤓ Prendre » */}
       <Group label="Poids" className={dt('poids')}>
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))' }}>
@@ -202,6 +204,7 @@ function PeseeForm({ id, onClose, onTicket, reprise, preset }) { // preset (0.20
       {ici('notes', champNotes)}
       {plusK.length ? <details className="cf-replie" data-pesee-plus={plusK.length}><summary>{`Plus de champs (${plusK.length})`}{nPlus ? <span className="cp-replies-n">{` — dont ${nPlus} rempli(s)`}</span> : null}</summary>
         <div className="mt-2 space-y-4"><G n={3}>{plusK.includes('balanceId') ? champBalance : null}{plusK.includes('heureCueillette') ? champHeureC : null}{plusK.includes('ref') ? champRef : null}</G>{plusK.includes('operateurs') ? champQui : null}{plusK.includes('notes') ? champNotes : null}</div></details> : null}
+      {tel ? barre : null}
       </FormCfgCtx.Provider>
       {o ? <DocsPanel cible={{ type: 'op', id: o.id }} kind="op" locked={isLocked(db, o.date)} /> : null}
       {enSuite ? <QuaiOptions prefs={prefs} poser={poserPrefs} /> : null}
@@ -399,13 +402,13 @@ function PeseesView({ annee }) {
         <Kpi label="Reste à presser" value={kgTxt(sum(L, reste))} sub={`${L.filter((o) => reste(o) > 0.5).length} pesée(s)`} tone={sum(L, reste) > 0.5 ? 'warn' : undefined} />
         {P.registre ? <Kpi label="À valider" value={aValider} tone={aValider ? 'warn' : 'ok'} sub={aValider ? 'pesées non validées' : 'registre à jour'} /> : null}
       </div>
-      <Sec title={`Registre des pesées ${annee}`} right={<><input className="inp" style={{ width: 200 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" aria-label="Rechercher une pesée" />
-        <SI value={jour} onChange={setJour} placeholder="Tous les jours" style={{ width: 'auto' }} options={jours.map((j) => ({ value: j, label: fmtDate(j) }))} aria-label="Jour" />
-        {L0.length > 1 && !choix ? <Btn onClick={() => setChoix(new Set())} title="Imprimer les tickets de plusieurs pesées en une fois" data-tickets-choisir="">🖨 Plusieurs tickets…</Btn> : null}
+      <Sec title={`Registre des pesées ${annee}`} right={<>{/* 1.0.0-beta.1 : les boutons avec le titre, tous les filtres réunis dessous */}{L0.length > 1 && !choix ? <Btn onClick={() => setChoix(new Set())} title="Imprimer les tickets de plusieurs pesées en une fois" data-tickets-choisir="">🖨 Plusieurs tickets…</Btn> : null}
         {droits.ecrit ? <Btn kind="primary" disabled={camp.figee} onClick={() => setForm({})} data-nouvelle-pesee="">＋ Nouvelle pesée</Btn> : null}</>}>
-        {aps.length > 1 || S.length > 1 ? <div className="mb-3 flex flex-wrap gap-2" data-pesees-filtres="">
-          {aps.length > 1 ? <span style={{ width: 280, maxWidth: '100%' }} data-pesees-apporteur=""><Combo value={ap} onChange={setAp} placeholder={mots.tous} aria-label={mots.des} options={[...(aps.includes('_expl') ? [{ value: '_expl', label: 'Raisins de l’exploitation', t: 1 }] : []), ...apporteurOptions(db, 'apporteur').filter((x) => aps.includes(x.value))]} /></span> : null}
-          {S.length > 1 ? <span data-pesees-site=""><SI value={site} onChange={setSite} placeholder="Tous les sites" style={{ width: 'auto' }} options={[...S.map((x) => ({ value: x.id, label: x.nom, donnee: true })), { value: '_', label: 'Site non précisé' }]} aria-label="Pesées du site" /></span> : null}</div> : null}
+        {L0.length ? <div className="pesees-filtres mb-3" data-pesees-filtres="">
+          <input className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher…" aria-label="Rechercher une pesée" />
+          <span><SI value={jour} onChange={setJour} placeholder="Tous les jours" options={jours.map((j) => ({ value: j, label: fmtDate(j) }))} aria-label="Jour" /></span>
+          {aps.length > 1 ? <span data-pesees-apporteur=""><Combo value={ap} onChange={setAp} placeholder={mots.tous} aria-label={mots.des} options={[...(aps.includes('_expl') ? [{ value: '_expl', label: 'Raisins de l’exploitation', t: 1 }] : []), ...apporteurOptions(db, 'apporteur').filter((x) => aps.includes(x.value))]} /></span> : null}
+          {S.length > 1 ? <span data-pesees-site=""><SI value={site} onChange={setSite} placeholder="Tous les sites" options={[...S.map((x) => ({ value: x.id, label: x.nom, donnee: true })), { value: '_', label: 'Site non précisé' }]} aria-label="Pesées du site" /></span> : null}</div> : null}
         <BonsDoublonsAvis annee={annee} onOuvrir={(i) => setForm({ id: i })} />{/* 0.226 */}
         {choix ? <TicketsBarre choix={choix} setChoix={setChoix} vues={rows} toutes={L} imprimes={imprimes} apporteurId={ap} onVoir={() => setLot([...choix])} onClose={() => setChoix(null)} /> : null}
         {!L0.length ? <PressoirVide data="pesees" titre={`Aucune pesée en ${annee}`} texte="Enregistrez une pesée à l’arrivée de chaque chargement de raisins : elle alimente le registre des pesées, le ticket de pesée et le carnet de pressoir." action="＋ Enregistrer la première pesée" onAction={droits.ecrit && !camp.figee ? () => setForm({}) : null} /> : null}
@@ -413,13 +416,13 @@ function PeseesView({ annee }) {
           { h: 'N°', r: (o) => <span className="inline-flex flex-wrap items-center gap-1">{choix && o.pesee ? <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--accent)' }} checked={choix.has(o.id)} onChange={(e) => { const n = new Set(choix); if (e.target.checked) n.add(o.id); else n.delete(o.id); setChoix(n); }} aria-label={`Ticket de la pesée n° ${regNum(o) || ''}`} data-ticket-choisir={o.id} /> : null}<b className="num" data-num-pesee="">{regNum(o) || '—'}</b><NumSerie o={o} /><BonRang o={o} />{o.ia ? <IaTrace ia={o.ia} /> : null}{peseeRefusee(o) ? <Chip tone="bad" title={peseeRefusTexte(o)} data-pesee-refusee="">refusée</Chip> : null}</span> },
           { h: 'Date', r: (o) => <span className="num whitespace-nowrap">{fmtDate(o.date)} {(o.pesee || {}).heure || ''}</span> },
           { h: mots.un, k: 'Apporteur', r: (o) => (o.apporteurId ? apporteurName(db, o.apporteurId) : <span className="text-ink2">exploitation</span>) },
-          { h: 'Origine', cls: 'hm', r: (o) => { const reste0 = [o.parcelleId ? parcelleName(db, o.parcelleId) : '', (o.pesee || {}).mention || ''].filter(Boolean).join(' · '); return <span className="text-sm">{o.cruId ? <span className="inline-flex flex-wrap items-center gap-1">{cruName(db, o.cruId)}<EchelleCru cruId={o.cruId} /></span> : null}{reste0 ? <span className="block">{reste0}</span> : null}{!o.cruId && !reste0 ? '—' : null}</span>; } },
+          { h: 'Origine', cls: 'hm col-origine', r: (o) => { const reste0 = [o.parcelleId ? parcelleName(db, o.parcelleId) : '', (o.pesee || {}).mention || ''].filter(Boolean).join(' · '); return <span className="text-sm">{o.cruId ? <span className="inline-flex flex-wrap items-center gap-1">{cruName(db, o.cruId)}<EchelleCru cruId={o.cruId} /></span> : null}{reste0 ? <span className="block">{reste0}</span> : null}{!o.cruId && !reste0 ? '—' : null}</span>; } },
           { h: 'Cépage', r: (o) => apportCepageTexte(db, o) }, { h: 'Revendication', cls: 'hm', r: (o) => <QChip id={o.qualifId} /> },
           { h: 'Poids net', cls: 'r', r: (o) => <span data-tab-texte={kgTxt(o.kg)}><span className="num whitespace-nowrap" title={hasNum((o.pesee || {}).brutKg) ? `brut ${kgTxt(o.pesee.brutKg)} − tare ${kgTxt(o.pesee.tareKg)}` : ''}>{kgTxt(o.kg)}</span><PeseeLuMention p={o.pesee || {}} /></span> },
           ...colsReleves,
           { h: 'Reste', cls: 'r', r: (o) => { const x = reste(o); return <span className={cx('num whitespace-nowrap', x > 0.5 ? 'text-warn' : 'text-ink2')}>{x > 0.5 ? kgTxt(x) : 'pressée'}</span>; } },
           { h: 'Statut', r: (o) => <span className="inline-flex flex-col items-start gap-0.5">{statutChip(o.pesee, 'pesee')}{imprimes.has(o.id) ? <span className="text-xs text-ink2" data-ticket-imprime={o.id}>{`ticket imprimé le ${fmtDate(String(imprimes.get(o.id)).slice(0, 10))}`}</span> : null}{perimes.has(o.id) ? <span className="text-xs text-warn" data-ticket-perime={o.id}>corrigée depuis : ticket à refaire</span> : null}</span> },
-          { h: '', r: (o) => <div className="flex flex-wrap gap-1">{droits.ecrit && !camp.figee && reste(o) > 0.5 && !isLocked(db, o.date) ? <Btn size="sm" kind="primary" onClick={() => setMarc({ date: o.date, charges: [{ apportId: o.id, kg: reste(o) }] })} title="Charger un marc avec le reste de cette pesée (pressurage)" data-presser={regNum(o) || ''}>Presser</Btn> : null}<Btn size="sm" onClick={() => setTicket(o.id)} title="Ticket de pesée à imprimer et à remettre" data-bon-pesee-btn="">Ticket de pesée</Btn><Btn size="sm" onClick={() => setForm({ id: o.id })}>{droits.ecrit && !isLocked(db, o.date) && opModifierPermis(db, uid, o) ? 'Modifier' : 'Voir'}</Btn>
+          { h: '', cls: 'col-actions', r: (o) => <div className="flex flex-wrap gap-1">{droits.ecrit && !camp.figee && reste(o) > 0.5 && !isLocked(db, o.date) ? <Btn size="sm" kind="primary" onClick={() => setMarc({ date: o.date, charges: [{ apportId: o.id, kg: reste(o) }] })} title="Charger un marc avec le reste de cette pesée (pressurage)" data-presser={regNum(o) || ''}>Presser</Btn> : null}<Btn size="sm" onClick={() => setTicket(o.id)} title="Ticket de pesée à imprimer et à remettre" data-bon-pesee-btn="">Ticket de pesée</Btn><Btn size="sm" onClick={() => setForm({ id: o.id })}>{droits.ecrit && !isLocked(db, o.date) && opModifierPermis(db, uid, o) ? 'Modifier' : 'Voir'}</Btn>
             {droits.ecrit && !(o.pesee && o.pesee.valide) && !isLocked(db, o.date) ? <Btn size="sm" kind="primary" onClick={() => valider(o)}>Valider</Btn> : null}
             {!isLocked(db, o.date) && reste(o) >= num(o.kg) - 0.5 && droits.pour(o, 'supprimer').ok ? <Btn size="sm" kind="danger" onClick={() => setAnnul(o)}>Annuler</Btn> : null}</div> }]} /> : null}
         <p className="help mt-2">Chaque pesée reçoit un n° continu dans l’année ; une pesée annulée garde son n° (journal). « Presser » charge un marc avec le reste de la pesée ; les pesées sont aussi proposées dans chaque pressurage (onglet Pressurages).</p>
@@ -475,7 +478,7 @@ function MarcForm({ id, onClose, preset, reprise }) {
   return (
     <FormSheet readOnly={lecture} wide title={o ? `Marc n° ${regNum(o) || '—'}${o.parentSpec ? ` — ${o.parentSpec.code}` : ''}` : 'Charger un marc'} sub={`Carnet de pressoir ${vendangeAn(f.date)}${o ? '' : ` : marc n° ${regNumProchain(db, 'marc', vendangeAn(f.date)).texte}`}`} onClose={fermer}
       onSave={() => save(false)} saveLabel={o ? 'Enregistrer' : 'Charger le marc'}
-      secondary={!lecture && !valide ? <Btn kind="primary" onClick={() => save(true)} disabled={!!apercu.err || bloquants.length > 0} title={bloquants.length ? bloquants.map((c) => (LANGUE === 'fr' ? c.msg : traduireAffiche(c.msg))).join(' ') : 'Enregistrer et valider le marc'} data-valider-marc="">Enregistrer et valider</Btn> : null}>
+      secondary={!lecture && !valide ? <Btn onClick={() => save(true)} disabled={!!apercu.err || bloquants.length > 0} title={bloquants.length ? bloquants.map((c) => (LANGUE === 'fr' ? c.msg : traduireAffiche(c.msg))).join(' ') : 'Enregistrer et valider le marc'} data-valider-marc="" data-pied-visible="">Enregistrer et valider</Btn> : null}>
       {valide ? <Notice tone="info" title={`Marc validé le ${fmtDateHeure(m0.valide.le)}`}>{lecture ? corr.msg || '' : corr.jour ? 'C’est votre saisie du jour : vous pouvez la corriger, avec un motif gardé au journal du pressoir.' : 'Une correction reste possible : elle est gardée au journal du pressoir avec son motif.'}</Notice> : !o ? <Notice tone="info">Le carnet se remplit au fur et à mesure : enregistrez le marc dès le chargement (heure du début, pesées chargées), puis complétez les volumes, le TAV en puissance et les bourbes.</Notice> : null}
       <FormCfgCtx.Provider value={FP.cfgv}>{lecture ? null : FP.barre}
       <G n={3}><CF k="date" label="Date"><DI value={f.date} onChange={(v) => set('date', v)} /></CF>
@@ -501,8 +504,8 @@ function MarcForm({ id, onClose, preset, reprise }) {
       {pr && pr.capaciteKg && totKg > 0 && totKg < pr.capaciteKg * 0.98 && P.chargementPlein ? <CF k="sousCharge" label="Motif du sous-chargement (exceptionnel)"><TI value={f.sousCharge} onChange={(v) => set('sousCharge', v)} placeholder="ex. fin de cueillette, cépage seul…" /></CF> : null}
       <Group label="Moûts obtenus" champ="fractions" help={plafond ? (P.id === 'champagne' ? `Plafond revendicable (cuvée + taille) : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg. Au-delà : rebêches.` : `Plafond des effervescents : ${fmtL(plafond)} — ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg (bloquant pour une appellation effervescente, sinon alerte).`) : 'Renseignez le volume et la cuve de chaque fraction à la fin du pressurage.'}>
         <div className="space-y-2" data-fractions="">{fracs.map((x) => (
-          <div key={x.id} className="grid items-end gap-2" style={{ gridTemplateColumns: 'minmax(80px,.8fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr)' }}>
-            <div className="pb-2 text-sm font-semibold">{x.label}</div>
+          <div key={x.id} className="marc-fraction">
+            <div className="text-sm font-semibold">{x.label}</div>
             <VI value={f.frac[x.id] ? f.frac[x.id].volL : ''} onChange={(v) => fr(x.id, { volL: v })} placeholder="hL" aria-label={`Volume ${x.label}`} />
             <SI value={f.frac[x.id] ? f.frac[x.id].contenantId : ''} onChange={(v) => fr(x.id, { contenantId: v })} placeholder="Cuve…" options={contOptions(db)} aria-label={`Cuve ${x.label}`} />
             <TI value={f.frac[x.id] ? f.frac[x.id].code : ''} onChange={(v) => fr(x.id, { code: v })} placeholder={f.code ? marcFractionCode(db, f, x.id, f.code, o) : `code-${x.suffix}`} aria-label={`Code ${x.label}`} />
@@ -561,10 +564,10 @@ function MarcsView({ annee }) {
           { h: 'Raisins', r: (o) => <span className="text-sm"><b className="num">{kgTxt(marcKg(o))}</b><span className="block text-xs text-ink2">{ce(o)}</span></span> },
           { h: 'Moûts', r: (o) => { const v = marcVolumes(db, o); return v.total ? <span className="text-sm num">cuvée {fmtL(v.cuvee)}{v.taille ? ` · tailles ${fmtL(v.taille)}` : ''}{v.rebeche ? ` · rebêches ${fmtL(v.rebeche)}` : ''}</span> : <span className="text-xs text-ink2">à compléter</span>; } },
           { h: 'TAV puiss.', cls: 'r hm', r: (o) => (hasNum((o.marc || {}).tavp) ? <span className="num">{fmt(o.marc.tavp, 1)} %</span> : '—') },
-          { h: 'Lot', cls: 'hm', r: (o) => (o.parentLotId ? <button type="button" className="linkish" onClick={() => showLot(o.parentLotId)}>{(o.parentSpec || {}).code}</button> : '—') },
+          { h: 'Lot', cls: 'hm col-lot', r: (o) => (o.parentLotId ? <button type="button" className="linkish" onClick={() => showLot(o.parentLotId)}>{(o.parentSpec || {}).code}</button> : '—') },
           { h: 'Contrôles', r: (o) => { const c = marcControles(db, o); const b = c.filter((x) => x.niveau === 'bloquant').length; const a = c.filter((x) => x.niveau === 'alerte').length; return (o.marc && o.marc.valide && !b && !a) ? <Chip tone="ok">conforme</Chip> : <span className="flex flex-wrap gap-1" title={c.map((x) => (LANGUE === 'fr' ? x.msg : traduireAffiche(x.msg))).join('\n')}>{b ? <Chip tone="bad">{b} bloquant{b > 1 ? 's' : ''}</Chip> : null}{a ? <Chip tone="warn">{a} alerte{a > 1 ? 's' : ''}</Chip> : null}{!b && !a ? <Chip tone="ok">conforme</Chip> : null}</span>; } },
           { h: 'Statut', r: (o) => statutChip(o.marc, 'marc') },
-          { h: '', r: (o) => <div className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setBon(o.id)} title="Bon de pressoir de ce marc (à imprimer)" data-bon-pressoir-btn="">Bon de pressoir</Btn><Btn size="sm" onClick={() => setForm({ id: o.id })}>{droits.ecrit && !isLocked(db, o.date) && opModifierPermis(db, uid, o) ? (o.marc && o.marc.enCours ? 'Compléter' : 'Modifier') : 'Voir'}</Btn>
+          { h: '', cls: 'col-actions', r: (o) => <div className="flex flex-wrap gap-1"><Btn size="sm" onClick={() => setBon(o.id)} title="Bon de pressoir de ce marc (à imprimer)" data-bon-pressoir-btn="">Bon de pressoir</Btn><Btn size="sm" onClick={() => setForm({ id: o.id })}>{droits.ecrit && !isLocked(db, o.date) && opModifierPermis(db, uid, o) ? (o.marc && o.marc.enCours ? 'Compléter' : 'Modifier') : 'Voir'}</Btn>
             {droits.ecrit && o.marc && !o.marc.valide && !o.marc.enCours && !isLocked(db, o.date) ? <Btn size="sm" kind="primary" onClick={() => valider(o)}>Valider</Btn> : null}
             {!isLocked(db, o.date) && sansDep.has(o.id) && droits.pour(o, 'supprimer').ok ? <Btn size="sm" kind="danger" onClick={() => setAnnul(o)}>Annuler</Btn> : null}</div> }]} /> : null}
         <p className="help mt-2">{P.ratioKg ? (P.id === 'cremant' ? `Plafond : ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg (bloquant pour une appellation effervescente, sinon alerte)${P.cadenceMax ? ` ; ${P.cadenceMax} marcs au plus par 24 h et par pressoir` : ''}${P.marcKg && P.cuveeL ? ` ; usage : ${fmtL(P.cuveeL)} de cuvée et ${fmtL(P.tailleL)} de taille pour ${fmt(P.marcKg)} kg (alerte)` : ''}.` : `Plafond : ${P.ratioL} L de ${P.volume} pour ${P.ratioKg} kg (bloquant)${P.cadenceMax ? ` ; ${P.cadenceMax} marcs au plus par 24 h et par pressoir` : ''}${P.marcKg && P.cuveeL ? ` ; usage : ${fmtL(P.cuveeL)} de cuvée et ${fmtL(P.tailleL)} de taille pour ${fmt(P.marcKg)} kg (alerte)` : ''}.`) : 'Profil sans plafond : aucun contrôle réglementaire de rendement au pressurage.'} Un marc validé crée ses lots dans les cuves (onglet Cuverie) ; il apparaît aussi dans l’onglet Opérations (pressurage).</p>
@@ -782,8 +785,8 @@ function TabPressoir() {
   const V = { pesees: PeseesView, marcs: MarcsView, rouges: VinifRougeView, tries: TriesView, sechages: SechagesView, contrats: ContratsAchatView, releves: RelevesView, bilan: BilanPressoirView, journal: JournalPressoirView, reglages: ReglagesPressoirView }[sub] || PeseesView;
   return (
     <div data-pressoir="">
-      <div className="mb-3 flex flex-wrap items-center gap-2"><span data-profil-actif={P.id}><Chip tone={P.id === 'champagne' ? 'info' : ''}>{P.id === 'champagne' ? '🥂 ' : ''}{P.nom}</Chip></span>{!champenois(db) ? <Chip>autre région viticole</Chip> : null}
-        <span className="ml-auto flex flex-wrap items-center gap-2 text-sm"><span className="text-ink2">Vendanges</span><SI value={valeur} onChange={choisir} style={{ width: 'auto' }}
+      <div className="pressoir-tete mb-3 flex flex-wrap items-center gap-2"><span data-profil-actif={P.id}><Chip tone={P.id === 'champagne' ? 'info' : ''}>{P.id === 'champagne' ? '🥂 ' : ''}{P.nom}</Chip></span>{!champenois(db) ? <Chip>autre région viticole</Chip> : null}
+        <span className="pressoir-camp ml-auto flex flex-wrap items-center gap-2 text-sm"><span className="text-ink2">Vendanges</span><SI value={valeur} onChange={choisir} style={{ width: 'auto' }}
           options={[...optsC.map((o) => ({ value: o.value, label: `${yearOf(o.c.debut)} · campagne ${o.c.nom}` })), ...horsCamp.map((y) => ({ value: String(y), label: `${y} · hors campagne` }))].sort((x, y) => (x.label < y.label ? 1 : -1))} aria-label="Année des vendanges" data-pressoir-campagne="" plain />
           {!lectP ? <Btn size="sm" onClick={() => setNvCamp(true)} data-pressoir-nouvelle-campagne="">＋ Nouvelle campagne</Btn> : null}</span></div>
       {nvCamp ? <CampagneNouvelleSheet onClose={() => setNvCamp(false)} /> : null}

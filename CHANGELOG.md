@@ -2,6 +2,38 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.3 — 02/01/2027
+
+- Mot de passe facile à deviner : Œnotrack le dit une fois, quand vous le choisissez. Il n’est plus refusé, et aucun rappel ne revient.
+
+## 1.0.0-beta.2 — 02/01/2027
+
+- Comptes reçus d’un autre appareil : vous voyez, personne par personne, ce qui change avant d’accepter. Fermer plus de deux comptes, ou un administrateur, attend votre accord.
+- En activant les identifiants, les comptes déjà présents sont montrés avec leur rôle : cochez ceux que vous gardez. Les autres sont désactivés, rien n’est effacé.
+- Mots de passe : les plus faciles sont refusés. Si le vôtre l’est, Œnotrack vous propose d’en changer, sans vous bloquer.
+- Une personne limitée à un site n’agit que sur les lots, les documents et les plans de ce site.
+- Saisie faite après coup : si une opération déjà enregistrée n’a plus assez de vin, Œnotrack la cite et demande votre accord avant d’enregistrer.
+- Deux personnes ont pris le même vin, chacune sur son appareil : un avis le dit à tous, avec les deux opérations, jusqu’à la correction.
+- Réunion de deux appareils : un lot dont la fiche manque est remis, avec un avis. Le journal du pressoir et les fiches imprimées gardent toutes leurs lignes.
+- Un dossier partagé annonce beaucoup de suppressions : Œnotrack garde vos données et vous demande quoi faire.
+- Avant de remplacer toute la base, Œnotrack vérifie que la copie de retour est bien écrite. Sinon il s’arrête et vous laisse choisir.
+- Si le navigateur ne répond pas, Œnotrack le dit et n’écrit rien à la place de vos données. Les documents partagés reprennent tout seuls après une coupure.
+- Registres et corrections d’anciennes opérations : environ trois fois plus rapides sur une grosse base.
+- « Comment faire ? » : vos données ne partent qu’avec la question où vous les joignez, pas avec les suivantes.
+- Fichiers déposés : une case oubliée tout en bas d’un tableur ne gêne plus la lecture, et un PDF est nettoyé dans plus de cas avant d’être gardé.
+
+## 1.0.0-beta.1 — 01/01/2027
+
+- La bêta ouverte prend un nouveau numéro : 1.0.0-beta.1. Vos données et vos autres appareils ne sont pas touchés.
+- En-tête refait pour toutes les largeurs d’écran : la campagne se lit en entier et la recherche ne passe plus sous « Signaler ».
+- Au téléphone, les listes commencent par l’action principale et la recherche ; les filtres et les outils sont repliés.
+- Cuverie : toucher une cuve du plan ouvre sa fiche, qui montre d’abord son contenu. Dans les opérations, le volume se lit toujours en entier.
+- Cave : inventaire des flacons plus court, avec une recherche ; emplacements sans défilement de côté ; au dégorgement, le dosage passe avant la liqueur.
+- Dégustation : « Enregistrer et passer au suivant » toujours visible, graphiques et projets d’assemblage lisibles au téléphone.
+- Intrants, hygiène et registres : saisies plus claires, avec le nom et l’unité de chaque champ ; DRM en cartes au téléphone.
+- Paramètres, présentation et aide : pages raccourcies, l’essentiel en premier, explications repliées.
+- Corrigé : contenances arrondies dans les conditionnements (1,5 L s’affichait « 2 L »), point décimal dans certains champs en français, n° de lot coupés en deux.
+
 ## 0.226.0-beta.1 — 01/01/2027
 
 - Bêta ouverte : un bouton « Signaler » est toujours en haut de l’écran. Un souci, un mot mal choisi, une idée : quelques lignes suffisent.

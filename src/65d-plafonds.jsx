@@ -97,7 +97,7 @@ function CahierImportSheet({ onClose }) {
       <G><Field label="Revendication concernée"><SI value={q} onChange={setQ} options={qs.map((x) => ({ value: x.id, label: qLabel(x.id) }))} /></Field><Field label="Source"><TI value={src} onChange={setSrc} placeholder="ex. cahier des charges, version, date" /></Field></G>
       <Group label="Cahier des charges">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="btn">📄 Lire le fichier (script)<input type="file" className="hidden" accept=".pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lireFichier(x, false); }} /></label>
+          <label className="btn">📄 Lire le fichier sur cet appareil<input type="file" className="hidden" accept=".pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lireFichier(x, false); }} /></label>
           {avecBtn ? <label className="btn">✨ Lire avec <span translate="no">{ia.nom}</span><input type="file" className="hidden" accept=".pdf,.txt" onChange={(e) => { const x = e.target.files[0]; e.target.value = ''; if (x) lireFichier(x, true); }} /></label> : null}<IaChoix usage="cahier" disabled={!!busy} />
         </div>
         <div className="mt-2"><TA value={texte} onChange={setTexte} rows={4} placeholder="… ou collez ici le passage du cahier des charges" aria-label="Texte du cahier des charges" /></div>

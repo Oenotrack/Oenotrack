@@ -8,6 +8,7 @@
      changement de profil qui retire d'un côté et donne de l'autre : la personne n'a plus, en attendant l'accord, que ce que les DEUX
      profils permettent (utilisateurs[].profilPlafond, lu par profilDe ; jamais envoyé). Le reste (droits ajoutés, compte nouveau, mot de
      passe, réactivation) reste en attente comme avant (32b).
+   - 1.0.0-beta.2 : au-delà de deux comptes, ou pour un administrateur, le retrait attend l'accord (ACCES_TOUT_DE_SUITE, ACCES_ADMIN_ATTEND) ;
    - garde-fous contre un fichier fabriqué : au moins un administrateur d'ici reste actif (et s'est déjà servi de l'application) ; le retrait
      d'un administrateur, ou d'au moins ACCES_MASSE comptes et de plus de la moitié d'un coup, doit être écrit au journal des accès reçu par
      un administrateur connu — sinon il attend l'accord comme avant. Le profil Administrateur d'origine n'est jamais réduit.
@@ -17,6 +18,9 @@
    - saisiesComptesRetires(db) : saisies d'un compte retiré faites après son retrait (appareil resté hors ligne) — gardées, jamais effacées,
      signalées à l'administrateur ; vues : meta.saisiesRetireesVues = { [uid]: date ISO } (propre à l'appareil). */
 const ACCES_MASSE = 3; const ACCES_RETRAITS_MAX = 60;
+// 1.0.0-beta.2, choix validé par l'exploitation (01/01/2027) : un ou deux comptes fermés ailleurs le sont tout de suite ici ; au-delà (en une fois ou
+// dans la même journée), ou pour un administrateur, le retrait attend l'accord d'un administrateur de cet appareil. Infinity et false : tout de suite
+const ACCES_TOUT_DE_SUITE = 2; const ACCES_ADMIN_ATTEND = true;
 const ACCES_META_LOCALES = ['syncRetraits', 'saisiesRetireesVues'];
 const accesNiv = (v) => (v === 'ecriture' ? 2 : v === 'lecture' ? 1 : 0); const ACCES_NIV = ['aucun', 'lecture', 'ecriture'];
 const accesTout = (p) => !!(p && p.speciaux && p.speciaux.utilisateurs);
@@ -103,13 +107,17 @@ function accesRetraits(L, nd, o) {
   };
   const trace = (u) => audit.some((a) => a && ((a.type === 'utilisateur' && a.cibleId === u.id && (a.action === 'suppression' || (a.action === 'modification' && /— (désactivé|profil «)/.test(a.resume || '')))) || (a.type === 'profil' && a.cibleId === u.profilId && a.action !== 'creation')) && accesAuteurSur(L, nd, audit, a.uid));
   const sansRien = (d, id) => { const u = utilisateurDe(d, id); return !accesActif(u) || MODULES_DEFAUT.every((m) => niveauModule(d, id, m) === 'aucun'); };
+  const saisit = (d, id) => { const u = utilisateurDe(d, id); return accesActif(u) && MODULES_DEFAUT.some((m) => niveauModule(d, id, m) === 'ecriture'); };
+  const dejaFermes = () => new Set(syncRetraitsDe(L).filter((r) => r.cle === 'utilisateurs' && 'actif' in r.avant && Math.abs(Date.parse(le) - Date.parse(r.le)) < 86400000 && !accesActif(utilisateurDe(L, r.cibleId))).map((r) => r.cibleId)).size;
   const servi = (id) => (L.audit || []).some((a) => a && a.uid === id && a.action !== 'echec'); const exigerServi = adminsL.some(servi);
   let res = calculer();
   for (let tour = 0; tour < 8 && res.retraits.length; tour += 1) {
     const d = { ...L, utilisateurs: res.utilisateurs, profils: res.profils }; const ecarter = (u) => { horsU.add(u.id); if (u.profilId) horsP.add(u.profilId); };
     const adm = adminsActifs(d).map((u) => u.id); const perdus = adminsL.filter((id) => !adm.includes(id)); const reste = adminsL.filter((id) => adm.includes(id) && (!exigerServi || servi(id)));
-    let refus = perdus.filter((id) => !trace(utilisateurDe(L, id))); if (!refus.length && perdus.length && !reste.length) refus = perdus;
+    let refus = perdus.filter((id) => ACCES_ADMIN_ATTEND || !trace(utilisateurDe(L, id))); if (!refus.length && perdus.length && !reste.length) refus = perdus;
     if (!refus.length) { const actifs = (L.utilisateurs || []).filter((u) => u && !sansRien(L, u.id)); const fermes = actifs.filter((u) => sansRien(d, u.id)); if (fermes.length >= ACCES_MASSE && fermes.length * 2 > actifs.length) refus = fermes.filter((u) => !trace(u)).map((u) => u.id); }
+    // comptes fermés, ou qui ne pourraient plus rien saisir
+    if (!refus.length) { const fermes = (L.utilisateurs || []).filter((u) => u && !horsU.has(u.id) && ((!sansRien(L, u.id) && sansRien(d, u.id)) || (saisit(L, u.id) && !saisit(d, u.id)))); if (fermes.length && fermes.length + dejaFermes() > ACCES_TOUT_DE_SUITE) refus = fermes.map((u) => u.id); }
     if (!refus.length) return res; refus.forEach((id) => ecarter(utilisateurDe(L, id))); res = calculer();
   }
   return res.retraits.length ? rien : res;

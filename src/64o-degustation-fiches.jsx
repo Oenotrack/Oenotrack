@@ -10,7 +10,7 @@ const ftNiveauMemoEcrire = (cle, v) => { try { const o = ftNiveauMemoLire(); o[c
 function FtNiveauChoix({ niveau, onChange, lect }) {
   return (<div className="ft-niveau no-print mb-3" role="radiogroup" aria-label="Fiche de dégustation" data-dg-niveau-fiche={niveau}>
     {FT_NIVEAUX.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={niveau === v} disabled={lect} className={cx('ft-niveau-btn', niveau === v && 'on')} onClick={() => onChange(v)} data-dg-niveau-choix={v}>
-      <b>{v === 'simple' ? `🍇 ${l}` : `🔬 ${l}`}</b><span className="text-xs text-ink2">{FT_NIVEAUX_AIDE[v]}</span></button>)}
+      <b>{v === 'simple' ? `🍇 ${l}` : `🔬 ${l}`}</b><span className="text-xs text-ink2 ft-niveau-aide">{FT_NIVEAUX_AIDE[v]}</span></button>)}
   </div>);
 }
 // intensité de chaque arôme coché (fiche expert) : trois crans
@@ -46,7 +46,7 @@ function FtEtapesSec() {
     <p className="help mb-2">À la création d’une séance, la fiche de son étape est proposée ; elle reste modifiable dans la séance.</p>
     <div className="ft-liste">{degEtapes(db).map((e) => { const dft = DG_FICHES[e.fiche] ? DG_FICHES[e.fiche].label : ''; return (<div key={e.id} className="ft-ligne" data-ft-etape={e.id}>
       <div><span aria-hidden="true">{`${e.icone} `}</span><b>{e.label}</b>{R[e.id] ? <span className="block text-xs text-ink2">réglée par l’exploitation</span> : null}</div>
-      <ListeSelect className="inp" style={{ maxWidth: 280 }} value={R[e.id] || ''} disabled={lect} onChange={(x) => regler(e.id, x.target.value)} aria-label={`Fiche proposée : ${e.label}`} data-ft-etape-fiche={e.id}>
+      <ListeSelect className="inp" style={{ flex: '1 1 260px', minWidth: 0, maxWidth: 340 }} value={R[e.id] || ''} disabled={lect} onChange={(x) => regler(e.id, x.target.value)} aria-label={`Fiche proposée : ${e.label}`} data-ft-etape-fiche={e.id}>
         <option value="">{`Fiche d’origine (${dft})`}</option>
         <optgroup label="Fiches d’origine">{Object.keys(DG_FICHES).filter((k) => k !== e.fiche).map((k) => <option key={k} value={k}>{DG_FICHES[k].label}</option>)}</optgroup>
         {F.length ? <optgroup label="Fiches de l’exploitation">{F.map((x) => <option key={x.id} value={x.id} translate="no">{x.nom}</option>)}</optgroup> : null}

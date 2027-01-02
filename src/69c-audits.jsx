@@ -42,7 +42,7 @@ function AuditModeleForm({ id, onClose }) {
         <div className="space-y-2" data-audit-points="">{f.points.map((p, i) => (
           <div key={i} className="rounded-md border border-line p-2">
             <div className="flex gap-2"><TI value={p.texte} onChange={(v) => setP(i, { texte: v })} placeholder="ex. Factures des raisins achetés disponibles" aria-label={`Point ${i + 1}`} style={{ flex: 1 }} /><Btn size="sm" kind="danger" onClick={() => setF((x) => ({ ...x, points: x.points.filter((_, j) => j !== i) }))} aria-label={`Retirer le point ${i + 1}`}>✕</Btn></div>
-            {f.pieces.length ? <div className="mt-1.5 flex flex-wrap gap-1">{f.pieces.map((pc) => <button key={pc} type="button" className={cx('chip', (p.pieces || []).includes(pc) && 'chip-info')} onClick={() => setP(i, { pieces: (p.pieces || []).includes(pc) ? p.pieces.filter((y) => y !== pc) : [...(p.pieces || []), pc] })}>{auditPieceNom(pc)}</button>)}</div> : null}
+            {f.pieces.length ? <AuditPointPieces n={f.pieces.length} choisies={(p.pieces || []).filter((pc) => f.pieces.includes(pc))}>{f.pieces.map((pc) => <button key={pc} type="button" className={cx('chip', (p.pieces || []).includes(pc) && 'chip-info')} onClick={() => setP(i, { pieces: (p.pieces || []).includes(pc) ? p.pieces.filter((y) => y !== pc) : [...(p.pieces || []), pc] })}>{auditPieceNom(pc)}</button>)}</AuditPointPieces> : null}
           </div>))}
           <Btn size="sm" onClick={() => setF((x) => ({ ...x, points: [...x.points, { id: '', texte: '', pieces: [] }] }))}>＋ Ajouter un point de contrôle</Btn></div>
       </Group>
@@ -137,6 +137,11 @@ function AuditPiece({ piece, a, m, regs, imprime }) {
     <RTable head={['Matériel', 'État', 'Vérification périodique', 'Dernière intervention']} rows={L.map((x) => { const iv = equipInterventions(db, x.e.id)[0]; return [x.e.label, EQUIP_ETAT_TXT[x.k], x.verif.k === 'aucune' ? '—' : x.verif.valideJusquau ? `valable jusqu’au ${fmtDate(x.verif.valideJusquau)}` : 'date à saisir', iv ? `${fmtDate(iv.date)} — ${hygLib(MAINT_TYPES, iv.type)}` : '—']; })} empty="Aucun équipement." />); }
   return <p className="help">{AUDIT_PIECES.some((x) => x[0] === piece) ? 'Rien sur la période.' : '—'}</p>;
 }
+// pièces reliées à un point, dans la personnalisation d'un type d'audit : au-delà de six pièces au choix, seules celles reliées se lisent ; la liste s'ouvre à la demande
+function AuditPointPieces({ n, choisies, children }) {
+  const choix = <div className="mt-1.5 flex flex-wrap gap-1">{children}</div>; if (n <= 6) return choix;
+  return (<details className="plan-cibles-repli" data-audit-point-pieces={choisies.length}><summary>{choisies.length ? <span>{`Pièces reliées (${choisies.length})`}</span> : 'Relier des pièces'}{choisies.length ? <span className="block pb-1 text-xs font-normal text-ink2">{choisies.map((x, k) => <React.Fragment key={x}>{k ? ' · ' : ''}<span>{auditPieceNom(x)}</span></React.Fragment>)}</span> : null}</summary>{choix}</details>);
+}
 // un point de contrôle : état et note
 function AuditPoint({ a, p, i }) {
   const { act } = useApp(); const r = (a.reponses || {})[p.id] || {}; const [note, setNote] = useState(r.note || ''); const clos = a.statut === 'clos';
@@ -144,8 +149,8 @@ function AuditPoint({ a, p, i }) {
     <div className="card p-3" data-audit-point={p.id}>
       <div className="flex flex-wrap items-start gap-2"><b className="min-w-0 flex-1">{i + 1}. <span>{p.texte}</span></b>{r.etat ? <Chip tone={AUDIT_TONS[r.etat]}>{(AUDIT_ETATS.find((e) => e[0] === r.etat) || ['', ''])[1]}</Chip> : null}</div>
       {(p.pieces || []).length ? <div className="mt-1 text-xs text-ink2">{'Pièces : '}{p.pieces.map((x, k) => <React.Fragment key={x}>{k ? ' · ' : ''}<span>{auditPieceNom(x)}</span></React.Fragment>)}</div> : null}
-      {!clos ? <div className="mt-2 flex flex-wrap gap-1">{AUDIT_ETATS.map(([e, el]) => <Btn key={e} size="sm" kind={r.etat === e ? 'primary' : 'ghost'} onClick={() => act((d) => auditRepondre(d, a.id, p.id, { etat: r.etat === e ? '' : e }))} data-etat={e}>{el}</Btn>)}</div> : null}
-      {!clos ? <div className="mt-2"><TI value={note} onChange={setNote} onBlur={() => { if (note !== (r.note || '')) act((d) => auditRepondre(d, a.id, p.id, { note })); }} placeholder="Constat, preuve présentée, action corrective…" aria-label={`Note du point ${i + 1}`} /></div> : r.note ? <p className="mt-1 text-sm">{r.note}</p> : null}
+      {!clos ? <div className="audit-etats mt-2">{AUDIT_ETATS.map(([e, el]) => <Btn key={e} size="sm" kind={r.etat === e ? 'primary' : undefined} aria-pressed={r.etat === e} onClick={() => act((d) => auditRepondre(d, a.id, p.id, { etat: r.etat === e ? '' : e }))} data-etat={e}>{el}</Btn>)}</div> : null}
+      {!clos ? <div className="mt-2"><TI value={note} onChange={setNote} onBlur={() => { if (note !== (r.note || '')) act((d) => auditRepondre(d, a.id, p.id, { note })); }} placeholder="Constat, preuve, action…" aria-label={`Note du point ${i + 1}`} /></div> : r.note ? <p className="mt-1 text-sm">{r.note}</p> : null}
       <PaPointBtn a={a} p={p} r={r} />
     </div>
   );
@@ -227,7 +232,7 @@ function AuditsView() {
   const suppr = async (a) => { if (await confirm({ title: `Supprimer l’audit du ${fmtDate(a.date)} ?`, body: paListe(a).length ? 'Ses réponses, ses notes et son plan d’action seront perdus.' : 'Ses réponses et ses notes seront perdues.', ok: 'Supprimer', danger: true })) paEffacer(act((d) => auditSupprimer(d, a.id), 'Audit supprimé.')); };
   return (
     <div data-audits="">
-      <Notice tone="info" title="Mode audit">Préparez la visite d’un auditeur (organisme bio ou Demeter, douanes, contrôle sanitaire, appellation…) : chaque type d’audit réunit les pièces qu’il attend — registres, bilan matière, stocks, test de traçabilité… — et ses points de contrôle. Pendant la visite, le mode audit présente tout chapitre par chapitre, note vos réponses, et le dossier s’imprime. Les types fournis sont des aide-mémoire à adapter : vérifiez-les avec votre organisme.</Notice>
+      <Aide id="audits" className="mb-4" resume="Préparez la visite d’un auditeur : pièces réunies, points de contrôle, réponses notées, dossier imprimé.">Préparez la visite d’un auditeur (organisme bio ou Demeter, douanes, contrôle sanitaire, appellation…) : chaque type d’audit réunit les pièces qu’il attend — registres, bilan matière, stocks, test de traçabilité… — et ses points de contrôle. Pendant la visite, le mode audit présente tout chapitre par chapitre, note vos réponses, et le dossier s’imprime. Les types fournis sont des aide-mémoire à adapter : vérifiez-les avec votre organisme.</Aide>
       <Sec title="Types d’audit" right={<Btn onClick={() => setEdM({})} data-audit-nouveau-type="">＋ Nouveau type d’audit</Btn>}>
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))' }}>
           {M.map((m) => (

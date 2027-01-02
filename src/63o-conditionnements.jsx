@@ -29,8 +29,8 @@ function ConditionnementsReglages() {
         <div className="lbl">{g.label}</div>
         <Tbl rows={L} cartes={false} rowProps={(c) => ({ 'data-conditionnement': c.id, 'data-masque': c.masque ? 'oui' : 'non' })} cols={[
           { h: 'Conditionnement', r: (c) => <span className={cx(c.masque && 'estompe')} translate={c.perso ? 'no' : undefined}>{c.label}</span> },
-          { h: 'Contenance', cls: 'r', r: (c) => <span className="num">{conditionnementContenance(c.L)}</span> },
-          { h: 'Origine', r: (c) => (c.perso ? <Chip tone="info">ajouté par l’exploitation</Chip> : <span className="text-ink2 text-sm">d’origine</span>) },
+          { h: 'Contenance', cls: 'r ux-hm', r: (c) => <span className="num">{conditionnementContenance(c.L)}</span> },
+          { h: 'Origine', cls: 'ux-hm', r: (c) => (c.perso ? <Chip tone="info">ajouté par l’exploitation</Chip> : <span className="text-ink2 text-sm">d’origine</span>) },
           { h: 'Utilisé', cls: 'r', r: (c) => <span className="num">{fmt(usage(c.id))}</span> },
           { h: '', r: (c) => (lect ? null : <div className="flex flex-wrap justify-end gap-1">
             {c.id === 'bouteille' ? null : <Btn size="sm" onClick={() => masquer(c)} data-conditionnement-masquer={c.id}>{c.masque ? 'Réafficher' : 'Masquer'}</Btn>}

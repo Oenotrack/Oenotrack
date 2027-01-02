@@ -207,18 +207,18 @@ function PlanVinifVue() {
         {sel ? <span className="inline-flex gap-1" role="group" aria-label="Affichage du plan"><Btn size="sm" kind={vue === 'graphique' ? 'primary' : undefined} aria-pressed={vue === 'graphique'} onClick={() => setVue('graphique')} data-planv-vue="graphique">🎨 Graphique</Btn><Btn size="sm" kind={vue === 'texte' ? 'primary' : undefined} aria-pressed={vue === 'texte'} onClick={() => setVue('texte')} data-planv-vue="texte">✏ Texte</Btn></span> : null}
         <span className="ml-auto flex flex-wrap gap-2">
           {sel ? <Btn onClick={() => setImp(true)} data-planv-imprimer="">🖨 Imprimer…</Btn> : null}
-          {lect ? null : <>
+          {lect ? null : <RepliTel titre="⚙ Modifier le plan, autres plans" data-planv-outils="">
             {sel ? <Btn onClick={() => setForm({ id: sel.id })} data-planv-modifier="">⚙ Colonnes & propriétés</Btn> : null}
             {sel ? <Btn onClick={() => setCond(true)} data-planv-conditions-ouvrir="">🎯 Conditions</Btn> : null}
             {sel ? <Btn onClick={() => { const r = act((d) => planVinifVariante(d, sel.id, null, uid), 'Variante créée : précisez ses conditions.'); if (r && r.ok && r.id) { setSel(r.id); setCond(true); } }} data-planv-variante="">＋ Variante</Btn> : null}
-            {sel && sel.aVerifier ? <Btn kind="primary" onClick={() => act((d) => planVinifValider(d, sel.id, uid), 'Plan vérifié.')}>✓ Vérifié</Btn> : null}
+            {sel && sel.aVerifier ? <Btn onClick={() => act((d) => planVinifValider(d, sel.id, uid), 'Plan vérifié.')}>✓ Vérifié</Btn> : null}
             {sel ? <Btn onClick={() => act((d) => planVinifDupliquer(d, sel.id, uid), 'Plan dupliqué : modifiez la copie.')}>Dupliquer</Btn> : null}
             {sel ? <Btn onClick={() => act((d) => { const p = plansVinifMaterialiser(d).find((x) => x.id === sel.id); if (!p) return fail('Plan de vinification introuvable.'); p.actif = p.actif === false; return okr(); }, sel.actif === false ? 'Plan rétabli.' : 'Plan archivé.')}>{sel.actif === false ? 'Rétablir' : 'Archiver'}</Btn> : null}
             {sel ? <Btn kind="danger" onClick={() => ask('Retirer ce plan de vinification ?', (d) => planVinifSupprimer(d, sel.id), 'Plan retiré.')}>Retirer</Btn> : null}
             <Btn onClick={() => setImporter(!importer)} data-planv-importer="">⬆ Importer un tableur</Btn>
             <Btn onClick={() => setForm({})} data-planv-nouveau="">＋ Nouveau plan</Btn>
             <Btn kind="primary" onClick={() => setNouveauType(true)} data-planv-nouveau-type="">＋ Plan pour un type de vin</Btn>
-          </>}
+          </RepliTel>}
         </span>
       </div>
       {importer && !lect ? <div className="mb-4"><PlanVinifImport onPlan={(p) => { setImporter(false); setForm({ base: p }); }} /></div> : null}

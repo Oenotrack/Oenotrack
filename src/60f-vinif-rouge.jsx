@@ -69,7 +69,7 @@ function EncuvageForm({ editId, onClose, reprise }) {
         </CF>
         <EncuvageSechageAvis R={R0} charges={charges} />{/* 0.225 */}
         <CF k="couleur" label="Couleur du vin"><span data-encuvage-couleur={couleur} data-encuvage-couleur-proposee={ceps.length ? couleurP : ''}><SI plain value={couleur} onChange={(v) => set('couleur', v)} options={couleurOptions(db, couleur)} aria-label="Couleur du vin" /></span>
-          {ceps.length ? <span className="help">{`Proposée d’après les cépages : ${couleurLabel(db, couleurP)}. `}</span> : null}<span className="help">Raisins blancs en macération (vin orange) : blanc. Macération courte de raisins noirs : rosé.</span>
+          {ceps.length ? <span className="help">{`Proposée d’après les cépages : ${couleurLabel(db, couleurP)}. `}</span> : null}<span className="help block">Raisins blancs en macération (vin orange) : blanc. Macération courte de raisins noirs : rosé.</span>
           {old && old.couleur && couleur !== old.couleur ? <span className="help" data-encuvage-couleur-suivie=""> La goutte et la presse déjà enregistrées suivront.</span> : null}</CF>{/* 0.203.0-alpha.1 (audit L6c-07) */}
         {ceps.length ? <CF k="rendements" group label="Rendement d’encuvage (L pour 100 kg, à vérifier)"><div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))' }}>{ceps.map((c) => <Field key={c} label={lbl(db, 'cepages', c)}><NI value={hasNum(f.rendements[c]) ? f.rendements[c] : String(rougeRendement(db, c)).replace('.', ',')} onChange={(v) => setF((x) => ({ ...x, rendements: { ...x.rendements, [c]: v } }))} aria-label={`Rendement ${lbl(db, 'cepages', c)}`} /></Field>)}</div></CF> : null}
         {est.kg > 0 ? <div className="card p-3 text-sm" data-encuvage-estimation=""><span>{`${fmt(est.kg)} kg → volume estimé `}</span><b className="num">{fmtL(est.volL)}</b></div> : null}
@@ -130,7 +130,7 @@ function RendementCepage({ cepageId, label, lect }) {
 }
 function RendementsEncuvageCard() {
   const { db, act } = useApp(); const lect = useLectureSeule('technique'); const ceps = ((db.lists || {}).cepages || []).filter((c) => c && c.masque !== true && !/^autres?\b/i.test(String(c.label || '')));
-  return (<div className="card p-4" data-rendements-encuvage=""><div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
+  return (<div className="card p-4" data-rendements-encuvage=""><div className="grid items-end gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))' }}>
     {ceps.map((c) => <Field key={c.id} label={c.label}><RendementCepage cepageId={c.id} label={c.label} lect={lect} /></Field>)}
   </div><p className="help mt-2">{`Litres de jus pour 100 kg de vendange, par cépage, pour estimer le volume à l’encuvage (${ROUGE_RENDEMENT_DEFAUT} par défaut, à vérifier). Le rendement réel s’affiche après le pressurage des marcs.`}</p></div>);
 }

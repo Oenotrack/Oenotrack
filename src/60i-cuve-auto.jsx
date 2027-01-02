@@ -9,7 +9,7 @@ function CuveAutoReglage() {
   return (<div className="card grid gap-2 p-3" data-cuve-auto-reglage="">
     <div className="flex flex-wrap items-center gap-2"><span className="codif-pastille" aria-hidden="true">⧉</span><div className="min-w-0 flex-1 font-semibold">Lots de cuve automatiques</div>{r.actif ? <Chip tone="ok">Activé</Chip> : <Chip>Désactivé</Chip>}</div>
     <div data-cuve-auto=""><Check checked={r.actif} disabled={lect} onChange={(v) => regler({ actif: v }, v ? 'Lots de cuve automatiques activés.' : 'Lots de cuve automatiques désactivés.')} label="Réunir aussitôt en un lot de cuve le moût ou le vin versé dans une cuve" /></div>
-    <Aide id="cuve-auto-064" resume="Pressurage, entrée de moûts, transfert, soutirage, débourbage ou assemblage vers une cuve déjà remplie : le contenu est réuni en un seul lot de cuve.">
+    <Aide id="cuve-auto-064" replie resume="Pressurage, entrée de moûts, transfert, soutirage, débourbage ou assemblage vers une cuve déjà remplie : le contenu est réuni en un seul lot de cuve.">
       <p>Un pressurage versé dans une cuve vide crée aussitôt son lot de cuve (la fraction, par exemple 12C, reste sa source tracée).</p>
       <p>Moûts : le code du lot de cuve est gardé tant que la règle « Lots de cuve » donne les mêmes parties (cépages au-dessus du seuil de la règle, millésimes, revendication) ; sinon un nouveau lot de cuve reçoit le rang suivant. Vins : le code du lot majoritaire est gardé si le lot minoritaire ne dépasse pas le seuil ci-dessous et si les parties ne changent pas. Une revendication plus basse déclasse toujours le lot.</p>
       <p>Le mélange suit son opération : corrigée, il est recalculé ; supprimée, il part avec elle. Les fûts et barriques ne sont pas concernés.</p>

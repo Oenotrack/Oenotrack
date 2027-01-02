@@ -289,7 +289,7 @@ function fdLireNumero0(texte, f) {
 }
 // texte d'un document → { type, organisme, numero, debut, fin, fournisseurId, trouves } (rien n'est enregistré)
 function fdLire(db, d, texte, o) {
-  o = o || {}; const brut = String(texte || ''); const f = fdCleNom(brut); const fic = fdCleNom(o.fichier || '');
+  o = o || {}; const brut = lectureTexteSur(texte, { fiche: true }); const f = fdCleNom(brut); const fic = fdCleNom(o.fichier || '');
   const anglais = typeof fdsEstAnglais === 'function' ? fdsEstAnglais(plier(brut).split('\n')) : false;
   let type = ''; let meilleur = 0;
   FD_TYPES_ORIGINE.forEach(([id, , def]) => { const n = (def.mots || []).reduce((a, mot) => a + (f.includes(fdCleNom(mot)) || fic.includes(fdCleNom(mot)) ? 1 : 0), 0); if (n > meilleur) { meilleur = n; type = id; } });

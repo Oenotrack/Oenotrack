@@ -106,7 +106,7 @@ function AideQuestion({ q, setQ, onGuide, onAller }) {
   const demander = async (question0, avecDonnees) => {
     const question = String(question0 || q).trim(); if (!question || etat) return; const usage = avecDonnees ? 'aideDonnees' : 'aide'; const passe = AIDE_HISTORIQUE[cle] || []; setEtat('cherche'); await new Promise((ok) => setTimeout(ok, 30));
     try {
-      const local = aideLocal(usage); const max = local ? AIDE_MAX.local : AIDE_MAX.distant; const avant = passe.filter((x) => x.rep).slice(-3); const derniere = avant.length ? avant[avant.length - 1].q : '';
+      const local = aideLocal(usage); const max = local ? AIDE_MAX.local : AIDE_MAX.distant; const avant = aideSuite(passe, avecDonnees); const derniere = avant.length ? avant[avant.length - 1].q : '';
       const donnees = avecDonnees ? aideDonnees(db, R, question, { uid, voir: (m) => niveau(m) !== 'aucun', max: local ? 2500 : undefined }).texte : ''; let X = await aidePreparer(app, question, derniere, { max: donnees ? Math.round(max * 0.6) : max });
       const base = { contexte: aideContexte(db, uid, niveau, nav), precedentes: (local ? avant.slice(-1) : avant).map((x) => ({ q: x.q, reponse: x.rep.reponse })), tr: LANGUE === 'fr' ? null : AIDE_TRAD, donnees }; if (vivant.current) setEtat('demande');
       let r = await ia.demander(usage, aidePrompt(question, { ...base, extraits: X.extraits })); if (!r) return; let rep = aideReponseLire(r.valeur, { extraits: X.extraits, permis, pages: X.P.pages });

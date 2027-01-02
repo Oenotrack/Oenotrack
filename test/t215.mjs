@@ -51,6 +51,8 @@ const choisir = async (page, loc, texte) => { await loc.click(); await loc.fill(
   await page.locator('main tbody tr', { hasText: 'T215-01' }).filter({ hasText: /Réception|Reprise/ }).first().locator('button', { hasText: 'Modifier' }).first().click(); await page.waitForTimeout(700);
   f = top(page);
   await f.locator('.inp.num').first().fill('1'); await enregistrer(f); await page.waitForTimeout(700);
+  // 1.0.0-beta.2 : 900 L expédiés ensuite depuis cette cuve — l'accord est demandé
+  { const q = page.locator('[role=alertdialog]').last(); ok('4. l’expédition suivante n’aurait plus assez de vin : accord demandé', /Enregistrer quand même/.test(await q.innerText())); await q.locator('[data-cfm-ok]').click(); await page.waitForTimeout(900); }
   const d4 = await lireDb(page); const opR4 = d4.ops.find((o) => o.id === opR.id);
   ok('4. réception corrigée à 100 L : acceptée seulement si le compte reste positif (1 800 L du jeu d’exemple), mouvement suivi', opR4 && Math.round(opR4.volL) === 100 && d4.comptesMouvements.find((m) => m.lie && m.lie.id === opR.id).volL === 100, opR4 && opR4.volL);
   // 5. un second client, transfert entre eux

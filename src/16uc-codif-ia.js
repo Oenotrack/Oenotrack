@@ -107,18 +107,19 @@ async function docZipLire(u8, entree) {
   // 0.198.0-alpha.1 (audit S-08) : arrêté au budget (la taille annoncée par le fichier peut mentir)
   try { return await inflateBorne(data, true, DOC_IA_MAX); } catch (e) { return null; }
 }
-const docXmlEntites = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (x, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+const docXmlCar = (n) => (n <= 0x10ffff ? String.fromCodePoint(n) : '');
+const docXmlEntites = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&#(\d+);/g, (x, n) => docXmlCar(+n)).replace(/&#x([0-9a-f]+);/gi, (x, n) => docXmlCar(parseInt(n, 16))).replace(/&amp;/g, '&');
 // texte d'un document Word (word/document.xml) : paragraphes, tabulations, tableaux (cellules séparées par « | »)
 function docxTexte(xml) {
-  let s = String(xml || '').replace(/<w:tc[ >][\s\S]*?<\/w:tc>/g, (tc) => `${tc.replace(/<\/w:p>/g, ' / ')}\u0001`);
-  s = s.replace(/<w:tab\/>/g, '\t').replace(/<w:br\/>/g, '\n').replace(/<\/w:p>/g, '\n').replace(/<\/w:tr>/g, '\n').replace(/<[^>]+>/g, '');
-  return docXmlEntites(s).replace(/( \/ )?\u0001/g, ' | ').replace(/[ \t]*\| *\n/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  let s = lectureXmlBlocs(lectureTexteSur(xml), '<w:tc[ >]', '</w:tc>', (tc) => `${tc.replace(/<\/w:p>/g, ' / ')}\u0001`);
+  s = s.replace(/<w:tab\/>/g, '\t').replace(/<w:br\/>/g, '\n').replace(/<\/w:p>/g, '\n').replace(/<\/w:tr>/g, '\n').replace(/<[^<>]+>/g, '');
+  return lectureTexteSur(docXmlEntites(s)).replace(/( \/ )?\u0001/g, ' | ').replace(/[ \t]*\| *\n/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 // texte d'un document OpenDocument (content.xml)
 function odtTexte(xml) {
-  let s = String(xml || '').replace(/<table:table-cell[ >][\s\S]*?<\/table:table-cell>/g, (c) => c.replace(/<\/text:(p|h)>(?![\s\S]*<\/text:(p|h)>)/, '').replace(/<\/text:(p|h)>/g, ' / ')).replace(/<text:tab\/>/g, '\t').replace(/<text:line-break\/>/g, '\n').replace(/<text:s(?: text:c="(\d+)")?\/>/g, (x, n) => ' '.repeat(+n || 1));
-  s = s.replace(/<\/table:table-cell>/g, ' | ').replace(/<\/table:table-row>/g, '\n').replace(/<\/text:(p|h)>/g, '\n').replace(/<[^>]+>/g, '');
-  return docXmlEntites(s).replace(/ \| \n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  let s = lectureXmlBlocs(lectureTexteSur(xml), '<table:table-cell[ >]', '</table:table-cell>', (c0) => { const k = Math.max(c0.lastIndexOf('</text:p>'), c0.lastIndexOf('</text:h>')); const c = k < 0 ? c0 : c0.slice(0, k) + c0.slice(k + 9); return c.replace(/<\/text:(p|h)>/g, ' / '); }).replace(/<text:tab\/>/g, '\t').replace(/<text:line-break\/>/g, '\n').replace(/<text:s(?: text:c="(\d+)")?\/>/g, (x, n) => ' '.repeat(Math.min(+n || 1, LECTURE_BLANCS)));
+  s = s.replace(/<\/table:table-cell>/g, ' | ').replace(/<\/table:table-row>/g, '\n').replace(/<\/text:(p|h)>/g, '\n').replace(/<[^<>]+>/g, '');
+  return lectureTexteSur(docXmlEntites(s)).replace(/ \| \n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 // document joint (octets) → { ok, texte, genre } ; refusé avec un message clair
 async function codifDocTexte(u8, nom) {

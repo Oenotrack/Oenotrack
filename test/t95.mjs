@@ -130,7 +130,7 @@ const choisi = async (page, id) => ongletChoisi(page, id); // 0.76.0-alpha.1
   ok('U33 : DRM au téléphone — première colonne figée (sticky)', (await fige('[data-drm]')) === 'sticky', await fige('[data-drm]'));
   ok('… pas de défilement horizontal de la page (DRM : seul le tableau défile)', (await deborde()) <= 0, await deborde());
   await page.click('#tab-equipements'); await page.waitForTimeout(400); await page.locator('main [role=tablist]').first().locator('[role=tab]', { hasText: /^Maintenance/ }).click(); await page.waitForTimeout(500);
-  ok('U33 : Maintenance au téléphone — première colonne figée', (await fige('[data-equipements]')) === 'sticky', await fige('[data-equipements]'));
+  c = await cartes('[data-equipements]'); ok('U33 : Maintenance au téléphone — plan en cartes, dans l’écran, sans colonne figée', c && c.tr === 'flex' && c.droite <= 390 && (await fige('[data-equipements]')) === 'static', c); // 1.0.0-beta.1 : des cartes depuis la 0.76, la colonne figée n'y laissait qu'un trait
   await page.click('#tab-trace'); await page.waitForTimeout(400);
   ok('… Traçabilité au téléphone : pastilles visibles, pas de débordement', (await page.locator('[data-trace-filtre]').count()) === 7 && (await deborde()) <= 0, await deborde());
   ok('aucune erreur dans la page (téléphone)', errors.length === 0, errors);

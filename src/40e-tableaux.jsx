@@ -22,6 +22,8 @@ function tabTextes() {
   if (typeof DocsButton === 'function') M.set(DocsButton, rien);
   TAB_TEXTES = M; return M;
 }
+// 1.0.0-beta.1 : au téléphone, une carte ne montre pas une ligne sans valeur (« À nettoyer », « Bio » suivis de rien ou de « — »)
+const tabCelluleVide = (v, app) => { if (v == null || v === '' || v === false || v === '—') return true; if (typeof v !== 'object' || typeof window === 'undefined' || window.innerWidth > 767) return false; return tabTexteEl(v, app).trim() === '—'; };
 function tabTexteEl(el, app, n = 0) {
   if (el == null || el === false || el === true) return '';
   if (typeof el === 'string' || typeof el === 'number') return insecOter(String(el));
@@ -233,7 +235,7 @@ function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Rien à
     <div className={cx('tblwrap', cartes && 'tbl-cartes')} data-tab={tid}><table className="tbl"><thead><tr>{vis.map((i) => { const c = cols[i]; const k = cles[i];
       return perso && !tabColActions(c) ? <TabTh key={k} T={T} cle={k} label={libelles[k]} className={thCls(c)} valeurs={valeurs(k)} onColonnes={() => setColonnesOuvert(true)}>{c.h}</TabTh> : <th key={k} className={thCls(c)}>{c.h}</th>; })}</tr></thead>
       <tbody>{V.map((r, ri) => { const rp = rowProps ? rowProps(r) || {} : {}; const ligne = (<tr key={r.id || ri} {...rp} className={cx(onRow && 'clk', rp.className) || undefined} onClick={onRow ? () => onRow(r) : undefined} {...ligneClavier(onRow, r)} onContextMenu={onCtx ? (e) => { e.preventDefault(); onCtx(r, e); } : undefined}>
-        {vis.map((i, j) => { const c = cols[i]; return <td key={cles[i]} className={cx(c.cls, j === iT && 'tc-titre', cartes && !c.h && j === der && 'tc-actions') || undefined}>{cartes && c.h && j !== iT ? <span className="tc-l">{c.h}</span> : null}{cellule(r, i)}</td>; })}</tr>); const hs = suivi.raison ? suivi.raison(r) : ''; return hs ? <SiteZone key={r.id || ri} raison={hs}>{ligne}</SiteZone> : ligne; })}</tbody>{foot}</table></div>)}
+        {vis.map((i, j) => { const c = cols[i]; return <td key={cles[i]} className={cx(c.cls, j === iT && 'tc-titre', cartes && !c.h && j === der && 'tc-actions', cartes && c.h && j !== iT && tabCelluleVide(cellule(r, i), app) && 'tc-vide') || undefined}>{cartes && c.h && j !== iT ? <span className="tc-l">{c.h}</span> : null}{cellule(r, i)}</td>; })}</tr>); const hs = suivi.raison ? suivi.raison(r) : ''; return hs ? <SiteZone key={r.id || ri} raison={hs}>{ligne}</SiteZone> : ligne; })}</tbody>{foot}</table></div>)}
     {fil && V.length < L.length ? <FilSuite fil={suite} total={L.length} /> : V.length < L.length && amorcee ? <div className="mt-3 flex flex-wrap items-center justify-center gap-2 no-print" {...{ [`data-${plus || 'tab'}-plus`]: '' }}><span className="text-sm text-ink2">{pageTexte ? pageTexte(V.length, L.length) : `${fmt(V.length)} lignes affichées sur ${fmt(L.length)}`}</span><Btn onClick={() => setNMax((n) => n + page)}>Afficher plus</Btn><Btn kind="ghost" onClick={() => setNMax(L.length)}>Tout afficher</Btn></div> : null}
     {colonnesOuvert ? <TabColonnesSheet T={T} libelles={libelles} actions={actions} onClose={() => setColonnesOuvert(false)} /> : null}
   </Z>);

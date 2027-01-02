@@ -12,7 +12,7 @@ function moduleContenu(db, R, id) {
     case 'declass': return { txt: `${pl_(att, 'alerte', 'alertes')} en attente`, attente: att ? `${att > 1 ? `${fmt(att)} alertes de déclassement restent en attente : la revendication des lots ne change pas tant qu’elles ne sont pas validées` : '1 alerte de déclassement reste en attente : la revendication du lot ne change pas tant qu’elle n’est pas validée'}.` : '' };
     case 'tirage': return { txt: pl_(db.ops.filter((o) => o.type === 'tirage' && !estMise(o)).length, 'tirage', 'tirages') };
     case 'mise': return { txt: pl_(db.ops.filter(estMise).length, 'mise en flacons', 'mises en flacons') }; // 0.50.0-alpha.2
-    case 'cave': { const nb = sum(Object.values(R.tir), (t) => t.nb); return { txt: `${pl_(nb, 'bouteille', 'bouteilles')} sur lattes` }; }
+    case 'cave': { const nb = sum(Object.values(R.tir), (t) => t.nb); return { txt: `${pl_(nb, 'flacon', 'flacons')} sur lattes` }; }
     case 'degorgement': return { txt: pl_((db.lotsFinis || []).filter((f) => f && !f.mise).length, 'lot fini', 'lots finis') };
     case 'analyses': return { txt: pl_((db.analyses || []).length, 'analyse', 'analyses') };
     case 'degustation': return { txt: pl_((db.degustations || []).length, 'dégustation', 'dégustations') }; // 0.97.0-alpha.1
@@ -45,8 +45,10 @@ function ModulesView() {
       <Notice tone="info" title="Modules de l’application">
         Faites glisser la poignée <b>⋮⋮</b> (ou utilisez les flèches) pour changer l’ordre des onglets, et désactivez les modules dont vous n’avez pas besoin.
         Un module désactivé disparaît des onglets et de ses raccourcis, mais <b>aucune donnée n’est supprimée</b> : il revient tel quel dès qu’on le réactive.
-        <b> Paramètres</b> reste toujours actif (bouton ⚙ de l’en-tête). Plusieurs modules sont réunis en espaces : <b>Vendanges</b>, <b>Vinification</b>, <b>Analyses & dégustation</b>, <b>Hygiène & matériel</b>, <b>Traçabilité & registres</b> ; chaque espace prend la place du premier de ses modules affichés. Ce réglage suit la base sur tous les appareils (synchronisation Drive comprise).
       </Notice>
+      <Aide id="modules-espaces" replie titre="Espaces et réglage commun" resume="Comment les modules sont rangés dans la barre des onglets.">
+        <b>Paramètres</b> reste toujours actif (bouton ⚙ de l’en-tête). Plusieurs modules sont réunis en espaces : <b>Vendanges</b>, <b>Vinification</b>, <b>Analyses & dégustation</b>, <b>Hygiène & matériel</b>, <b>Traçabilité & registres</b> ; chaque espace prend la place du premier de ses modules affichés. Ce réglage suit la base sur tous les appareils (synchronisation Drive comprise).
+      </Aide>
       <p className="help" data-modules-structure=""><span>Pour montrer moins d’écrans d’un coup selon votre activité, et pour réafficher une page cachée :</span> <button type="button" className="linkish" onClick={() => setTab('params', 'structure')}>Structure & affichage</button></p>{/* 0.200.0-alpha.1 */}
       <OngletDefautChoix />
       <ol className={cx('mod-liste', drag && 'drag-en-cours')} ref={listRef} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} aria-label="Ordre des modules">

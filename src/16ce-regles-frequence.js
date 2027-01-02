@@ -311,7 +311,7 @@ function hygRegleFreq(d, r) {
 // conditions remplies pour cette cible aujourd'hui ?
 function hygRegleCondOk(ctx, r, c) {
   const { t, ev, vides, jours, db } = ctx;
-  return (r.conditions || []).every((c0) => {
+  return (Array.isArray(r.conditions) ? r.conditions : []).every((c0) => {
     const x = hygRegleCondNorm(c0); if (!x) return true;
     switch (x.type) {
       case 'periode': { if (!x.du || !x.au) return true; const md = t.slice(5); return x.du <= x.au ? md >= x.du && md <= x.au : md >= x.du || md <= x.au; }
@@ -337,7 +337,7 @@ function hygRegleCondOk(ctx, r, c) {
 // passee : hors période, début de la dernière période écoulée (une tâche due pendant celle-ci et jamais faite reste)
 function hygReglePeriodeDebut(r, t, passee) {
   let deb = ''; const md = String(t).slice(5); const an = Number(String(t).slice(0, 4));
-  (r && r.conditions || []).forEach((c0) => { const x = hygRegleCondNorm(c0); if (!x || x.type !== 'periode' || !x.du || !x.au) return;
+  (r && Array.isArray(r.conditions) ? r.conditions : []).forEach((c0) => { const x = hygRegleCondNorm(c0); if (!x || x.type !== 'periode' || !x.du || !x.au) return;
     const dans = x.du <= x.au ? md >= x.du && md <= x.au : md >= x.du || md <= x.au; if (!dans && !passee) return;
     const d = `${md >= x.du ? an : an - 1}-${x.du}`; if (d > deb) deb = d; });
   return deb;
@@ -358,7 +358,7 @@ function hygReglePush(push, r, t) {
 function hygFreqsCalcul(db, f) {
   if (!f || f.type !== 'perso') return [{ f, r: null }];
   const r = hygRegleDe(db, f.regleId); if (!r || r.actif === false) return [];
-  return (r.declencheurs || []).map((d) => hygRegleFreq(d, r)).filter(Boolean).map((fx) => ({ f: fx, r }));
+  return (Array.isArray(r.declencheurs) ? r.declencheurs : []).map((d) => hygRegleFreq(d, r)).filter(Boolean).map((fx) => ({ f: fx, r }));
 }
 
 /* ---------- 0.78.0-alpha.2 (audit F03, F06, F10) : fréquence qui ne peut rien calculer pour la cible de la ligne ---------- */
@@ -415,7 +415,7 @@ function iaHygReglesLire(db, L, D) {
   (Array.isArray(L) ? L : []).forEach((r) => {
     const code = /^R\d{1,3}$/i.test(String(r && r.code || '').trim()) ? String(r.code).trim().toUpperCase() : ''; const nom = iarTxt(r && r.nom, HYG_REGLE_NOM_MAX);
     if (!code || !nom || out.some((x) => x.code === code)) return;
-    const declencheurs = (r.declencheurs || []).map((d) => ({ ...d, ...(Array.isArray(d.ops) ? { ops: d.ops.filter((x) => !ops.length || ops.includes(x)) } : {}), ...(Array.isArray(d.vers) ? { vers: d.vers.filter((x) => qConnu(x)) } : {}) }));
+    const declencheurs = (Array.isArray(r.declencheurs) ? r.declencheurs : []).map((d) => ({ ...d, ...(Array.isArray(d.ops) ? { ops: d.ops.filter((x) => !ops.length || ops.includes(x)) } : {}), ...(Array.isArray(d.vers) ? { vers: d.vers.filter((x) => qConnu(x)) } : {}) }));
     const conditions = (r.conditions || []).map((c) => ({ ...c, ...(Array.isArray(c.ids) ? { ids: c.ids.filter((x) => qConnu(x)) } : {}), ...(Array.isArray(c.formes) ? { formes: c.formes.filter((x) => types.includes(x)) } : {}), ...(Array.isArray(c.locaux) ? { locaux: c.locaux.filter((x) => loc.includes(x)) } : {}) }));
     const spec = { nom, declencheurs, conditions, retard: r.retard == null ? 0 : r.retard, nonConforme: r.nonConforme == null ? '' : r.nonConforme, note: r.source ? `Proposée par l’assistant IA d’après « ${iarTxt(r.source, 160)} ».` : 'Proposée par l’assistant IA.' };
     const ex = reglesFrequence(db).find((y) => plier(y.nom || '') === plier(nom));

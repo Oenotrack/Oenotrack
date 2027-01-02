@@ -42,7 +42,7 @@ function sessionEcrire(s) {
 // 0.92.0-alpha.1 (audit S-m9) : essais manqués de cet appareil — dans le coffre (secret « essaisMdp ») quand il est ouvert, sinon dans le navigateur
 const ESSAIS_KEY = 'oenotrack-essais';
 function essaisLire() { try { if (typeof coffrePret === 'function' && coffrePret()) return coffreSecret('essaisMdp') || null; return JSON.parse(window.localStorage.getItem(ESSAIS_KEY) || 'null'); } catch (e) { return null; } }
-function essaisEcrire(e) { try { const x = e ? { n: e.n, jusqua: e.jusqua, le: e.le } : null; if (typeof coffrePret === 'function' && coffrePret()) coffreSecretEcrire('essaisMdp', x); else if (x) window.localStorage.setItem(ESSAIS_KEY, JSON.stringify(x)); else window.localStorage.removeItem(ESSAIS_KEY); } catch (er) { /* ignoré */ } }
+function essaisEcrire(e) { try { const x = e ? { n: e.n, jusqua: e.jusqua, le: e.le, ...(e.comptes ? { comptes: e.comptes } : {}) } : null; if (typeof coffrePret === 'function' && coffrePret()) coffreSecretEcrire('essaisMdp', x); else if (x) window.localStorage.setItem(ESSAIS_KEY, JSON.stringify(x)); else window.localStorage.removeItem(ESSAIS_KEY); } catch (er) { /* ignoré */ } }
 // dernière page visitée (0.47.0-alpha.3) : par personne (identifiant, '' sans identifiants), sur cet appareil seulement, jamais dans la base
 const DERNIERE_PAGE_KEY = 'oenotrack-derniere-page';
 const dernierePageLire = (uid) => { try { const o = JSON.parse(window.localStorage.getItem(DERNIERE_PAGE_KEY) || '{}'); const x = o && o[uid || '']; return x && typeof x.tab === 'string' ? { tab: x.tab, sub: typeof x.sub === 'string' ? x.sub : null } : null; } catch (e) { return null; } };
@@ -50,13 +50,15 @@ const dernierePageEcrire = (uid, nav) => { try { const o = JSON.parse(window.loc
 // dernierIdent, dernierIdentEcrire : 33da (0.205.0-alpha.1, dans le coffre)
 const appareilNom = () => { try { const ua = navigator.userAgent || ''; return /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android' : /Macintosh|Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC Windows' : /Linux/.test(ua) ? 'Linux' : 'appareil'; } catch (e) { return 'appareil'; } };
 const FAUSSE_EMPREINTE = { algo: 'PBKDF2-SHA256', iter: MDP_ITER, sel: 'AAAAAAAAAAAAAAAAAAAAAA==', cle: '-' }; // même temps de réponse pour un identifiant inconnu
-const mdpProvisoire = () => { const r = alea(8); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; return `${A[r[0] % A.length].toUpperCase()}${A[r[1] % A.length]}${A[r[2] % A.length]}${A[r[3] % A.length]}-${D[r[4] % 8]}${D[r[5] % 8]}${D[r[6] % 8]}${D[r[7] % 8]}`; };
+// 1.0.0-beta.2 : quatre groupes (« Abcd-2345-efgh-6789 »)
+const mdpProvisoire = () => { const r = alea(16); const A = 'abcdefghjkmnpqrstuvwxyz'; const D = '23456789'; const m = (i) => [0, 1, 2, 3].map((k) => A[r[i + k] % A.length]).join(''); const c = (i) => [0, 1, 2, 3].map((k) => D[r[i + k] % 8]).join(''); const a = m(0); return `${a[0].toUpperCase()}${a.slice(1)}-${c(4)}-${m(8)}-${c(12)}`; };
 const profilNom = (db, uOuId) => { const u = typeof uOuId === 'object' ? uOuId : utilisateurDe(db, uOuId); const p = profilDe(db, u); return p ? profilNomAffiche(p) : 'sans profil'; };
 const derniereConnexion = (db, id) => { const L = (db.audit || []).filter((a) => a.uid === id && a.action === 'connexion'); return L.length ? L[L.length - 1].date : ''; };
 
 // Jauge de qualité du mot de passe
-function MdpJauge({ mdp, min }) {
-  if (!mdp) return null; const q = mdpQualite(mdp, min);
+function MdpJauge({ mdp, min, pour }) {
+  const { db } = useApp(); const facile = useMemo(() => (mdp ? mdpFacileDit(db, mdp, pour) : ''), [db, mdp, pour]); if (!mdp) return null; const q = mdpQualite(mdp, min);
+  if (q.note && facile) return (<div className="mdp-jauge" data-note="2" data-mdp-facile="" aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= 2 ? 'on' : ''} />)}</span><span className="text-xs">{facile}</span></div>); // 1.0.0-beta.3 : une alerte, jamais un refus
   return (<div className="mdp-jauge" data-note={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.note === 0 ? q.msg : q.note === 1 ? `Trop faible : ${q.msg}` : `Mot de passe ${q.msg}`}</span></div>);
 }
 // 0.205.0-alpha.1 (audit L3b-02) : jauge du mot de passe de l'équipe, de l'appareil et d'une archive (33ba) — rouge : refusé
@@ -84,8 +86,10 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
   const [mode, setMode] = useState('connexion'); // connexion | secours | nouveauCode
   const [autreUtil, setAutreUtil] = useState(!!autre); // 0.108.0-alpha.2 : « Changer d’utilisateur » — plus d’empreinte proposée pour la dernière personne
   const [ident, setIdent] = useState(u0 ? u0.identifiant : autre ? '' : dernierIdent()); const [mdp, setMdp] = useState(''); const [garder, setGarder] = useState(!!(verrou && verrou.garder));
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [attente, setAttente] = useState(() => essaisAttente(essaisLire()));
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [attente, setAttente] = useState(0);
   const [code, setCode] = useState(''); const [n1, setN1] = useState(''); const [n2, setN2] = useState(''); const [nouveauCode, setNouveauCode] = useState(''); const [uidSecours, setUidSecours] = useState('');
+  const cleEssai = mode === 'secours' ? 'secours' : (utilisateurParIdentifiant(db, ident) || {}).id || ''; // 1.0.0-beta.2 : essais comptés par compte (48h)
+  useEffect(() => { const a = essaisAttenteIci(cleEssai); setAttente(a); }, [cleEssai]);
   useEffect(() => { if (!attente) return undefined; const t = setTimeout(() => setAttente((x) => Math.max(0, x - 1)), 1000); return () => clearTimeout(t); }, [attente]);
   // 0.49.0-alpha.2 : l'empreinte d'abord quand cet appareil a une clé du compte (session verrouillée : ce compte ; connexion : la dernière
   // personne identifiée ici) ; le mot de passe reste à un clic (« Utiliser le mot de passe »)
@@ -101,21 +105,22 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
   const mdpCache = mode === 'connexion' && empreinte && !voirMdp;
   const journal = (e) => act((d) => auditAjouter(d, { ...e, appareil: appareilNom() }), null, { systeme: true });
   // 0.92.0-alpha.1 (audit S-m9) : essais manqués gardés sur l'appareil (recharger la page ne remet plus le compteur à zéro), délai croissant
-  const echec = (msg, resume) => { const e = essaisEchec(essaisLire()); essaisEcrire(e); journal({ action: 'echec', resume }); if (e.attente) { setAttente(e.attente); setErr(essaisMessage(e.attente)); } else setErr(msg); };
+  const echec = (msg, resume) => { const a = essaisEchecIci(cleEssai); journal({ action: 'echec', resume }); if (a) { setAttente(a); setErr(essaisMessage(a)); } else setErr(msg); };
   const connexion = async (e) => {
     if (e) e.preventDefault(); if (busy || attente) return; setErr('');
     if (!ident.trim() || !mdp) { setErr('Saisissez votre identifiant et votre mot de passe.'); return; }
+    { const a = essaisAttenteIci(cleEssai); if (a) { setAttente(a); return; } }
     setBusy(true); const u = utilisateurParIdentifiant(db, ident); let ok = false;
     try { ok = u && u.actif !== false ? await mdpVerifier(mdp, u.mdp) : (await mdpVerifier(mdp, FAUSSE_EMPREINTE), false); } catch (er) { ok = false; }
     setBusy(false);
     if (!ok) { setMdp(''); echec(u && u.actif === false ? 'Cet identifiant est désactivé : adressez-vous à un administrateur.' : 'Identifiant ou mot de passe incorrect.', `Identifiant « ${String(ident).trim().slice(0, 60)} »${u && u.actif === false ? ' (désactivé)' : ''}`); return; }
-    essaisEcrire(null); dernierIdentEcrire(u.identifiant);
+    essaisReussiteIci(u.id); dernierIdentEcrire(u.identifiant);
     journal({ uid: u.id, action: 'connexion', resume: verrou ? 'Déverrouillage' : 'Connexion' });
     // 0.58.0-alpha.2 (audit A12) : empreinte d'avant (moins d'itérations) recalculée avec le réglage actuel, mot de passe inchangé
     if (mdpARecalculer(u.mdp)) { const ancien = JSON.stringify(u.mdp); mdpEmpreinte(mdp).then((e2) => act((d) => { const x = utilisateurDe(d, u.id); if (!x || JSON.stringify(x.mdp) !== ancien) return okr(); x.mdp = e2; return okr(); }, null, { systeme: true })).catch(() => null); } // en arrière-plan : la connexion n'attend pas
     onConnecte(u.id, garder);
   };
-  const cleOk = ({ u, k }) => { essaisEcrire(null); setErr(''); dernierIdentEcrire(u.identifiant); journal({ uid: u.id, action: 'connexion', type: 'cle', cibleId: k.id, resume: `${verrou ? 'Déverrouillage' : 'Connexion'} par clé d’accès (${k.nom})` }); onConnecte(u.id, garder); };
+  const cleOk = ({ u, k }) => { essaisReussiteIci(u.id); setErr(''); dernierIdentEcrire(u.identifiant); journal({ uid: u.id, action: 'connexion', type: 'cle', cibleId: k.id, resume: `${verrou ? 'Déverrouillage' : 'Connexion'} par clé d’accès (${k.nom})` }); onConnecte(u.id, garder); };
   const cleErr = (m) => { setErr(m); if (!/annulée/.test(m)) journal({ action: 'echec', resume: `Clé d’accès : ${m}` }); };
   const secours = async (e) => {
     if (e) e.preventDefault(); if (busy || attente) return; setErr('');
@@ -125,7 +130,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
     if (!ok || !u || u.actif === false || !estAdmin(db, u.id)) { setBusy(false); echec(!ok ? 'Code de secours incorrect.' : 'Le code de secours réinitialise le mot de passe d’un administrateur actif : vérifiez l’identifiant.', `Code de secours (identifiant « ${String(ident).trim().slice(0, 60)} »)`); return; }
     const h = await mdpEmpreinte(n1); const nc = codeSecoursNouveau(); const hs = await mdpEmpreinte(codeSecoursNorm(nc)); setBusy(false);
     const r = act((d) => { utilisateurMotDePasse(d, u.id, h, false); securiteRegler(d, { secours: hs }); auditAjouter(d, [{ uid: u.id, action: 'secours', resume: 'Mot de passe réinitialisé avec le code de secours (nouveau code créé)', appareil: appareilNom() }, { uid: u.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return okr(); }, null, { systeme: true });
-    if (r && r.ok) { essaisEcrire(null); dernierIdentEcrire(u.identifiant); setUidSecours(u.id); setNouveauCode(nc); setMode('nouveauCode'); }
+    if (r && r.ok) { essaisReussiteIci(u.id); essaisReussiteIci('secours'); dernierIdentEcrire(u.identifiant); setUidSecours(u.id); setNouveauCode(nc); setMode('nouveauCode'); }
   };
   return (
     <div className="login-wrap" data-connexion="">
@@ -162,7 +167,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
             {verrou && u0 && mode === 'connexion' ? <button type="button" className="linkish" onClick={onChanger} data-changer-utilisateur="">Changer d’utilisateur</button> : mode === 'connexion' && uEmp ? <button type="button" className="linkish" onClick={changerIci} data-changer-utilisateur="">Changer d’utilisateur</button> : null}
           </div>
         </>}
-        <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte (PBKDF2) est conservée.</p>
+        <p className="login-pied">🔐 Les mots de passe ne sont jamais enregistrés : seule leur empreinte est gardée.</p>
         <VsRappel />
       </form>
     </div>
@@ -190,11 +195,12 @@ function ChangerMdpSheet({ force, onClose }) {
   const [ancien, setAncien] = useState(''); const [a, setA] = useState(''); const [b, setB] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const save = async () => {
     if (busy || !u) return; setErr('');
-    if (!force) { setBusy(true); const ok = await mdpVerifier(ancien, u.mdp); setBusy(false); if (!ok) { setErr('Mot de passe actuel incorrect.'); return; } }
+    // 1.0.0-beta.2 : même délai croissant que l'écran de connexion
+    if (!force) { const at = essaisAttenteIci(uid); if (at) { setErr(essaisMessage(at) || `Patientez ${at} s`); return; } setBusy(true); const ok = await mdpVerifier(ancien, u.mdp); setBusy(false); if (!ok) { const a = essaisEchecIci(uid); act((d) => auditAjouter(d, { uid, action: 'echec', resume: 'Changement de mot de passe : mot de passe actuel incorrect', appareil: appareilNom() }), null, { systeme: true }); setErr(a ? essaisMessage(a) : 'Mot de passe actuel incorrect.'); return; } essaisReussiteIci(uid); }
     const pb = mdpErreur(db, a, b); if (pb) { setErr(pb); return; }
     if (force && await mdpVerifier(a, u.mdp)) { setErr('Choisissez un mot de passe différent du mot de passe provisoire.'); return; }
     setBusy(true); const h = await mdpEmpreinte(a); setBusy(false);
-    const r = act((d) => utilisateurMotDePasse(d, uid, h, false)); if (r && r.ok) { toast('Mot de passe changé.'); onClose(); }
+    const r = act((d) => utilisateurMotDePasse(d, uid, h, false)); if (r && r.ok) { toast('Mot de passe changé.'); onClose(true); }
   };
   return (
     <FormSheet title={force ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'} sub={force ? `${u ? u.nom || u.identifiant : ''} : votre mot de passe actuel est provisoire. Choisissez-en un personnel pour continuer.` : 'Le nouveau mot de passe s’applique sur tous les appareils.'} onClose={force ? () => {} : onClose} onSave={save} saveLabel={busy ? 'Enregistrement…' : 'Enregistrer'} disabled={busy}>
@@ -242,6 +248,10 @@ function CompteSheet({ onClose }) {
 }
 
 /* ---------- Paramètres › Utilisateurs & droits ---------- */
+// 1.0.0-beta.1 (audit d'ergonomie) : le détail technique, à la demande
+function IdentifiantsProtection() {
+  return (<Aide id="identifiants-securite" replie titre="Mots de passe et protection" resume="Ce qu’Œnotrack garde, et ce que ces droits ne protègent pas."> Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive). </Aide>);
+}
 function UtilisateursView() {
   const { db, uid, secu, droit, toast } = useApp(); const [code, setCode] = useState(''); // code de secours à montrer juste après l'activation
   const codeSheet = code ? <CodeSecoursSheet code={code} onClose={() => { setCode(''); toast('Identifiants activés : créez maintenant les comptes de l’équipe.'); }} /> : null;
@@ -250,7 +260,8 @@ function UtilisateursView() {
   return (
     <div className="space-y-6" data-utilisateurs="">
       {codeSheet}
-      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous. Les mots de passe ne sont jamais enregistrés : seule leur empreinte salée (PBKDF2-SHA256, 600 000 itérations) est conservée, dans la base et dans les sauvegardes.</Notice>
+      <Notice tone="ok" title="Identifiants activés">Chaque personne se connecte avec son identifiant et son mot de passe ; ses droits dépendent de son profil. Toutes les connexions et les saisies sont tracées dans le journal des accès ci-dessous.</Notice>
+      <IdentifiantsProtection />
       <AccesRetiresBandeau />
       <UtilisateursListe />
       <AppareilsAcceptes />
@@ -277,26 +288,27 @@ function ActivationView({ onCode }) {
   const [mode, setMode] = useState(anciens.length ? 'reactiver' : 'nouveau');
   const [f, setF] = useState({ identifiant: '', nom: '', operateurId: '', mdp: '', mdp2: '' }); const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [garder, setGarder] = useState(null); const sauf = mode === 'reactiver' ? (utilisateurParIdentifiant(db, f.identifiant) || {}).id : undefined; const garde = garder || comptesGarderDefaut(db, sauf); // 1.0.0-beta.2 (48h)
   const activer = async () => {
     setErr(''); if (busy) return;
     if (mode === 'reactiver') {
       const u = utilisateurParIdentifiant(db, f.identifiant); setBusy(true); const ok = !!u && u.actif !== false && estAdmin(db, u.id) && await mdpVerifier(f.mdp, u.mdp); setBusy(false);
       if (!ok) { setErr('Identifiant ou mot de passe d’administrateur incorrect.'); return; }
-      const r = act((d) => { d.settings.securite = { ...(d.settings.securite || {}), actif: true }; auditAjouter(d, [{ uid: u.id, action: 'securite', resume: 'Identifiants réactivés' }, { uid: u.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return okr(); }, null, { systeme: true });
-      if (r && r.ok) { connecter(u.id, false, { rester: true }); toast('Identifiants réactivés : vous êtes connecté.'); } return;
+      const r = act((d) => { const r1 = securiteReactiver(d, u.id, garde); if (!r1.ok) return r1; auditAjouter(d, [{ uid: u.id, action: 'securite', resume: ['Identifiants réactivés', ...(r1.desactives.length ? [`Comptes désactivés : ${r1.desactives.join(', ')}.`] : [])].join(AUDIT_SEP) }, { uid: u.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return r1; }, null, { systeme: true });
+      if (r && r.ok) { connecter(u.id, false, { rester: true }); toast('Identifiants réactivés : vous êtes connecté.'); comptesDesactivesDit(r, toast); } return;
     }
     if (!f.identifiant.trim()) { setErr('Choisissez votre identifiant.'); return; }
     const pb = mdpErreur(db, f.mdp, f.mdp2); if (pb) { setErr(pb); return; }
     setBusy(true); const h = await mdpEmpreinte(f.mdp); const c = codeSecoursNouveau(); const hs = await mdpEmpreinte(codeSecoursNorm(c)); setBusy(false);
-    const r = act((d) => { const r1 = securiteActiver(d, { identifiant: f.identifiant, nom: f.nom, operateurId: f.operateurId, mdp: h, secours: hs }); if (r1.ok) auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: 'Identifiants activés' }, { uid: r1.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return r1; }, null, { systeme: true });
-    if (r && r.ok) { dernierIdentEcrire(f.identifiant.trim()); onCode(c); connecter(r.id, false, { rester: true }); }
+    const r = act((d) => { const r1 = securiteActiver(d, { identifiant: f.identifiant, nom: f.nom, operateurId: f.operateurId, mdp: h, secours: hs, garder: garde }); if (r1.ok) auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: ['Identifiants activés', ...(r1.desactives.length ? [`Comptes désactivés : ${r1.desactives.join(', ')}.`] : [])].join(AUDIT_SEP) }, { uid: r1.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return r1; }, null, { systeme: true });
+    if (r && r.ok) { dernierIdentEcrire(f.identifiant.trim()); onCode(c); connecter(r.id, false, { rester: true }); comptesDesactivesDit(r, toast); }
   };
   return (
     <div className="space-y-5" data-activation="">
       <Notice tone="info" title="Identifiants et droits (comme un logiciel de traçabilité)">
-        Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur.
-        Les mots de passe ne sont <b>jamais enregistrés</b> : seule une empreinte irréversible (PBKDF2-SHA256 salé, 600 000 itérations) est gardée. Ces droits organisent le travail : pour protéger les données elles-mêmes, gardez l’accès aux appareils et chiffrez le dossier partagé (Paramètres › Sauvegarde & Drive).
+        Une fois activés, chacun se connecte avec <b>son identifiant et son mot de passe</b>, et ne voit ou ne saisit que ce que son <b>profil</b> autorise (opérateur de chai, laboratoire, consultation…). Chaque connexion, saisie, correction et suppression est inscrite au <b>journal des accès</b> avec son auteur. Les mots de passe ne sont <b>jamais enregistrés</b>.
       </Notice>
+      <IdentifiantsProtection />
       {anciens.length ? <div className="flex flex-wrap gap-2"><Btn size="sm" kind={mode === 'reactiver' ? 'primary' : undefined} onClick={() => setMode('reactiver')}>Réactiver avec les comptes existants</Btn><Btn size="sm" kind={mode === 'nouveau' ? 'primary' : undefined} onClick={() => setMode('nouveau')}>Nouvel administrateur</Btn></div> : null}
       <form className="card grid max-w-xl gap-3 p-4" onSubmit={(e) => { e.preventDefault(); activer(); }}>
         <h3 className="text-lg font-semibold">{mode === 'reactiver' ? 'Réactiver les identifiants' : 'Créer le compte administrateur'}</h3>
@@ -305,6 +317,7 @@ function ActivationView({ onCode }) {
           <Field label="Opérateur correspondant (facultatif)"><ListeSelect className="inp" value={f.operateurId} onChange={(e) => set('operateurId', e.target.value)} aria-label="Opérateur correspondant"><option value="">—</option>{operateursTries(db, false).map((o) => <option key={o.id} value={o.id}>{operateurPlein(o)}</option>)}</ListeSelect></Field></G> : null}
         <Field label="Mot de passe"><MdpInput value={f.mdp} onChange={(v) => set('mdp', v)} label="Mot de passe" autoComplete={mode === 'nouveau' ? 'new-password' : 'current-password'} />{mode === 'nouveau' ? <MdpJauge mdp={f.mdp} min={securiteReglages(db).longueurMin} /> : null}</Field>
         {mode === 'nouveau' ? <Field label="Confirmer le mot de passe"><MdpInput value={f.mdp2} onChange={(v) => set('mdp2', v)} label="Confirmer le mot de passe" autoComplete="new-password" /></Field> : null}
+        <ComptesPresents sauf={sauf} garder={garde} onChange={setGarder} />
         {err ? <div className="login-err" role="alert">{err}</div> : null}
         <div><Btn kind="primary" type="submit" disabled={busy}>{busy ? 'Préparation…' : mode === 'reactiver' ? 'Réactiver et me connecter' : '🔐 Activer les identifiants'}</Btn></div>
         {mode === 'nouveau' ? <p className="help">Un <b>code de secours</b> vous sera remis : il permet de retrouver l’accès si le mot de passe administrateur est perdu.</p> : null}
@@ -353,7 +366,7 @@ function UtilisateurForm({ id, onClose }) {
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
       <SitesPersonneChamps value={f.sites} onChange={(v) => set('sites', v)} profilId={f.profilId} />{/* 0.201.0-alpha.1 : droits limités à un site */}
       {!u ? <Group label="Mot de passe provisoire" champ="mdp" help="À transmettre à la personne : elle choisira son propre mot de passe à la première connexion.">
-        <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={f.mdp} onChange={(e) => set('mdp', e.target.value)} aria-label="Mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => set('mdp', mdpProvisoire())}>↻ Autre</Btn></div>
+        <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={f.mdp} onChange={(e) => set('mdp', e.target.value)} aria-label="Mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => set('mdp', mdpProvisoire())}>↻ Autre</Btn></div><MdpJauge mdp={f.mdp} min={securiteReglages(db).longueurMin} />
         <div className="mt-2"><Check checked={f.doitChanger} onChange={(v) => set('doitChanger', v)} label="À changer à la première connexion" /></div></Group> : null}
     </FormSheet>
   );

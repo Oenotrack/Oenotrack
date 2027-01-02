@@ -143,7 +143,7 @@ async function iaPdfNbPages(f) {
 }
 /* ---------- Paramètres › Assistant IA : usages et journal ---------- */
 function IaUsagesCard() {
-  const { db, act, uid, droit } = useApp(); useIaRegle(); const c = iaConfigLire(); const actif = iaActive(c); const regle = iaNiveau2Reglage(db);
+  const tel = useTel(); const { db, act, uid, droit } = useApp(); useIaRegle(); const c = iaConfigLire(); const actif = iaActive(c); const regle = iaNiveau2Reglage(db);
   const majC = (patch) => { const n = { ...iaConfigLire(), ...patch }; iaConfigEcrire(n); };
   const basculer = (id, v) => majC({ usages: { ...(c.usages || {}), [id]: v } });
   const retirerAccord = (id) => iaConfigEcrire(iaConsentRetirer(iaConfigLire(), id)); const services = iaConsentServices(c);
@@ -161,7 +161,7 @@ function IaUsagesCard() {
         <tbody>{IA_USAGES.map((u) => { const on = iaUsageActif(c, u.id); const accord = (c.consentements || {})[u.id]; return (
           <tr key={u.id} data-ia-usage={u.id}><td><b>{u.nom}</b>{u.niveau === 2 && accord ? <div className="text-xs text-ink2">Accord donné le {fmtDate(String(accord).slice(0, 10))} · <span translate="no">{Object.keys(services[u.id] || {}).map(iaServiceNom).join(', ')}</span> · <button type="button" className="linkish" onClick={() => retirerAccord(u.id)}>Retirer l’accord</button></div> : null}<div className="mt-1"><IaChoix usage={u.id} defaut label={`Assistant IA — ${u.nom}`} /></div></td>
             <td><span className={cx('chip', u.niveau === 0 ? 'chip-ok' : u.niveau === 1 ? 'chip-info' : 'chip-warn')} title={IA_NIVEAUX[u.niveau].label}>{IA_NIVEAUX[u.niveau].court}</span></td>
-            <td className="text-sm text-ink2">{u.envoie}</td>
+            <td className="text-sm text-ink2">{tel ? <details><summary className="cursor-pointer">Ce qui part</summary><p className="mt-1">{u.envoie}</p></details> : u.envoie}</td>
             <td><Check checked={on} onChange={(v) => basculer(u.id, v)} label={on ? 'Oui' : 'Non'} /></td></tr>); })}</tbody></table></div>
     </section>
   );

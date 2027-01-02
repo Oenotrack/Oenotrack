@@ -113,7 +113,7 @@ function ficheNomDuFichier(fichier, texte) {
   const m = re.exec(F); return m ? T.slice(m.index, m.index + m[0].length).replace(/\s+/g, ' ').trim() : '';
 }
 function ficheAnalyser(texte, o = {}) {
-  const T = String(texte || '').replace(/\r/g, '').replace(/[  ]/g, ' '); const lignes = T.split('\n').map((x) => x.replace(/\s+$/, '')); const F = lignes.map((x) => plier(x));
+  const T = lectureTexteSur(texte, { fiche: true }).replace(/\r/g, '').replace(/[  ]/g, ' '); const lignes = T.split('\n').map((x) => x.replace(/\s+$/, '')); const F = lignes.map((x) => plier(x));
   const pleines = lignes.map((x, i) => ({ x: x.trim(), f: F[i] })).filter((x) => x.x);
   const tete = pleines.slice(0, 25).map((x) => x.f).join(' \n '); const fic = plier(String(o.fichier || '').replace(/\.[a-z0-9]{2,4}$/i, '')).replace(/[_]+/g, ' ');
   const fds = fdsAnalyser(T);

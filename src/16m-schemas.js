@@ -59,7 +59,7 @@ const majoritaire = (m) => { const k = Object.keys(m || {}).filter((x) => x !== 
 const PRESS_IX = new WeakMap();
 function pressurageIndex(db, R) {
   let x = R && typeof R === 'object' ? PRESS_IX.get(R) : null; if (x) return x; x = { lots: new Map(), ops: new Map() };
-  (db.ops || []).forEach((o) => { if (!o) return; x.ops.set(o.id, o); if (o.type !== 'pressurage') return; uniq([o.parentLotId, ...(o.fractions || []).map((f) => f && f.lotId)].filter(Boolean)).forEach((id) => { const L = x.lots.get(id); if (L) L.push(o); else x.lots.set(id, [o]); }); });
+  (db.ops || []).forEach((o) => { if (!o) return; x.ops.set(o.id, o); if (o.type !== 'pressurage') return; uniq([o.parentLotId, ...(Array.isArray(o.fractions) ? o.fractions : []).map((f) => f && f.lotId)].filter(Boolean)).forEach((id) => { const L = x.lots.get(id); if (L) L.push(o); else x.lots.set(id, [o]); }); });
   if (R && typeof R === 'object') PRESS_IX.set(R, x); return x;
 }
 function lotEtatSanitaire(db, R, lotId) {

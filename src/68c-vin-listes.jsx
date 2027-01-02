@@ -27,7 +27,7 @@ function RichAdd({ k, placeholder, extra }) {
 }
 
 function StadesEditor() {
-  const { db, act } = useApp(); const L = stadeList(db);
+  const tel = useTel(); const { db, act } = useApp(); const L = stadeList(db);
   return (
     <div className="space-y-2">
       <p className="help">L’ordre de la liste suit la vinification : il sert au bouton « stade suivant » de la fiche lot et aux assemblages (un mélange prend le stade le moins avancé, ou « assemblé » si ce sont des vins). Le <b>rôle automatique</b> relie un stade aux opérations : débourbage → moût débourbé, ajout de levures → en FA, de bactéries → en FML, tirage → tiré…</p>
@@ -35,7 +35,7 @@ function StadesEditor() {
         <RichRow key={x.id} k="stades" x={x} i={i} n={L.length}>{(ed) => (<>
           <input className="inp" style={{ width: 104 }} defaultValue={x.court || ''} key={`c${x.court}`} maxLength={14} aria-label={`Libellé court de ${x.label}`} title="Libellé court (plan, puces)" onBlur={(e) => { if (e.target.value.trim() !== (x.court || '')) ed({ court: e.target.value }); }} />
           <ListeSelect className="inp" style={{ width: 'auto' }} value={x.phase || 'vin'} onChange={(e) => ed({ phase: e.target.value })} aria-label={`Phase de ${x.label}`} title="Phase">{STADE_PHASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect>
-          <ListeSelect className="inp" style={{ width: 'auto', maxWidth: 230 }} value={x.role || ''} onChange={(e) => ed({ role: e.target.value })} aria-label={`Rôle automatique de ${x.label}`} title="Rôle automatique">{STADE_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect>
+          <ListeSelect className="inp" style={{ width: 'auto', maxWidth: tel ? '100%' : 230 }} value={x.role || ''} onChange={(e) => ed({ role: e.target.value })} aria-label={`Rôle automatique de ${x.label}`} title="Rôle automatique">{STADE_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</ListeSelect>
           <Check checked={!!x.masque} onChange={(v) => ed({ masque: v })} label="masqué" />
         </>)}</RichRow>))}
       <RichAdd k="stades" placeholder="Nouveau stade (ex. Sur lies, En barrique, Macération…)" />

@@ -73,7 +73,7 @@ function RegleFrequenceForm({ id, onClose, onCree }) {
   const save = () => { const r = act((d) => hygRegleSave(d, f, id, uid), id ? (usage.length ? `Règle modifiée : ${usage.length} ligne(s) du plan suivent.` : 'Règle modifiée.') : 'Règle de fréquence créée.'); if (r && r.ok) { if (onCree && !id) onCree(r.id); onClose(); } };
   return (
     <FormSheet wide title={id ? `Règle de fréquence — ${r0 ? r0.nom : ''}` : 'Nouvelle règle de fréquence'} sub="Assemblez déclencheurs, conditions et délais : la règle sert à toutes les lignes du plan qui la choisissent." onClose={onClose} onSave={save}>
-      <div data-regle-form="">
+      <div className="space-y-3" data-regle-form="">
         <Field label="Nom de la règle" champ="nom"><TI value={f.nom} onChange={(v) => set('nom', v)} placeholder="ex. Fûts après 3 soutirages (vendanges)" aria-label="Nom de la règle" maxLength={HYG_REGLE_NOM_MAX} data-regle-nom="" /></Field>
         <div className="my-2 flex flex-wrap items-center gap-2"><Chip tone={typo === 'critique' ? 'bad' : typo === 'conditionnelle' ? undefined : 'info'} data-regle-typo={typo}>{hygLib(HYG_FREQ_TYPOS, typo)}</Chip><span className="text-sm" data-regle-phrase="">{phrase}</span></div>
         <Group label="Déclencheurs (la tâche apparaît dès que l’un arrive)" champ="declencheurs">

@@ -225,7 +225,8 @@ function DocEpingle({ d }) {
     title={fds ? 'FDS en vigueur : toujours gardée sur cet appareil' : on ? 'Gardé sur cet appareil : jamais libéré quand la place manque' : 'Garder ce document sur cet appareil : il ne sera jamais libéré quand la place manque'}>{busy ? 'Téléchargement…' : on ? '✓ gardé ici' : 'Garder ici'}</button>;
 }
 // filtre / extra (0.34.0-alpha.1) : documents montés (ceux d'un partenaire d'une entrée de moûts) et champs donnés aux fichiers ajoutés
-function DocsPanel({ cible, kind = 'op', locked, deposer: deposerPerso, aide, filtre, extra, inputLabel, catDefaut }) {
+function DocsPanel({ cible, kind = 'op', locked: fige, deposer: deposerPerso, aide, filtre, extra, inputLabel, catDefaut }) {
+  const horsSite = useDocsSite(cible); const locked = fige || !!horsSite; // 1.0.0-beta.2 (45d)
   const { db, act } = useApp(); const tous = docsOf(db, cible.type, cible.id).filter((d) => !filtre || filtre(d)); const list = tous.filter((d) => !d.archive); const arch = tous.filter((d) => d.archive).sort((a, b) => String(b.revision || b.date).localeCompare(String(a.revision || a.date)));
   const { add, download, remove } = useDocActions();
   const cats = DOC_CATS[kind] || DOC_CATS.op; const [cat, setCat] = useState(catDefaut && cats.some((c) => c[0] === catDefaut) ? catDefaut : cats[0][0]); const [catVue, setCatVue] = useState(false); const [view, setView] = useState(null); const [busy, setBusy] = useState(false);
@@ -243,6 +244,7 @@ function DocsPanel({ cible, kind = 'op', locked, deposer: deposerPerso, aide, fi
     </li>);
   return (
     <div className="space-y-2" {...dep.props} data-docs-panel="">
+      <DocsSiteRaison raison={horsSite} />
       {list.length ? <ul className="divide-y divide-[var(--line)] rounded-md border border-line">{list.map((d) => ligne(d, false))}</ul> : <div className="text-sm text-ink2">Aucun document joint.</div>}
       {arch.length ? <details className="rounded-md border border-line" data-docs-archives=""><summary className="cursor-pointer px-3 py-2 text-sm">Versions précédentes archivées <Chip>{arch.length}</Chip></summary><ul className="divide-y divide-[var(--line)] border-t border-line">{arch.map((d) => ligne(d, true))}</ul></details> : null}
       {!locked ? <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +341,7 @@ function IdentifiantsSociete() {
 }
 // 0.48.0-alpha.1 : la langue de l'interface va dans Affichage & application, les documents joints dans Sauvegarde & Drive (DocumentsJointsSec, 68d)
 function EntrepriseView() {
-  const { db, act, toast } = useApp(); const e = db.entreprise || {}; const ref = useRef(null); const suppr = useSupprimer();
+  const tel = useTel(); const { db, act, toast } = useApp(); const e = db.entreprise || {}; const ref = useRef(null); const suppr = useSupprimer();
   const [nom, setNom] = useState(e.nom || ''); const [adr, setAdr] = useState(e.adresse || ''); const [ids, setIds] = useState(e.identifiants || '');
   useEffect(() => { setNom(e.nom || ''); setAdr(e.adresse || ''); }, [e.nom, e.adresse]);
   const logoDe = async (f) => { if (!f) return; try { const r = await resizeLogo(f); act((d) => entrepriseSet(d, { logo: r.url, logoW: r.w, logoH: r.h }), `Logo enregistré (${r.w} × ${r.h} px).`); } catch (er) { toast(er.message, 'bad'); } };
@@ -359,16 +361,16 @@ function EntrepriseView() {
           </div>
           <div>
             <span className="lbl">Logo</span>
-            <div {...depLogo.props} className={cx('logo-depot flex min-h-[96px] items-center justify-center rounded-md border border-dashed border-line p-3', e.logo || depLogo.sur ? 'bg-white' : 'bg-surface2', depLogo.sur && 'sur')} data-zone-depot="logo">{depLogo.sur ? <span className="text-sm font-semibold" style={{ color: '#333' }}>Lâchez l’image pour en faire le logo</span> : e.logo ? <img src={e.logo} alt="Logo de l’entreprise" style={{ maxHeight: 90, maxWidth: '100%', objectFit: 'contain' }} /> : <span className="text-sm text-ink2">Aucun logo — glissez-déposez une image ici</span>}</div>
-            <SiEcrit><div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" onClick={() => ref.current && ref.current.click()}>{e.logo ? 'Changer le logo' : 'Télécharger le logo'}</Btn>{e.logo ? <Btn kind="danger" onClick={() => suppr('Retirer le logo ?', (d) => entrepriseSet(d, { logo: '', logoW: 0, logoH: 0 }), 'Logo retiré.', { ok: 'Retirer', corps: 'Il ne sera plus imprimé sur les rapports et les fiches.' })}>Retirer…</Btn> : null}</div></SiEcrit>
+            <div {...depLogo.props} className={cx('logo-depot flex min-h-[96px] items-center justify-center rounded-md border border-dashed border-line p-3', e.logo || depLogo.sur ? 'bg-white' : 'bg-surface2', depLogo.sur && 'sur')} data-zone-depot="logo">{depLogo.sur ? <span className="text-sm font-semibold" style={{ color: '#333' }}>Lâchez l’image pour en faire le logo</span> : e.logo ? <img src={e.logo} alt="Logo de l’entreprise" style={{ maxHeight: 90, maxWidth: '100%', objectFit: 'contain' }} /> : <span className="text-sm text-ink2">{tel ? 'Aucun logo' : 'Aucun logo — glissez-déposez une image ici'}</span>}</div>
+            <SiEcrit><div className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" onClick={() => ref.current && ref.current.click()}>{e.logo ? 'Changer le logo' : 'Choisir un logo…'}</Btn>{e.logo ? <Btn kind="danger" onClick={() => suppr('Retirer le logo ?', (d) => entrepriseSet(d, { logo: '', logoW: 0, logoH: 0 }), 'Logo retiré.', { ok: 'Retirer', corps: 'Il ne sera plus imprimé sur les rapports et les fiches.' })}>Retirer…</Btn> : null}</div></SiEcrit>
             <input ref={ref} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden onChange={onLogo} aria-label="Fichier du logo" />
             <p className="help">PNG, JPG ou SVG. Le logo est redimensionné automatiquement (600 × 240 px maximum) puis ajusté à la case d’en-tête de chaque fiche et rapport.{e.logoW ? ` Taille actuelle : ${e.logoW} × ${e.logoH} px.` : ''}</p>
           </div>
         </div>
       </Sec>
-      <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
+      <OperateursSection />{/* 1.0.0-beta.1 (audit d'ergonomie) : ajouter une personne est ce qu'on vient faire le plus souvent ici */}
       <Sec title="Région et types de vins"><div className="card p-4" data-region-societe=""><ProfilResume /></div></Sec>
-      <OperateursSection />
+      <CbExploitation />{/* 0.215.0-alpha.1 : certification bio et certificats de l'exploitation */}
     </div>
   );
 }

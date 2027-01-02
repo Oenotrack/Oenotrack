@@ -54,7 +54,7 @@ GUIDES.push(
     { titre: 'FDS en vigueur à une date', texte: 'Intrants › Fiches FT & FDS › « FDS à une date… » : la version que la cave avait en main ce jour-là, pour chaque produit.', module: 'intrants', sub: 'fiches', cible: '[data-fds-date-ouvrir]' },
     { titre: 'Certificat NSF en cours', texte: 'Fiche d’un produit classé NSF › « Chercher le certificat en cours » : l’assistant IA donne la source. Ouvrez-la, joignez le fichier, puis « ✓ Trouvé aujourd’hui ».', module: 'equipements' },
     { titre: 'Notices d’un matériel', texte: 'Fiche d’un équipement qui a une marque ou un modèle › « Chercher les notices en ligne ». Ouvrez le lien, puis déposez le fichier.', module: 'equipements' },
-    { titre: 'Chercher un document par son contenu', texte: 'La recherche de l’en-tête trouve un PDF par son nom, et par son texte si vous l’avez fait lire (Paramètres › Sauvegarde & Drive › Documents joints).', cible: '[data-recherche-globale]' },
+    { titre: 'Chercher un document par son contenu', texte: 'La recherche de l’en-tête trouve un PDF par son nom, et par son texte si vous l’avez fait lire (Paramètres › Sauvegarde & Drive › Documents joints).', cible: '[data-recherche-globale] || [data-barre-basse-item="recherche"]' },
     ] },
   { id: 'listes-produits', theme: 'intrants', modules: [], titre: 'Imprimer la liste des produits ou des intrants', resume: 'Tableau, affiche murale, vignettes ou étiquettes de bidons, avec les données de votre choix.',
     mots: 'imprimer liste produits hygiène maintenance intrants stock lot DDM affiche vignette étiquette bidon tableau excel csv pdf télécharger modèle qr local couleur légende allergène sécurité revendication', etapes: [

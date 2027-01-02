@@ -109,10 +109,10 @@ function HygStockATraiterListe({ onVoir }) {
 function HygLotChamp({ l, i, p, onChange, date, sauf }) {
   const { db } = useApp(); const suivi = hygSuivi(p) && hygMouvements(db, p.id).length > 0; const L = suivi ? hygLotsSuivis(db, p.id).filter((x) => x.restant > 0.0005 || hygLotCle(x.numLot) === hygLotCle(l.numLot)) : [];
   const choisir = (v) => { const x = L.find((y) => y.numLot === v); onChange({ numLot: String(v || '').slice(0, HYG_LOT_MAX), ...(x && x.peremption ? { peremption: x.peremption } : {}) }); };
-  return (<div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm" data-hyg-lot={i}>
-    <span className="flex items-center gap-1"><span className="text-ink2">Lot du fournisseur</span>{L.length ? <span style={{ width: 200 }}><ComboLibre value={l.numLot || ''} onChange={choisir} options={L.map((x) => ({ value: x.numLot, label: x.numLot, sub: x.restant != null ? hygStockU(db, p, x.restant) : '' }))} placeholder="n° sur le bidon" aria-label={`Lot du fournisseur du produit ${i + 1}`} /></span>
-      : <input className="inp" style={{ width: 150 }} value={l.numLot || ''} maxLength={HYG_LOT_MAX} onChange={(e) => onChange({ numLot: e.target.value })} placeholder="n° sur le bidon" aria-label={`Lot du fournisseur du produit ${i + 1}`} />}</span>
-    <label className="flex items-center gap-1"><span className="text-ink2">À utiliser avant le</span><DI value={l.peremption || ''} onChange={(v) => onChange({ peremption: v })} aria-label={`Date de péremption du produit ${i + 1}`} /></label>
+  return (<div className="champs-ligne" data-hyg-lot={i}>
+    <span><span className="champs-ligne-l">Lot du fournisseur</span>{L.length ? <span><ComboLibre value={l.numLot || ''} onChange={choisir} options={L.map((x) => ({ value: x.numLot, label: x.numLot, sub: x.restant != null ? hygStockU(db, p, x.restant) : '' }))} placeholder="n° sur le bidon" aria-label={`Lot du fournisseur du produit ${i + 1}`} /></span>
+      : <input className="inp" value={l.numLot || ''} maxLength={HYG_LOT_MAX} onChange={(e) => onChange({ numLot: e.target.value })} placeholder="n° sur le bidon" aria-label={`Lot du fournisseur du produit ${i + 1}`} />}</span>
+    <label><span className="champs-ligne-l">À utiliser avant le</span><DI value={l.peremption || ''} onChange={(v) => onChange({ peremption: v })} aria-label={`Date de péremption du produit ${i + 1}`} /></label>
     {suivi ? <span className="text-xs text-ink2" data-hyg-ligne-stock={i}><span>en stock :</span> <span className="num" translate="no">{hygStockU(db, p, hygStock(db, p.id, date, { hygieneId: sauf }))}</span></span> : null}
   </div>);
 }

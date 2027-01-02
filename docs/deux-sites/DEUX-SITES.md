@@ -27,7 +27,7 @@ Un navigateur range les données par adresse. Ce qui est saisi sur le site de te
 1. **Adresse de test** — Cloudflare › **Workers & Pages** › projet `oenotrack` (pas `oenotrack-valide`) › **Custom domains** › **Set up a custom domain** › `test.oenotrack.fr`. Commencer ici, pas par la page DNS. L’adresse `oenotrack.pages.dev` continue de marcher.
 2. **Connexions** — `https://oenotrack.fr/` et `https://oenotrack.fr/index.html` doivent figurer parmi les adresses de retour : chez Google sur l’identifiant propre à oenotrack.fr, chez Microsoft et Dropbox sur l’application existante (sans retirer les anciennes). Pour essayer sur `test.oenotrack.fr`, ses deux adresses vont sur l’identifiant Google du site de test, chez Microsoft et chez Dropbox.
 3. **Secrets** — chacun des deux projets a les siens. `GOOGLE_CLIENT_SECRET` est dans les deux. Celui de l’envoi des signalements ira dans `oenotrack-valide`.
-4. **GitHub** — protéger `main` et `validee` (Settings › Branches) : demande de fusion et contrôles verts obligatoires.
+4. **GitHub** — protéger `main` et `validee` (Settings › Branches) : demande de fusion et contrôles verts obligatoires. Le contrôle « Publication » suit les deux branches, et la veille du lundi compare chaque site à sa branche (1.0.0-beta.2).
 
 ## 3. Publier une version sur le site validé
 

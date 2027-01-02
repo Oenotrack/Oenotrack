@@ -7,6 +7,16 @@ function CoffrePorte({ children }) {
   const [mdp, setMdp] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [confirmer, setConfirmer] = useState(false);
   useEffect(() => { let vivant = true; coffreDemarrer().then((e) => { if (vivant) setEtat(e); }, () => { if (vivant) setEtat('indisponible'); }); return () => { vivant = false; }; }, []);
   if (etat === 'pret' || etat === 'indisponible') return children;
+  // 1.0.0-beta.2 : le navigateur n'a pas répondu — la base de l'appareil est peut-être là : rien n'est ouvert à sa place sans le demander
+  if (etat === 'muet') return (
+    <div className="login-wrap" data-coffre="muet"><div className="login-card card" role="alert" aria-label="Le navigateur ne répond pas">
+      <div className="login-tete"><Brand size={34} /><LangueChoix compact /></div>
+      <div><h1 className="login-titre">Le navigateur ne répond pas</h1><p className="text-sm text-ink2">Œnotrack n’a pas pu lire les données de cet appareil. Elles sont peut-être bien là : rien n’a été effacé ni remplacé.</p></div>
+      <Btn kind="primary" className="w-full" onClick={() => window.location.reload()} data-coffre-reessayer="">↻ Réessayer</Btn>
+      <p className="help">Si cela continue, fermez le navigateur, rouvrez-le, puis revenez ici.</p>
+      <details className="login-aide"><summary className="linkish">Première ouverture sur cet appareil ?</summary><p className="text-xs text-ink2">Vous pouvez ouvrir Œnotrack sans attendre : il montrera le jeu d’exemple.</p><Btn size="sm" onClick={() => setEtat(coffreMuetOuvrir())} data-coffre-muet-ouvrir="">Ouvrir quand même</Btn></details>
+    </div></div>
+  );
   if (etat === 'attente') return <div className="login-wrap" data-coffre="attente"><p className="text-sm text-ink2">Ouverture du coffre de l’appareil…</p></div>;
   const deverrouiller = async (e) => {
     if (e) e.preventDefault(); if (busy || !mdp) return; setBusy(true); setErr('');

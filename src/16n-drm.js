@@ -306,6 +306,9 @@ function drmControles(db, calc, o) {
       else if (dif(dp.s0, x.s0) || mvt) pour(nom, 'alerte', 'mouvements recalculés différents de la DRM déposée : une opération de la période a été modifiée depuis le dépôt.');
     });
   }
+  // 1.0.0-beta.2 : sortie de la période dont une partie du vin n'est plus dans la cuve à sa date (opération saisie ou corrigée avant elle)
+  { const M = getR(db).manques || {}; const ids = Object.keys(M); if (ids.length) (db.ops || []).filter((op) => op && op.type === 'sortie' && M[op.id] && M[op.id].L && op.date >= calc.periode.d1 && op.date <= calc.periode.d2 && suiteEcart(M[op.id], 'L') > suiteTolerance('L', op.volL)).forEach((op) => {
+    out.push({ niveau: 'alerte', msg: `${opNom(op)} du ${fmtDate(op.date)} : ${fmtL(op.volL)} saisis, mais ${fmtL(M[op.id].L.pris)} seulement dans la cuve à cette date. Cette DRM ne compte que ce volume : corrigez l’opération ou celles d’avant.` }); }); }
   if (calc.periode.type === 'A') out.push({ niveau: 'alerte', msg: 'DRA (annuelle) : période et ventes de l’année précédente à vérifier avec votre service des douanes avant le dépôt du fichier.' });
   return out;
 }

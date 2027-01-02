@@ -73,6 +73,8 @@ function EmplacementsVue({ onForm }) {
   const arbre = useMemo(() => { const out = []; const va = (p, n) => emplacementEnfants(db, p, siteId).forEach((e) => { if (e.masque && !masques) return; out.push({ e, niveau: n }); va(e.id, n + 1); }); va('', 0); return out; }, [db, siteId, masques]);
   const nMasques = emplacements(db).filter((e) => e.masque && e.siteId === siteId).length; const N = useMemo(() => (sitM.masque ? sitesFlaconsNb(sitesRFlacons(db, sitM.L, R)) : { tot: sum(Object.values(R.tir || {}), (t) => Math.max(0, t.nb)), sans: occ.sans }), [db, R, occ, sitM]); // 0.211.0-alpha.1 : sans les flacons d'un site masqué
   const lotsDe = (id) => { const m = {}; ((occ.par[id] || {}).tas || []).forEach((c) => { m[c.lotId] = (m[c.lotId] || 0) + c.nb; }); return Object.keys(m).map((k) => ({ lotId: k, nb: m[k] })); };
+  const tel = useTel(); // 1.0.0-beta.1 : au téléphone, scanner et ajouter restent visibles, le reste est replié
+  const plus = <>{arbre.length ? <Btn onClick={() => setEtq(true)} data-emplacements-etiquettes="">🏷 Étiquettes QR</Btn> : null}{lect ? null : <Btn onClick={() => ouvrirSerie({ siteId })} data-emplacements-serie-ouvrir="">＋ Plusieurs emplacements</Btn>}</>;
   return (<SiteZone raison={sitM.siteRaison(siteId)}><div data-emplacements={arbre.length}>
     {sitM.siteRaison(siteId) ? <div className="mb-3" data-sites-hors="site"><Notice tone="info" title="Hors de vos sites : lecture seule">{sitM.siteRaison(siteId)}</Notice></div> : null}
     <Aide id="emplacements-cave" resume="Emplacements : où sont rangés les flacons">
@@ -87,19 +89,19 @@ function EmplacementsVue({ onForm }) {
       <span role="group" aria-label="Affichage" className="flex gap-1" data-emplacements-vue={vue}>{[['liste', 'Liste'], ['plan', 'Plan']].map(([k, l]) => <LieuTog key={k} on={vue === k} onClick={() => setVue(k)} data-emplacements-vue-choix={k}>{l}</LieuTog>)}</span>
       {sites.length > 1 ? <SI plain value={siteId} onChange={setSiteId} options={sites.map((s) => ({ value: s.id, label: s.nom }))} style={{ width: 'auto' }} aria-label="Site" /> : null}
       {nMasques ? <Check checked={masques} onChange={setMasques} label={`Afficher les masqués (${nMasques})`} /> : null}
-      <Btn onClick={() => setScan(true)} data-emplacements-scanner="">📷 Scanner</Btn>{arbre.length ? <Btn onClick={() => setEtq(true)} data-emplacements-etiquettes="">🏷 Étiquettes QR</Btn> : null}
-      {lect ? null : <><Btn onClick={() => ouvrirSerie({ siteId })} data-emplacements-serie-ouvrir="">＋ Plusieurs emplacements</Btn><Btn kind="primary" onClick={() => ouvrirEmp({ preset: { siteId } })} data-emplacement-nouveau="">＋ Emplacement</Btn></>}</>}>
-      {vue === 'plan' ? <EmplacementsPlan key={siteId} siteId={siteId} onForm={onForm} /> : arbre.length ? <div className="tblwrap"><table className="tbl" data-emplacements-arbre="">
+      <Btn onClick={() => setScan(true)} data-emplacements-scanner="">📷 Scanner</Btn>{tel ? null : plus}
+      {lect ? null : <><Btn kind="primary" onClick={() => ouvrirEmp({ preset: { siteId } })} data-emplacement-nouveau="">＋ Emplacement</Btn></>}{tel && (arbre.length || !lect) ? <RepliTel titre="Étiquettes, série d’emplacements" data-emplacements-plus="">{plus}</RepliTel> : null}</>}>
+      {vue === 'plan' ? <EmplacementsPlan key={siteId} siteId={siteId} onForm={onForm} /> : arbre.length ? <div className="tblwrap emp-arbre"><table className="tbl" data-emplacements-arbre="">
         <thead><tr><th>Emplacement</th><th>Type</th><th className="r">Flacons</th><th className="r">Capacité</th>{aCaisses ? <th className="r">Caisses</th> : null}<th>Lots rangés ici</th><th /></tr></thead>
         <tbody>{arbre.map(({ e, niveau }) => { const t = occ.total(e.id); const L = lotsDe(e.id); const trop = hasNum(e.capacite) && e.capacite > 0 && t > e.capacite;
           return (<tr key={e.id} className={cx('clk', e.masque ? 'estompe' : '')} data-emplacement={e.id} data-niveau={niveau} {...ligneClavier(() => setOuv(e.id))} onClick={() => setOuv(e.id)}>
-            <td><span style={{ paddingLeft: niveau * 18 }} className="inline-flex items-center gap-1"><span className="text-ink2" aria-hidden="true">{niveau ? '◦' : '▪'}</span><b translate="no">{e.nom}</b>{e.masque ? <Chip>masqué</Chip> : null}</span></td>
-            <td>{emplacementGenreNom(e.genre) || '—'}</td>
-            <td className="r"><b className="num" data-emplacement-nb={e.id}>{fmt(t)}</b></td>
-            <td className="r">{hasNum(e.capacite) ? <span className={cx('num', trop ? 'text-bad' : '')}>{fmt(e.capacite)}</span> : '—'}</td>
-            {aCaisses ? <td className="r">{(() => { const c = cai.total(e.id).n; const cap = num(e.capaciteCaisses); return c || cap ? <span className={cx('num', cap && c > cap ? 'text-bad' : '')} data-emplacement-nb-caisses={e.id}>{`${fmt(c)}${cap ? ` / ${fmt(cap)}` : ''}`}</span> : '—'; })()}</td> : null}
-            <td><span className="flex flex-wrap gap-1">{L.slice(0, 4).map((x) => <Chip key={x.lotId}><span translate="no">{lotCode(db, R, x.lotId)}</span>{' · '}<span className="num">{fmt(x.nb)}</span></Chip>)}{L.length > 4 ? <Chip>{`+ ${L.length - 4}`}</Chip> : null}</span></td>
-            <td>{lect ? null : <LigneActions titre={e.nom} onModifier={() => ouvrirEmp({ id: e.id })} onSupprimer={() => suppr(`Supprimer l’emplacement « ${e.nom} » ?`, (d) => emplacementDelete(d, e.id), 'Emplacement supprimé.')}>
+            <td className="emp-nom"><span style={{ paddingLeft: niveau * 18 }} className="inline-flex items-center gap-1"><span className="text-ink2" aria-hidden="true">{niveau ? '◦' : '▪'}</span><b translate="no">{e.nom}</b>{e.masque ? <Chip>masqué</Chip> : null}</span></td>
+            <td className="emp-type">{emplacementGenreNom(e.genre) || '—'}</td>
+            <td className="r emp-nb"><b className="num" data-emplacement-nb={e.id}>{fmt(t)}</b>{hasNum(e.capacite) ? <span className={cx('num emp-tel', trop && 'text-bad')}>{` / ${fmt(e.capacite)}`}</span> : null}<span className="emp-tel">{' '}<span>flacons</span></span></td>
+            <td className="r emp-cap">{hasNum(e.capacite) ? <span className={cx('num', trop ? 'text-bad' : '')}>{fmt(e.capacite)}</span> : '—'}</td>
+            {aCaisses ? <td className="r emp-cap">{(() => { const c = cai.total(e.id).n; const cap = num(e.capaciteCaisses); return c || cap ? <span className={cx('num', cap && c > cap ? 'text-bad' : '')} data-emplacement-nb-caisses={e.id}>{`${fmt(c)}${cap ? ` / ${fmt(cap)}` : ''}`}</span> : '—'; })()}</td> : null}
+            <td className="emp-lots"><span className="flex flex-wrap gap-1">{L.slice(0, 4).map((x) => <Chip key={x.lotId}><span translate="no">{lotCode(db, R, x.lotId)}</span>{' · '}<span className="num">{fmt(x.nb)}</span></Chip>)}{L.length > 4 ? <Chip>{`+ ${L.length - 4}`}</Chip> : null}</span></td>
+            <td className="emp-act">{lect ? null : <LigneActions titre={e.nom} onModifier={() => ouvrirEmp({ id: e.id })} onSupprimer={() => suppr(`Supprimer l’emplacement « ${e.nom} » ?`, (d) => emplacementDelete(d, e.id), 'Emplacement supprimé.')}>
               {(fermer) => (<><MenuItem ic="＋" onClick={() => { fermer(); ouvrirEmp({ preset: { parentId: e.id, siteId: e.siteId } }); }} data-emplacement-sous="">Sous-emplacement</MenuItem>
                 {emplacementMobile(e) ? <MenuItem ic="📍" onClick={() => { fermer(); setDepl(e.id); }} data-emplacement-ranger="">Ranger ailleurs…</MenuItem> : null}
                 <MenuItem ic="＋" onClick={() => { fermer(); ouvrirSerie({ parentId: e.id, siteId: e.siteId }); }}>Plusieurs sous-emplacements</MenuItem>

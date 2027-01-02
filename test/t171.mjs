@@ -135,9 +135,10 @@ const choisirPortion = async (page, input, nom) => { await input.click(); await 
   const C = await occupes(page);
   await ouvrirOp(page, 'froid'); let f = ov();
   await choisirPortion(page, f.locator('[data-champ="portionId"] input').first(), C[0].nom);
+  await f.locator('details[data-cf-tel="multi"] > summary').click(); // 1.0.0-beta.1 : replié au téléphone tant qu'il est vide
   await f.locator('[data-op-autre-ajouter]').click(); await page.waitForTimeout(300);
   await choisirPortion(page, f.locator('[data-op-autre="0"] input').first(), C[1].nom);
-  const t = await txt(f.locator('[data-op-autres]')); const tf = await txt(f.locator('.sheet-f'));
+  const t = await txt(f.locator('details[data-cf-tel="multi"]')); const tf = await txt(f.locator('.sheet-f'));
   ok('10 : anglais au téléphone — « Other vessels (1) », « ＋ Other vessel », « ✎ Details », aucun mot français', /Other vessels \(1\)/i.test(t) && /Other vessel/i.test(t) && /Detail/i.test(t) && !/Autre contenant|Autres contenants|Détail|contenant par contenant|Température|enregistrée/i.test(t), t.slice(0, 700));
   ok('10 : … « 2 operations will be recorded », page sans défilement horizontal', /2 operations will be (recorded|saved)/i.test(await txt(f)) && (await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)), (await txt(f)).slice(-600) + tf);
   await page.screenshot({ path: SC + '/shots/t171-10-anglais.png' });

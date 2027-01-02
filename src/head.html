@@ -132,7 +132,6 @@
 .btn-primary,.chip-accent{--oei-accent:var(--oei-plein,#FFFFFF);--oei-doux:var(--oei-plein-doux,rgba(255,255,255,.28))}
 .report,.fiche,.report .btn-primary,.fiche .btn-primary{--oei-accent:var(--oei-papier-accent,#8C6E2F);--oei-doux:var(--oei-papier-doux,rgba(180,146,73,.36))}
 @media print{:root,html:root[data-charte][data-mode],.topbar{--oei-accent:var(--oei-papier-accent,#8C6E2F);--oei-doux:var(--oei-papier-doux,rgba(180,146,73,.36))}}
-.recherche-g-ic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:var(--ink2);font-size:15px;line-height:1;z-index:1}
 /*ICONES-FIN*/
 .brand-lien{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:8px}.brand-lien:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .perso-choix{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);border-radius:10px;padding:.6rem .8rem;cursor:pointer;background:var(--card)}.perso-choix-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.perso-progres{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-bottom:.8rem}.perso-progres>div{height:100%;background:var(--accent);transition:width .25s}.perso-mode{cursor:pointer;border:1px solid var(--line)}.perso-mode:hover{border-color:var(--accent)}.visite{position:fixed;inset:0;z-index:2000;pointer-events:none}.visite-cible{position:fixed;border:2px solid var(--accent);border-radius:10px;box-shadow:0 0 0 9999px rgba(20,18,14,.55);transition:all .2s}.visite-voile{position:fixed;inset:0;background:rgba(20,18,14,.55)}.visite-bulle{position:fixed;z-index:2001;pointer-events:auto;padding:.8rem 1rem;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -452,7 +451,7 @@ span.jg-c-chiffre,span.jg-c-interpole,span.jg-c-douteux,span.jg-c-manuel{display
 /* 0.207.0-alpha.1 — thèmes : réglages d'un thème, logo de l'exploitation dans le bandeau ; un rapport garde la taille de texte du papier */
 .theme-couleur{width:56px;height:44px;padding:3px;border:1px solid var(--line);border-radius:var(--r-btn,8px);background:var(--surface);cursor:pointer}
 .theme-pastille{width:36px;height:36px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--ink2);cursor:pointer}
-.topbar :is(.liste-chevron,.combo-chevron){border-color:var(--bandInk2)}:root[data-band="light"] .topbar :is(.liste-chevron,.combo-chevron){border-color:var(--ink2)}.topbar .recherche-g-ic{color:var(--bandInk2)}:root[data-band="light"] .topbar .recherche-g-ic{color:var(--ink2)}
+.topbar :is(.liste-chevron,.combo-chevron){border-color:var(--bandInk2)}:root[data-band="light"] .topbar :is(.liste-chevron,.combo-chevron){border-color:var(--ink2)}
 .hdr-logo{display:inline-flex;align-items:center;flex:none;background:#fff;border-radius:6px;padding:3px 7px;max-width:128px}
 @media (max-width:480px){.hdr-logo{max-width:84px;padding:2px 5px}}
 :is(.report,.fiche){--txt:1}
@@ -923,7 +922,7 @@ input.inp.planv-exclu{color:#23272E;font-weight:600}
 .frise .fr-cur .fr-dot{border-color:var(--c);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 28%,transparent)}
 .frise .fr-cur .fr-l{color:var(--ink);font-weight:700}
 .frise .fr-done .fr-l{color:var(--ink)}
-.frise .fr-d{font-size:10px;color:var(--ink2)}
+.frise .fr-d{font-size:11px;color:var(--ink2)}
 /* plan de cave imprimable */
 .planprint{display:flex;flex-direction:column;align-items:flex-start;gap:14px;width:max-content}
 .planpage{background:#fff;color:#111;font:11px/1.35 Arial,Helvetica,sans-serif;box-sizing:border-box;padding:20px 24px 14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -1030,7 +1029,7 @@ button.chip{cursor:pointer}
   .tab{padding-top:14px;padding-bottom:11px}
   .subtab{min-height:44px}
   .appfoot select,.appfoot .liste-champ,.langue-compacte select.inp,.langue-compacte .liste-champ.inp{min-height:36px}
-  .flex.gap-1>.btn+.btn,.flex.gap-1>.btn-sm+.btn-sm{margin-left:4px}
+  .flex.gap-1:has(>.btn+.btn){gap:8px} /* 1.0.0-beta.1 : l'écart, pas une marge qui décalait les boutons passés à la ligne */
 }
 /* en-tête compact au téléphone et, depuis 0.58.0-alpha.2, sur tablette (jusqu’à 1024 px inclus) */
 @media (max-width:1024px){
@@ -1656,7 +1655,7 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
 .codif-nav-item.actif::before{content:"";position:absolute;left:-14px;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--accent)}
 .codif-nav-item:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .codif-nav-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-.codif-nav-etat{flex:0 0 auto;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:var(--okSoft);color:var(--ink);border:1px solid var(--ok)}
+.codif-nav-etat{flex:0 0 auto;font-size:11px;font-weight:600;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:var(--okSoft);color:var(--ink);border:1px solid var(--ok)}
 .codif-nav-point{flex:0 0 8px;width:8px;height:8px;border-radius:999px;border:1.5px solid var(--ink2);opacity:.55}
 @media (pointer:coarse){.codif-nav-item{min-height:44px}}
 .codif-modele-carte .codif-etiquette .disp{word-break:normal;overflow-wrap:anywhere}
@@ -1716,22 +1715,24 @@ html:has(.login-voile[data-verrou]) #fatal,html:has(.login-voile[data-verrou]) .
 @media print{.frise{-webkit-mask-image:none;mask-image:none}}
 /* pastille de la campagne : « Ouverte » / « Figée » en toutes lettres, aussi au téléphone */
 @media (max-width:1024px){.camp-menu .camp-ic{display:none}.camp-menu .camp-txt{display:inline}}
-@media (max-width:480px){.hdr-camp select.inp,.hdr-camp .liste-champ.inp{width:130px!important;padding-right:20px}.hdr-camp .recherche-g{flex:0 1 auto}}
-/* 0.198.0-alpha.1 (audit I-08) : entre 360 et 379 px, la recherche reste dans la barre du bas. 0.221.0-beta.1 : aussi jusqu'à 480 px quand la
-   pastille « Bêta » prend sa place ; le champ n'est plus retiré mais rangé hors de vue, et s'ouvre sur toute la largeur de l'en-tête quand la
-   barre du bas l'appelle (avant, son bouton ne faisait rien à ces largeurs) */
-@media (min-width:360px) and (max-width:379px){.hdr-camp .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}.hdr-camp .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}}
-@media (min-width:360px) and (max-width:480px){.topbar:has(.beta-pastille) .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}.topbar:has(.beta-pastille) .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}}
-/* 0.198.0-alpha.1 (audit E-m16) — petit téléphone (320 px) : la recherche et « ⋯ » passent sur une seconde ligne, plus rien hors de l'écran */
-@media (max-width:359px){.hdr-ligne .hdr-camp{flex-wrap:wrap;row-gap:6px}.hdr-camp select.inp,.hdr-camp .liste-champ.inp{width:138px!important}.hdr-camp .recherche-g{order:8;flex:1 1 150px}.hdr-ligne .hdr-camp>.hdr-plus{order:9;flex:0 0 44px;width:44px}}
-/* 0.221.0-beta.1 — téléphone : la pastille « Bêta » tient dans l'en-tête sans rien pousser dehors ; à moins de 360 px, l'état de la campagne et la
-   recherche passent sur la seconde ligne */
-@media (max-width:480px){.topbar>.hdr-ligne:has(.beta-pastille){gap:6px;padding-left:10px;padding-right:10px}.topbar>.hdr-ligne:has(.beta-pastille) .beta-pastille{min-width:40px;padding:0}.topbar>.hdr-ligne:has(.beta-pastille) :is(select.inp,.liste-champ.inp){width:120px!important;padding-right:18px}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu .chip{padding-left:8px;padding-right:8px}}
-@media (max-width:374px){.topbar>.hdr-ligne:has(.beta-pastille),.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp{gap:5px}.topbar>.hdr-ligne:has(.beta-pastille) .beta-pastille{margin-left:1px}.topbar>.hdr-ligne:has(.beta-pastille) :is(select.inp,.liste-champ.inp){width:115px!important;padding-left:7px;padding-right:16px}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu .chip{padding-left:5px;padding-right:5px}}
-@media (min-width:360px) and (max-width:480px){.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp>label{flex:0 1 auto;min-width:0}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp>label :is(select.inp,.liste-champ.inp){max-width:100%}} /* 0.221.0-beta.1 : police plus large que prévu, la campagne cède quelques pixels */
-@media (max-width:359px){.topbar>.hdr-ligne:has(.beta-pastille){flex-wrap:wrap}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-camp{display:contents}.topbar>.hdr-ligne:has(.beta-pastille) .camp-menu{order:8}.topbar>.hdr-ligne:has(.beta-pastille) .recherche-g{order:9;flex:1 1 120px}.topbar>.hdr-ligne:has(.beta-pastille) .hdr-plus{order:7;margin-left:auto}}
-/* 0.198.0-alpha.1 (audit E-M11) — téléphone : résultats de la recherche sur toute la largeur de l'écran (leur bord gauche sortait de la page) */
-@media (max-width:480px){.hdr-ligne .recherche-g .recherche-pop{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;width:auto}}
+/* 1.0.0-beta.1 (audit d'ergonomie) — en-tête jusqu'à 760 px : un seul bloc, à la place de huit règles empilées par largeur d'appareil (entre
+   481 et 560 px, la recherche n'avait plus que quelques pixels sous « Signaler »). La campagne prend la place qui reste ; la recherche est dans la
+   barre du bas : son champ est rangé hors de vue et s'ouvre sur toute la largeur de l'en-tête quand elle l'appelle. À moins de 360 px,
+   « Signaler » reste dans « ⋯ ». */
+@media (max-width:760px){
+  .topbar>.wrap.hdr-ligne{flex-wrap:nowrap;gap:6px;padding-left:10px;padding-right:10px}
+  .hdr-ligne .beta-pastille{min-width:40px;padding:0}
+  .hdr-ligne .hdr-camp{flex:1 1 auto;min-width:0;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
+  .hdr-ligne .hdr-camp>label{flex:0 1 190px;min-width:0}
+  .hdr-ligne .hdr-camp>label :is(select.inp,.liste-champ.inp){width:100%!important;max-width:100%;min-width:0!important;padding-left:8px;padding-right:18px}
+  .hdr-ligne .hdr-camp>:not(label){flex:0 0 auto}
+  .hdr-ligne .recherche-g:not(:focus-within){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+  .hdr-ligne .recherche-g:focus-within{position:absolute;left:8px;right:8px;top:6px;z-index:6}
+  .hdr-ligne .recherche-g .recherche-pop{position:fixed;left:8px;right:8px;top:auto;margin-top:6px;width:auto}
+}
+@media (max-width:480px){.hdr-ligne .camp-menu .camp-ic{display:inline}.hdr-ligne .camp-menu .camp-txt{display:none}.hdr-ligne .camp-menu .chip{padding-left:8px;padding-right:8px}}
+@media (max-width:389px){.hdr-ligne .hdr-camp>label :is(select.inp,.liste-champ.inp){font-size:14px!important;padding-left:7px;padding-right:13px}.hdr-ligne .hdr-camp>label .liste-chevron{right:4px}}
+@media (max-width:359px){.hdr-ligne .hdr-signaler{display:none}.hdr-ligne .hdr-camp,.topbar>.wrap.hdr-ligne{gap:5px}}
 /* cartes du journal au téléphone : pied compact (opérateurs et actions sur une ligne) */
 .journal-carte-pied .op-acts{flex-wrap:nowrap}
 /* 0.76.0-alpha.1 — audit d'ergonomie, lot 2 (en-tête sur une ligne, cinq espaces, ＋ Opération partout) */
@@ -1757,19 +1758,26 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .hdr-aide,.hdr-params{flex:0 0 auto;gap:6px}
 .hdr-aide>span[aria-hidden],.hdr-params>span[aria-hidden]{font-weight:700}
 .hdr-params.actif{border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-@media (max-width:1640px){.hdr-camp:has(.hdr-signaler) :is(.hdr-aide-t,.hdr-params-t){display:none}.hdr-camp:has(.hdr-signaler) :is(.hdr-aide,.hdr-params){min-width:36px;padding-left:0;padding-right:0}}
-/* téléphone : l’état de la campagne en icône, pour garder la campagne lisible */
-@media (max-width:480px){.hdr-camp:has(.hdr-signaler) .camp-menu .camp-ic{display:inline}.hdr-camp:has(.hdr-signaler) .camp-menu .camp-txt{display:none}}
-@media (max-width:359px){.hdr-ligne .hdr-camp .hdr-signaler{order:7;flex:0 0 44px;width:44px}}
-@media (min-width:1025px) and (max-width:1200px){.hdr-camp:has(.hdr-signaler)>label>.lbl{display:none}}
 @media (max-width:1260px){.hdr-signaler-t{display:none}.hdr-signaler{min-width:36px;padding-left:0;padding-right:0}}
 @media (max-width:1366px){.hdr-aide-t,.hdr-params-t{display:none}.hdr-aide,.hdr-params{min-width:36px;padding-left:0;padding-right:0}}
 @media (max-width:760px){.hdr-aide,.hdr-params{display:none}}
-/* 0.99.0-alpha.1 — bandeau supérieur jamais coupé à droite (demande de l'exploitation) : au bureau, quand la place manque (menu latéral
-   déplié, grand zoom, longs libellés), les éléments passent à la ligne au lieu de déborder — jamais de défilement horizontal */
-@media (min-width:1025px){.hdr-camp{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end}}
 .topbar{max-width:100%}.topbar>.wrap{min-width:0}
-.hdr-vif{flex-wrap:wrap;justify-content:flex-end}
+/* 1.0.0-beta.1 (audit d'ergonomie) — à partir de 761 px : toujours une seule ligne, jamais rien de coupé à droite. C'est la recherche qui
+   cède la place, puis les pastilles d'état (nom long : points de suspension, entier au survol). « Comment faire ? » et Paramètres restent en
+   icône tant que « Signaler » est là. */
+@media (min-width:761px){
+  .topbar>.wrap.hdr-ligne{flex-wrap:nowrap}
+  .hdr-ligne .hdr-camp{flex:1 1 0;min-width:0;flex-wrap:nowrap;justify-content:flex-end}
+  .hdr-ligne .hdr-camp>*{flex:0 0 auto}
+  .hdr-ligne .hdr-camp .recherche-g{flex:1 1 110px;min-width:110px;max-width:300px}
+  .hdr-ligne .hdr-camp .recherche-g input{width:100%}
+  .hdr-ligne .hdr-camp .hdr-vif{flex:0 1 auto;min-width:0;flex-wrap:nowrap}
+  .hdr-ligne .hdr-vif>.chip{display:block;min-width:44px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hdr-ligne .hdr-camp:has(.hdr-signaler) :is(.hdr-aide-t,.hdr-params-t){display:none}
+  .hdr-ligne .hdr-camp:has(.hdr-signaler) :is(.hdr-aide,.hdr-params){min-width:36px;padding-left:0;padding-right:0}
+}
+@media (min-width:761px) and (max-width:1200px){.hdr-ligne .hdr-camp>label>.lbl{display:none}}
+@media (pointer:coarse){:root .topbar .hdr-ligne .hdr-camp :is(.hdr-aide,.hdr-params,.hdr-signaler,.hdr-plus){min-width:44px;min-height:44px}}
 .hdr-camp .recherche-g{min-width:0}
 .navbar-l{display:flex;align-items:center;gap:10px}
 .navbar-l>.bande-defil{flex:1 1 auto;min-width:0}
@@ -1777,7 +1785,6 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:760px){.nav-nouvelle-op{display:none}}
 /* 0.76.0-alpha.1 — audit d'ergonomie, lot 3 (téléphone et tablette en portrait) */
 .barre-basse{display:none}
-@media (pointer:coarse){.menu-lat-item{min-height:44px}}
 /* 0.93.0-alpha.1 (audit E-M9) — téléphone : la barre des espaces laisse la place au lieu en cours (bouton qui ouvre le menu) ;
    0.219.0-alpha.1 (choix de l'exploitation : « comme le téléphone ») : aussi sur la tablette tenue debout, jusqu'à 900 px */
 .lieu-tel{display:none}
@@ -1895,7 +1902,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .cal-frise .cal-frise-nom{text-align:left;min-width:160px;max-width:240px;font-weight:600;position:sticky;left:0;background:var(--surface);z-index:1}
 .cal-grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .cal-grille-tete{font-size:11px;color:var(--ink2);text-align:center}
-.cal-case{border:1px solid var(--line);border-radius:4px;min-height:58px;padding:2px 3px;font-size:10.5px;overflow:hidden}
+.cal-case{border:1px solid var(--line);border-radius:4px;min-height:58px;padding:2px 3px;font-size:11px;overflow:hidden}
 .cal-case.hors{color:var(--ink2);background:var(--surface2)}
 .cal-num{display:block;font-weight:600;color:var(--ink2)}
 .cal-ligne{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1947,7 +1954,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .menu-lat.replie .menu-lat-int{padding-left:6px;padding-right:6px}
 .menu-lat.replie .menu-lat-item{justify-content:center;padding-left:4px;padding-right:4px;position:relative}
 .menu-lat.replie .menu-lat-modules{margin-left:0;padding-left:0;border-left:0}
-.menu-lat.replie .menu-lat-item .chip{position:absolute;top:1px;right:1px;padding:0 4px;font-size:10px}
+.menu-lat.replie .menu-lat-item .chip{position:absolute;top:1px;right:1px;padding:0 4px;font-size:11px}
 .menu-lat.replie .menu-lat-replier{justify-content:center;margin-left:-6px;margin-right:-6px;padding-left:6px;padding-right:6px}
 /* rail d'icônes (automatique sous 1 440 px, ou réduit exprès — 0.94.0-alpha.3) : déplié au survol ou au clavier (focus visible),
    par-dessus la page (la colonne garde 64 px), refermé quand la souris le quitte ; au toucher, replié après le choix d'une entrée
@@ -1967,7 +1974,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 @media (max-width:900px){.coque-corps.avec-menu{display:block}.menu-lat{display:none}}
 @media print{.menu-lat{display:none!important}.coque-corps.avec-menu{display:block}}
 /* 0.106.0-alpha.1 — suivi de la cuverie : pastille du thème sur le plan et les cartes, tableau de bord des fermentations */
-.pitem .psuivi{position:absolute;top:-7px;left:-5px;z-index:2;padding:0 5px;font-size:10px;line-height:15px;min-width:15px;justify-content:center;pointer-events:none}
+.pitem .psuivi{position:absolute;top:-7px;left:-5px;z-index:2;padding:0 5px;font-size:11px;line-height:15px;min-width:15px;justify-content:center;pointer-events:none}
 .pitem[data-suivi-ton="bad"],.tankcard[data-suivi-ton="bad"]{box-shadow:0 0 0 2px var(--bad)}
 .pitem[data-suivi-ton="warn"],.tankcard[data-suivi-ton="warn"]{box-shadow:0 0 0 2px var(--warn)}
 .pitem[data-suivi-ton="ok"],.tankcard[data-suivi-ton="ok"]{box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
@@ -1997,7 +2004,7 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .th-clic[data-tab-tri-etat],.th-clic[data-tab-filtre-etat]{color:var(--accent)}
 .tbl th.r .th-btn{justify-content:flex-end}
 .th-clic .tab-menu{text-transform:none;letter-spacing:normal;font:400 14px var(--font-body);color:var(--ink);white-space:normal;cursor:auto}
-.th-ind{font-size:10px;letter-spacing:0}
+.th-ind{font-size:11px;letter-spacing:0}
 .tab-menu{min-width:260px;padding:10px;display:grid;gap:8px}
 .tab-menu-titre{font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .tab-menu-tri{display:flex;flex-wrap:wrap;gap:6px}
@@ -2133,6 +2140,13 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
   .case-touch{min-width:44px;min-height:44px}
   button.linkish,a.linkish{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
   .tbl td button.linkish,.tbl td a.linkish{min-width:44px}
+  /* 1.0.0-beta.1 : plusieurs liens côte à côte ou l'un sous l'autre (cuves, lots) — la zone d'un lien ne couvre plus celle du voisin : toucher le
+     bas de « Cuve S8 » ouvrait la barrique écrite dessous */
+  .tbl td :is(button,a).linkish,.flex-wrap>:is(button,a).linkish{display:inline-block;padding-top:6px;padding-bottom:6px;margin-top:0;margin-bottom:0;min-height:34px}
+  .menu-lat .menu-lat-item{min-height:44px}
+  .bande-defil>.bande-btn{width:44px}
+  button.opr-chip{min-height:34px;padding-right:10px}
+  button.ml-1.underline{min-height:34px}
   details>summary{min-height:44px;align-content:center}
   .op-fav{min-width:44px;min-height:44px}
   .opr-tog,.sheet-sub-btn,.topbar button{min-height:44px}.sheet-sub-btn{min-width:44px}
@@ -2152,6 +2166,284 @@ main .flex-wrap>.btn,.sheet .flex-wrap>.btn,main :not(.flex):not(td):not(th)>.bt
 .sheet-raccourci kbd{font:600 12px var(--font-body);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--surface2);color:var(--ink)}
 @media (pointer:coarse),(max-width:1024px){.sheet-raccourci{display:none}}
 .liste-champ:has(>[data-consultation-fige]){pointer-events:none;background:var(--surface2);color:var(--ink2)}
+/* 1.0.0-beta.1 — audit d’ergonomie : réglages propres à chaque famille d’écrans */
+.camp-fl{white-space:pre}
+@media (max-width:389px){.hdr-ligne .camp-menu .camp-fl{display:none}.hdr-ligne .camp-menu .chip{min-width:40px;justify-content:center}}
+/* avis posés sous l'en-tête : fond clair de l'avis, donc les couleurs de la page et non celles du bandeau foncé (« Plus tard » y était illisible) */
+:root .topbar .notice-c .btn:not(.btn-primary){background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root .topbar .notice-c .btn:not(.btn-primary):hover{background:var(--surface2);border-color:var(--ink2)}
+:root .topbar .notice-c .btn.btn-primary{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
+:root .topbar .notice-c .btn.btn-danger{color:var(--bad);border-color:var(--bad)}
+:root .topbar .notice-c .text-ink2{color:inherit}
+:root .topbar .notice-c .linkish{color:inherit;text-decoration:underline}
+:root .topbar .notice-c .chip:not(.chip-ok):not(.chip-bad){background:var(--surface);color:var(--ink2);border-color:var(--line)}
+/* éléments communs : n° de lot jamais coupé au tiret, case à cocher à sa taille quand son texte passe à la ligne, nombres des pastilles lisibles */
+.code-lot{white-space:nowrap}
+label input[type=checkbox],label input[type=radio],.check-l input{flex-shrink:0}
+@media (max-width:767px){.tbl-cartes .tbl td.tc-vide{display:none}.tbl-cartes .tbl td .code-lot{white-space:nowrap}}
+@media (max-width:760px){.aide>summary,.aide>summary>span{display:block}.aide>summary>.aide-t{white-space:normal}.aide>summary>span+span{margin-top:2px;font-size:13px}}
+:is(.chip,.btn,.subtab,summary) .num:not(.report *):not(.fiche *){font-size:max(11px,.92em)}
+/* UX227-c — intrants, hygiène, équipements, traçabilité, registres */
+.barre-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.barre-outils-g,.barre-outils-d{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.barre-outils-g{flex:0 1 auto}.barre-outils-d{margin-left:auto;justify-content:flex-end}
+.barre-outils-tel{display:grid;gap:8px}
+.barre-outils-tel>.btn{justify-content:center;width:100%}
+.barre-outils-tel>.inp{width:100%!important;max-width:none!important}
+.repli-tel .repli-gauche{margin-left:0;justify-content:flex-start}
+.depot-suite{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 12px;margin-top:8px}.depot-suite>div{flex-basis:260px}.depot-suite>div>:first-child{margin-top:0}
+.regle-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.regle-ligne>.chip{min-width:104px;justify-content:center}.regle-ligne>div{flex:1 1 200px}
+[data-ref-avis]{white-space:normal;flex-wrap:wrap}
+.champs-ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:6px 10px;align-items:end;margin-top:6px}
+.champs-ligne>*{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px}.champs-ligne .inp{width:100%}
+.champs-ligne-l{display:block;font:600 12px var(--font-body);color:var(--ink2)}
+@media (max-width:767px){:is([data-drm],[data-equipements],[data-col-figee]) .tbl-cartes .tbl td:first-child{position:static;box-shadow:none}
+  [data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch){flex:0 0 44px}[data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch)+td{flex:1 1 calc(100% - 72px);align-self:center;font-weight:600}
+  [data-col-figee] .tbl-cartes .tbl td.tc-titre:has(>.case-touch)+td .tc-l{display:none}}
+button.chip[data-veille]{border-radius:8px}
+.suite-hygiene>div+div{margin-top:10px}
+:is([data-afaire-filtre-ligne],[data-hyg-cibles],[data-hyg-actions],[data-regle-form]) .chip>button{min-width:30px;min-height:30px;margin-block:-5px;margin-right:-8px}
+:is([data-sans-pastille],[data-plan-controles-choix],[data-plan-dangers-choix],[data-hyg-controle],[data-regle-form]) .opr-tog{padding-left:12px}
+.plan-ligne-act{flex:none;max-width:60%}.plan-ligne-act>*{justify-content:flex-end}
+.plan-cibles-repli{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px 2px}.plan-cibles-repli[open]{padding-bottom:10px}.plan-cibles-repli>summary{cursor:pointer;min-height:40px;align-content:center;font-weight:600;font-size:14px}
+[data-equip-fiche]+.report>div:first-child{flex-wrap:wrap}[data-equip-fiche]+.report>div:first-child>div{flex:1 1 260px;min-width:0}
+[data-controles-vues] .trf>.chip{margin-left:6px}
+[data-liste-section=actionsHygiene] .liste-tete,[data-liste-section=locaux] .liste-tete{min-height:40px}
+@media (pointer:coarse){.regle-ligne .inp{min-height:40px!important}[data-catalogue-liens] a{display:inline-flex;align-items:center;min-height:32px}}
+.filtres-bords{scrollbar-width:none}.filtres-bords[data-bords=d]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.filtres-bords[data-bords=g]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 36px),transparent)}
+.filtres-bords[data-bords=gd]{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px calc(100% - 36px),transparent)}
+.audit-etats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px;max-width:620px}.audit-etats>.btn{justify-content:center}
+[data-reg-manque-ligne]{text-align:left;justify-content:flex-start}
+@media (max-width:767px){.drm-saisies .tbl td.r{text-align:left}.drm-saisies .tbl td .inp{width:100%!important}.drm-saisies .tbl tr{align-items:end}}
+.titre-unite{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;margin-bottom:6px}.titre-unite>span{flex:1 1 130px;max-width:210px}
+.dr-tbl th .num{font-size:max(11.5px,.92em)}
+[data-drm-points] li li{margin-block:6px}[data-drm-points] .linkish{display:inline-block}[data-da-egal]{white-space:nowrap}
+@media (max-width:760px){:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary{flex-wrap:wrap;gap:2px 8px}:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary>.aide-t{white-space:normal}:is([data-aide^=intrants],[data-aide^=maintenance],[data-aide^=labels],[data-aide^=plan-],[data-aide^=regles],[data-aide^=calendrier],[data-aide^=hygiene],[data-aide^=equipements],[data-aide^=registres],[data-aide^=titres],[data-aide^=audit],[data-aide=drm],[data-aide=conformite],[data-aide=controles])>summary>span+span{flex-basis:100%;font-weight:400}}
+[data-edr-corrections] td:first-child,[data-edr] td:first-child{min-width:112px}
+@media (max-width:767px){[data-trace-tbl] .tbl-cartes .tbl td b{white-space:normal}[data-chercher-suivi]>.grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.liste-ordre{display:flex;flex:none;align-items:center;margin-top:-8px;margin-right:-4px}
+.labels-choix{display:flex;flex-wrap:wrap;gap:4px 12px}@media (max-width:767px){.tbl-cartes .tbl td:has(>.labels-choix){flex:1 1 100%}.labels-choix{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 10px}.labels-choix input{flex:none}}
+[data-chercher-reponse] .linkish.mt-1{margin-top:10px}
+[data-drm]>.items-end>.chip{margin-bottom:10px}
+.opr-tog:not(:has(.opr-av)){padding-left:12px}
+.notice-c+section,.notice-c+.card,.notice-c+.tblwrap{margin-top:12px}
+@media (pointer:coarse){.annuler-toast{min-height:40px;padding:6px 12px}}
+@media screen and (max-width:640px){.report-tete{flex-wrap:wrap}.report-tete>div{flex:1 1 230px;min-width:0}}
+/* UX227-b — analyses, dégustation, tirages, cave, dégorgement, mise en flacons */
+/* inventaire des flacons au téléphone : un tas = trois lignes courtes (où, quoi, attendu / compté / écart), déjà compté = trait vert */
+.inv-flacons tr.inv-fait>td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+.inv-flacons tr.inv-revoir>td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+@media (max-width:767px){
+  .inv-flacons .tbl tr{display:grid;grid-template-columns:fit-content(42%) minmax(0,1fr) 92px;gap:4px 12px}
+  .inv-flacons .tbl td:nth-child(1){grid-column:1/-1}.inv-flacons .tbl td:nth-child(3){grid-column:2/-1}
+  .inv-flacons tr.inv-fait{border-left:4px solid var(--ok)!important}.inv-flacons tr.inv-revoir{border-left:4px solid var(--bad)!important}
+  .inv-flacons .tbl tr>td:first-child{box-shadow:none}
+  .inv-flacons .tbl :is(td:nth-child(2),td:nth-child(3))>.tc-l{display:none}
+  .inv-flacons .tbl td:nth-child(4),.inv-flacons .tbl td:nth-child(4) .num{font-size:16px}
+}
+/* cellule d'une carte sur toute la largeur (colonne de classe tc-large) */
+@media (max-width:767px){.tbl-cartes .tbl td.tc-large{flex:1 1 100%}}
+/* case à cocher sur la ligne du titre de la carte, large au doigt */
+@media (max-width:767px){.tbl-cartes .tbl td.tc-coche{flex:0 0 34px;margin:-10px 0 -8px -11px}.tbl-cartes .tbl td.tc-coche:not(:has(input)){display:none}.tbl-cartes .tbl tr:has(>td.tc-coche input)>td.tc-titre{flex:1 1 calc(100% - 62px);align-self:center}}
+.tbl-cartes .tbl td.tc-coche .case-touch{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+/* recherche à côté des boutons : toute la ligne au téléphone */
+.inp.ux-chercher{flex:1 1 240px;width:auto;min-width:0;max-width:340px}@media (max-width:600px){.inp.ux-chercher{max-width:none}}
+/* champ au texte long : toute la ligne au téléphone ; case à cocher jamais écrasée par son libellé */
+@media (max-width:700px){.ux-large{grid-column:1/-1!important}}
+/* paramètres d'un stade : au téléphone, le nom au-dessus, les trois choix toujours à la même place */
+@media (max-width:600px){.ana-st-ligne>*{flex:1 1 100%}.ana-st-ligne>:last-child>.btn{flex:1 1 0}}
+/* le nombre qui compte juste sous le titre de la carte ; un nombre jamais coupé dans une pastille */
+@media (max-width:767px){.ux-hm{display:none!important}.tbl-cartes .tbl td.tc-nom{order:-2}.tbl-cartes .tbl tr:has(>td.tc-nom)>td.tc-coche{order:-3}.tbl-cartes .tbl td.tc-avant{order:-1}.tbl-cartes .tbl tr:has(>td.tc-avant)>td.tc-titre{order:-2}.tbl-cartes .tbl tr:has(>td.tc-avant)>td.tc-coche{order:-3}}
+.ech-selbar{position:sticky;bottom:72px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 2px 14px rgba(0,0,0,.18)}
+.tbl-cartes .chip .num,.emp-arbre .chip .num,[data-bt-stock] .chip .num{white-space:nowrap;flex:none;font-size:inherit}
+/* emplacements au téléphone : nom et flacons sur une ligne, type et lots dessous, actions à droite (plus de tableau à faire défiler) */
+.emp-tel,.ux-unite,.ux-tel{display:none}@media (max-width:767px){.ux-unite,.ux-tel{display:inline}.tbl-cartes .tbl td.tc-nom{font-weight:600}.tbl-cartes .tbl :is(td.tc-nom,td.tc-titre)>label:first-child{margin-left:-11px}}
+@media (max-width:767px){
+  .emp-arbre{border:0;background:none;overflow:visible}.emp-arbre .tbl,.emp-arbre tbody{display:block}.emp-arbre thead,.emp-arbre .emp-cap{display:none}.emp-tel{display:inline}
+  .emp-arbre tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+  .emp-arbre td{display:block;padding:0;border:0;min-width:0}
+  .emp-arbre .emp-nom{grid-column:1;grid-row:1;font-size:15px}.emp-arbre .emp-nb{grid-column:2;grid-row:1;white-space:nowrap}.emp-arbre .emp-type{grid-column:1;color:var(--ink2);font-size:13px}
+  .emp-arbre .emp-lots{grid-column:1;grid-row:3}.emp-arbre .emp-act{grid-column:2;grid-row:2/span 2;justify-self:end}
+}
+:is([data-dg-form],[data-ft-editeur]) .check-l input{flex:none}
+[data-af-composition] .num{white-space:nowrap}
+/* lots en cave : les boutons de la ligne restent en vue quand le tableau dépasse */
+@media (min-width:768px){[data-vg="cave-bouteilles"] .tbl tr>:last-child{position:sticky;right:0;z-index:1;background:var(--surface);box-shadow:-8px 0 8px -8px rgba(0,0,0,.25)}[data-vg="cave-bouteilles"] .tbl th:last-child{background:var(--surface2)}}
+/* réglages d'un stade d'analyse : stade, réglage et bouton sur la même ligne au téléphone */
+@media (max-width:767px){.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-titre{flex:1 1 120px}.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-large{order:3}.tbl-cartes .tbl tr:has([data-ana-ligne])>td:nth-child(3){flex:0 0 auto}.tbl-cartes .tbl tr:has([data-ana-ligne])>td:nth-child(3)>.tc-l{display:none}.tbl-cartes .tbl tr:has([data-ana-ligne])>td.tc-actions{flex:0 0 auto;order:2}}
+/* valeurs d'un bulletin : cases et champs au format du doigt */
+@media (pointer:coarse){:is([data-bulletin-val],[data-bulletin-nouveau]){min-height:44px}:is([data-bulletin-val],[data-bulletin-nouveau]) input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}:is([data-bulletin-val],[data-bulletin-nouveau]) .inp{height:40px!important}}
+/* en-tête d'un article : le bouton reste dans le coin, les pastilles passent à la ligne */
+.ux-entete{position:relative;padding-right:92px;min-height:44px;align-content:center}.ux-entete>.ux-coin{position:absolute;right:0;top:0}
+/* dégustation au téléphone : les deux fiches côte à côte, l'explication de celle choisie seulement ; grille aux noms sur deux lignes */
+.dg-radar{overflow:visible}@media (max-width:600px){.dg-radar .dg-axe{font-size:13px}[data-dg-seance]>div>.ml-auto{margin-left:0;width:100%}}
+.dg-grille-t th{white-space:normal;letter-spacing:.02em}.dg-grille-t th:not(:first-child){min-width:64px}.dg-grille-t th:first-child{min-width:126px}@media (max-width:600px){.tbl.dg-grille-t :is(th,td){padding-inline:5px}}
+@media (max-width:600px){.ft-niveau{display:flex;gap:8px}.ft-niveau>.ft-niveau-btn{flex:1 1 0;min-width:0;padding:8px 10px}.ft-niveau>.ft-niveau-btn:not(.on){flex:0 1 38%}.ft-niveau-btn:not(.on) .ft-niveau-aide{display:none}}
+/* filtres d'une liste : côte à côte, jamais un par ligne */
+.ux-filtre{display:block;flex:1 1 150px;min-width:0}
+@media (min-width:768px){.ux-filtre{flex:0 1 190px;width:190px}:is([data-analyses-liste],[data-vg="cave-mouvements"]) .tbl td:last-child :is(.flex,[data-ligne-actions]){flex-wrap:nowrap}.tbl td.tc-nom>b{white-space:nowrap}[data-cave-places]{min-width:150px}}
+/* UX227-a — pressoir, cuverie, opérations, à réaliser, plan de vinification (1.0.0-beta.1) */
+/* cuverie : outils à la suite des filtres, aide et contenants masqués rangés, listes lisibles */
+.cuv-outils-suite{display:contents}
+.cuv-site{margin-top:2px}
+.sitebar .site-portee{flex:1 1 130px;min-width:130px;white-space:normal}
+.cuv-aide{margin:10px 0 0}
+.cuv-lots-ch{flex:0 1 224px;min-width:140px}
+.cuv-code{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbl td .cuv-code{white-space:nowrap}
+.cont-tete-infos{min-width:0}
+.cont-tete-infos .kv dt{min-width:112px}
+.cont-second{margin-top:4px}
+/* plan réduit (42 % au téléphone) : la zone du « ⋯ » couvrait toute la cuve, la toucher ouvrait le menu au lieu de sa fiche ;
+   elle n'occupe plus que le coin en haut à droite (quart de cercle), le dessin reste à toucher */
+@media (pointer:coarse){.pitem .pdots{--pd:max(0px,calc((.9 - var(--plan-z,1)) * 14px / var(--plan-z,1)));--pt:calc((44px - min(4px,var(--pd))) / var(--plan-z,1));min-width:var(--pt);min-height:var(--pt);top:calc(-1 * var(--pd));right:calc(-.7 * var(--pd));padding-top:calc(var(--pd) + 1px);padding-right:calc(.7 * var(--pd) + 3px);border-bottom-left-radius:100%}}
+.cuv-plans{display:flex;flex-direction:column}
+@media (max-width:1100px){
+  .cuv-masques{order:2;margin:10px 0 0}
+  .cuv-aide{order:1}
+}
+@media (max-width:760px){
+  .cuv-lots-ch{flex:1 1 130px}
+  .cuv-lots-stades{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .cuv-lots-stades>*{flex:none}
+  .cont-tete{flex-wrap:nowrap;align-items:flex-start;gap:14px;flex-direction:row}
+  .cont-tete>svg,.cont-tete>.vessel{flex:none;width:76px;height:auto}
+  .cont-tete-infos{flex:1 1 180px}
+  .cont-tete:has(>.no-print){flex-wrap:wrap}
+  .cont-tete-infos .kv dt{min-width:0}
+  .cont-tete-infos>.kv{grid-template-columns:minmax(0,1fr);gap:0}
+  .cont-tete-infos>.kv dt{font-size:12px}.cont-tete-infos>.kv dd{margin-bottom:5px}
+}
+/* composition : la part garde sa ligne */
+.bar+ul .num{flex:none;white-space:nowrap}
+/* choix sans avatar (équipements, apporteur d'une citerne, mode de calcul) : texte à sa place dans la pastille */
+.opr-tog:not(:has(.opr-av)){padding-left:12px}
+/* boutons d'une ligne de tableau : deux par rangée au moins, la ligne ne s'étire plus */
+@media (min-width:768px){.tbl td.col-actions{min-width:236px}.tbl td.col-actions .btn{flex:none}}
+@media (max-width:767px){
+  .tbl-cartes .tbl tr:has(>td.col-choix){position:relative}
+  .tbl-cartes .tbl td.col-choix{position:absolute;top:8px;right:10px;flex:none;width:auto;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+  .tbl-cartes .tbl tr:has(>td.col-choix)>td.tc-titre{padding-right:44px}
+}
+/* pressoir */
+.pressoir-camp>.text-ink2{flex:none}
+.pesees-filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;max-width:920px}
+.pesees-filtres>*{min-width:0;width:100%}
+.marc-fraction{display:grid;grid-template-columns:minmax(80px,.8fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:8px;align-items:center}
+@media (max-width:760px){
+  .pressoir-tete{gap:6px 8px}
+  /* l'année des vendanges se lit en entier : libellé et liste sur la première ligne, appellation et « Nouvelle campagne » dessous */
+  .pressoir-camp{display:contents}
+  .pressoir-camp>.text-ink2{order:-3}
+  .pressoir-camp>:nth-child(2){order:-2;flex:1 1 calc(100% - 110px);min-width:0;width:auto!important}
+  .pressoir-camp>.btn{margin-left:auto}
+  .ordre-nom>.ml-2{display:block;margin-left:0}
+  .pesees-filtres{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .marc-fraction{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .marc-fraction:last-child{border-bottom:0}
+}
+/* pied d'une fiche à deux enregistrements : une seule rangée, même au téléphone étroit */
+.sheet-f-tel:has(>[data-peser-suivante],>[data-valider-marc]){flex-wrap:nowrap;gap:6px}
+.sheet-f-tel:has(>[data-peser-suivante],>[data-valider-marc])>.btn{flex:1 1 auto;min-width:0;white-space:normal;padding-left:8px;padding-right:8px;line-height:1.2}
+/* formulaire d'une opération */
+.op-heure-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.op-heure-ligne:not(:has(*)){display:none}
+.op-heure-ligne>[data-heure-proposee]{margin:0;order:2}
+.cf-tel-replie .saisie-titre{display:none}
+@media (max-width:760px){
+  .op-heure-ligne [data-heure-proposee]>.text-ink2{display:none}
+  .src-ligne+.src-ligne{padding-top:8px;border-top:1px solid var(--line)}
+  .sheet .cf-barre{margin-top:8px;justify-content:flex-start}
+  .sheet [data-champ="operateurs"] .help:not(:has(.cf-req)){display:none}
+}
+/* choix d'une opération */
+.op-choix .num,.nouvelle-op .btn .num{font-size:12px}
+.nouvelle-op li,.nouvelle-op [data-vers-pressoir]{line-height:1.9}
+.nouvelle-op li .linkish,.nouvelle-op [data-vers-pressoir] .linkish{margin:0;padding:6px 0}
+@media (max-width:760px){
+  .nouvelle-op .op-famille-tel .op-choix,.nouvelle-op [data-nouvelle-op-trouves] .op-choix{display:flex;width:100%}
+  .nouvelle-op .op-famille-tel .op-choix>.btn,.nouvelle-op [data-nouvelle-op-trouves] .op-choix>.btn{flex:1 1 auto}
+  .nouvelle-op :is([data-ops-couleurs-filtre],[data-ops-phases-filtre]){display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding:2px 0}
+  .nouvelle-op :is([data-ops-couleurs-filtre],[data-ops-phases-filtre])>*{flex:none}
+  .nouvelle-op-ia>.repli-tel>.repli-tel-c{display:block}
+}
+/* à réaliser */
+.prev-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.prev-vue{margin-left:auto}
+@media (max-width:760px){
+  .prev-outils>.prev-sans-choix,.prev-outils [data-ia-relire-fiche]:disabled,.prev-outils>:has(>[data-ia-relire-fiche]:disabled){display:none}
+  .prev-outils>div:first-child{width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .prev-outils>div:first-child>*{flex:none}
+  .prev-vue{margin-left:0}
+}
+/* fermentations */
+.ferm-actions{margin-left:auto}
+@media (max-width:760px){.ferm-actions{margin-left:0;width:100%}}
+/* tableaux : un code de lot ou une échelle de cru ne se coupe pas en deux lignes */
+@media (min-width:768px){.tbl td.col-lot .linkish,.tbl td.col-origine .chip{white-space:nowrap}.tbl td.col-origine{min-width:150px}}
+/* liens de cuves et de lots l'un sous l'autre : la zone tactile d'un lien ne couvre plus le voisin */
+@media (pointer:coarse){.lot-resume .linkish,.ferm-carte .linkish,.cf-barre .linkish{display:inline-block;padding:6px 0;margin:0;min-height:34px}}
+/* boutons d'une ligne qui passent à la ligne : alignés, même écart partout */
+:is(.col-agir,.col-actions)>.flex.gap-1,.lot-stade.flex.gap-1{gap:8px}
+:is(.col-agir,.col-actions)>.flex.gap-1>.btn+.btn,.lot-stade.flex.gap-1>.btn+.btn{margin-left:0}
+.tbl td.nowrap{white-space:nowrap}
+/* un seul lot en cuve : revendication, échelle et part sont déjà dans la tête de la fiche ; les boutons restent à l'écran */
+@media (min-width:768px){.tbl .col-deja{display:none}.tbl td.col-agir{min-width:215px}}
+@media (max-width:760px){.lot-pastilles>.btn{order:2}}
+button.chip[data-groupe] .num{font-size:11.5px}
+@media (max-width:767px){.tbl-cartes .tbl td.col-agir{flex:1 1 100%}}
+/* UX227-d : Paramètres, présentation, configuration, visite, « Comment faire ? », « Ma journée » */
+@media (min-width:761px){[data-params-rubrique="apporteurs"] .tbl td:first-child{min-width:170px}}
+.visite-chap .text-xs{white-space:nowrap}
+:is([data-vignoble-etape="crus"],[data-params-rubrique="apporteurs"]) td .chip{white-space:nowrap;flex:none}
+.doc-exp-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.doc-exp-ligne>:first-child{flex:1 1 260px;min-width:0}
+.adapt-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px}
+.btn.visite-chap{display:flex;width:100%;justify-content:space-between;text-align:left}
+.visite-nav{display:flex;flex-wrap:wrap;gap:8px}
+.visite-sortir{display:flex;flex-wrap:wrap;gap:8px}
+.visite-pas{display:flex;flex:1 1 auto;justify-content:flex-end;gap:8px}
+.liste-tete{min-height:40px}
+.mod-ctl .mod-sw::after{content:"";position:absolute;inset:-9px 0}
+@media (pointer:coarse){.mod-liste .mod-poignee{width:40px}.type-pied{min-height:40px}}
+.accueil-pied .legal-liens,.legal-liens-connexion{gap:0 16px}
+.accueil-pied .legal-liens button,.legal-liens-connexion button{min-height:36px}
+.accueil-installable{display:block}
+.accueil-pli{padding:0}
+.accueil-pli summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 14px;cursor:pointer;list-style:none}
+.accueil-pli summary::-webkit-details-marker{display:none}
+.accueil-pli summary b{flex:1 1 auto;min-width:0}
+.accueil-pli summary::after{content:"▾";color:var(--ink2)}
+.accueil-pli details[open]>summary::after{content:"▴"}
+.accueil-pli details>span{display:block;padding:0 14px 12px;font-size:14px;color:var(--ink2);line-height:1.45}
+.perso-app-liste{max-height:320px;overflow:auto}
+.legal-rapport .legal-doc :is(ul,ol){padding-left:20px;margin-left:0}
+@media (max-width:760px){
+  [data-params-rubrique] .aide>summary{flex-wrap:wrap}
+  [data-params-rubrique] .aide>summary>:last-child{flex:1 1 220px;min-width:0}
+  [data-app-echelle]>b,[data-app-echelle]>.liste-champ{flex:1 1 100%}
+  .mixrow.t>:last-child .chip{white-space:normal}
+  .perso-app-liste{max-height:none;overflow:visible}
+  .accueil-page{gap:20px;padding-top:24px}
+  .accueil-grille{gap:8px}
+  .lieux-outils{justify-content:flex-start}
+  .lieux-outils>.btn-primary{order:-1}
+  [data-journee-resume]>[data-journee-lieu]{flex:1 1 140px}
+  [data-ia-usages] .tbl,[data-ia-usages] .tbl tbody{display:block}
+  [data-ia-usages] .tbl thead{display:none}
+  [data-ia-usages] .tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  [data-ia-usages] .tbl td{display:block;border:0;padding:0;grid-column:1 / -1}
+  [data-ia-usages] .tbl td:first-child{grid-column:1}
+  [data-ia-usages] .tbl td:nth-child(2){grid-column:2;grid-row:2;justify-self:end;align-self:start;padding-top:10px}
+  [data-ia-usages] .tbl td:nth-child(3){grid-column:1;grid-row:2}
+  [data-ia-usages] .tbl td:last-child{grid-column:2;grid-row:1}
+  [data-params-rubrique="sites"] .tbl-cartes td:has([data-liste]){flex:1 1 100%}
+  .charte-grid{grid-template-columns:minmax(0,1fr)}
+  .charte-pick{display:grid;grid-template-columns:132px minmax(0,1fr);gap:2px 12px;align-content:start}
+  .charte-pick>.charte-mini{grid-row:1 / span 4}
+}
+/* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" integrity="__SRI_react__" crossorigin="anonymous" referrerpolicy="no-referrer"></script>

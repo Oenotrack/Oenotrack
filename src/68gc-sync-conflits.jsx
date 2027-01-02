@@ -6,6 +6,7 @@ function SyncConflitsJournal() {
   const { db, act, confirm, openOp, showLot, showCont, showFini, setTab } = useApp(); const conflits = (db.meta && db.meta.syncConflits) || [];
   const [type, setType] = useState(''); const [du, setDu] = useState(''); const [au, setAu] = useState(''); const [q, setQ] = useState('');
   const [choix, setChoix] = useState(() => new Set()); const [ouverts, setOuverts] = useState(() => new Set()); const [nb, setNb] = useState(CONFLITS_PAGE);
+  const aCorriger = useMemo(() => new Set(volumesAVoir(db, getR(db)).map((x) => x.c.id)), [db]); // 1.0.0-beta.2 : saisies qui ont pris le même vin, pas encore corrigées
   const V = useMemo(() => syncConflitsFiltrer(conflits, { type, du, au, q }), [conflits, type, du, au, q]);
   const types = useMemo(() => syncConflitsTypes(conflits), [conflits]); const rep = useMemo(() => syncConflitsRepetes(conflits), [conflits]);
   if (!conflits.length) return null;
@@ -40,13 +41,13 @@ function SyncConflitsJournal() {
             <div className="min-w-0 flex-1">
               <div className="text-sm"><span className="text-xs text-ink2">{fmtQuand(c.date)}</span> · {dt.type} · {dt.reglage ? <b data-conflit-reglage=""><span>{dt.reglage.reglage}</span>{dt.reglage.champ ? <> : <span translate={dt.reglage.donnee ? 'no' : undefined}>{dt.reglage.champ}</span></> : null}</b> : <b translate="no">{dt.titre}</b>}{n > 1 ? <Chip className="ml-1" data-conflit-repete={n}>{`${n} fois`}</Chip> : null}{!dt.present ? <Chip tone="warn" className="ml-1">retiré depuis</Chip> : null}</div>
               {dt.precisions.length ? <div className="text-xs text-ink2" data-conflit-precisions="">{dt.precisions.map((p, k) => <React.Fragment key={k}>{k ? ' · ' : ''}<span>{p}</span></React.Fragment>)}</div> : null}
-              <div className="text-xs" data-conflit-version="">{c.nature === 'doublon' ? 'code en double : renommez l’un des deux' : c.nature === 'restauration' ? 'retiré ailleurs mais encore utilisé : remis dans la liste' : <><span>Gardée :</span> <span data-conflit-garde-par="">{vt.garde}</span>{vt.leGarde ? <> <span>{`(modifiée le ${vt.leGarde})`}</span></> : null}<span> · </span><span>Écartée :</span> <span data-conflit-autre-par="">{vt.autre}</span>{vt.leAutre ? <> <span>{`(modifiée le ${vt.leAutre})`}</span></> : null}</>}</div>
+              <div className="text-xs" data-conflit-version="">{c.nature === 'doublon' ? 'code en double : renommez l’un des deux' : c.nature === 'registre' ? (c.cle === 'ops' ? 'changé ou retiré ailleurs après validation, sans ligne au journal du pressoir : à vérifier' : 'ligne de registre changée ailleurs : les deux sont gardées') : c.nature === 'volume' ? (aCorriger.has(c.id) ? 'saisies sur le même vin : corrigez l’une des deux' : 'saisies sur le même vin : corrigé') : c.nature === 'restauration' ? 'retiré ailleurs mais encore utilisé : remis dans la liste' : <><span>Gardée :</span> <span data-conflit-garde-par="">{vt.garde}</span>{vt.leGarde ? <> <span>{`(modifiée le ${vt.leGarde})`}</span></> : null}<span> · </span><span>Écartée :</span> <span data-conflit-autre-par="">{vt.autre}</span>{vt.leAutre ? <> <span>{`(modifiée le ${vt.leAutre})`}</span></> : null}</>}</div>
             </div>
             <span className="flex flex-wrap gap-1">
               {dt.differences.length ? <Btn size="sm" kind="ghost" aria-expanded={ouvert} onClick={() => detail(i)} data-conflit-voir={i}>{ouvert ? 'Masquer les différences' : `Voir les différences (${dt.differences.length})`}</Btn> : null}
               {dt.ouvrir && dt.present ? <Btn size="sm" onClick={() => ouvrir(dt.ouvrir)} data-conflit-ouvrir={i}>Ouvrir</Btn> : null}
               {c.autre != null ? <Btn size="sm" onClick={() => act((d) => syncConflitsReprendreLot(d, [i]), 'Autre version reprise.')} data-conflit-reprendre={i}>Reprendre l’autre version</Btn> : null}
-              <Btn size="sm" kind="ghost" aria-label="Retirer du journal" onClick={() => act((d) => syncConflitsGarderLot(d, [i]))} data-conflit-retirer={i}>✕</Btn>
+              {c.nature === 'volume' && aCorriger.has(c.id) ? null : <Btn size="sm" kind="ghost" aria-label="Retirer du journal" onClick={() => act((d) => syncConflitsGarderLot(d, [i]))} data-conflit-retirer={i}>✕</Btn>}
             </span>
           </div>
           {ouvert ? <table className="tbl mt-1 text-xs" data-conflit-detail={i}><thead><tr><th>Champ modifié</th><th>Version gardée</th><th>Version écartée</th></tr></thead>

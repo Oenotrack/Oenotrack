@@ -49,9 +49,10 @@ async function lireBorne(r) {
 }
 
 export async function onRequestPost({ request }) {
+  // 1.0.0-beta.2 : l'origine d'abord — une demande venue d'un autre site est refusée sans compter pour l'adresse du visiteur
+  if (!origineAdmise(request)) return refus('Origine non admise.', 403);
   const c = compte(request);
   if (c && c.n > DEMANDES_MAX) return refus('Trop de demandes : réessayez dans quelques minutes.', 429, 'trop_de_demandes', { 'Retry-After': String(Math.max(1, Math.ceil((c.debut + PERIODE_MS - Date.now()) / 1000))) });
-  if (!origineAdmise(request)) return refus('Origine non admise.', 403);
   if (Number(request.headers.get('Content-Length') || 0) > TAILLE_DEMANDE) return refus('Demande trop longue.', 413);
   let d; try { const t = await request.text(); if (t.length > TAILLE_DEMANDE) return refus('Demande trop longue.', 413); d = JSON.parse(t); } catch (e) { return refus('Demande illisible.'); }
   if (!d || typeof d !== 'object' || Array.isArray(d)) return refus('Demande illisible.');

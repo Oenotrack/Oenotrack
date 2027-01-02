@@ -14,7 +14,7 @@ const opUtiliseEquip = (op, id) => opEquipIds(op).includes(id);
 /* ---------- champ personnalisé de type « Équipement » ---------- */
 const CP_EQUIP_MAX = 40;
 let CP_EQUIP_NOMS = {}; // { id: nom } du parc, tenu à jour avec les formulaires (syncFormulaires)
-const cpEquipSync = (db) => { const o = {}; (((db && db.lists) || {}).equipements || []).forEach((e) => { if (e && e.id) o[e.id] = String(e.label || e.id); }); CP_EQUIP_NOMS = o; };
+const cpEquipSync = (db) => { const o = {}; { const E = ((db && db.lists) || {}).equipements; (Array.isArray(E) ? E : []).forEach((e) => { if (e && e.id) o[e.id] = String(e.label || e.id); }); } CP_EQUIP_NOMS = o; };
 // état du formulaire (liste d'identifiants) → { valeur (noms), ids } ; vide → null. Un identifiant inconnu est écarté.
 function cpEquipValeur(v) {
   const ids = uniq((Array.isArray(v) ? v : []).filter((x) => typeof x === 'string' && CP_EQUIP_NOMS[x])).slice(0, CP_EQUIP_MAX);

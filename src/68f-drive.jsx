@@ -74,7 +74,7 @@ const baseVide = (db) => baseVierge(db);
 // 0.38.0-alpha.3 : encodage reconnu (UTF-8, UTF-16, Windows-1252), voir texteDeOctets
 const lectureFichier = async (f) => { if (f && typeof f.arrayBuffer === 'function') return texteDeOctets(new Uint8Array(await f.arrayBuffer())); return typeof f.text === 'function' ? f.text() : new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(String(rd.result)); rd.onerror = () => rej(rd.error); rd.readAsText(f); }); };
 
-function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
+function useDriveSync({ db, dbRef, applyDb, toast, uidRef, avantRemplacer }) {
   const [etat, setEtat0] = useState(etatLire); const etatRef = useRef(etat);
   const setEtat = useCallback((p) => { const n = typeof p === 'function' ? p(etatRef.current) : { ...etatRef.current, ...p }; etatRef.current = n; etatEcrire(n); setEtat0(n); }, []);
   const [lien, setLien0] = useState(null); const lienRef = useRef(null); const setLien = useCallback((l) => { lienRef.current = l; setLien0(l); }, []);
@@ -95,7 +95,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
     const protege = base ? syncBaseProtegee(base, L, s.db) : null; // 0.69.0-alpha.1 : base vide ou amputée → réunion sans suppression
     // 0.87.0-alpha.1 (audit F-C2) : sans version commune, le dernier instantané de cet appareil dit ce qui y a été supprimé depuis
     let baseLocale = null; if (!base && !protege && etatRef.current.syncId) { try { baseLocale = await snapLire(etatRef.current.syncId); } catch (er) { baseLocale = null; } }
-    const fusion = vide ? null : syncFusion(protege ? null : base, L, s.db, { baseLocale, versionR: (s.head && s.head.appVersion) || '' });
+    const fusion = vide ? null : syncFusionGarder(protege ? null : base, L, s.db, { baseLocale, versionR: (s.head && s.head.appVersion) || '' });
     // 0.126.0-alpha.2 (choix validé « jamais réunir ») : le fichier porte le jeu d'exemple et pas cet appareil → ni repris ni réuni
     return { s, sync, idF, chaine, base: !!base, baseDb: protege ? null : base, baseLocale, L, vide, fusion, remote: s.db, fichier, protege, exempleFichier: syncExempleDossier(L, s.db) };
   };
@@ -118,17 +118,18 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   // 0.225.0-beta.1 (33m) : versions des appareils vus dans ce fichier
   const vuesDe = (a) => ({ versionsVues: syncFichierVersions(etatRef.current.versionsVues, a.sync, (a.s.head && a.s.head.appVersion) || '', appareilInfo().tag, nowISO()) });
   const appliquerAnalyse = async (a, choix, h, lm) => {
+    if (choix !== 'fusion' && avantRemplacer && !(await avantRemplacer(dbRef.current, 'Base remplacée par le fichier du Drive'))) return null; // 1.0.0-beta.2 (44da)
     // d'abord les fichiers joints et la version commune (asynchrone), puis la base en une fois sur l'état le plus récent
     const docsR = new Set(((a.remote && a.remote.docs) || []).map((x) => x.id)); const fich = (a.s.fichiers || []).filter((x) => docsR.has(x.id));
     const rap = sauvRapport(); if (fich.length) await ecrireFichiers(fich, rap, { sauterPresents: choix === 'fusion' }); // chaque fichier vérifié (garde des importations) ; 0.85.0-alpha.1 : ceux déjà sur l'appareil sautés
     await snapEcrire(a.idF, a.remote);
-    const L = dbRef.current; if (choix === 'fusion' && a.fusion && a.L !== L) a.fusion = syncFusion(a.baseDb || null, L, a.remote, { baseLocale: a.baseDb ? null : a.baseLocale, versionR: (a.s.head && a.s.head.appVersion) || '' }); // saisie faite entre-temps : on refait la fusion
+    const L = dbRef.current; if (choix === 'fusion' && a.fusion && a.L !== L) a.fusion = syncFusionGarder(a.baseDb || null, L, a.remote, { baseLocale: a.baseDb ? null : a.baseLocale, versionR: (a.s.head && a.s.head.appVersion) || '' }); // saisie faite entre-temps : on refait la fusion
     // 0.58.0-alpha.2 (audit A2, A3) : base du Drive reprise par un non-administrateur → sécurité de l'appareil gardée ; fusion → changements de
     // sécurité reçus mis en attente (un administrateur décide)
     const fus = choix === 'fusion' && a.fusion; const admin = !securiteActive(L) || estAdmin(L, uidRef ? uidRef.current : '');
     let nd = fus ? normalizeDb(clone(a.fusion.db)) : securiteRestaurer(L, normalizeDb(clone(a.remote)), { admin, dossier: true, le: nowISO(), source: a.fichier || '' });
     const q = fus ? syncQuarantaine(a.baseDb || null, L, nd, a.remote, { le: nowISO(), source: `${(a.sync && a.sync.appareilNom) || 'fichier'} · ${a.fichier || ''}` }) : null; a.quarantaine = q; if (fus) profils200Migrer(nd); // 0.205.0-alpha.1 (audit L1-08)
-    sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { pointRetourEcrire(L, 'Base remplacée par le fichier du Drive'); nd = gardeJournalGarder(L, nd) || nd; }
+    sauvRapportAppliquer(nd, rap, 'sauvegarde'); if (!fus) { nd = gardeJournalGarder(L, nd) || nd; }
     if (fus && a.fusion.conflits.length) { const bo = syncConflitsBorner([...a.fusion.conflits.map((c) => ({ ...c, date: nowISO(), fichier: a.fichier, appareil: (a.sync && a.sync.appareilNom) || '', ici: (appareil && appareil.nom) || '' })), ...((nd.meta && nd.meta.syncConflits) || [])]); nd.meta.syncConflits = bo.garde; if (bo.debord.length) await syncConflitsArchiver(bo.debord); }
     nd.meta.derniereSync = todayISO();
     setEtat({ fichierNom: a.fichier || etatRef.current.fichierNom, syncId: a.idF, lignee: a.chaine.slice(0, 20), empreinteFichier: syncEmpreinte(a.remote), derniereSync: nowISO(), appareilFichier: (a.sync && a.sync.appareilNom) || '', fichierEcritLe: (a.sync && a.sync.ecritLe) || (a.s.head && a.s.head.exporteLe) || '', suspendu: false, exportEnAttente: false, erreur: '', ...vuesDe(a), ...(lm ? { fichierModifie: lm } : {}) });
@@ -158,7 +159,7 @@ function useDriveSync({ db, dbRef, applyDb, toast, uidRef }) {
   const appliquer = async (choix) => {
     const r = rapport; if (!r) return; setOccupe('application');
     try {
-      await appliquerAnalyse(r, choix, r.handle, r.lastModified);
+      if (!(await appliquerAnalyse(r, choix, r.handle, r.lastModified))) { setOccupe(''); return; }
       setRapport(null);
       const f = r.fusion; const msg = choix !== 'fusion' || !f ? `Base du Drive reprise sur cet appareil (« ${r.fichier} »).` : f.identique ? 'Déjà à jour : rien à recevoir ni à envoyer.' : `Synchronisé : ${syncResume(f.recus) || 'rien'} reçu${f.nRecus > 1 ? 's' : ''}${f.nEnvoyes ? ` · ${syncResume(f.envoyes)} à renvoyer` : ''}${f.conflits.length ? ` · ${f.conflits.length} conflit(s) au journal` : ''}.`;
       toast(msg); accesRetraitsToast(r.quarantaine, dbRef.current, uidRef ? uidRef.current : '', toast); if (r.quarantaine && r.quarantaine.n) toast(`🛡 ${pl(r.quarantaine.n, 'changement de sécurité reçu mis', 'changements de sécurité reçus mis')} en attente : un administrateur doit décider (Paramètres › Sauvegarde & Drive).`, 'bad');
@@ -363,6 +364,7 @@ function SyncSheet() {
         <AppareilsAnciens liste={r.sync ? { x: { nom: r.sync.appareilNom, version: (r.s.head && r.s.head.appVersion) || '', le: r.sync.ecritLe } } : null} />{/* 0.219.0-alpha.1 (contrôle L2-13) */}
         {remplace ? <div data-sync-fichier-remplace=""><Notice tone="warn" title="Le contenu de ce fichier a été remplacé">{remplace.par ? (remplace.quand ? `Le contenu de ce fichier a été remplacé par les données de l’appareil « ${remplace.par} » le ${remplace.quand}. Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.` : `Le contenu de ce fichier a été remplacé par les données de l’appareil « ${remplace.par} ». Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.`) : 'Le contenu de ce fichier a été remplacé depuis un autre appareil. Utilisez la base du Drive pour reprendre ces données, ou synchronisez pour les réunir avec celles de cet appareil.'}</Notice></div> : null}
         {r.auto && !r.exempleFichier ? <Notice tone="warn" title="Le fichier du Drive a changé">Œnotrack préfère vous demander avant de réunir : {!r.base ? 'aucune version commune n’est connue sur cet appareil' : 'beaucoup d’éléments seraient supprimés'}.</Notice> : null}
+        {f && f.marquesMassives ? <div data-sync-marques={f.marquesMassives.n}><Notice tone="warn" title="Beaucoup de suppressions annoncées par le fichier"><span className="block">{`D’après ce fichier, ${f.marquesMassives.n} éléments de cet appareil ont été supprimés ailleurs.`}</span><span className="block">Réunir les garde tous ; utiliser la base du Drive les retire.</span></Notice></div> : null}
         {r.exempleFichier ? (
           <div data-sync-fichier-exemple=""><Notice tone="warn" title="Ce fichier contient le jeu d’exemple">Ce fichier contient le jeu d’exemple d’Œnotrack (des données fictives), pas vos données : il n’est ni repris ni réuni avec cet appareil. Remplacez-le par les données de cet appareil, ou utilisez un autre fichier.</Notice></div>
         ) : r.vide ? (<>

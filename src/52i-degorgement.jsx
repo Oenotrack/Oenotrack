@@ -12,8 +12,8 @@ function DegEcartees({ f, upd, lecture }) {
     <div className="flex flex-wrap items-center gap-2"><span className="lbl" style={{ margin: 0 }}>Flacons écartés</span>{lecture ? null : <Btn size="sm" onClick={() => upd({ ecartees: [...E, { motif: '', nb: '', precision: '' }] })} title="Flacons sortis du stock sans entrer dans le lot fini" data-deg-ecart-ajouter="">＋ Motif</Btn>}</div>
     {!E.length ? <p className="help" data-deg-ecartees-aide="">Couleuses, flacons sans pression, cols abîmés, flacons cassés au dégorgement : ils sortent du stock sans entrer dans le lot fini.</p> : null}
     {E.map((x, i) => (<div key={i} className="flex flex-wrap items-end gap-2" data-deg-ecart={i}>
-      <span data-champ={`ecartees.${i}.motif`} style={{ minWidth: 220 }}><SI plain value={x.motif || ''} onChange={(v) => set(i, { motif: v })} options={[{ value: '', label: 'Motif…' }, ...BT_ECART_MOTIFS.map((m) => ({ value: m.id, label: m.label }))]} aria-label={`Motif des flacons écartés ${i + 1}`} disabled={lecture} /></span>
-      <span data-champ={`ecartees.${i}.nb`} style={{ width: 130 }}><NI entier value={x.nb} onChange={(v) => set(i, { nb: v })} placeholder="bouteilles" aria-label={`Flacons écartés ${i + 1}`} disabled={lecture} /></span>
+      <span data-champ={`ecartees.${i}.motif`} style={{ flex: '1 1 150px', minWidth: 0, maxWidth: 260 }}><SI plain value={x.motif || ''} onChange={(v) => set(i, { motif: v })} options={[{ value: '', label: 'Motif…' }, ...BT_ECART_MOTIFS.map((m) => ({ value: m.id, label: m.label }))]} aria-label={`Motif des flacons écartés ${i + 1}`} disabled={lecture} /></span>
+      <span data-champ={`ecartees.${i}.nb`} style={{ width: 96 }}><NI entier value={x.nb} onChange={(v) => set(i, { nb: v })} placeholder="flacons" aria-label={`Flacons écartés ${i + 1}`} disabled={lecture} /></span>
       {x.motif === 'autre' ? <span data-champ={`ecartees.${i}.precision`} style={{ minWidth: 200, flex: '1 1 200px' }}><TI value={x.precision || ''} onChange={(v) => set(i, { precision: v })} placeholder="Précisez le motif" aria-label={`Précision du motif ${i + 1}`} disabled={lecture} /></span> : null}
       {lecture ? null : <Btn size="sm" kind="ghost" onClick={() => upd({ ecartees: E.filter((y, k) => k !== i) })} aria-label={`Retirer le motif ${i + 1}`}>✕</Btn>}
     </div>))}
@@ -31,10 +31,13 @@ function DegLiqueur({ db, Rd, f, upd, lecture }) {
   const dg = !tv && f.sourceLotId ? liqDegorgement(db, Rd, { lotId: f.sourceLotId, prepId: u0 && u0.prepId, titreGL: titre, doseGL: f.dosageGL, residuelGL: res, mlCol: f.liqueurMl, contenanceL: cL, date: f.date }) : null;
   const totalL = tv ? transvasageLiqueur(TF, { titreGL: titre, doseGL: f.dosageGL }).totalL : c.totalL; // 0.181.0-alpha.1 : volume propre à un format d'arrivée
   const doseDeMl = !tv && titre > 0 && hasNum(f.liqueurMl) ? degDoseFinale(f.liqueurMl, titre, cL, res) : null; const ecart = doseDeMl != null && hasNum(f.dosageGL) && Math.abs(doseDeMl - num(f.dosageGL)) > 0.2;
+  const tel = useTel(); const [dose0] = useState(() => [f.liqueurTitre, f.liqueurMl, f.liqueurResiduel, f.dosageGL].some((x) => hasNum(x)) || !!u0);
   const reporter = () => { const U = (f.prepUses || []).slice(); const i = U.findIndex((u) => u && u.prepId); if (i < 0 || totalL == null) return; U[i] = { ...U[i], volL: degTxt(totalL, 2) }; upd({ prepUses: U }); };
+  // 1.0.0-beta.1 : au téléphone, calcul replié tant que rien n'est dosé ; le résultat reste écrit dans le titre
+  const mlTitre = !tv && c.mlCol != null ? ` : ${degNb(c.mlCol)} mL` : tv && totalL != null ? ` : ${degNb(totalL)} L` : '';
   return (<div className="grid gap-2" data-deg-liqueur="">
-    <div className="lbl" style={{ margin: 0 }}>Liqueur par flacon</div>
-    {tv ? null : <DegMentionVisee db={db} f={f} upd={upd} lecture={lecture} />}
+    {tel ? null : <div className="lbl" style={{ margin: 0 }}>Liqueur par flacon</div>}
+    <RepliTel titre={<><span>Liqueur par flacon</span><span className="num">{mlTitre}</span></>} ouvert={dose0 || lecture} data-deg-liqueur-repli=""><div className="grid gap-2">
     <G n={tv ? 2 : 4}>
       <Field label="Titre de la liqueur (g/L)" champ="liqueurTitre" help={connu && !hasNum(f.liqueurTitre) ? `Titre de la liqueur choisie : ${fmt(connu)} g/L.` : ''}><NI value={f.liqueurTitre || ''} onChange={(v) => upd({ liqueurTitre: v })} placeholder={connu ? fmt(connu) : 'ex. 600'} aria-label="Titre de la liqueur" disabled={lecture} data-deg-titre="" /></Field>
       {tv ? null : <Field label="Liqueur par flacon (mL)" champ="liqueurMl" help="Facultatif : calculé d’après le dosage si vous le laissez vide."><NI value={f.liqueurMl || ''} onChange={(v) => upd({ liqueurMl: v })} placeholder={c.deduit === 'ml' && c.mlCol != null ? degNb(c.mlCol) : ''} aria-label="Liqueur par flacon" disabled={lecture} data-deg-ml="" /></Field>}
@@ -48,6 +51,7 @@ function DegLiqueur({ db, Rd, f, upd, lecture }) {
             : ecart ? <p className="text-sm text-warn" data-deg-liqueur-ecart="">{`⚠ Le dosage saisi et le volume par flacon ne concordent pas : ${degNb(num(f.liqueurMl))} mL donnent ${degNb(doseDeMl)} g/L.`}</p>
               : c.totalL != null ? <p className="text-sm" data-deg-liqueur-calcul="">{`Soit ${degNb(c.totalL)} L de liqueur pour ${fmt(num(f.nb))} flacons.`}</p> : null}
     {!lecture && resA && !hasNum(f.liqueurResiduel) ? <p className="help"><Btn size="sm" onClick={() => upd({ liqueurResiduel: String(resA.v).replace('.', ',') })} data-deg-residuel-reprendre="">{`Reprendre ${fmt(resA.v, resA.v % 1 ? 1 : 0)} g/L de l’analyse`}</Btn></p> : null}
+    </div></RepliTel>
     {dg && dg.mention ? <p className="text-sm" data-deg-mention={dg.mention.id}>{dg.mentionsVoisines.length ? `Mention proposée : ${dg.mention.label} ; à 3 g/L près (tolérance de l’étiquetage), l’analyse peut aussi relever de : ${dg.mentionsVoisines.join(', ')}.` : `Mention proposée : ${dg.mention.label}.`}</p> : null}
     {dg && (dg.deltaTav != null || dg.so2Apres != null || dg.so2Liqueur) ? <p className="text-sm text-ink2" data-deg-liqueur-effets="">{[dg.deltaTav != null ? `TAV : ${dg.deltaTav >= 0 ? '+' : '−'} ${fmt(Math.abs(dg.deltaTav), 2)} % vol` : '', dg.so2Apres != null ? `SO₂ total prévu : ${fmt(dg.so2Apres, 0)} mg/L` : dg.so2Liqueur ? `SO₂ de la liqueur : ${fmt(dg.so2Liqueur.v, 0)} mg/L` : '', dg.champagne && dg.volAutorisePct != null && dg.sucreVolPct != null ? `volume ajouté par la liqueur, hors vin ${fmt(dg.sucreVolPct, 2)} % (autorisé ${fmt(dg.volAutorisePct, 2)} %)` : ''].filter(Boolean).join(' · ')}</p> : null}
     {dg && dg.so2Plafond ? <p className="text-sm text-ink2" data-deg-so2-plafond={dg.so2Plafond.valeur}>{dg.so2Plafond.sucres != null ? `Plafond de SO₂ total pour un vin à ${fmt(dg.so2Plafond.sucres, dg.so2Plafond.sucres % 1 ? 1 : 0)} g/L de sucre : ${fmt(dg.so2Plafond.valeur, 0)} mg/L (${liqSo2PlafondTexte(dg.so2Plafond)}).` : `Plafond de SO₂ total : ${fmt(dg.so2Plafond.valeur, 0)} mg/L (${liqSo2PlafondTexte(dg.so2Plafond)}).`}</p> : null}
@@ -59,8 +63,8 @@ function DegLiqueur({ db, Rd, f, upd, lecture }) {
 function DegMentionVisee({ db, f, upd, lecture }) {
   const id = f.mentionVisee || ''; const d = id ? liqDosagePropose(db, id) : null;
   const choisir = (v) => { const g = v ? liqDosagePropose(db, v) : null; upd({ mentionVisee: v, ...(g != null ? { dosageGL: degTxt(g, 1) } : {}) }); };
-  return (<div className="flex flex-wrap items-end gap-2" data-deg-mention-visee-bloc="">
-    <Field label="Mention visée" className="w-56" help={id && d != null ? `Dosage proposé : ${degNb(d)} g/L (${liqDosageTexte(id)}), réglé dans Paramètres › Calculs œnologiques.` : 'Facultatif : propose le dosage réglé pour cette mention.'}>
+  return (<div data-deg-mention-visee-bloc="">
+    <Field label="Mention visée" help={id && d != null ? `Dosage proposé : ${degNb(d)} g/L (${liqDosageTexte(id)}), réglé dans Paramètres › Calculs œnologiques.` : 'Facultatif : propose le dosage réglé pour cette mention.'}>
       <SI plain value={id} onChange={choisir} options={[{ value: '', label: 'Choisir…' }, ...EFF_DOSAGES.map((m) => ({ value: m.id, label: m.label }))]} aria-label="Mention visée" disabled={lecture} data-deg-mention-visee="" /></Field>
   </div>);
 }
@@ -79,8 +83,8 @@ function TransvasageChamps({ db, Rd, f, upd, lecture }) {
     <div className="grid gap-2" data-champ="transvasage.formats">
       <div className="flex flex-wrap items-center gap-2"><span className="lbl" style={{ margin: 0 }}>Flacons remplis</span>{lecture || !libre || F.length >= TRANSVASAGE_FORMATS_MAX ? null : <Btn size="sm" onClick={() => set({ formats: [...F, { format: libre.id, nb: '' }] })} data-transvasage-format-ajouter="">＋ Format</Btn>}</div>
       {F.map((x, i) => (<div key={i} className="flex flex-wrap items-end gap-2" data-transvasage-format={i}>
-        <span data-champ={`transvasage.formats.${i}.format`} style={{ minWidth: 200 }}><SI plain value={x.format} onChange={(v) => setF(i, { format: v })} options={TIRAGE_FORMATS.filter((y) => !y.mise || y.id === x.format).map((y) => ({ value: y.id, label: y.label }))} aria-label={`Format des flacons ${i + 1}`} disabled={lecture} /></span>
-        <span data-champ={`transvasage.formats.${i}.nb`} style={{ width: 130 }}><NI entier value={x.nb} onChange={(v) => setF(i, { nb: v })} placeholder="flacons" aria-label={`Flacons remplis ${i + 1}`} disabled={lecture} data-transvasage-nb={i} /></span>
+        <span data-champ={`transvasage.formats.${i}.format`} style={{ flex: '1 1 150px', minWidth: 0, maxWidth: 260 }}><SI plain value={x.format} onChange={(v) => setF(i, { format: v })} options={TIRAGE_FORMATS.filter((y) => !y.mise || y.id === x.format).map((y) => ({ value: y.id, label: y.label }))} aria-label={`Format des flacons ${i + 1}`} disabled={lecture} /></span>
+        <span data-champ={`transvasage.formats.${i}.nb`} style={{ width: 110 }}><NI entier value={x.nb} onChange={(v) => setF(i, { nb: v })} placeholder="flacons" aria-label={`Flacons remplis ${i + 1}`} disabled={lecture} data-transvasage-nb={i} /></span>
         {aLiq ? <Field label="Liqueur par flacon (mL)" champ={`transvasage.formats.${i}.mlCol`} className="w-40"><NI value={x.mlCol || ''} onChange={(v) => setF(i, { mlCol: v })} placeholder={!LQ[i].saisi && LQ[i].mlCol != null ? degNb(LQ[i].mlCol) : ''} aria-label={`Liqueur par flacon, format ${i + 1}`} disabled={lecture} data-transvasage-ml={i} /></Field> : null}
         {LQ[i].ecart ? <span className="text-sm text-warn" data-transvasage-dose={i}>{`⚠ donne ${degNb(LQ[i].doseGL)} g/L`}</span> : null}
         {F.length > 1 && !lecture ? <Btn size="sm" kind="ghost" onClick={() => set({ formats: F.filter((y, k) => k !== i) })} aria-label={`Retirer le format ${i + 1}`}>✕</Btn> : null}
