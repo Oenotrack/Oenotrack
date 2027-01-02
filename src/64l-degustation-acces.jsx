@@ -21,41 +21,53 @@ function DgModeBascule({ mode }) {
   </span>);
 }
 /* ---------- séance guidée : un vin à la fois ---------- */
-function DegGuidee({ degId, dgId, voir, onFin }) {
+/* 1.0.0-beta.4 (choix de l'exploitation) : au téléphone, toucher une case de la grille ouvre cette saisie pour ce vin (ech0). Une fiche déjà remplie s'y
+   rouvre avec toutes ses valeurs et garde son niveau : ce que les étapes ne montrent pas (critères et notes de la fiche expert, intensités) est
+   enregistré tel quel. Corrigé partout : une fiche expert rouverte pas à pas devenait simplifiée et perdait ses notes par partie. */
+function DegGuidee({ degId, dgId, voir, onFin, ech0, seul = true }) {
   const { db } = useApp(); const actF = useActFiche(); const d = degDe(db, degId);
-  const [echId, setEchId] = useState(() => { const p = d ? degProchainPour(d, dgId) : null; return p ? p.id : ((d && d.echantillons[0]) || {}).id; });
+  const [echId, setEchId] = useState(() => { if (ech0) return ech0; const p = d ? degProchainPour(d, dgId) : null; return p ? p.id : ((d && d.echantillons[0]) || {}).id; });
   const [pas, setPas] = useState(0); const [f, setF] = useState(() => dgFicheDe(d && (d.evaluations || []).find((x) => x.echantillonId === echId && x.degustateurId === dgId)));
   // 0.122.0-alpha.1 : le dégustateur peut passer à la fiche expert (la fiche entière) ; son choix est retenu sur l'appareil
-  const [expert, setExpert] = useState(() => { const g0 = d ? (d.degustateurs || []).find((x) => x.id === dgId) : null; if (!d) return false; const m = ftNiveauMemoLire()[ftNiveauCle(d, g0)]; return m ? m === 'expert' : d.niveauDefaut === 'expert'; }); // séance d'avant 0.122 : pas à pas, comme avant
+  const [expert, setExpert] = useState(() => { const g0 = d ? (d.degustateurs || []).find((x) => x.id === dgId) : null; if (!d || ech0) return false; const m = ftNiveauMemoLire()[ftNiveauCle(d, g0)]; return m ? m === 'expert' : d.niveauDefaut === 'expert'; }); // séance d'avant 0.122 : pas à pas, comme avant
   if (!d) return <Empty>Cette dégustation n’existe plus.</Empty>;
   const E = d.echantillons || []; const ech = E.find((e) => e.id === echId) || E[0]; const g = (d.degustateurs || []).find((x) => x.id === dgId) || {}; const B = degBareme(d, db);
   const def = ftDef(db, d); const echC = dgEchFamille(ech, f);
+  const ficheDe = (id) => (d.evaluations || []).find((x) => x.echantillonId === id && x.degustateurId === dgId) || null; const v0 = ficheDe(ech.id);
+  const complete = !!v0 && v0.niveau !== 'simple'; // fiche expert (ou d'avant les deux niveaux) : son niveau et ses notes par partie sont gardés
   // 0.123.0-alpha.1 : critères affichés selon une condition (une étape qui n'a plus rien à remplir disparaît)
   const etatC = ftCondEtat(degCriteres(db, d, echC, { anciens: true, tous: true }).flatMap((r) => r.criteres), f, echC.couleur, degEchContexte(db, d, ech)); // contexte du vin : 0.126.0-alpha.1
   const etapes = degGuideeEtapes(db, d, echC, 'simple').map((e) => ({ ...e, criteres: e.criteres.filter((c) => etatC.actif(c.id)) })).filter((e) => e.id === 'recap' || e.questions || e.criteres.length || e.aromes || e.defauts || e.note || e.decision || e.commentaire); const et = etapes[Math.min(pas, etapes.length - 1)]; const i = E.findIndex((e) => e.id === ech.id);
   const set = (p) => setF((x) => ({ ...x, ...p }));
   const ouvrir = (id) => { setEchId(id); setPas(0); setF(dgFicheDe((d.evaluations || []).find((x) => x.echantillonId === id && x.degustateurId === dgId))); };
   const enregistrer = () => {
-    const r = actF((b) => degEvalSave(b, d.id, { echantillonId: ech.id, degustateurId: dgId, ...f, niveau: 'simple', notes: {} }), 'Fiche enregistrée.'); if (!r || !r.ok) return;
+    const r = actF((b) => degEvalSave(b, d.id, { echantillonId: ech.id, degustateurId: dgId, ...f, ...(complete ? { niveau: v0.niveau } : { niveau: 'simple', notes: {} }) }), 'Fiche enregistrée.'); if (!r || !r.ok) return;
+    if (ech0 && v0) { if (onFin) onFin(); return; }
     const reste = E.filter((e) => e.id !== ech.id && !(d.evaluations || []).some((v) => v.echantillonId === e.id && v.degustateurId === dgId)); const nx = reste.find((e) => E.indexOf(e) > i) || reste[0];
     if (nx) ouvrir(nx.id); else if (onFin) onFin();
   };
+  // le total suit les notes par partie (récapitulatif juste ; une partie vidée retire le total, comme affiché)
+  const notesParties = (v) => { const L = B.parties.map(([k]) => v[k]); set({ notes: v, note: L.every((x) => hasNum(x)) ? String(r2(sum(L, num))) : '' }); };
   const resume = et.id === 'recap' ? degGuideeResume(db, d, dgEchFamille(ech, f), f, 'simple') : [];
-  const versExpert = () => { ftNiveauMemoEcrire(ftNiveauCle(d, g), 'expert'); setExpert(true); };
-  if (expert) return <DegFicheSaisie degId={d.id} ech0={ech.id} dg0={dgId} voir={voir} seul niveau0="expert" f0={f} onClose={() => { ftNiveauMemoEcrire(ftNiveauCle(d, g), 'simple'); setExpert(false); }} />;
+  // depuis une case, passer à la fiche entière ne change pas la fiche préférée du dégustateur
+  const versExpert = () => { if (!ech0) ftNiveauMemoEcrire(ftNiveauCle(d, g), 'expert'); setExpert({ le: v0 ? v0.le : '' }); };
+  // retour de la fiche entière : ce qui y a été enregistré est repris ici (sinon un enregistrement pas à pas l'aurait écrasé)
+  const retourExpert = () => { const neuf = v0 && v0.le !== (expert.le || ''); if (ech0 && neuf && onFin) { onFin(); return; } if (!ech0) ftNiveauMemoEcrire(ftNiveauCle(d, g), 'simple'); if (neuf) setF(dgFicheDe(v0)); setExpert(false); };
+  if (expert) return <DegFicheSaisie degId={d.id} ech0={ech.id} dg0={dgId} voir={voir} seul={seul} niveau0="expert" f0={f} onClose={retourExpert} />;
   return (<div className="dg-guidee" data-dg-guidee={`${ech.id}:${dgId}`} data-dg-guidee-etape={et.id}>
     <div className="dg-guidee-tete">
       <span className="lbl">{`Vin ${i + 1} sur ${E.length}`}</span>
       <h3 className="disp text-xl" translate="no" data-dg-guidee-vin="">{degEchNom(d, ech, voir)}</h3>
       {g.nom ? <span className="text-sm text-ink2">{'Dégustateur : '}<b translate="no">{g.nom}</b></span> : null}
       <button type="button" className="linkish text-sm no-print" onClick={versExpert} data-dg-vers-expert="">🔬 Passer à la fiche expert</button>
+      {complete ? <p className="help dg-guidee-garde" data-dg-guidee-garde="">Fiche expert déjà remplie : tout ce que ces étapes ne montrent pas est gardé.</p> : null}
     </div>
     <ol className="dg-guidee-pas" aria-label="Étapes">{etapes.map((e, k) => <li key={e.id}><button type="button" className={cx('dg-pas', k === pas && 'on', k < pas && 'fait')} aria-current={k === pas ? 'step' : undefined} onClick={() => setPas(k)} data-dg-pas={e.id}><span aria-hidden="true">{e.icone}</span> <span>{e.label}</span></button></li>)}</ol>
     <section className="dg-guidee-corps" data-dg-guidee-corps={et.id}>
       {et.aide ? <p className="help mb-2">{et.aide}</p> : null}
       {et.criteres.map((c) => <DgCritereSaisie key={c.id} c={c} ech={ech} f={f} set={set} />)}
       {et.aromes ? <Group label="Arômes perçus" className="dg-large"><DgDescripteurs nom="aromes" familles={ftAromes(db, def)} value={f.aromes} onChange={(v) => set({ aromes: v })} vide="Touchez une famille, puis les arômes perçus." exemple="Chercher (citron, brioche…)" /></Group> : null}
-      {et.note ? <Field label={`Note sur ${B.total}`} champ="note"><NI value={f.note} onChange={(v) => set({ note: v })} aria-label={`Note sur ${B.total}`} data-dg-guidee-note="" style={{ maxWidth: 140 }} /></Field> : null}
+      {et.note && complete && B.parties.length ? <DgNotes B={B} notes={f.notes} note={f.note} onNotes={notesParties} onNote={(v) => set({ note: v })} /> : et.note ? <Field label={`Note sur ${B.total}`} champ="note"><NI value={f.note} onChange={(v) => set({ note: v })} aria-label={`Note sur ${B.total}`} data-dg-guidee-note="" style={{ maxWidth: 140 }} /></Field> : null}
       {et.decision ? <Group label="Avis"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Avis">{DG_DECISIONS.map(([id, lab]) => <button key={id} type="button" className={cx('opr-tog dg-gros', f.decision === id && 'on')} aria-pressed={f.decision === id} onClick={() => set({ decision: f.decision === id ? '' : id })} data-dg-avis={id}>{lab}</button>)}</div></Group> : null}
       {et.defauts ? <details className="dg-guidee-defauts" open={f.defauts.length > 0 || undefined}><summary>{f.defauts.length ? `⚠ Altérations (${f.defauts.length})` : '⚠ Une altération ?'}</summary><DgDescripteurs nom="defauts" familles={ftDefauts(db, def)} value={f.defauts} onChange={(v) => set({ defauts: v })} vide="Aucune altération cochée." exemple="Chercher (réduit, bouchon…)" /></details> : null}
       {et.commentaire ? <Field label="Un mot (facultatif)"><TA rows={2} value={f.commentaire} onChange={(v) => set({ commentaire: v })} placeholder="Ce qui vous a marqué…" data-dg-guidee-commentaire="" /></Field> : null}
@@ -64,15 +76,15 @@ function DegGuidee({ degId, dgId, voir, onFin }) {
     </section>
     <div className="dg-guidee-pied">
       {pas > 0 ? <Btn onClick={() => setPas(pas - 1)} data-dg-guidee-precedent="">← Précédent</Btn> : <span />}
-      {et.id === 'recap' ? <Btn kind="primary" onClick={enregistrer} data-dg-guidee-enregistrer="">{E.some((e) => e.id !== ech.id && !(d.evaluations || []).some((v) => v.echantillonId === e.id && v.degustateurId === dgId)) ? '✓ Enregistrer et vin suivant' : '✓ Enregistrer'}</Btn> : <Btn kind="primary" onClick={() => setPas(pas + 1)} data-dg-guidee-suivant="">Suivant →</Btn>}
+      {et.id === 'recap' ? <Btn kind="primary" onClick={enregistrer} data-dg-guidee-enregistrer="">{!(ech0 && v0) && E.some((e) => e.id !== ech.id && !(d.evaluations || []).some((v) => v.echantillonId === e.id && v.degustateurId === dgId)) ? '✓ Enregistrer et vin suivant' : '✓ Enregistrer'}</Btn> : <Btn kind="primary" onClick={() => setPas(pas + 1)} data-dg-guidee-suivant="">Suivant →</Btn>}
     </div>
   </div>);
 }
 // séance guidée dans sa fiche (bouton « Déguster » du mode simplifié)
-function DegGuideeSheet({ degId, dgId, voir, onClose }) {
+function DegGuideeSheet({ degId, dgId, voir, onClose, ech0, seul }) {
   const { db } = useApp(); const d = degDe(db, degId);
   return (<Sheet wide title={<span><span aria-hidden="true">🥂 </span><span>Déguster, un vin à la fois</span></span>} sub={d ? `${d.numero} · ${degTitre(d)}` : ''} onClose={onClose} footer={<Btn onClick={onClose}>Fermer</Btn>}>
-    <DegGuidee degId={degId} dgId={dgId} voir={voir} onFin={onClose} />
+    <DegGuidee degId={degId} dgId={dgId} voir={voir} onFin={onClose} ech0={ech0} seul={seul} />
   </Sheet>);
 }
 /* ---------- accueil des dégustateurs sur l'appareil de l'animateur ---------- */
