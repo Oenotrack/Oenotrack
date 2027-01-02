@@ -22,15 +22,17 @@ const fermer = async (p) => { for (let i = 0; i < 5 && (await p.locator('.overla
 const sous = async (p, tab, nom) => { await fermer(p); await p.click(`#tab-${tab}`); await w(p, 700); if (nom) { await p.locator('main').getByRole('tab', { name: nom }).first().click(); await w(p, 600); } for (const s of await p.locator('main select[data-tab-periode-choix]').all()) await s.selectOption('tout').catch(() => null); await w(p, 350); return txt(p.locator('main')); };
 const cherche = async (p, q) => { await fermer(p); const c = p.locator('[data-recherche-globale] input').first(); await c.click(); await c.fill(q); await w(p, 700); await p.locator('[data-recherche-globale] [role=option]', { hasText: q }).first().click(); await w(p, 800); return p.locator('.overlay').last(); };
 // boutons d'une zone : actifs, grisés avec une raison qui nomme les sites
+// 1.0.0-beta.4 : « Modifier » d'une cuve est dans « ⋯ » (ordinateur) ; rend son état
+const modifierCuve = async (p, f) => { await f.locator('[data-cont-plus]').click(); await w(p, 250); const r = await p.locator('[data-cont-modifier]').evaluate((b) => ({ grise: b.disabled, raison: b.title })); await p.keyboard.press('Escape'); await w(p, 250); return r; };
 const gestes = (l) => l.evaluate((r) => { const L = [...r.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0); const n = (b) => (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(); return { actifs: L.filter((b) => !b.disabled).map(n), grises: L.filter((b) => b.disabled && /hors de vos sites/.test(b.title)).map(n) }; });
 const ligne = (p, t) => p.locator('main tr, main .card, main li').filter({ hasText: t }).last(); const PARTIE = process.env.PARTIE || '';
 const ouvrir = async (o = {}) => { const x = await open({ jeu: 'complet', reel: true, viewport: { width: 1500, height: 1000 }, ...o }); x.page.setDefaultTimeout(9000); return x; };
 
 if (!PARTIE || PARTIE === '1') { // ---- autres sites en lecture seule ----
   const { browser, page, errors } = await ouvrir(); const E = await poser(page); ok('0. base et comptes', !E.length, E); await connecter(page, 'lect1');
-  let f = await cherche(page, 'Cuve B1'); let g = await gestes(f); const ecrit = /^(Modifier|📍|🙈 Masquer du plan|⬆|📎 Joindre|Opérations ▾|＋)/;
-  ok('1. fiche d’une cuve d’un autre site : zone, plan, barème, documents et saisies grisés avec la raison', !g.actifs.some((x) => ecrit.test(x)) && ['🙈 Masquer du plan', '📍', 'Modifier'].every((x) => g.grises.some((y) => y.startsWith(x))), g);
-  await page.screenshot({ path: `${SC}/shots/t326-cuve-ailleurs.png` }); f = await cherche(page, 'Cuve 01'); g = await gestes(f); ok('1. cuve de son site : rien de grisé', !g.grises.length && g.actifs.some((x) => /^Modifier/.test(x)), g);
+  let f = await cherche(page, 'Cuve B1'); let g = await gestes(f); let mc = await modifierCuve(page, f); const ecrit = /^(Modifier|📍|🙈 Masquer du plan|⬆|📎 Joindre|Opérations ▾|＋)/;
+  ok('1. fiche d’une cuve d’un autre site : zone, plan, barème, documents et saisies grisés avec la raison', !g.actifs.some((x) => ecrit.test(x)) && ['🙈 Masquer du plan', '📍', 'Opérations'].every((x) => g.grises.some((y) => y.startsWith(x))) && mc.grise && /hors de vos sites/.test(mc.raison), [g, mc]);
+  await page.screenshot({ path: `${SC}/shots/t326-cuve-ailleurs.png` }); f = await cherche(page, 'Cuve 01'); g = await gestes(f); mc = await modifierCuve(page, f); ok('1. cuve de son site : rien de grisé', !g.grises.length && g.actifs.some((x) => /^Opérations/.test(x)) && !mc.grise, [g, mc]);
   f = await cherche(page, 'BB22-01'); g = await gestes(f); ok('2. fiche d’un lot qui n’est que sur un autre site : actions grisées', g.grises.length >= 4 && !g.actifs.some((x) => /^(Modifier|→|Changer|🔬 Analyse|🏷 Labels)/.test(x)), g);
   await sous(page, 'cuverie', /Plan de cave/); await page.locator('.sitebtn', { hasText: 'Chai de Vertus' }).click(); await w(page, 700); g = await gestes(page.locator('main'));
   ok('3. plan de cave d’un autre site : modifier le plan, inventaire, nouvelle zone grisés', ['🔓 Modifier le plan', '📋 Inventaire', '＋ Zone'].every((x) => g.grises.includes(x)), g.grises);
