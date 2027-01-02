@@ -2,6 +2,10 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.3 — 02/01/2027
+
+- Le rappel « Votre mot de passe est facile à deviner » est retiré. Un nouveau mot de passe trop facile reste refusé.
+
 ## 1.0.0-beta.2 — 02/01/2027
 
 - Comptes reçus d’un autre appareil : vous voyez, personne par personne, ce qui change avant d’accepter. Fermer plus de deux comptes, ou un administrateur, attend votre accord.

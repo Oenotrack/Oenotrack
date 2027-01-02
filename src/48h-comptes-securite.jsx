@@ -8,24 +8,8 @@ function essaisEchecIci(cle) { const r = essaisEchecCompte(essaisLire(), cle); e
 const essaisReussiteIci = (cle) => essaisEcrire(essaisReussite(essaisLire(), cle));
 
 /* ---------- mot de passe trop facile (choix validé par l'exploitation) ----------
-   un nouveau mot de passe est refusé ; un compte existant garde le sien : le changement est proposé, jamais imposé */
+   un nouveau mot de passe trop facile est refusé ; un compte existant garde le sien, sans rappel (1.0.0-beta.3, choix de l'exploitation) */
 const mdpFacileDit = (db, mdp, plus) => { const m = mdpEvident(mdp, [...mdpNoms(db), ...(plus ? mdpNoms({ utilisateurs: [plus] }) : [])]); return m ? `${m} ${MDP_CONSEIL}` : ''; };
-const MDP_FACILE_RAPPEL_JOURS = 30; const MDP_FACILE = { uid: '' }; // compte connecté ici avec un mot de passe trop facile : en mémoire de la page seulement
-const mdpFacileReporte = (uid) => { try { const x = typeof coffrePret === 'function' && coffrePret() ? coffreSecret('mdpFacileVu') : null; const t = Date.parse((x && x[uid]) || ''); return !isNaN(t) && Date.now() - t < MDP_FACILE_RAPPEL_JOURS * 86400000; } catch (e) { return false; } };
-function mdpFacileNoter(uid, facile) { MDP_FACILE.uid = facile && !mdpFacileReporte(uid) ? uid : ''; try { window.dispatchEvent(new Event('oenotrack-mdp-facile')); } catch (e) { /* ignoré */ } }
-function MdpFacileBandeau() {
-  const { db, uid } = useApp(); const [, maj] = useState(0); const [changer, setChanger] = useState(false);
-  useEffect(() => { const f = () => maj((n) => n + 1); window.addEventListener('oenotrack-mdp-facile', f); return () => window.removeEventListener('oenotrack-mdp-facile', f); }, []);
-  if (!uid || MDP_FACILE.uid !== uid || !utilisateurDe(db, uid)) return null;
-  const plusTard = () => { try { if (typeof coffrePret === 'function' && coffrePret()) coffreSecretEcrire('mdpFacileVu', { ...(coffreSecret('mdpFacileVu') || {}), [uid]: nowISO() }); } catch (e) { /* redemandé à la prochaine connexion */ } mdpFacileNoter(uid, false); };
-  return (<div className="wrap pb-3 no-print" data-mdp-facile="">
-    <Notice tone="warn" title="Votre mot de passe est facile à deviner">
-      <span className="block">Un collègue pourrait le trouver. Choisissez-en un autre quand vous voulez.</span><span className="block">{MDP_CONSEIL}</span>
-      <span className="mt-2 flex flex-wrap gap-2"><Btn kind="primary" size="sm" libre onClick={() => setChanger(true)} data-mdp-facile-changer="">Changer mon mot de passe</Btn><Btn size="sm" libre onClick={plusTard} data-mdp-facile-tard="">Plus tard</Btn></span>
-    </Notice>
-    {changer ? <ChangerMdpSheet onClose={(fait) => { setChanger(false); if (fait === true) mdpFacileNoter(uid, false); }} /> : null}
-  </div>);
-}
 
 /* ---------- comptes déjà présents quand on active les identifiants ----------
    montrés avec leur rôle ; cochés : gardés ; les autres sont désactivés, jamais effacés (moteur : comptesPresentsFermer) */

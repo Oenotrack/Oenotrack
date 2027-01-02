@@ -1,0 +1,4 @@
+// 1.0.0-beta.3 : note de version (fr, en, es, it, de, pt)
+TRAD_TABLE.push(...[
+  ['Le rappel « Votre mot de passe est facile à deviner » est retiré. Un nouveau mot de passe trop facile reste refusé.', 'The reminder “Your password is easy to guess” has been removed. A new password that is too easy is still refused.', 'Se retira el recordatorio «Su contraseña es fácil de adivinar». Una contraseña nueva demasiado fácil se sigue rechazando.', 'Il promemoria «La sua password è facile da indovinare» è stato tolto. Una nuova password troppo facile resta rifiutata.', 'Die Erinnerung „Ihr Passwort ist leicht zu erraten“ wurde entfernt. Ein neues, zu einfaches Passwort wird weiterhin abgelehnt.', 'O aviso «A sua palavra-passe é fácil de adivinhar» foi retirado. Uma nova palavra-passe demasiado fácil continua a ser recusada.'],
+]);

@@ -114,7 +114,7 @@ function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }
     try { ok = u && u.actif !== false ? await mdpVerifier(mdp, u.mdp) : (await mdpVerifier(mdp, FAUSSE_EMPREINTE), false); } catch (er) { ok = false; }
     setBusy(false);
     if (!ok) { setMdp(''); echec(u && u.actif === false ? 'Cet identifiant est désactivé : adressez-vous à un administrateur.' : 'Identifiant ou mot de passe incorrect.', `Identifiant « ${String(ident).trim().slice(0, 60)} »${u && u.actif === false ? ' (désactivé)' : ''}`); return; }
-    essaisReussiteIci(u.id); dernierIdentEcrire(u.identifiant); mdpFacileNoter(u.id, !!mdpFacileDit(db, mdp));
+    essaisReussiteIci(u.id); dernierIdentEcrire(u.identifiant);
     journal({ uid: u.id, action: 'connexion', resume: verrou ? 'Déverrouillage' : 'Connexion' });
     // 0.58.0-alpha.2 (audit A12) : empreinte d'avant (moins d'itérations) recalculée avec le réglage actuel, mot de passe inchangé
     if (mdpARecalculer(u.mdp)) { const ancien = JSON.stringify(u.mdp); mdpEmpreinte(mdp).then((e2) => act((d) => { const x = utilisateurDe(d, u.id); if (!x || JSON.stringify(x.mdp) !== ancien) return okr(); x.mdp = e2; return okr(); }, null, { systeme: true })).catch(() => null); } // en arrière-plan : la connexion n'attend pas
@@ -200,7 +200,7 @@ function ChangerMdpSheet({ force, onClose }) {
     const pb = mdpErreur(db, a, b); if (pb) { setErr(pb); return; }
     if (force && await mdpVerifier(a, u.mdp)) { setErr('Choisissez un mot de passe différent du mot de passe provisoire.'); return; }
     setBusy(true); const h = await mdpEmpreinte(a); setBusy(false);
-    const r = act((d) => utilisateurMotDePasse(d, uid, h, false)); if (r && r.ok) { toast('Mot de passe changé.'); mdpFacileNoter(uid, false); onClose(true); }
+    const r = act((d) => utilisateurMotDePasse(d, uid, h, false)); if (r && r.ok) { toast('Mot de passe changé.'); onClose(true); }
   };
   return (
     <FormSheet title={force ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'} sub={force ? `${u ? u.nom || u.identifiant : ''} : votre mot de passe actuel est provisoire. Choisissez-en un personnel pour continuer.` : 'Le nouveau mot de passe s’applique sur tous les appareils.'} onClose={force ? () => {} : onClose} onSave={save} saveLabel={busy ? 'Enregistrement…' : 'Enregistrer'} disabled={busy}>
