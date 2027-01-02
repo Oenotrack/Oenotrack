@@ -2,6 +2,10 @@
 
 Toutes les versions publiées, de la plus récente à la plus ancienne (numérotation `X.Y.Z-étiquette.N` : voir le [README](README.md#numérotation-des-versions)). Le même journal est dans l’application : *Nouveautés*, en bas de l’écran.
 
+## 1.0.0-beta.3 — 02/01/2027
+
+- Mot de passe facile à deviner : Œnotrack le dit une fois, quand vous le choisissez. Il n’est plus refusé, et aucun rappel ne revient.
+
 ## 1.0.0-beta.2 — 02/01/2027
 
 - Comptes reçus d’un autre appareil : vous voyez, personne par personne, ce qui change avant d’accepter. Fermer plus de deux comptes, ou un administrateur, attend votre accord.

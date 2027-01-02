@@ -1,8 +1,6 @@
 /* ============ TRADUCTIONS 1.0.0-beta.2 (sécurité : comptes, réunion, sites) — fr, en, es, it, de, pt ============ */
 TRAD_TABLE.push(...[
   // mot de passe
-  ['Votre mot de passe est facile à deviner', 'Your password is easy to guess', 'Su contraseña es fácil de adivinar', 'La sua password è facile da indovinare', 'Ihr Passwort ist leicht zu erraten', 'A sua palavra-passe é fácil de adivinhar'],
-  ['Un collègue pourrait le trouver. Choisissez-en un autre quand vous voulez.', 'A colleague could work it out. Choose another one whenever you like.', 'Un compañero podría encontrarla. Elija otra cuando quiera.', 'Un collega potrebbe trovarla. Ne scelga un’altra quando vuole.', 'Jemand aus dem Team könnte es herausfinden. Wählen Sie ein anderes, wann Sie möchten.', 'Um colega poderia descobri-la. Escolha outra quando quiser.'],
   ['Changement de mot de passe : mot de passe actuel incorrect', 'Password change: current password incorrect', 'Cambio de contraseña: contraseña actual incorrecta', 'Cambio password: password attuale errata', 'Passwortänderung: aktuelles Passwort falsch', 'Alteração da palavra-passe: palavra-passe atual incorreta'],
   // comptes déjà présents
   ['Comptes déjà présents', 'Accounts already present', 'Cuentas ya presentes', 'Account già presenti', 'Bereits vorhandene Konten', 'Contas já presentes'],
