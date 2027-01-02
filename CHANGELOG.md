@@ -4,7 +4,7 @@ Toutes les versions publiées, de la plus récente à la plus ancienne (numérot
 
 ## 1.0.0-beta.3 — 02/01/2027
 
-- Le rappel « Votre mot de passe est facile à deviner » est retiré. Un nouveau mot de passe trop facile reste refusé.
+- Mot de passe facile à deviner : Œnotrack le dit une fois, quand vous le choisissez. Il n’est plus refusé, et aucun rappel ne revient.
 
 ## 1.0.0-beta.2 — 02/01/2027
 

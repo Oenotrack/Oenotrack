@@ -56,9 +56,9 @@ const profilNom = (db, uOuId) => { const u = typeof uOuId === 'object' ? uOuId :
 const derniereConnexion = (db, id) => { const L = (db.audit || []).filter((a) => a.uid === id && a.action === 'connexion'); return L.length ? L[L.length - 1].date : ''; };
 
 // Jauge de qualité du mot de passe
-function MdpJauge({ mdp, min }) {
-  const { db } = useApp(); const facile = useMemo(() => (mdp ? mdpFacileDit(db, mdp) : ''), [db, mdp]); if (!mdp) return null; const q = mdpQualite(mdp, min);
-  if (q.note && facile) return (<div className="mdp-jauge" data-note="1" aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= 1 ? 'on' : ''} />)}</span><span className="text-xs">{facile}</span></div>); // 1.0.0-beta.2
+function MdpJauge({ mdp, min, pour }) {
+  const { db } = useApp(); const facile = useMemo(() => (mdp ? mdpFacileDit(db, mdp, pour) : ''), [db, mdp, pour]); if (!mdp) return null; const q = mdpQualite(mdp, min);
+  if (q.note && facile) return (<div className="mdp-jauge" data-note="2" data-mdp-facile="" aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= 2 ? 'on' : ''} />)}</span><span className="text-xs">{facile}</span></div>); // 1.0.0-beta.3 : une alerte, jamais un refus
   return (<div className="mdp-jauge" data-note={q.note} aria-live="polite"><span className="mdp-barres">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= q.note ? 'on' : ''} />)}</span><span className="text-xs">{q.note === 0 ? q.msg : q.note === 1 ? `Trop faible : ${q.msg}` : `Mot de passe ${q.msg}`}</span></div>);
 }
 // 0.205.0-alpha.1 (audit L3b-02) : jauge du mot de passe de l'équipe, de l'appareil et d'une archive (33ba) — rouge : refusé
@@ -77,7 +77,7 @@ function MdpInput({ value, onChange, label, autoComplete = 'current-password', a
   );
 }
 // nouveau mot de passe + confirmation : renvoie l'erreur éventuelle
-const mdpErreur = (db, a, b, plus) => { const q = mdpQualite(a, securiteReglages(db).longueurMin); if (!q.note) return q.msg; if (q.note < 2) return `Mot de passe trop faible : ${q.msg.toLowerCase()}`; { const f = mdpFacileDit(db, a, plus); if (f) return f; } /* 1.0.0-beta.2 */ if (a !== b) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
+const mdpErreur = (db, a, b) => { const q = mdpQualite(a, securiteReglages(db).longueurMin); if (!q.note) return q.msg; if (q.note < 2) return `Mot de passe trop faible : ${q.msg.toLowerCase()}`; if (a !== b) return 'Les deux mots de passe ne sont pas identiques.'; return ''; };
 
 /* ---------- écran de connexion (ou de déverrouillage) ---------- */
 function EcranConnexion({ verrou, onConnecte, onChanger, onPresentation, autre }) {
@@ -298,7 +298,7 @@ function ActivationView({ onCode }) {
       if (r && r.ok) { connecter(u.id, false, { rester: true }); toast('Identifiants réactivés : vous êtes connecté.'); comptesDesactivesDit(r, toast); } return;
     }
     if (!f.identifiant.trim()) { setErr('Choisissez votre identifiant.'); return; }
-    const pb = mdpErreur(db, f.mdp, f.mdp2, { nom: f.nom, identifiant: f.identifiant }); if (pb) { setErr(pb); return; }
+    const pb = mdpErreur(db, f.mdp, f.mdp2); if (pb) { setErr(pb); return; }
     setBusy(true); const h = await mdpEmpreinte(f.mdp); const c = codeSecoursNouveau(); const hs = await mdpEmpreinte(codeSecoursNorm(c)); setBusy(false);
     const r = act((d) => { const r1 = securiteActiver(d, { identifiant: f.identifiant, nom: f.nom, operateurId: f.operateurId, mdp: h, secours: hs, garder: garde }); if (r1.ok) auditAjouter(d, [{ uid: r1.id, action: 'securite', resume: ['Identifiants activés', ...(r1.desactives.length ? [`Comptes désactivés : ${r1.desactives.join(', ')}.`] : [])].join(AUDIT_SEP) }, { uid: r1.id, action: 'connexion', resume: 'Connexion', appareil: appareilNom() }]); return r1; }, null, { systeme: true });
     if (r && r.ok) { dernierIdentEcrire(f.identifiant.trim()); onCode(c); connecter(r.id, false, { rester: true }); comptesDesactivesDit(r, toast); }
@@ -354,7 +354,7 @@ function UtilisateurForm({ id, onClose }) {
   const p = profilDe(db, f.profilId);
   const save = async () => {
     if (busy) return; let h = null;
-    if (!u) { const q = mdpQualite(f.mdp, securiteReglages(db).longueurMin); if (!q.note) { toast(`Mot de passe provisoire : ${q.msg}`, 'bad'); return; } { const e = mdpFacileDit(db, f.mdp, f); if (e) { toast(e, 'bad'); return; } } setBusy(true); h = await mdpEmpreinte(f.mdp); setBusy(false); }
+    if (!u) { const q = mdpQualite(f.mdp, securiteReglages(db).longueurMin); if (!q.note) { toast(`Mot de passe provisoire : ${q.msg}`, 'bad'); return; } setBusy(true); h = await mdpEmpreinte(f.mdp); setBusy(false); }
     const r = act((d) => utilisateurSave(d, { ...f, sites: quaiSites(d).length > 1 ? f.sites : undefined, mdp: h }, id), u ? 'Utilisateur modifié.' : `Utilisateur « ${f.identifiant.trim()} » créé : transmettez-lui son mot de passe provisoire.`); if (r && r.ok) onClose();
   };
   return (
@@ -366,17 +366,17 @@ function UtilisateurForm({ id, onClose }) {
       <SiteHabituelChamp value={f.siteId} onChange={(v) => set('siteId', v)} />
       <SitesPersonneChamps value={f.sites} onChange={(v) => set('sites', v)} profilId={f.profilId} />{/* 0.201.0-alpha.1 : droits limités à un site */}
       {!u ? <Group label="Mot de passe provisoire" champ="mdp" help="À transmettre à la personne : elle choisira son propre mot de passe à la première connexion.">
-        <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={f.mdp} onChange={(e) => set('mdp', e.target.value)} aria-label="Mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => set('mdp', mdpProvisoire())}>↻ Autre</Btn></div>
+        <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={f.mdp} onChange={(e) => set('mdp', e.target.value)} aria-label="Mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => set('mdp', mdpProvisoire())}>↻ Autre</Btn></div><MdpJauge mdp={f.mdp} min={securiteReglages(db).longueurMin} />
         <div className="mt-2"><Check checked={f.doitChanger} onChange={(v) => set('doitChanger', v)} label="À changer à la première connexion" /></div></Group> : null}
     </FormSheet>
   );
 }
 function MdpResetSheet({ id, onClose }) {
   const { db, act } = useApp(); const u = utilisateurDe(db, id); const [mdp, setMdp] = useState(mdpProvisoire()); const [dc, setDc] = useState(true); const [busy, setBusy] = useState(false);
-  const save = async () => { const q = mdpQualite(mdp, securiteReglages(db).longueurMin); if (!q.note || busy || mdpFacileDit(db, mdp, u)) return; setBusy(true); const h = await mdpEmpreinte(mdp); setBusy(false); const r = act((d) => utilisateurMotDePasse(d, id, h, dc), `Mot de passe de « ${u.identifiant} » réinitialisé.`); if (r && r.ok) onClose(); };
+  const save = async () => { const q = mdpQualite(mdp, securiteReglages(db).longueurMin); if (!q.note || busy) return; setBusy(true); const h = await mdpEmpreinte(mdp); setBusy(false); const r = act((d) => utilisateurMotDePasse(d, id, h, dc), `Mot de passe de « ${u.identifiant} » réinitialisé.`); if (r && r.ok) onClose(); };
   if (!u) return null;
   return (
-    <FormSheet title={`Mot de passe de ${u.identifiant}`} sub="Nouveau mot de passe provisoire à transmettre à la personne." onClose={onClose} onSave={save} saveLabel={busy ? 'Enregistrement…' : 'Réinitialiser'} disabled={busy || !mdpQualite(mdp, securiteReglages(db).longueurMin).note || !!mdpFacileDit(db, mdp, u)}>
+    <FormSheet title={`Mot de passe de ${u.identifiant}`} sub="Nouveau mot de passe provisoire à transmettre à la personne." onClose={onClose} onSave={save} saveLabel={busy ? 'Enregistrement…' : 'Réinitialiser'} disabled={busy || !mdpQualite(mdp, securiteReglages(db).longueurMin).note}>
       <div className="flex flex-wrap items-center gap-2"><div style={{ flex: '1 1 200px' }}><input className="inp num" value={mdp} onChange={(e) => setMdp(e.target.value)} aria-label="Nouveau mot de passe provisoire" spellCheck={false} /></div><Btn size="sm" onClick={() => setMdp(mdpProvisoire())}>↻ Autre</Btn></div>
       <MdpJauge mdp={mdp} min={securiteReglages(db).longueurMin} />
       <Check checked={dc} onChange={setDc} label="À changer à la prochaine connexion" />

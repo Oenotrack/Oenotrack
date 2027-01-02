@@ -8,8 +8,8 @@ function essaisEchecIci(cle) { const r = essaisEchecCompte(essaisLire(), cle); e
 const essaisReussiteIci = (cle) => essaisEcrire(essaisReussite(essaisLire(), cle));
 
 /* ---------- mot de passe trop facile (choix validé par l'exploitation) ----------
-   un nouveau mot de passe trop facile est refusé ; un compte existant garde le sien, sans rappel (1.0.0-beta.3, choix de l'exploitation) */
-const mdpFacileDit = (db, mdp, plus) => { const m = mdpEvident(mdp, [...mdpNoms(db), ...(plus ? mdpNoms({ utilisateurs: [plus] }) : [])]); return m ? `${m} ${MDP_CONSEIL}` : ''; };
+   dit une fois, sous le champ, quand on choisit le mot de passe ; jamais refusé, jamais rappelé ensuite (1.0.0-beta.3) */
+const mdpFacileDit = (db, mdp, plus) => (mdpEvident(mdp, [...mdpNoms(db), ...(plus ? mdpNoms({ utilisateurs: [plus] }) : [])]) ? 'Facile à deviner : trois ou quatre mots sans rapport entre eux seraient plus sûrs. Vous pouvez le garder.' : '');
 
 /* ---------- comptes déjà présents quand on active les identifiants ----------
    montrés avec leur rôle ; cochés : gardés ; les autres sont désactivés, jamais effacés (moteur : comptesPresentsFermer) */
