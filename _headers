@@ -19,6 +19,18 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /qr*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/fr/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/en/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/es/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/it/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/de/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/pt/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /passage*
   ! Cross-Origin-Opener-Policy
 /config.json
