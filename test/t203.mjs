@@ -56,7 +56,8 @@ const toasts = async (page) => (await page.locator('.toast').allInnerTexts()).jo
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // formulaire : case à cocher
   await page.locator('[role=tab]', { hasText: 'Contenants (liste)' }).first().click(); await page.waitForTimeout(300);
-  await page.locator('main tbody tr', { hasText: c3.nom }).first().click(); await page.waitForTimeout(500); await ov(page).locator('button', { hasText: 'Modifier' }).last().click(); await page.waitForTimeout(500); f = ov(page);
+  // 1.0.0-beta.4 : « Modifier » est dans le menu « ⋯ » du pied de la fiche d'une cuve
+  await page.locator('main tbody tr', { hasText: c3.nom }).first().click(); await page.waitForTimeout(500); await ov(page).locator('[data-cont-plus]').click(); await page.waitForTimeout(250); await page.locator('[data-cont-modifier]').click(); await page.waitForTimeout(500); f = ov(page);
   const cb = f.locator('[data-cont-hors-plan] input');
   ok('A8 : formulaire — case « Masquer ce contenant du plan de cave » cochée', (await cb.count()) === 1 && (await cb.isChecked()));
   await cb.uncheck(); await f.locator('.sheet-f .btn-primary').last().click(); await page.waitForTimeout(700); d = await db(page);

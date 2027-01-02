@@ -115,7 +115,8 @@ const fichier = (nom) => ({ name: nom, mimeType: 'image/png', buffer: PNG });
   await sec.locator('input[aria-label="Documents à joindre"]').first().setInputFiles(fichier('alimentarite-fictive.png')); await page.waitForTimeout(1500);
   d = await db(page); doc = d.docs.find((x) => x.nom === 'alimentarite-fictive.png');
   ok('6 : document joint au contenant (alimentarité)', doc && doc.cible.type === 'contenant' && doc.cible.id === bt[1].id && doc.cat === 'alimentarite' && (await sec.locator('[data-docs-cat="alimentarite"]').count()) === 1, JSON.stringify(doc));
-  await f.locator('button', { hasText: 'Modifier' }).first().click(); await page.waitForTimeout(500);
+  // 1.0.0-beta.4 : « Modifier » est dans le menu « ⋯ » du pied de la fiche d'une cuve
+  await f.locator('[data-cont-plus]').click(); await page.waitForTimeout(250); await page.locator('[data-cont-modifier]').click(); await page.waitForTimeout(500);
   const g = ov(page);
   ok('6 : formulaire du contenant — zone à choisir, bloc « Fût », tonnelier', (await g.locator('[data-cont-zone-choix]').count()) === 1 && (await g.locator('[data-fut-champs]').count()) === 1 && (await g.locator('[data-fut-premier]').inputValue()) === '2024');
   await g.locator('[data-cont-zone-choix]').selectOption('aucune'); await g.locator('.sheet-f .btn-primary').last().click(); await page.waitForTimeout(600);

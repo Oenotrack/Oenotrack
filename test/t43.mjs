@@ -57,7 +57,8 @@ ok('document d’origine gardé avec le barème', !!b42[0].docId && d.docs.some(
 
 // 2. modification : barème actuel consultable (tableau sans superposition), nouveau fichier à plusieurs réservoirs, tableau choisi d'après le nom
 await page.locator('.pitem', { hasText: 'Cuve 42' }).first().click(); await page.waitForTimeout(350);
-await top().locator('.sheet-f button', { hasText: 'Modifier' }).click(); await page.waitForTimeout(350);
+// 1.0.0-beta.4 : « Modifier » est dans le menu « ⋯ » du pied de la fiche d'une cuve
+await top().locator('[data-cont-plus]').click(); await page.waitForTimeout(250); await page.locator('[data-cont-modifier]').click(); await page.waitForTimeout(350);
 ok('modification : barème actuel indiqué', /Barème actuel/.test(await top().locator('[data-cont-bareme]').innerText()) && /Déposer un nouveau cahier d’épalement/.test(await top().locator('[data-cont-bareme]').innerText()));
 await top().locator('[data-cont-bareme] button', { hasText: 'Voir le barème' }).click(); await page.waitForTimeout(350);
 g = await lignes(top().locator('[data-bareme-tableau]'));
