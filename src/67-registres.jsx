@@ -137,6 +137,22 @@ async function exportWorkbook(regs, filename, toast, m) {
   const r = await saveFile(filename, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); r.ok ? toast(`Export Excel : ${filename}`) : r.declined ? toast('Export annulé.') : toast(failMsg(r), 'bad');
 }
 
+// 1.0.0-beta.4 : un seul bouton « Exporter… » (à toutes les tailles) ; il ouvre les trois choix d'avant : CSV, Excel, imprimer ou PDF
+function RegExporter({ onExport, onImprimer, vide, imp }) {
+  return (<MenuDeroulant label="⬇ Exporter…" size="" menuLabel="Exporter ou imprimer" data-registre-exporter="">{(fermer) => { const aller = (fn) => () => { fermer(); fn(); }; return (<>
+    <MenuItem ic="⬇" libre onClick={aller(() => onExport('csv'))} data-registre-csv="">Exporter (CSV)</MenuItem>
+    <MenuItem ic="⬇" libre onClick={aller(() => onExport('xlsx'))} data-registre-excel="">Exporter (Excel)</MenuItem>
+    <MenuItem ic="🖨" libre disabled={vide} onClick={aller(onImprimer)} {...imp}>Imprimer / PDF</MenuItem></>); }}</MenuDeroulant>);
+}
+// 1.0.0-beta.4 : au téléphone, un registre se lit en tableau ou en cartes, au choix ; retenu sur cet appareil pour tous les registres (absent = tableau)
+const REG_VUE_TEL_CLE = 'oenotrack-registres-vue-tel';
+const regVueTelLire = () => { try { return window.localStorage.getItem(REG_VUE_TEL_CLE) === 'cartes' ? 'cartes' : 'tableau'; } catch (e) { return 'tableau'; } };
+const regVueTelEcrire = (v) => { try { if (v === 'cartes') window.localStorage.setItem(REG_VUE_TEL_CLE, v); else window.localStorage.removeItem(REG_VUE_TEL_CLE); } catch (e) { /* stockage indisponible : choix de la session */ } };
+function RegVueTel({ vue, onChange }) {
+  return (<div className="reg-vue-tel no-print" role="group" aria-label="Présentation du registre" data-registre-vue={vue}>
+    {[['cartes', 'Cartes'], ['tableau', 'Tableau']].map(([k, l]) => <button key={k} type="button" className={cx('btn btn-sm', vue === k && 'btn-primary')} aria-pressed={vue === k} onClick={() => { regVueTelEcrire(k); onChange(k); }} data-registre-vue-choix={k}>{l}</button>)}</div>);
+}
+
 // 0.58.0-alpha.2 : nombres de lignes de chaque registre, calculés par petites tranches pendant les temps morts (requestIdleCallback, sinon setTimeout)
 function useRegistresNombres(db, R, camp, P, asOf, regs, actif, regler) { // 0.188.0-alpha.1 : { n, derniere, aCompleter } de chaque registre, seulement quand les cartes sont montrées ; // 0.173.0-alpha.1 : db et R de la situation demandée
   const [nb, setNb] = useState({});
@@ -196,7 +212,7 @@ function RegistresView({ ouvert, onOuvrir }) {
   return (
     <div data-col-figee="" data-registre-ouvert={reg.id}>
       <RegRetour onRetour={() => onOuvrir('')} titre={regCourt(reg)} sous={reg.title} experimental={regCarteExp(reg)}>
-        <Btn onClick={() => exportRegister(regVu(), 'csv', tagS, toast, M)}>⬇ Exporter (CSV)</Btn><Btn onClick={() => exportRegister(regVu(), 'xlsx', tagS, toast, M)}>⬇ Exporter (Excel)</Btn><Btn onClick={imprimer} disabled={!reg.rows.length} data-registre-imprimer="">🖨 Imprimer / PDF</Btn></RegRetour>
+        <RegExporter onExport={(type) => exportRegister(regVu(), type, tagS, toast, M)} onImprimer={imprimer} vide={!reg.rows.length} imp={{ 'data-registre-imprimer': '' }} /></RegRetour>
       <p className="reg-desc mb-2 text-sm text-ink2">{reg.desc}</p>
       {!tel1 && regExperimental(reg.id) ? <DocExpBandeau id={REG_EXP_ID} /> : null}{/* au téléphone : sous le tableau, le registre d’abord */}
       <RepliTel titre="Période et date" className="mb-3" ouvert={!reg.rows.length}><div className="mb-3 flex flex-wrap items-end gap-3">{periode}{choixSite}</div></RepliTel>
@@ -218,15 +234,17 @@ function RegSiteNotice({ reg }) {
 }
 // aperçu d'un registre : tableau commun (colonnes, tri, filtres) ; 200 lignes d'abord ; les lignes affichées servent aux exports
 function RegistreTableau({ reg, onVus }) {
+  const tel = useTel(); const [vueTel, setVueTel] = useState(regVueTelLire); const cartes = tel && vueTel === 'cartes'; // 1.0.0-beta.4 ; exports et impression lisent les données, jamais la présentation
   const cles = tabClesDe(reg.headers);
   const cols = reg.headers.map((h, j) => ({ h, k: cles[j], cls: undefined, r: (row) => { const v = row[j]; return typeof v === 'number' ? <span className="r num block">{regCellule(v, h)}</span> : regCelluleVue(v, h); } }));
   const { uid, db } = useApp(); const suite = useRegSuite(); const fiche = useRegLigne(reg); /* 0.189.0-alpha.1 : opération, documents et ce qui manque */ const C0 = regACompleter(reg); const [seuls, setSeuls] = useState(false); const garder = seuls && C0.lignes.length ? new Set(C0.lignes) : null;
   // 0.188.0-alpha.1 : une ligne reliée (reg.liens) ouvre son opération, sa mise en carton ou son document ; écritures corrigées ou validées (lot 0.191)
   const rows = reg.rows.map((row, i) => { const o = row.slice(); o.id = `l${i}`; o.lien = (reg.liens || [])[i] || null; o.rang = i; return o; }).filter((o, i) => !garder || garder.has(i));
-  const cols1 = typeof EcrChip === 'function' && (reg.liens || []).some(Boolean) ? [...cols, { h: 'Écriture', k: '_ecriture', r: (o) => (o.lien ? <EcrChip kind={o.lien.kind} id={o.lien.id} /> : null) }] : cols;
+  const cols1 = typeof EcrChip === 'function' && (reg.liens || []).some(Boolean) ? [...cols, { h: 'Écriture', k: '_ecriture', cls: 'reg-ecr', r: (o) => (o.lien ? <EcrChip kind={o.lien.kind} id={o.lien.id} /> : null) }] : cols;
   return <>{C0.lignes.length && !Array.isArray(reg.manques) ? <div className="mb-2 flex flex-wrap items-center gap-2 text-sm" data-registre-a-completer={C0.lignes.length}><Chip tone="warn">{`${fmt(C0.lignes.length)} ligne(s) à compléter`}</Chip><Btn size="sm" onClick={() => setSeuls(!seuls)}>{seuls ? 'Voir toutes les lignes' : 'Voir ces lignes'}</Btn></div> : null}
+    {tel ? <RegVueTel vue={vueTel} onChange={setVueTel} /> : null}
     {(reg.liens || []).some(Boolean) ? <p className="help mb-1">Touchez une ligne pour ouvrir l’opération ou le document.</p> : null}
-    <div className="registre-tableau"><Tbl id={`reg:${reg.id}`} cartes={false} rows={rows} cols={cols1} onRow={(reg.liens || []).some(Boolean) ? (o) => (fiche && (!o.lien || ['op', 'hab', 'arrivage'].includes(o.lien.kind)) ? fiche(o.rang) : suite.ouvrir(o.lien)) : undefined} page={200} pageTexte={(n, t) => `Aperçu : ${fmt(n)} lignes sur ${fmt(t)} ; l’export contient tout.`} onListe={(L) => { const C = tabColonnes(cles, tabReglageApp(db, uid, `reg:${reg.id}`)); const idx = C.visibles.map((k) => cles.indexOf(k)); onVus({ titres: idx.map((i) => reg.headers[i]), lignes: L.map((l) => idx.map((i) => l[i])) }); }} /></div>{suite.fenetres}</>;
+    <div className={cx('registre-tableau', cartes && 'reg-en-cartes')}><Tbl id={`reg:${reg.id}`} cartes={cartes} rows={rows} cols={cols1} onRow={(reg.liens || []).some(Boolean) ? (o) => (fiche && (!o.lien || ['op', 'hab', 'arrivage'].includes(o.lien.kind)) ? fiche(o.rang) : suite.ouvrir(o.lien)) : undefined} page={200} pageTexte={(n, t) => `Aperçu : ${fmt(n)} lignes sur ${fmt(t)} ; l’export contient tout.`} onListe={(L) => { const C = tabColonnes(cles, tabReglageApp(db, uid, `reg:${reg.id}`)); const idx = C.visibles.map((k) => cles.indexOf(k)); onVus({ titres: idx.map((i) => reg.headers[i]), lignes: L.map((l) => idx.map((i) => l[i])) }); }} /></div>{suite.fenetres}</>;
 }
 
 function BilanView() {
@@ -238,7 +256,7 @@ function BilanView() {
   return (
     <div>
       <DocExpBandeau id={REG_EXP_ID} />
-      <div className="mb-3 flex flex-wrap items-end gap-3"><Field label="Campagne" className="w-56"><SI value={c.id} onChange={(v) => { setCid(v); setArret(''); }} options={db.campagnes.map((x) => ({ value: x.id, label: `${x.nom}${x.figee ? ' 🔒' : ''}` }))} /></Field><Field label="Arrêté au (facultatif)" className="min-w-44"><span data-bilan-arrete={c.arrete || ''}><DI value={arret} min={c0.debut} max={c0.fin} onChange={setArret} aria-label="Arrêté au (facultatif)" /></span></Field><span className="pb-2 text-sm text-ink2">du {fmtDate(c.debut)} au {fmtDate(c.fin)}</span><span className="ml-auto flex flex-wrap gap-2"><Btn onClick={() => exportRegister(brut, 'csv', c.nom || c.debut, toast)}>⬇ Exporter (CSV)</Btn><Btn onClick={() => exportRegister(brut, 'xlsx', c.nom || c.debut, toast)}>⬇ Exporter (Excel)</Btn><Btn onClick={imprimer} data-bilan-imprimer="">🖨 Imprimer / PDF</Btn></span></div>
+      <div className="mb-3 flex flex-wrap items-end gap-3"><Field label="Campagne" className="w-56"><SI value={c.id} onChange={(v) => { setCid(v); setArret(''); }} options={db.campagnes.map((x) => ({ value: x.id, label: `${x.nom}${x.figee ? ' 🔒' : ''}` }))} /></Field><Field label="Arrêté au (facultatif)" className="min-w-44"><span data-bilan-arrete={c.arrete || ''}><DI value={arret} min={c0.debut} max={c0.fin} onChange={setArret} aria-label="Arrêté au (facultatif)" /></span></Field><span className="pb-2 text-sm text-ink2">du {fmtDate(c.debut)} au {fmtDate(c.fin)}</span><span className="ml-auto flex flex-wrap gap-2"><RegExporter onExport={(type) => exportRegister(brut, type, c.nom || c.debut, toast)} onImprimer={imprimer} imp={{ 'data-bilan-imprimer': '' }} /></span></div>
       <p className="help mb-3" data-registres-mention="">{REG_MENTION}</p>{feuille ? <RegistreFeuille {...feuille} onClose={() => setFeuille(null)} /> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Sec title="Bilan matière — vin (hectolitres)"><div className="tblwrap"><table className="tbl"><tbody>{rows.map((r, i) => (<tr key={i} style={r.kind === 'total' ? { background: 'var(--surface2)' } : undefined}><td className={r.kind === 'total' || r.kind === 'open' ? 'font-semibold' : ''}>{r.kind === 'plus' ? '+ ' : r.kind === 'minus' ? '− ' : ''}{r.label}</td>

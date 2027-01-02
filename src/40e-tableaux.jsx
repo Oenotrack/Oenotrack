@@ -56,7 +56,7 @@ function useTableau(id, cles, opts) {
   const lire = () => tabReglageApp(app.db, uid, id);
   const reglage0 = lire(); const reglage = o.periodeLocale ? { ...reglage0, periode: undefined } : reglage0;
   if (o.periodeLocale) delete reglage.periode;
-  const C = tabColonnes(cles, reglage);
+  const C = tabColonnes(cles, reglage, o.masqueesDefaut); // 1.0.0-beta.4 : colonnes masquées d'origine d'un tableau
   const ecrire = (patch) => {
     const r = { ...lire(), ...patch }; Object.keys(r).forEach((k) => { if (r[k] == null) delete r[k]; });
     const res = typeof act === 'function' ? act((d) => tabReglageDbSet(d, uid, id, r)) : null;
@@ -73,7 +73,7 @@ function useTableau(id, cles, opts) {
     setFiltre: (k, f) => setFiltres((F) => { const n = { ...F }; if (tabFiltreVide(f)) delete n[k]; else n[k] = f; return n; }),
     effacerFiltres: () => setFiltres({}),
     setPeriode: (p) => (o.periodeLocale ? setPerLocale(p && p.mode === 'dates' ? p : null) : ecrire({ periode: p || null })),
-    setOrdre: (ordre) => ecrire({ ordre }),
+    setOrdre: (ordre) => ecrire(C.masquees.length ? { ordre, masquees: C.masquees } : { ordre }),
     masquer: (k) => { if (C.visibles.length < 2) return; ecrire({ ordre: C.ordre, masquees: [...C.masquees, k] }); },
     afficher: (k) => ecrire({ ordre: C.ordre, masquees: C.masquees.filter((x) => x !== k) }),
     retablir: () => ecrire({ ordre: null, masquees: null, tri: null }),
@@ -196,13 +196,14 @@ function TabBarre({ T, dates, n, total, onColonnes, tel, children }) {
 // dates : true (colonne « Date ») | (ligne) → ISO | { actif(ligne, période) } ; periodeDefaut : 'camp' (défaut) | 'tout' ; perso={false} : tableau figé
 // parentDe(ligne) → identifiant du parent : chaque enfant reste sous son parent (tri, filtres) — 0.145.0-alpha.1
 // periodeLocale = { tout: libellé de « toutes », du, au } : période propre à l'écran, jamais gardée (0.145.0-alpha.1, Pressoir)
+// masqueesDefaut (1.0.0-beta.4) = clés des colonnes masquées tant que la personne n'a pas réglé les colonnes ; « Rétablir l'origine » y revient
 // page = lignes affichées d'abord (« Afficher plus », « Tout afficher ») après la période, les filtres et le tri ; plus = repère data-<plus>-plus
 const TAB_AMORCE = 30; // 0.184.0-alpha.1 ; amorce = autre nombre de premières lignes (0.206.0-alpha.1)
 // site (0.211.0-alpha.1) : lignes suivies par les droits d'un site — 'op', ['fini', (r) => x], { vu, raison } (40g, siteLignes) : « masqué » → les lignes
 // d'un autre site ne sont pas montrées ; « lecture seule » → leurs gestes d'écriture sont grisés avec la raison
-function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Rien à afficher ici pour l’instant.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, ...rest }) {
+function TblPerso({ cols, rows: rowsRecues, site, onRow, onCtx, empty = 'Rien à afficher ici pour l’instant.', foot, rowProps, cartes = true, titreCol, id, dates, periodeDefaut, perso = true, page, plus, pageTexte, onListe, periodeLocale, parentDe, amorce = TAB_AMORCE, fil, masqueesDefaut, ...rest }) {
   const app = useApp(); const sit = useSites(); const suivi = siteLignes(sit, site); const rows = suivi.vu ? rowsRecues.filter(suivi.vu) : rowsRecues; const cles = cols.map((c, i) => tabColCle(c, i)); const tid = tabIdDe(cols, id);
-  const T = useTableau(tid, cles, { dates: !!dates, periodeDefaut, periodeLocale: !!periodeLocale, periodeTout: periodeLocale && periodeLocale.tout, bornes: periodeLocale }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
+  const T = useTableau(tid, cles, { dates: !!dates, periodeDefaut, periodeLocale: !!periodeLocale, periodeTout: periodeLocale && periodeLocale.tout, bornes: periodeLocale, masqueesDefaut }); const [colonnesOuvert, setColonnesOuvert] = useState(false);
   const [nMax, setNMax] = useState(page || 0); const cleRaz = JSON.stringify([T.filtres, T.tri, T.reglage.periode || null, T.P && T.P.du, T.P && T.P.au, rows.length]);
   useEffect(() => { setNMax(page || 0); }, [cleRaz]);
   const suite = useFil(rows.length, fil || 0, cleRaz); // 0.213.0-alpha.1 : très longue liste, la suite arrive en descendant (40j)

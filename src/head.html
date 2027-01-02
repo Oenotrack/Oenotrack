@@ -2443,6 +2443,17 @@ button.chip[data-groupe] .num{font-size:11.5px}
   .charte-pick{display:grid;grid-template-columns:132px minmax(0,1fr);gap:2px 12px;align-content:start}
   .charte-pick>.charte-mini{grid-row:1 / span 4}
 }
+/* B4-b : chiffres de la cuverie sur une ligne, registres en cartes ou en tableau, « Par où commencer ? » (1.0.0-beta.4) */
+[data-cuverie-chiffres]{margin-bottom:12px}
+.cuv-chiffres-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0}
+.cuv-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.cuv-chiffres .kpi{padding:6px 10px}
+.cuv-chiffres .kpi :is(.lbl,.text-xs){white-space:normal}
+.cuv-chiffres .kpi .kpi-va{display:block}
+@media (min-width:768px){.cuv-chiffres{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.reg-vue-tel{display:flex;gap:6px;margin-bottom:8px}
+.reg-vue-tel>.btn{flex:1 1 0;min-height:40px}
+@media (max-width:767px){.reg-en-cartes{overflow:visible;max-height:none}.reg-en-cartes .tbl td .r.num.block{text-align:left}.reg-en-cartes .tbl td.reg-ecr:has(>.tc-l:only-child){display:none}}
 /* FIN-UX227 */
 </style>
 <!-- 0.38.0-alpha.1 : React à version figée, vérifié par son empreinte (integrity) ; Tailwind précompilé à la construction (build.mjs) -->

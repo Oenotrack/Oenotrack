@@ -40,6 +40,14 @@ function finisRepliAppliquer(db) {
 // lots finis que l'on peut replier à une date : des flacons en stock (nus, habillés ou en cartons)
 const repliFinis = (db, date) => (db.lotsFinis || []).filter((f) => f && f.id && (!date || !f.date || f.date <= date) && finiStockTotal(db, f, date) > 0).sort((a, b) => frCompareNum(a.code || '', b.code || ''));
 function finiStockTotal(db, f, date) { const o = { date: date || '' }; return Math.max(0, habStock(db, { type: 'fini', id: f.id }, o)) + sum(habillages(db).filter((h) => (!date || h.date <= date) && (habillageFini(db, h) || {}).id === f.id), (h) => Math.max(0, habStock(db, { type: 'habillage', id: h.id }, o))); }
+// 1.0.0-beta.4 : flacons encore là de tous les lots finis, lus en une fois (colonne « Flacons restants ») → { [id du lot fini]: nombre } ;
+// même compte que finiStockTotal : flacons nus, habillés et en cartons, moins ce qui est sorti
+function finisStocks(db) {
+  const d = { ...db, ops: (db.ops || []).filter((o) => opFiniSortie(o) || estRemise(o) || (estTransvasage(o) && o.versFiniId)) }; const out = {};
+  (db.lotsFinis || []).forEach((f) => { if (f && f.id) out[f.id] = Math.max(0, habStock(d, { type: 'fini', id: f.id }, { date: '' })); });
+  habillages(d).forEach((h) => { const f = habillageFini(d, h); if (f && f.id in out) out[f.id] += Math.max(0, habStock(d, { type: 'habillage', id: h.id }, { date: '' })); });
+  return out;
+}
 function repliFiniSpec(db, s, old) {
   if (!isoOK(s.date)) return fail('Date invalide.', { champ: 'date' }); const f = finiDe(db, s.finiId); if (!f) return fail('Choisissez le lot fini à replier.', { champ: 'lotId' });
   if (f.date && s.date < f.date) return fail('Ce lot fini n’existe pas encore à cette date.', { champ: 'date' });
