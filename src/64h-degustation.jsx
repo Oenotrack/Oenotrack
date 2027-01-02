@@ -46,6 +46,8 @@ function DgDescripteurs({ familles, value, onChange, lect, nom, vide, exemple })
     </details>))}{!F.length ? <p className="text-sm text-ink2">Aucun descripteur pour cette recherche.</p> : null}</div>
   </div>);
 }
+// 1.0.0-beta.4 : notes par partie changées → le total les suit (vide tant qu'il en manque une)
+const dgNotesEtTotal = (B, v) => { const L = B.parties.map(([k]) => v[k]); return { notes: v, note: L.every((x) => hasNum(x)) ? String(r2(sum(L, num))) : '' }; };
 // notes : une par partie du barème (total calculé), ou une note unique
 function DgNotes({ B, notes, note, onNotes, onNote, lect }) {
   if (!B.parties.length) return (<Field label={`Note sur ${B.total}`} champ="note" className="dg-note-unique"><NI value={note} onChange={onNote} disabled={lect} aria-label={`Note sur ${B.total}`} data-dg-note="" /></Field>);
@@ -85,7 +87,7 @@ function DegFicheSaisie({ degId, ech0, dg0, voir, seul, onClose, niveau0, f0 }) 
   const rub = (r) => r.criteres.map((c) => {
     if (c.type === 'aromes') return <Group key={c.id} label={lab(c)} className="dg-large" champ="aromes"><DgDescripteurs nom="aromes" familles={ftAromes(db, def)} value={f.aromes} lect={lect} onChange={(v) => set({ aromes: v })} vide="Cochez les arômes perçus, famille par famille." exemple="Chercher (citron, brioche…)" />{intens && f.aromes.length ? <DgIntensites value={f.aromesIntensite} aromes={f.aromes} lect={lect} onChange={(v) => set({ aromesIntensite: v })} /> : null}{c.aide ? <p className="help">{c.aide}</p> : null}</Group>;
     if (c.type === 'defauts') return <Group key={c.id} label={lab(c)} className="dg-large"><DgDescripteurs nom="defauts" familles={ftDefauts(db, def)} value={f.defauts} lect={lect} onChange={(v) => set({ defauts: v })} vide="Aucune altération cochée." exemple="Chercher (réduit, bouchon…)" />{c.aide ? <p className="help">{c.aide}</p> : null}</Group>;
-    if (c.type === 'note') return <div key={c.id} className="dg-large"><DgNotes B={B} notes={f.notes} note={f.note} lect={lect} onNotes={(v) => set({ notes: v })} onNote={(v) => set({ note: v })} />{c.aide ? <p className="help">{c.aide}</p> : null}</div>;
+    if (c.type === 'note') return <div key={c.id} className="dg-large"><DgNotes B={B} notes={f.notes} note={f.note} lect={lect} onNotes={(v) => set(dgNotesEtTotal(B, v))} onNote={(v) => set({ note: v })} />{c.aide ? <p className="help">{c.aide}</p> : null}</div>;
     if (c.ftType === 'commentaire') return <Field key={c.id} label={lab(c)} className="dg-large" champ="commentaire" help={c.aide || undefined}><TA rows={3} value={f.commentaire} disabled={lect} onChange={(v) => set({ commentaire: v })} placeholder="Impression d’ensemble, équilibre, évolution, suite à donner…" data-dg-commentaire="" /></Field>;
     if (c.type === 'decision') return <Group key={c.id} label={lab(c)} className="dg-large" champ="decision"><div className="flex flex-wrap gap-1.5" role="group" aria-label="Avis" data-dg-decision="">{DG_DECISIONS.map(([id, lb]) => <button key={id} type="button" className={cx('opr-tog', f.decision === id && 'on')} aria-pressed={f.decision === id} disabled={lect} onClick={() => set({ decision: f.decision === id ? '' : id })} data-dg-avis={id}>{lb}</button>)}</div>{c.aide ? <p className="help">{c.aide}</p> : null}</Group>;
     return <DgCritereSaisie key={c.id} c={c} ech={ech} f={f} set={set} lect={lect} />;

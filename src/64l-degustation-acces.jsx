@@ -47,7 +47,7 @@ function DegGuidee({ degId, dgId, voir, onFin, ech0, seul = true }) {
     if (nx) ouvrir(nx.id); else if (onFin) onFin();
   };
   // le total suit les notes par partie (récapitulatif juste ; une partie vidée retire le total, comme affiché)
-  const notesParties = (v) => { const L = B.parties.map(([k]) => v[k]); set({ notes: v, note: L.every((x) => hasNum(x)) ? String(r2(sum(L, num))) : '' }); };
+  const notesParties = (v) => set(dgNotesEtTotal(B, v));
   const resume = et.id === 'recap' ? degGuideeResume(db, d, dgEchFamille(ech, f), f, 'simple') : [];
   // depuis une case, passer à la fiche entière ne change pas la fiche préférée du dégustateur
   const versExpert = () => { if (!ech0) ftNiveauMemoEcrire(ftNiveauCle(d, g), 'expert'); setExpert({ le: v0 ? v0.le : '' }); };
