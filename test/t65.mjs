@@ -106,7 +106,7 @@ await fermer();
 await registre(page, 'enrichissement');
 t = await txt(page.locator('main'));
 ok('registre d’enrichissement : la chaptalisation de la cuve 08 (TAP 9,5 → 10,5 % vol, +1, saccharose, sucre de canne 35,6 kg — tables du Comité Champagne)', /Registre d’enrichissement/.test(t) && /Cuve 08/.test(t) && /9,5/.test(t) && /10,5/.test(t) && /Saccharose/.test(t) && /Sucre de canne 35[,.]6/.test(t), t.slice(t.indexOf('Registre d’enrichissement'), t.indexOf('Registre d’enrichissement') + 500));
-await vide(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); await page.waitForTimeout(700); S = await saved();
+await vide(); await page.locator('[data-registre-exporter]').first().click(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); await page.waitForTimeout(700); S = await saved();
 ok('… export CSV du registre d’enrichissement', S.some((x) => /registre-enrichissement-/.test(x.filename) && /TAP avant \(% vol\)/.test(x.text)), S.map((x) => x.filename));
 // 8. anglais
 await page.locator('footer [data-langue]').selectOption('en'); await page.waitForTimeout(400); await declaration(page, 'drm');

@@ -40,9 +40,10 @@ const pastillesResume = (p) => JSON.stringify([p.hygiene, p.equipements, p.journ
 function pastillesCalculer(db, uid, journee) {
   const t = todayISO(); const essai = (f, vide) => { try { return f(); } catch (e) { console.error(e); return vide; } }; const dansEquip = essai(() => maintDansEquipements(db, uid), false);
   return {
+    // 1.0.0-beta.4 : cave neuve, les plans livrés attendent la première opération, comme « Ma journée »
     // 0.178.0-alpha.1 : sans les « vu » ; 0.201.0-alpha.1 : sans les sites masqués de la personne
-    hygiene: essai(() => { if (!moduleActif(db, 'hygiene')) return { n: 0, nc: 0 }; const T = tachesNonVues(db, planTachesMemo(db, t)).filter((x) => !(x.origine === 'maintenance' && dansEquip) && siteElementVisible(db, uid, 'tache', x)); return { n: T.length, nc: T.filter((x) => x.etat === 'nonconforme').length }; }, { n: 0, nc: 0 }),
-    equipements: essai(() => { if (!dansEquip) return null; const T = tachesNonVues(db, equipTaches(db, t, { memo: true })).filter((x) => siteElementVisible(db, uid, 'tache', x)); /* 0.211.0-alpha.1 */ return T.length ? { n: T.length, tone: T.some((x) => x.etat === 'retard' || x.interventionId) ? 'bad' : 'warn' } : null; }, null),
+    hygiene: essai(() => { if (!moduleActif(db, 'hygiene')) return { n: 0, nc: 0 }; const T = tachesNonVues(db, journeeSansModeles(db, planTachesMemo(db, t))).filter((x) => !(x.origine === 'maintenance' && dansEquip) && siteElementVisible(db, uid, 'tache', x)); return { n: T.length, nc: T.filter((x) => x.etat === 'nonconforme').length }; }, { n: 0, nc: 0 }),
+    equipements: essai(() => { if (!dansEquip) return null; const T = tachesNonVues(db, journeeSansModeles(db, equipTaches(db, t, { memo: true }))).filter((x) => siteElementVisible(db, uid, 'tache', x)); /* 0.211.0-alpha.1 */ return T.length ? { n: T.length, tone: T.some((x) => x.etat === 'retard' || x.interventionId) ? 'bad' : 'warn' } : null; }, null),
     journee: essai(journee, null),
   };
 }

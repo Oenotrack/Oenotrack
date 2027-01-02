@@ -29,7 +29,7 @@ const pdfTexte = (f, nom) => { const p = `${SC}/t268-${nom}.pdf`; fs.writeFileSy
   ok('1. … registre de travail : ni pastille ni bandeau « expérimental »', (await page.locator('main [data-doc-experimental]').count()) === 0);
   await registre(page, 'entrees_sorties'); t = await txt(page.locator('main'));
   ok('1. registre douanier : pastille et bandeau « à vérifier avant tout usage officiel »', (await page.locator('main [data-doc-exp-chip="registresDouaniers"]').count()) === 1 && (await page.locator('main [data-doc-experimental="registresDouaniers"]').count()) === 1 && /à vérifier avant tout usage officiel/i.test(t));
-  await page.click('[data-registre-imprimer]'); await page.waitForTimeout(900);
+  await page.locator('[data-registre-exporter]').first().click(); await page.click('[data-registre-imprimer]'); await page.waitForTimeout(900);
   t = await txt(page.locator('[data-reg-impression]'));
   ok('2. page de garde : société, identifiants, registre, période, sites, date d’édition, mention', /Maison Morel/.test(t) && /EVV FR5100000099/.test(t) && /Période/i.test(t) && /du 01\/08\/2026 au 31\/07\/2027/.test(t) && /Édité le/i.test(t) && /ne remplace pas/.test(t), t.slice(0, 700));
   ok('2. filigrane et mention « expérimental » sur le papier', (await page.locator('[data-reg-impression] [data-doc-exp-filigrane]').count()) === 1 && /Document expérimental : à vérifier avant tout usage officiel/.test(t));
@@ -45,16 +45,16 @@ const pdfTexte = (f, nom) => { const p = `${SC}/t268-${nom}.pdf`; fs.writeFileSy
   ok('2. impression directe : pages numérotées aussi', /counter\(page\)/.test(css) && /landscape/.test(css), css.slice(0, 200));
   await page.waitForTimeout(700); await top().locator('button', { hasText: /^Fermer/ }).first().click(); await page.waitForTimeout(400);
   // 3. exports
-  await page.locator('main button', { hasText: 'Exporter (Excel)' }).click(); f = await enregistre(page); let w = f ? XLSX.utils.sheet_to_json(XLSX.read(f.octets).Sheets[XLSX.read(f.octets).SheetNames[0]], { header: 1 }) : [];
+  await page.locator('[data-registre-exporter]').first().click(); await page.locator('main button', { hasText: 'Exporter (Excel)' }).click(); f = await enregistre(page); let w = f ? XLSX.utils.sheet_to_json(XLSX.read(f.octets).Sheets[XLSX.read(f.octets).SheetNames[0]], { header: 1 }) : [];
   ok('3. classeur : mentions en tête, titres, totaux ; dates neutres', w[0] && w[0][0] === 'Société' && w.some((r) => r[0] === 'Date' && r.includes('Provenance ou destinataire')) && w.some((r) => r[0] === 'Solde') && w.some((r) => r[0] === '2026-10-22') && w.some((r) => /^Document expérimental/.test(r[1] || '')) && /EXPERIMENTAL/.test(f.nom), [w.slice(0, 8), f && f.nom]);
-  await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); let c = f ? f.octets.toString('utf8') : '';
+  await page.locator('[data-registre-exporter]').first().click(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); let c = f ? f.octets.toString('utf8') : '';
   ok('3. CSV : première ligne = titres, rien d’autre par défaut', /^﻿?Date;Nature/.test(c) && !/Société/.test(c));
-  await page.locator('[data-registre-fin-csv] input').check(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); c = f ? f.octets.toString('utf8') : '';
+  await page.locator('[data-registre-fin-csv] input').check(); await page.locator('[data-registre-exporter]').first().click(); await page.locator('main button', { hasText: 'Exporter (CSV)' }).click(); f = await enregistre(page); c = f ? f.octets.toString('utf8') : '';
   ok('3. … avec l’option : totaux et mentions à la fin, titres toujours en première ligne', /^﻿?Date;Nature/.test(c) && /\r\nSolde;/.test(c) && /\r\nSociété;/.test(c));
   // 4. bilan matière
   await registre(page, 'bilan');
   ok('4. bilan : flacons sur lattes équilibrés (mises et flacons finis à part)', !/écart -?\d/.test(await txt(page.locator('main'))), (await txt(page.locator('main'))).slice(-500));
-  await page.click('[data-bilan-imprimer]'); await page.waitForTimeout(700); t = await txt(page.locator('[data-reg-impression]'));
+  await page.locator('[data-registre-exporter]').first().click(); await page.click('[data-bilan-imprimer]'); await page.waitForTimeout(700); t = await txt(page.locator('[data-reg-impression]'));
   ok('4. bilan imprimé : vin, raisin, flacons, page de garde', /Vin \(hectolitres\)/.test(t) && /Raisin et pressurage/.test(t) && /Flacons sur lattes/.test(t) && /EVV/.test(t));
   await page.screenshot({ path: `${SC}/shots/t268-bilan.png` }); await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // 5. recherche de l'en-tête
@@ -89,7 +89,7 @@ const pdfTexte = (f, nom) => { const p = `${SC}/t268-${nom}.pdf`; fs.writeFileSy
   const { browser, page, errors } = await open({ jeu: 'complet', init: { content: `${init.content}localStorage.setItem('oenotrack-langue', 'en');` }, routes, viewport: { width: 360, height: 780 }, mobile: true });
   await registre(page, 'entrees_sorties'); let t = await txt(page.locator('main'));
   ok('8. anglais au téléphone : phrase, colonnes, natures', /does not replace/i.test(t) && /Shipment of bottles/i.test(t) && !/Expédition de flacons|Provenance ou/.test(t), t.slice(0, 900));
-  await page.click('[data-registre-imprimer]'); await page.waitForTimeout(900); t = await txt(page.locator('[data-reg-impression]')); ok('8. … page de garde en anglais', /Company/i.test(t) && /Period/i.test(t) && !/Société|Édité le/.test(t), t.slice(0, 500)); await page.screenshot({ path: `${SC}/shots/t268-tel.png` });
+  await page.locator('[data-registre-exporter]').first().click(); await page.click('[data-registre-imprimer]'); await page.waitForTimeout(900); t = await txt(page.locator('[data-reg-impression]')); ok('8. … page de garde en anglais', /Company/i.test(t) && /Period/i.test(t) && !/Société|Édité le/.test(t), t.slice(0, 500)); await page.screenshot({ path: `${SC}/shots/t268-tel.png` });
   const large = await page.evaluate(() => document.documentElement.scrollWidth); ok('8. rien ne déborde à 360 px', large <= 361, large);
   ok('aucune erreur de page', !errors.length, errors.slice(0, 3)); await browser.close();
 }

@@ -240,6 +240,13 @@ function PlanLegend() {
 function LegendeBureau() { const tel = useTel(); const serre = useEtroit(1100); return tel || serre ? null : <PlanLegend />; }
 // 1.0.0-beta.1 : repli des outils de la cuverie, au téléphone et à la tablette (même dessin que RepliTel)
 function CuvRepli({ titre, children, ...p }) { return <details className="repli-tel" {...p}><summary>{titre}</summary><div className="repli-tel-c">{children}</div></details>; }
+// 1.0.0-beta.4 : au téléphone et à la tablette, les tuiles de chiffres tiennent sur une ligne à ouvrir ; une cuve trop pleine se voit sans l'ouvrir
+function CuvChiffres({ repli, over, children }) {
+  const style = { gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' };
+  if (!repli) return <div className="mb-4 grid gap-3" style={style}>{children}</div>;
+  return (<CuvRepli titre={<span className="cuv-chiffres-t"><span>Chiffres de la cuverie</span>{over ? <span className="chip chip-bad" data-cuverie-chiffres-alerte={over}>{`⚠ ${over} en dépassement`}</span> : null}</span>} data-cuverie-chiffres="">
+    <div className="cuv-chiffres">{children}</div></CuvRepli>);
+}
 function LegendeTel() { const tel = useTel(); return tel ? <PlanLegend /> : null; }
 // 0.58.0-alpha.2 : libellé + liste du choix de la vue, déclaré au niveau global (jamais dans le rendu d'un autre composant)
 const VueChoixLigne = ({ t, children }) => <label className="flex items-center gap-2 text-sm"><span className="lbl mb-0">{t}</span>{children}</label>;
@@ -380,12 +387,12 @@ function TabCuverie() {
   const zoneEdit = (sid, zid) => setZoneForm({ siteId: sid, zone: (db.sites.find((s) => s.id === sid).zones || []).find((z) => z.id === zid) });
   return (
     <div>
-      <div className="mb-4 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+      <CuvChiffres repli={tel || serre} over={over}>
         <Kpi label={`Vin en cuverie${zFiltre ? ' (zones choisies)' : siteActif === 'all' ? '' : ' (site)'}`} value={fmtL(volTot)} sub={`sur ${fmtL(capTot)} de capacité`} />
         <Kpi label="Contenants occupés" value={`${occupied} / ${activeV.length}`} sub="actifs" />
         <Kpi label="Lots en stock" value={lotsIn.size} sub="en cuve" />
         <Kpi label="Capacités dépassées" value={over} tone={over ? 'bad' : 'ok'} sub={over ? 'à vérifier' : 'aucune'} onClick={over ? voirDepasses : undefined} va={over ? 'Voir les contenants' : undefined} />
-      </div>
+      </CuvChiffres>
       <div className="sitebar" role="group" aria-label="Sites de cuverie">
         <button type="button" className="sitebtn" aria-pressed={siteActif === 'all'} onClick={() => setSite('all')}><b>{sit.masque ? 'Tous vos sites' : 'Tous les sites'}</b><span className="text-xs text-ink2">{db.contenants.filter((c) => c.statut !== 'archive' && sit.siteVu(c.siteId)).length} contenants · {fmtL(sit.masque ? sum(db.contenants.filter((c) => sit.siteVu(c.siteId)), (c) => R.contVol[c.id] || 0) : R.totalVol)}</span></button>
         {sitesVus.map((s) => { const st = siteStat(s); return <button key={s.id} type="button" className="sitebtn" aria-pressed={siteActif === s.id} onClick={() => setSite(s.id)}><b>{s.nom}</b><span className="text-xs text-ink2">{st.n} contenants · {fmtL(st.vol)}</span></button>; })}

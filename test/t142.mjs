@@ -105,8 +105,8 @@ const ENTREES = '.navtabs :is([role=tab], .menu-lat-item)[id^="tab-"]:not([data-
   ok('Hygiène au téléphone : journal en cartes, aucune page plus large que l’écran', (await page.locator('main .tbl-cartes').count()) > 0 && large <= 391, large);
   await page.click('#tab-cuverie'); await page.waitForTimeout(500);
   ok('Cuverie : « Affichage et légende » replié', (await page.locator('details[data-cuverie-affichage]').count()) === 1 && !(await page.locator('details[data-cuverie-affichage]').evaluate((d) => d.open)));
-  const kpi = await page.evaluate(() => { const k = document.querySelector('main .kpi'); return k ? getComputedStyle(k.parentElement).overflowX : ''; });
-  ok('… tuiles d’indicateurs sur une ligne qui défile', kpi === 'auto' || kpi === 'scroll' || kpi === '', kpi);
+  // 1.0.0-beta.4 (choix validé) : les tuiles de la cuverie sont repliées sur une ligne (avant : une bande qui défile)
+  const chif = page.locator('details[data-cuverie-chiffres]'); ok('… tuiles d’indicateurs repliées sur une ligne', (await chif.count()) === 1 && !(await chif.evaluate((d) => d.open)) && !(await chif.locator('.kpi').first().isVisible()));
   const lw = await page.evaluate(() => document.documentElement.scrollWidth);
   ok('… aucune page plus large que l’écran', lw <= 391, lw);
   await page.screenshot({ path: SC + '/shots/t142-telephone.png' });
